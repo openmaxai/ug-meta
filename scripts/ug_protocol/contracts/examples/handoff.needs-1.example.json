@@ -1,0 +1,24 @@
+# handoff.needs/1
+{
+ "campaign": "seo-coverage",
+ "contract": "handoff.needs/1",
+ "needs": [
+  {
+   "beats": ["/products/demo-tempered"],
+   "class": "certificate",
+   "id": "certificate-demo-tempered-demo-std-1",
+   "label": "DEMO Tempered / DEMO STD 1 certificate",
+   "required": true,
+   "standard": {"certificate": "yes", "id": "demo-std-1", "report": "yes", "status": "confirmed"},
+   "subject": "demo-tempered@demo-std-1",
+   "want": 1
+  },
+  {
+   "class": "spec_sheet",
+   "id": "spec_sheet-demo-laminated",
+   "label": "DEMO Laminated",
+   "required": false,
+   "subject": "demo-laminated"
+  }
+ ]
+}

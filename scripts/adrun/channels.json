@@ -1,0 +1,12 @@
+{
+  "producer": "meta",
+  "channels": [
+    {"channel": "meta_feed", "size": "4x5", "medium": "picture", "ratio": "4:5", "copy_placement": "meta_feed", "confidence": "working", "source": "ug/roles/paid-media/meta scripts/adrun/placements.json", "seen_on": "2026-12-17"},
+    {"channel": "meta_feed", "size": "4x5v", "medium": "video", "ratio": "4:5", "copy_placement": "meta_feed", "confidence": "working", "source": "ug/roles/paid-media/meta scripts/adrun/placements.json", "seen_on": "2026-12-17"}
+  ],
+  "copy": [
+    {"placement": "meta_feed", "field": "primary_text", "min_count": 1, "max_count": 5, "min_chars": 20, "max_chars": 200, "limit_kind": "hard", "count_rule": "chars", "confidence": "working", "source": "the role's own line since R1", "seen_on": "2026-12-17"},
+    {"placement": "meta_feed", "field": "headline", "min_count": 1, "max_count": 5, "min_chars": 4, "max_chars": 40, "limit_kind": "hard", "count_rule": "chars", "confidence": "working", "source": "the role's own line since R1", "seen_on": "2026-12-17"},
+    {"placement": "meta_feed", "field": "description", "min_count": 1, "max_count": 5, "min_chars": 4, "max_chars": 30, "limit_kind": "hard", "count_rule": "chars", "confidence": "working", "source": "the role's own line since R1", "seen_on": "2026-12-17"}
+  ]
+}

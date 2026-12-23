@@ -1,0 +1,17 @@
+
+/* Recipes: added to the page only when it has a recipes block. The parts' colours carry dark words in both looks. */
+.pks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.pk1{display:grid;gap:6px;align-content:start;background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:14px;color:var(--ink);text-decoration:none;font-size:14px} .pk1:hover,.pk1:focus-visible{border-color:var(--accent)}
+.pk1>b{font-size:16px}
+.rcp{padding:18px;gap:12px;scroll-margin-top:12px} .rcp h3{font-size:22px} .rcp h4{margin-top:6px} .rcp ul{margin:0;padding-left:20px;display:grid;gap:3px;font-size:14px}
+.chs{display:flex;flex-wrap:wrap;gap:6px} .chs span{font-size:13px;border:1px solid var(--rule);border-radius:999px;padding:2px 10px}
+.exs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.ex{border:1px solid var(--rule);border-radius:12px;padding:10px;display:grid;gap:8px;align-content:start;min-width:0} .hd{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;font-size:14px}
+.sts{display:flex;gap:6px} .sts figure{margin:0;flex:1;min-width:0;max-width:50%} .st{display:block;aspect-ratio:3/4;border-radius:8px;background:var(--soft) center/contain no-repeat} .sts figcaption{font-size:12px;color:var(--muted);text-align:center}
+.ex>p{margin:0;font-size:14px} .ex .go{justify-self:start;font-size:13px;color:var(--accent);text-underline-offset:2px}
+.tl{display:grid;gap:6px} .bar{display:flex;gap:2px;height:44px;border-radius:8px;overflow:hidden} .bt{display:flex;align-items:center;justify-content:center;min-width:0;color:#15202B;font-size:12px;font-weight:600;white-space:nowrap}
+.bt span{overflow:hidden;text-overflow:ellipsis;padding:0 4px} .tk{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)} .lgd{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.k1{background:#7FB9E6} .k2{background:#F0B43C} .k3{background:#8FD0B5} .k4{background:#E79BB8} .k5{background:#BBA9E8} .k6{background:#F0957F}
+.sht{min-width:620px;font-size:14px} .sht td:nth-child(-n+2){white-space:nowrap;padding-right:14px}
+.bx{border:1px solid var(--rule);border-radius:12px;padding:12px 14px;display:grid;gap:6px;align-content:start} .bx h4{margin:0} .bx p{font-size:14px} .yes{border-left:4px solid var(--p-f)} .no{border-left:4px solid var(--d-f)} .eg{border-style:dashed}

@@ -1,0 +1,28 @@
+# prospect.list/1
+{
+  "producer": "prospecting",
+  "produced_at": "2026-12-08T09:00:00Z",
+  "request": "DEMO-R1",
+  "companies": [
+    {
+      "company": "Demo Distribution GmbH",
+      "country": "DE",
+      "site": "https://example.test",
+      "facts": [
+        {
+          "claim": "sells pumps",
+          "quote": "we distribute industrial pumps",
+          "source": "https://example.test/about",
+          "status": "checked"
+        }
+      ],
+      "contacts": [
+        {
+          "contact_id": "c-1a2b",
+          "title": "purchasing manager",
+          "record": "prospects/contacts.jsonl#12"
+        }
+      ]
+    }
+  ]
+}

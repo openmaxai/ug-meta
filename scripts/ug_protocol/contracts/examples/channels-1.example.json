@@ -1,0 +1,180 @@
+# channels/1
+{
+ "producer": "demo-channel-role",
+ "produced_at": "2026-12-07T09:00:00+08:00",
+ "channels": [
+  {
+   "channel": "demo_feed",
+   "size": "4x5",
+   "medium": "picture",
+   "ratio": "4:5",
+   "ratio_tol": 0.03,
+   "min_w": 600,
+   "rec_w": 1440,
+   "rec_h": 1800,
+   "max_mb": 30,
+   "containers": [
+    "jpg",
+    "png"
+   ],
+   "ai_label": "none",
+   "copy_placement": "demo_feed_image",
+   "confidence": "documented",
+   "source": "demo values, not a platform page",
+   "seen_on": "2026-12-01",
+   "note": "an invented channel; the numbers are for the example only"
+  },
+  {
+   "channel": "demo_stories",
+   "size": "9x16",
+   "medium": "picture",
+   "ratio": "9:16",
+   "ratio_tol": 0.02,
+   "min_w": 500,
+   "rec_w": 1080,
+   "rec_h": 1920,
+   "max_mb": 30,
+   "copy_placement": "demo_stories_text",
+   "confidence": "working",
+   "source": "demo values, not a platform page",
+   "seen_on": "2026-12-01"
+  },
+  {
+   "channel": "demo_stories",
+   "size": "9x16v",
+   "medium": "video",
+   "ratio": "9:16",
+   "ratio_tol": 0.02,
+   "min_w": 500,
+   "rec_w": 1080,
+   "rec_h": 1920,
+   "max_mb": 500,
+   "min_s": 5,
+   "warn_s": 30,
+   "max_s": 60,
+   "audio_required": true,
+   "cover_max_kb": 144,
+   "containers": [
+    "mp4",
+    "mov"
+   ],
+   "ai_label": "burned+declared",
+   "copy_placement": "demo_stories_text",
+   "confidence": "vendor",
+   "source": "demo values, not a platform page",
+   "seen_on": "2026-12-01",
+   "note": "some invented placements stop at 30 s"
+  }
+ ],
+ "zones": [
+  {
+   "channel": "demo_stories",
+   "size": "9x16",
+   "zone": "top",
+   "box": [
+    0,
+    0,
+    1,
+    0.14
+   ],
+   "confidence": "working",
+   "source": "demo values, not a platform page",
+   "seen_on": "2026-12-01"
+  },
+  {
+   "channel": "demo_stories",
+   "size": "9x16v",
+   "zone": "bottom",
+   "box": [
+    0,
+    0.65,
+    1,
+    1
+   ],
+   "confidence": "working",
+   "source": "demo values, not a platform page",
+   "seen_on": "2026-12-01"
+  },
+  {
+   "channel": "demo_stories",
+   "size": "9x16v",
+   "zone": "right_buttons",
+   "box": [
+    0.86,
+    0.4,
+    1,
+    0.86
+   ],
+   "confidence": "vendor",
+   "source": "demo values, not a platform page",
+   "seen_on": "2026-12-01",
+   "note": "like/comment/share column"
+  }
+ ],
+ "copy": [
+  {
+   "placement": "demo_feed_image",
+   "field": "primary_text",
+   "min_chars": 50,
+   "max_chars": 150,
+   "limit_kind": "recommended",
+   "count_rule": "chars",
+   "min_count_rule": "width2",
+   "confidence": "documented",
+   "source": "demo values, not a platform page",
+   "seen_on": "2026-12-01"
+  },
+  {
+   "placement": "demo_feed_image",
+   "field": "headline",
+   "max_chars": 27,
+   "limit_kind": "recommended",
+   "count_rule": "chars",
+   "confidence": "documented",
+   "source": "demo values, not a platform page",
+   "seen_on": "2026-12-01"
+  },
+  {
+   "placement": "demo_stories_text",
+   "field": "headline",
+   "min_count": 1,
+   "max_count": 5,
+   "max_chars": 30,
+   "limit_kind": "hard",
+   "count_rule": "google_cjk2",
+   "confidence": "documented",
+   "source": "demo values, not a platform page",
+   "seen_on": "2026-12-01"
+  },
+  {
+   "placement": "demo_stories_text",
+   "field": "on_media",
+   "max_chars": 60,
+   "limit_kind": "recommended",
+   "count_rule": "width2",
+   "confidence": "working",
+   "source": "demo values, not a platform page",
+   "seen_on": "2026-12-01",
+   "note": "a line printed on the picture"
+  }
+ ],
+ "policies": [
+  {
+   "id": "demo01",
+   "market": "*",
+   "category": "*",
+   "claim_types": [
+    "effect",
+    "before_after"
+   ],
+   "kind": "claim",
+   "name": "Demo results policy",
+   "text": "Ads must not promise a result the product cannot show.",
+   "source": "https://example.com/demo-ad-policy",
+   "page_date": "2026-11-20",
+   "seen_on": "2026-12-01",
+   "confidence": "sourced",
+   "note": "an invented rule; the page is not a platform page"
+  }
+ ]
+}

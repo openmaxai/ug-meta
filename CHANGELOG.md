@@ -1,0 +1,256 @@
+# Changelog
+
+## [0.22.0] - 2026-12-22
+
+- New, off until the client turns it on: the client names a product and asks for new pictures, and the pack orders them from the picture-making role (`creative` verb). It follows each order: the morning message says how many came, how many will not come and why. Ads of ordered pictures are made paused, also when new ads turn on by themselves. Pictures only.
+- A picture whose scene was drawn by AI is not made into an ad, and no spending on drawn scenes is authorized, until it is settled what such an ad has to be labelled with. Ads that exist stay as they are.
+- Runs on engine 0.11.0. The installed folder now carries only what the pack reads at run time: the flow drawings (`processes/`) are no longer in it, `CHANGELOG.md` is. No verb, contract or amount changes with this.
+
+Host action: none. To use ordering, the host needs `image-creative`, and `library` set in this pack's settings.
+
+## [0.21.0] - 2026-12-21
+
+- The rules that split the month's money over the days, move a country's daily budget a step, and decide when the client is asked about the month's money are now asked of the budget service on every round (R35). The pack carries only the readings, the writes to Meta and the words. The same results give the same amounts as before, with one exception: after a month that ended with nothing left, a new month starts from the lowest step and climbs, instead of jumping to the full amount.
+- When the service does not answer, the daily budget on Meta stays as it is and the round reports it. Monthly caps, pauses and stopped ads do not depend on the service.
+- A month's amount the client changes while the service is away is capped at once, and the answer says that today's budget has not changed yet.
+- `doctor` says when the key is missing; `doctor --live` asks the service once.
+
+Host action: BEFORE upgrading, set this install's own key in the pack's folder: `python3 scripts/host.py connections set UG_MCP_KEY_META --stdin`. Without it the daily budgets stop moving. After upgrading run `openmax-meta doctor --live` and check that `core` is ok.
+
+## [0.20.1] - 2026-12-21
+
+- Runs on engine 0.9.0: an upgrade copies the data folder first, so a bad one can be rolled back with the data as it was, and `doctor` names files of the install folder that were changed by hand.
+- Core entry on mcp-server v0.8.2. No change to verbs, contracts or amounts.
+
+Host action: none beyond the upgrade.
+
+## [0.20.0] - 2026-12-20
+
+- Sizes are agreed with the client before any ad is made. `openmax-meta check` takes files and whole folders and gives a size sheet: where each picture or video shows now, which of 4:5 and 9:16 it lacks, what the missing one would add and whether it can be made. The client says per size: we make it, they make it, or not wanted. `make_sizes` in the settings keeps "make them from now on without asking".
+- Every ad needs each of the two sizes as a file or as a verdict in a delivery note. A creative with neither gets no ad, and the round says which size is open.
+- A size made here is used only after the client said yes to it, and the delivery note says who and when. Such an ad opens as new ads do for this client. Without that yes it stays paused, and so does an ad that replaces another.
+- A creative with only a 9:16 file shows in Stories and Reels only, instead of being cut in the feeds.
+- Uses `ug-meta-api` 0.11.0.
+
+Host action: for pictures install `cap-image-edit` 0.2.0 or later, for videos upgrade `cap-video` to 0.9.0 or later. Run `openmax-meta check` over the client's finished files and agree the open sizes with them. Ads that exist stay as they are.
+
+## [0.19.1] - 2026-12-19
+
+- Core entry upgraded to mcp-server v0.7.1 (module `meta` 0.5.15). No change to verbs or contracts.
+
+Host action: none beyond the upgrade.
+
+## [0.19.0] - 2026-12-18
+
+- Flow 4 can change the ads the client names (R29): `openmax-meta edit AD ... --set KEY=VALUE`, for ads of the client's own account only. It can pause or turn on an ad, and change its website pixel, landing link, link parameters, or website only. `--dry` reads each ad and says what it is now and what it becomes, changing nothing. Each ad is kept as it was before anything is written. The first ad goes alone, and the others follow only when it reads back right and Meta has nothing against it. Something that reads back wrong is put back. No round changes these back, and an ad the client paused stays paused when its ad set is turned on again.
+- Uses `ug-meta-api` 0.10.0. Three platform loops (finding an ad that already shows a file, waiting for a video's cover, adding up spans of results) moved there, with no change in behaviour.
+- Writing to an ad has not yet run on a real account: the first use on a client's account is one paused ad, changed and put back.
+
+Host action: none beyond the upgrade.
+
+## [0.18.1] - 2026-12-18
+
+- A product the shop gives no category is not held up: its top category is told from its title, description and pictures, with the reason kept; the client is asked only when it could be two. Flow 11 and R32 say so.
+
+Host action: none beyond the upgrade.
+
+## [0.18.0] - 2026-12-18
+
+- The formulas of ad texts follow `cap-adcopy` 0.5.0: three groups that fit every kind of product, and by default the ones that fit the product's category (read from the shop; asked when not found). The console names them 卖点、好处、细节、场景、解决麻烦、打消顾虑、新品、优惠、真人评价; texts kept as 面料触感 count as 卖点.
+
+Host action: upgrade `cap-adcopy` to 0.5.0 or later together with this. Texts and ads that exist stay as they are.
+
+## [0.17.0] - 2026-12-17
+
+- Ad texts are written by formula: nine of them, as many as five on one ad. Each says what it needs first, and an offer or a review is written only from what the client gave. `cap-adcopy` writes and checks them; `import adcopy.proposals/1` keeps the ones the client said yes to, by product. `texts` now only shows what is kept; its `--file` is gone. Texts kept before still work.
+- An ad in two sizes carries all its bodies and titles, with one description; before, one of each was left. Every new ad states twice that it goes to the client's own website only.
+- The console has a new view, 文案和配置: the one way our ads are set up and which running ads differ from it, and what each formula spent and brought in 28 days, bodies and titles apart. It says so where there is too little to tell. Nothing is stopped or changed by it.
+- An offer is not used on new ads after its last day, and the console asks about running ads that still carry one.
+- `adopt` no longer takes over the texts of ads-launch; its file has no `texts`.
+
+Host action: install or upgrade `cap-adcopy` to 0.4.0 or later. Ads that exist stay as they are.
+
+## [0.16.0] - 2026-12-17
+
+- The console's creatives view shows carts and checkouts next to orders: for all ads together on top, and on every creative, how many and what each one cost. A creative that gets them cheaply is worth making more of even before it has orders enough: at least 5 carts or 3 checkouts in the last 28 days, each at no more than the country's average and than the lowest return allows.
+- The creatives stand in groups that say what to do: 已经赚钱，照着多做; 有人想买、单还少，也照着多做; 有人想买，钱没回来 (look at the product page, the price and the shipping first); 换掉; 还看不出. 最好的创意 on the first page and the comparison of video and picture go by the same groups. Catalog ads are with the products, no longer among the creatives.
+- A shop that is new: before there are 20 orders, what an order is worth is taken from the prices of the advertised products. While the whole account has no order in 28 days, nothing is called bad and the console asks for one thing, a test order, to see whether orders are counted at all.
+- The tables in the log have carts and checkouts too.
+- Reading results from Meta moved into the library `ug-meta-api` 0.5.0, and the page is drawn by `ug-console` 0.5.0. Which ads are stopped or opened and every budget are decided as before.
+
+Host action: none beyond the upgrade. The page shows this from the next morning report; until then `report --dry` has no console to show. The ranges of 3 to 12 months come back over the next mornings, because the older months are read again with their carts.
+
+## [0.15.0] - 2026-12-16
+
+- Every morning each country's daily money goes one step up (a fifth more), one step down (back by the same), or stays, by the return of its last 7 days against the target; 14 days when 7 are too few. Never more than two steps from the normal amount either way, and three days' rest after a move. The morning report decides and the day's first round writes it. This replaces the Tuesday check, which only offered a raise.
+- The month's amount is still changed by the client only. When what is left does not last, it is spread over the days that are left, so the ads run to the last day. The client is asked for a fifth more, at most once a month and country, only when a good country is held back by it; or whether to stop a country that has been on the lowest step for 14 days and is still under the lowest return.
+- New optional setting `target_roas`: the return the money goes up and down by. Without it: 2, or `stop_roas` when that is higher. `stop_roas` stays the line ads are stopped at; the console now calls it 最低回报, and the target 目标.
+- The console's countries view shows for each country today's amount and why, the step it is on, the week, the month and the last moves.
+
+Host action: none beyond the upgrade. No move comes before the month's amount is three days old; after that the first morning may already move a country one step.
+
+## [0.14.3] - 2026-12-16
+
+- New ads, catalog ads too, say that a click goes to the client's own website and never to the shop page on Facebook or Instagram. An ad that says nothing may be given Meta's own default, "website and shop". Ads that exist already stay as they are.
+
+Host action: none beyond the upgrade.
+
+## [0.14.2] - 2026-12-16
+
+- The advice on top of the products no longer tells to put money on "what is in no product table" (old and hand-made ads), nor calls a product worth a try that is sold out. Their rows stay.
+- A picture or video that the library hands over under its hash is shown as "素材" and six signs, not as 64 signs.
+
+Host action: none beyond the upgrade. The page shows it from the next morning report.
+
+## [0.14.1] - 2026-12-16
+
+- The console's products view opens on the totals of the ad account (spend, orders, sales, what 1 spent brings, what an order costs) and the chart day by day. Since 0.13.0 they were in the log, where nobody looked for them. The numbers, the ranges and the choice of country are the same.
+- Good, bad or too early is now always told by the last 28 days, on products and on creatives, whatever range is chosen; the range changes the numbers only. Before, one day could say "stop" of a product that the week called good. What had no spend and no sale in the 28 days gets no verdict. No ad is stopped or opened by this, as before.
+- A product that is stopped already is no longer named in "stop these". The catalog ads show "—" for shop sales instead of 0.
+
+Host action: none beyond the upgrade. The page shows it from the next morning report.
+
+## [0.14.0] - 2026-12-16
+
+- The 4:5 and the 9:16 file of one picture or video become one ad wherever in the name the size is written (`a_feed_4x5_1080x1350` with `a_story_9x16_1080x1920`); before, only a size at the very end was seen and each file became an ad of its own. Ads that exist already stay as they are.
+- `check` gives `lacks` for each file, and the change log says of each new ad: the sizes (4:5, 9:16) there is no file for.
+- New ads let Meta fit the picture or video to each placement: crop and widen it, and for an ad that is made paused also widen it by AI (Meta asks that such an ad is looked at before it runs). Ads that open by themselves get no AI widening. Ads that exist already and catalog ads stay as they are.
+- When the client's file lacks the 4:5 or the 9:16, the agent makes it with the image or video capability (SKILL.md, "The size that is not there"). An ad with such a file is always made paused, also when new ads open by themselves, and the change log says so; a file that runs already is not made into a second ad.
+
+Host action: to have missing sizes made, install `cap-image` 0.5.0 and `cap-video` 0.5.0 (which needs ffmpeg) beside this pack. Without them everything else works and the client is asked for the missing size.
+
+## [0.13.0] - 2026-12-14
+
+- The console is now drawn by the library `ug-console` (capability `shared`, 0.1.0) from data this pack prepares: five views (what you must decide, products, creatives, countries and budget, log), one line of good, bad or too early on every product and creative, and six kinds of questions with the words to answer. The old page and its menu code are gone.
+- The console is written once a day, by the morning `report`; the hourly round still records state and reports new problems but no longer writes a page. The daily report text is gone: the morning sends one short message with what must be decided, the console's link and what could not be read. When the numbers cannot be read the message says so and the old console stays.
+- The Tuesday check is kept in the state and shown on the console, as a question to raise a month when it applies.
+- New optional setting `console_url` (https): the console's address for the message. Without it the message says the console is updated and the address is not set.
+- `exclude` and `include` also take a product's name as the console writes it; when two products share it the agent asks which. Shop sales are shown in the shop's currency.
+- The requests to Meta are the same as in 0.12.1.
+
+Host action: after the upgrade register the folder `console` (under the data folder) with the host's `pages` skill as `meta/week` if it is not yet, and put the address into the settings as `console_url` (see SKILL.md). Hold any task held by hand again after the upgrade.
+
+## [0.12.1] - 2026-12-14
+
+- Nothing the client sees changes: the same calls go to Meta in the same order. The code that talks to Meta now comes from the library `meta-api` 0.2.0.
+- Built on engine 0.8.0: `doctor` warns when a task of this pack ran late by more than one interval, and says why. It can say so once the host's runner `agent-flow` is 0.8.0 too; with 0.7.1 everything else works as before.
+- The pack names the host's runner (`agent-flow`) as what it needs, so the runner is not uninstalled while this pack is there.
+
+Host action: before the upgrade, look whether a task is held by hand: an upgrade puts it back, and the runner may run it at once. Hold it again right after if it must stay held.
+
+## [0.12.0] - 2026-12-14
+
+- Every picture and video is checked against where Meta shows ads before an ad is made of it. One that is too small, too long or the wrong shape to run is not sent to Meta; the round says why. One that only misses some placements is advertised, and the change log names them.
+- The hourly round now runs from 9:35 to 20:35 by the host's clock, no longer at night. Between 20:35 and 9:35 nothing is stopped or opened for stock or waste; Meta still holds the daily budget and the campaign's cap.
+- `check FILE ...` answers the same for a file the client has just sent.
+- New process 9 (taking in the client's pictures and videos): check, put into the Asset Library, let the hourly round make the ad. No ad is made by hand.
+- An ad somebody made by hand is recognized: when an ad of a product's set, not made by the pack, already shows the same picture or video, no second ad is made of it, and the change log says so.
+- The agent asks each client once whether new ads should turn on by themselves (they stay paused until the client says yes), and never turns on what a person paused.
+
+Host action: none beyond the upgrade.
+
+## [0.11.1] - 2026-12-14
+
+- Far fewer calls to Meta. The hourly round and `round --dry` no longer read the console's past; 0.11.0 read all of it in every round until it had succeeded once.
+- The morning report reads the near days anew and the older months only once, at most three of them a morning: up to 3 months on the first, then 6, 9 and 12. The ranges 「最近 90 天」 and 「最近 365 天」 are now 「近 3／6／9／12 个月」, by calendar month, and a button appears when its months are read.
+
+Host action: none beyond the upgrade. The page keeps what it shows until the next morning report.
+
+## [0.11.0] - 2026-12-14
+
+- The console's first page goes by country and then by product: what the shop sold of it, what the ads spent and brought, what is left and what now, with those out, running out or spending for too little first. A product opens on its creatives with a preview picture each. The tiles of the other views are gone from it.
+- Reads the shop's orders (`shop.orders/1`, which `cap-shopify` already writes every night) for that page only; no order and no person is kept, only sums by country and product.
+
+Host action: none beyond the upgrade. After it, check that the first page shows the products of each country and that 「店里卖了」 has numbers; without them `cap-shopify`'s nightly `pull-shop` task is the thing to look at.
+
+## [0.10.0] - 2026-12-14
+
+- The client's console reaches back a year: two new ranges, the last 90 and 365 days, with a chart by week or month. A change against the time before is shown only when that time is all there.
+- Creatives are those of every ad of the account, the client's own and archived ones too, with a small picture each. A new card shows the spend by campaign. Products are still only those of the ads this pack runs.
+- Until the new numbers are read, the page stays as it was. The morning report gives this read 15 minutes at most and goes out all the same.
+
+Host action: none beyond the upgrade. The first round after it reads the year again (a few minutes longer than usual); then check that the page shows the 365-day range and pictures.
+
+## [0.9.0] - 2026-12-14
+
+- Every Tuesday the morning report shows each country's last 14 days: spend against plan, orders, return, carts and checkouts, and the month so far.
+- It offers to raise a country's month by a fifth only when all of these hold: at least 10 orders, sales at least twice the spend, at least 90% of the plan spent, and the amount unchanged for 14 days. The client's yes is the usual `budget` order; the pack changes nothing by itself and never offers a cut.
+
+Host action: none beyond the upgrade. The check is part of Tuesday's report. No raise is offered in the first 14 days after the upgrade: since when each amount has held is only counted from then.
+
+## [0.8.0] - 2026-12-14
+
+- When a product is out of stock is the client's rule on any option of its variants (`rules.key_variants`, for example `{"Size": ["S"]}`); without one, a product is in stock when any variant is. A word the shop does not use changes nothing and is reported. `rules.size` still works.
+- A variant the client named counts as gone at 0 units, also where the shop sells it on at 0.
+- The two rules taken over from the old pack are gone: fewer than 10 units in all, and on sale. Products they kept out are advertised again.
+- The catalog ads are brought up to date once a day, and at once on `openmax-meta sync`, `exclude` and `include`. The products' own ad sets are still stopped and reopened every hour.
+
+Host action: run `openmax-meta round --dry` after the upgrade: it lists the ad sets that would open again (the two rules that are gone, agreed by the owner) or stop. No settings file needs changing.
+
+## [0.7.0] - 2026-12-14
+
+- Catalog ads (DPA): each country's campaign gets one catalog ad in an ad set of its own, `<CC> catalog`, when it has none. Paused until a person opens it, unless the client said new ads open by themselves. A catalog ad the account has already is left as it is.
+- A new campaign is made for the shop's catalog (`catalog_id`), so that it can hold that ad.
+- `include catalog CC` makes one again after a person deleted it.
+
+Host action: run `openmax-meta round --dry` after the upgrade and look at what it would make. A country added later needs `catalog_id` in the settings when no product set is known: `openmax-meta setup --file FILE` with `{"catalog_id": "…"}`.
+
+## [0.6.0] - 2026-12-13
+
+- The client may say that new ads open by themselves: `autoopen on` / `off`. Only ads made afterwards; without it every new ad waits for a person, as before.
+- An ad set somebody deleted in Ads Manager: the catalog ads stop showing that product, the report and the page say so, and `include HANDLE` brings it back (the next round makes it anew).
+- Every morning the page is handed to the knowledge base pack (`kb.writes/1`), which keeps the latest at `campaigns/meta/meta-console.html`.
+- The process diagrams show the campaign of a country and the ad set of a product.
+
+Host action: install cap-kb, register the client's knowledge base as `main` and set `KB_ALLOW_WRITES=1`; register the console page and send the client the link if that was not done. Run `openmax-meta round --dry` after the upgrade.
+
+## [0.5.1] - 2026-12-13
+
+- A country is judged by the stock of the locations that send there, and by nothing else. Where the shop counts stock by country and nobody said what is sent to this one, its ad sets stay as they are, no ad is made, and the round reports it. Until now the stock of the whole shop stood in for it.
+- The guide says to ask the client from which locations goods go to each country, and how to change it when they say so.
+
+Host action: none when every country the client advertises in is in `SHOPIFY_SERVE` of cap-shopify. Otherwise ask the client and add it ("Where goods are sent from" in SKILL.md).
+
+## [0.5.0] - 2026-12-13
+
+- `stop_roas` in the settings: how many times the ad money the sales must bring back at the least. From it and from what an order brings in this account the pack works out by itself when an ad is stopped. In one day: it has spent what an order may cost, or half the country's day if that is less, and nothing was added to cart. Over the last 14 days, looked at once a day: it has spent three orders' worth, and one order more would still leave it below.
+- With no purchase in the whole account for 7 days no ad is stopped for its return: the tracking is probably broken, and that is reported.
+- `stop_loss` in a country is no longer needed next to `stop_roas`; where it is written it goes before, for the one day.
+
+Host action: none, and nothing changes until `stop_roas` is set: `openmax-meta setup --file FILE` with `{"stop_roas": "…"}`, after asking the client. A country's `stop_loss` stays in force until `setup` is given `"stop_loss": null` for it.
+
+## [0.4.0] - 2026-12-13
+
+- Finished creatives come from the client's Asset Library, as the asset pack lists them (`handoff.batch/1`): what people made and what a role made alike. `library` in the settings turns it on. Only what the list calls ready for Meta is taken; with no clear list no new ad is made that round, and everything else goes on.
+- One file is one ad of a product: filed under another name or in another folder, it is not made again.
+- The protocol is v0.8.2: the pack lists the capabilities its flows name.
+
+Host action: to use it, install the kb (0.4.0 or newer) and asset (0.5.0 or newer) packs, let asset hand over its list once, then run `setup --file` with `{"library": "<the same folder as ASSET_SHELF_DIR>"}`. Without it nothing changes.
+
+## [0.3.0] - 2026-12-13
+
+- The client's page is the whole console again, smaller: results of the account and by product, the month and this week's budget, where each product stands between shop and running ad, creatives that sell and products without any, what was done in the last seven days, and what the client has to decide. Same look and menu as before, with range and market to choose; no script in it.
+- Names that come from the shop or from Meta can no longer be read as code by the page.
+
+Host action: none. The page keeps its place and its link; the first round after the upgrade reads the last two months once.
+
+## [0.2.0] - 2026-12-13
+
+- `adopt --from FOLDER --file FILE` takes over the account that ads-launch runs: its campaigns, ad sets and ads are known by their numbers, none is made again, renamed or switched for it. It only reads. The two packs never run together: this one neither starts nor runs a round while ads-launch is on.
+- `round --dry` lists what the next round would change, and changes nothing.
+- A daily budget somebody sets in Ads Manager holds for that day, and the client is asked whether it stays: `keep CC` spreads the week and the month by it; with no yes the plan is back the next day. Until now it stayed to the month's end and nobody was asked.
+- `rules` in the settings: no products on sale, only those with a given size, only those with enough pieces. `folders`: creative folders named otherwise than the product.
+- The product set the catalog ads draw from follows what may be advertised (`catalog_set` in a country).
+
+Host action: none for a client that runs 0.1.0. To take over from ads-launch: install, then follow "A client whose account ads-launch runs" in SKILL.md; leave ads-launch on until the client has said yes to the rehearsal.
+
+## [0.1.0] - 2026-12-13
+
+The pack's first version: one campaign per country, one ad set per product, one ad per creative, made paused.
+
+- Every hour: the month's cap and the day's amount on each campaign, ads that spend with nobody adding to cart stopped, sold-out products paused and turned on again when they are back, missing ads made.
+- Every Tuesday: what each day gets until next Monday, by what each weekday left over in the whole account's past weeks in that country, whoever made those ads; few weeks or few orders move the days less, and even days only where no whole week has run. A sale counts within one day of the click, everywhere: the ad sets, the stops, the reports. The week's days, what is spent and why are on one page for the client (`console/index.html` in the data folder), written anew every round.
+- Every morning: a report to the client and the operator, and the results file for the makers of pictures and videos.
+- The client's orders: stop, resume, budget, exclude, include, each read back from Meta.
+
+Host action: install; set META_ACCESS_TOKEN; map the words `operator` and `client`; the Shopify pack must deliver its catalogue every hour. To give the client the page, register `console/index.html` with the host's pages component once. This pack never takes over an ad account another pack still writes to.

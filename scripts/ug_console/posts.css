@@ -1,0 +1,19 @@
+/* Post cards: added to the page only when it has a posts block. */
+[hidden]{display:none!important}
+.px{display:grid;gap:12px;min-width:0}
+.pbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 10px;border:1px solid var(--rule);border-radius:12px;background:var(--paper);font-size:13px}
+.pbar select{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:3px 6px;max-width:100%}
+.pbar .fn{margin-left:auto;color:var(--muted)}
+.pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.post{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:10px;min-width:0;content-visibility:auto;contain-intrinsic-size:auto 170px}
+.pc{display:grid;place-items:center;width:96px;aspect-ratio:1;border-radius:8px;background:var(--soft) center/cover;font-style:normal;text-align:center}
+.pb{display:grid;gap:6px;align-content:start;min-width:0}
+.ph{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline} .ph mark{margin-left:auto;font-size:12px;padding:0 8px;border-radius:999px;background:var(--d-f);color:#15202B}
+.cp{font-size:13px;line-height:1.5;white-space:pre-wrap} .cp summary{cursor:pointer;list-style:none} .cp summary::-webkit-details-marker{display:none}
+.cp[open] .pv{display:none} .cp summary small{color:var(--accent);white-space:nowrap} .cp[open] summary small{display:none}
+.pn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px;font-size:14px;font-variant-numeric:tabular-nums} .pn small{display:block}
+.go{justify-self:start;font-size:13px;color:var(--accent);text-underline-offset:2px;padding:2px 0}
+.fm{justify-self:center;font:inherit;font-size:14px;color:var(--p-t);background:var(--p-f);border:0;border-radius:999px;padding:8px 22px;cursor:pointer}
+.unread{background:var(--paper);border:1px solid var(--rule);border-left:4px solid var(--d-f);border-radius:12px;padding:10px 14px;display:grid;gap:6px}
+.unread ul{margin:0;padding-left:18px;font-size:13px}
+@media(max-width:720px){.pl{grid-template-columns:minmax(0,1fr)}.post{grid-template-columns:80px minmax(0,1fr)}.pc{width:80px}}

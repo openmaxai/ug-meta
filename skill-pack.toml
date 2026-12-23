@@ -1,0 +1,47 @@
+# 本包的声明（协议 12.3）。
+# 检查：make verify-protocol（协议 contract_check 的 P1–P13）。
+
+[skill_pack]
+name = "meta"
+cli = "meta"
+env_prefix = "META"
+db_file = "meta.db"
+
+# kind / short 先在协议 contracts/packs.yaml 登记（开 MR 给协议仓）。provides / accepts 只列有流程步骤用的合约，
+# 改清单先改协议里合约的 x-producer / x-consumers（P4、P5）。accepts 写在一行上：tests 的协议种子用例按一行改它。
+[contracts]
+kind = "role"
+short = "meta"
+provides = ["ads.demand/1", "ads.results/2", "channels/1", "kb.writes/1", "spend.grant/1"]
+accepts = ["adcopy.proposals/1", "catalog/1", "handoff.batch/1", "shelf.delivery/1", "stock.verdict/1"]
+# 流程里标了的能力（P13）。要装的只有 adcopy（写文案）、asset、shopify 和 kb（存控制台最新版）：image-edit（图）、video（视频）给缺尺寸的素材出 4:5 和 9:16 的结论（R26、R33），image、video 做的成品也能交停用回执；没装也照常跑，只是缺的尺寸要向客户要到了才建。
+uses = ["adcopy", "asset", "image", "image-edit", "kb", "shared", "shopify", "video"]
+
+# 核心算法不在包里（规范 P3）：每个星期几的权重由 ug/base/mcp-server 的 meta 模块算。
+[core]
+mode = "remote"
+modules = ["meta"]
+
+[feedback]
+repo = "https://git.coco.xyz/ug/roles/paid-media/meta"
+
+# 发版：vX.Y.Z tag 的流水线由引擎模板 ci/pack-host-release.gitlab-ci.yml 发到 GitHub 的 <org>/<安装名>。
+# token_var 是组 CI 变量的名字，不是值（规范 S6）。
+[publish]
+github = true
+org = "zylos-ug"
+token_var = "ZYLOS_UG_PUBLISH_TOKEN"
+
+# 同一份发布物再推一份到 openmaxai（GitHub App 换短期令牌；仓由那边先建好）。三个变量是组 CI 变量的名字，不是值。
+# repo 只是 GitHub 上的仓名；安装名还是 host.json 的 meta，升级链不变。
+[publish.app]
+org = "openmaxai"
+repo = "ug-meta"
+id_var = "UG_GH_APP_ID"
+installation_var = "UG_GH_APP_INSTALLATION_ID"
+key_var = "UG_GH_APP_PRIVATE_KEY"
+
+# 发什么：引擎固定的基础集（SKILL.md、host.json、CHANGELOG.md、scripts/ 等）之外，运行时要读的才写在这里。
+# README.md 是 GitHub 上的首页（规范 L3）。processes/ 是流程的说明，host.json 不声明流程，命令不读它，所以不发。
+[release]
+ship = ["README.md"]

@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.5.25 (#57). Names and first fields only: the two repos settle the fields together when the code is written.",
+  "$id": "prospect.list-1.schema.json",
+  "title": "prospect.list/1",
+  "description": "The companies found for a request: facts with the words and source they come from, and contacts as pseudonyms with a pointer to the record kept on this installation.",
+  "x-contract": "prospect.list/1",
+  "x-label": "找到的公司名单",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "pseudonymous",
+  "x-personal-fields": [
+    "companies[].contacts[].contact_id"
+  ],
+  "x-producer": [
+    "prospecting:planned"
+  ],
+  "x-consumers": [
+    "outbound:planned"
+  ],
+  "x-rules": [
+    "`contact_id` is a pseudonym made on this installation; it joins to nothing outside the installation.",
+    "A person's name, address or number never travels in this file: a reader on the same installation opens `record`.",
+    "A fact without a source is not in the file."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "request",
+    "companies"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "request": {
+      "description": "The prospect.request/1 this answers.",
+      "type": "string",
+      "minLength": 1
+    },
+    "companies": {
+      "description": "The companies found.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "company",
+          "country",
+          "facts"
+        ],
+        "properties": {
+          "company": {
+            "description": "The company's name.",
+            "type": "string",
+            "minLength": 1
+          },
+          "country": {
+            "description": "ISO 3166-1 alpha-2.",
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "site": {
+            "description": "The company's public site.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^https?://"
+          },
+          "facts": {
+            "description": "What was found about it.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "claim",
+                "quote",
+                "source",
+                "status"
+              ],
+              "properties": {
+                "claim": {
+                  "description": "The fact, in our own words.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "quote": {
+                  "description": "The source's own words, about the company, naming no person.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "source": {
+                  "description": "The public page.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^https?://"
+                },
+                "status": {
+                  "description": "Whether the quote was read on the page.",
+                  "type": "string",
+                  "minLength": 1,
+                  "enum": [
+                    "checked",
+                    "unchecked"
+                  ]
+                }
+              }
+            }
+          },
+          "contacts": {
+            "description": "People in the company, never named here.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "contact_id",
+                "title",
+                "record"
+              ],
+              "properties": {
+                "contact_id": {
+                  "description": "A pseudonym of the person.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "title": {
+                  "description": "The job title.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "record": {
+                  "description": "Where the full record is on this installation (a file and row), never a URL.",
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1 @@
+One registry fragment per kit module: <module>.json (e.g. human.json), the same shape as ../message_codes.json (../message_codes-1.schema.json: codes, each with params, meaning_en, meaning_zh); only that module adds or edits its codes, and kit/messages.py loads every *.json here in sorted order after ../message_codes.json.

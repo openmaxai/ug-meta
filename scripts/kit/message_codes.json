@@ -1,0 +1,40 @@
+{
+  "$schema": "./message_codes-1.schema.json",
+  "codes": {
+    "unclassified_error": {
+      "params": ["detail"],
+      "meaning_en": "An error the skill pack has no finer code for; {detail} is its raw English text",
+      "meaning_zh": "未分类的错误：{detail}"
+    },
+    "joined": {
+      "params": ["parts"],
+      "meaning_en": "Several notes; render each of {parts} in order",
+      "meaning_zh": "多条说明：{parts}"
+    },
+    "data_dir_unset": {
+      "params": ["var"],
+      "meaning_en": "{var} is not set — set it to the directory that holds this client's .env and database. The current directory is never used as a default: agent shells reset it, and a wrong one lands credentials and data in the wrong place",
+      "meaning_zh": "还没有设置 {var}：请把它设为存放这个客户 .env 和数据库的目录。不会默认使用当前目录——助手的终端会切换目录，用错目录会把凭据和数据放错地方"
+    },
+    "data_dir_not_absolute": {
+      "params": ["var", "value"],
+      "meaning_en": "{var}={value} is a relative path — set it to an absolute path; the current directory is never used",
+      "meaning_zh": "{var}={value} 是相对路径，请改成绝对路径（不会使用当前目录）"
+    },
+    "replica_read_only": {
+      "params": ["file"],
+      "meaning_en": "This data folder is a replica of the production host ({file} is in it): nothing is confirmed here and no write goes out from a copy; do it on the production host",
+      "meaning_zh": "这个数据目录是生产机的副本（里面有 {file}）：副本上不做任何确认，也不对外写任何东西；请到生产机上操作"
+    },
+    "no_db": {
+      "params": ["path"],
+      "meaning_en": "No database at {path}",
+      "meaning_zh": "{path} 没有数据库"
+    },
+    "usage": {
+      "params": ["prog", "detail"],
+      "meaning_en": "{prog}: the command is not written the way it takes it: {detail}",
+      "meaning_zh": "{prog}：命令格式不对：{detail}"
+    }
+  }
+}

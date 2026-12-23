@@ -1,0 +1,303 @@
+"""What the client decides: the first settings, and the orders after them. Written down first, then done on Meta, then read back."""
+
+import json
+import re
+from datetime import date
+from zoneinfo import ZoneInfo
+
+from ug_meta_api import edit
+from ug_meta_api.graph import MetaError, Unknown
+
+from . import Refusal, Unclear, ads, money, shelf
+from .round import Round
+
+ASK = {"account": "广告账户编号", "page_id": "Facebook 主页编号", "pixel_id": "像素编号", "creatives": "素材文件夹"}
+OPTIONAL = {"instagram_id", "brand", "excluded", "rules", "folders", "library", "stop_roas", "target_roas", "catalog_id", "console_url", "make_sizes"}
+RETIRED = ("min_stock", "no_sale")          # rules there were once: what a settings file or the kept settings still say is dropped
+SAID = {"done": "改好了", "restored": "读回不对，已还原", "stuck": "读回不对，还原不了，要人看", "unclear": "Meta 没回话，要再查"}          # what a named ad's change came to
+CHANGE = 240            # seconds an order waits for the round that is running; the round is asked to end early
+
+
+def setup(store, meta_for, doc, now, fresh=False):
+    """Check the client's settings and keep them. Nothing runs before `start`. `fresh`: what was kept before does not count."""
+    if not isinstance(doc, dict) or not isinstance(doc.get("countries", {}), dict):
+        raise Refusal("bad_settings", "设置文件要是一个 JSON 对象，countries 也是", "openmax-meta setup --file FILE")
+    account = _merged(doc, {} if fresh else kept(store))["account"]
+    a = read(meta_for(account), account, "currency,timezone_name,account_status,min_campaign_group_spend_cap")
+    if doc.get("catalog_id"):                       # a wrong number, or no right to the catalog: told now, not by a campaign that cannot be made
+        read(meta_for(account), str(doc["catalog_id"]), "name")
+    with store.lock(wait=10, name="settings"):      # Meta was asked before: an order does not wait for it
+        return _keep(store, doc, {} if fresh else kept(store), a, now)
+
+
+def kept(store):
+    try:
+        return store.settings()
+    except Refusal as e:
+        if e.code != "not_set_up":
+            raise Refusal(e.code, "旧的投放设置读不了。先把它挪走，再重新上岗", e.next) from None
+        return {}
+
+
+def _merged(doc, old):
+    """The file on top of what is kept. What it does not say stays as it was, and no product is let back in: that is what `include` is for."""
+    unknown, had = sorted(set(doc) - set(ASK) - OPTIONAL - {"countries"}), old.get("countries", {})
+    doc = {**{k: old[k] for k in (*ASK, *OPTIONAL) if k in old}, **doc,
+           "countries": {**had, **{cc: {**had.get(cc, {}), **c} if isinstance(c, dict) else c for cc, c in doc.get("countries", {}).items()}}}
+    bad = [f"缺 {k}（{why}）" for k, why in ASK.items() if not doc.get(k)]
+    bad += [f"不认识 {k}" for k in unknown]
+    lands = doc["countries"]
+    if not lands:
+        bad.append("缺 countries（投哪些国家、每国每月多少钱）")
+    for cc, c in lands.items():
+        if not re.fullmatch("[A-Z]{2}", cc) or not isinstance(c, dict):
+            bad.append(f"国家「{cc}」要写两个大写字母的代码")
+            continue
+        bad += [f"{cc} 缺 {k}（{why}）" for k, why in (("monthly", "每月多少钱"), ("stop_loss", "一条广告一天白花到多少钱就停；写了 stop_roas 就不用写")) if not c.get(k) and not (k == "stop_loss" and doc.get("stop_roas"))]
+        bad += [f"{cc} 里不认识 {k}" for k in sorted(set(c) - {"monthly", "stop_loss", "path", "extra", "catalog_set"})]
+    lines = {k: doc.get(k) for k in ("stop_roas", "target_roas") if doc.get(k) is not None}
+    wrong = [k for k, v in lines.items() if not (isinstance(v, str) and re.fullmatch(r"\d{1,2}(\.\d{1,2})?", v) and float(v) > 0)]
+    bad += [f'{k}（卖的钱要是花费的几倍：低于 stop_roas 的广告就停，国家每天的钱按 target_roas 加减）要写成带引号的数，例如 "2"' for k in wrong]
+    if not wrong and len(lines) == 2 and float(lines["target_roas"]) < float(lines["stop_roas"]):
+        bad.append("target_roas（目标回报）不能低于 stop_roas（最低回报）")
+    if (url := doc.get("console_url")) is not None and not (isinstance(url, str) and re.fullmatch(r"https://[^\s<>\"']+", url)):
+        bad.append("console_url（客户打开控制台的网址）要写成 https:// 开头的一个地址，不带空格")
+    rules, names = doc.get("rules") or {}, doc.get("folders") or {}
+    if isinstance(rules, dict):
+        rules = {k: v for k, v in rules.items() if k not in RETIRED}
+        doc.update({"rules": rules} if "rules" in doc else {})
+    if not _rules(rules):
+        bad.append('rules 要写成 {"key_variants": {"Size": ["S"]}}：哪个选项的哪个值没货就算整款缺货；客户没定就写 {}')
+    if not isinstance(names, dict) or not all(isinstance(v, str) for v in names.values()):
+        bad.append('folders 要写成 {"文件夹名": "商品"}')
+    if not isinstance(doc.get("library") or "", str):
+        bad.append('library 要写素材库在本机的文件夹，和 asset 的 ASSET_SHELF_DIR 一样')
+    if not isinstance(doc.get("make_sizes", False), bool):
+        bad.append("make_sizes（缺的尺寸以后都让 Agent 补，不再逐个问）写 true 或 false")
+    out = doc.get("excluded") or {}
+    if not isinstance(out, dict) or not all(isinstance(v, list) and v and all(isinstance(c, str) for c in v) and set(v) <= {"*", *lands} for v in out.values()):
+        bad.append('excluded 要写成 {"商品": ["*"]} 或 {"商品": ["SG"]}，国家要在 countries 里')
+    if bad:
+        raise Refusal("bad_settings", "；".join(bad), "改好设置文件，再跑 openmax-meta setup --file FILE")
+    doc["account"] = str(doc["account"]) if str(doc["account"]).startswith("act_") else f"act_{doc['account']}"
+    doc["excluded"] = dict(old.get("excluded", {}))
+    for handle, v in out.items():
+        name = handle.strip().lower()
+        doc["excluded"][name] = sorted({*doc["excluded"].get(name, []), *v})
+    return doc
+
+
+def _rules(rules):
+    if not isinstance(rules, dict) or not set(rules) <= {"key_variants", "size"} or not isinstance(rules.get("size", ""), str):
+        return False
+    said = rules.get("key_variants", {})
+    return isinstance(said, dict) and all(k and isinstance(v, list) and v and all(isinstance(x, str) and x.strip() for x in v) for k, v in said.items())
+
+
+def _keep(store, doc, old, a, now):
+    doc = _merged(doc, old)
+    lands = doc["countries"]
+    cur, low = a["currency"], int(a.get("min_campaign_group_spend_cap") or 0)
+    for cc, c in lands.items():
+        n, stop = money.amount(c["monthly"], cur), money.amount(c["stop_loss"], cur) if c.get("stop_loss") else None
+        if n < max(low, 1) or stop == 0:
+            raise Refusal("too_little", f"{cc} 每月的钱至少要 {money.shown(low, cur)}（Meta 的最低上限），停止线要大于 0", "改好设置文件，再跑 openmax-meta setup --file FILE")
+    if old and old["account"] != doc["account"]:
+        raise Refusal("other_account", "这里已经在管另一个广告账户，换账户要换一个数据文件夹", "openmax-meta doctor --live")
+    new = {"brand": "", "instagram_id": "", **doc, "currency": cur, "zone": a["timezone_name"], "least": low,
+           "stopped": old.get("stopped", []), "started": old.get("started", False), "auto_open": old.get("auto_open", False), "sync_asked": old.get("sync_asked", 0) + 1}
+    store.save_settings(new)
+    day = now.astimezone(ZoneInfo(new["zone"])).date()
+    high = [cc for cc, c in lands.items() if c.get("stop_loss") and money.minor(c["stop_loss"], cur) > money.daily(money.minor(c["monthly"], cur), day)]
+    return {"countries": {cc: {"monthly": money.shown(money.minor(c["monthly"], cur), cur), "daily": money.shown(money.daily(money.minor(c["monthly"], cur), day), cur),
+                               "stop_loss": money.shown(money.minor(c["stop_loss"], cur), cur) if c.get("stop_loss") else f"按客单价和回报 {doc['stop_roas']} 算"} for cc, c in lands.items()},
+            **({"note": "停止线比每天的钱还高，几乎不会起作用：" + "、".join(high)} if high else {}),
+            "started": new["started"], "account_open": a.get("account_status") == 1}
+
+
+def read(meta, path, fields):
+    try:
+        return meta.get(path, fields=fields)
+    except (MetaError, Unknown) as e:
+        raise Refusal("meta_refused", str(e), "openmax-meta doctor --live") from None
+
+
+def order(store, verb, args, hub, now):
+    """Change the settings for one order. Returns the countries it touches."""
+    with store.lock(wait=10, name="settings"):
+        s = store.settings()
+        if verb == "start":
+            s["started"] = True
+        elif verb == "autoopen":
+            if args not in (["on"], ["off"]):
+                raise Refusal("bad_order", "新广告要不要自动打开，写 on 或 off", "openmax-meta autoopen on")
+            s["auto_open"], lands = args == ["on"], []
+        elif verb in ("exclude", "include"):
+            _product(s, verb, args, hub, now)
+        elif verb == "sync":
+            lands = args or list(s["countries"])
+            if not set(lands) <= set(s["countries"]):
+                raise Refusal("no_country", f"没有这个国家：{' '.join(lands)}。在投的有 {' '.join(s['countries'])}", "openmax-meta sync")
+        else:
+            lands = list(s["countries"]) if args == ["all"] else args[:1] if verb in ("budget", "keep") else args
+            if not lands or not set(lands) <= set(s["countries"]):
+                raise Refusal("no_country", f"没有这个国家：{' '.join(lands)}。在投的有 {' '.join(s['countries'])}，全部写 all", f"openmax-meta {verb} {next(iter(s['countries']))}")
+            if verb == "budget":
+                if len(args) != 2:
+                    raise Refusal("bad_order", "改预算要写一个国家和每月的钱", "openmax-meta budget SG 3000")
+                if money.amount(args[1], s["currency"]) < max(s["least"], 1):
+                    raise Refusal("bad_amount", f"每月的钱至少要 {money.shown(s['least'], s['currency'])}（Meta 的最低上限）；要停请用 stop", f"openmax-meta stop {args[0]}")
+                s["countries"][args[0]]["monthly"] = args[1]
+            elif verb == "keep":
+                s["countries"][args[0]]["monthly"] = _asked(store, s, args[0], now)
+            else:
+                s["stopped"] = sorted(set(s["stopped"]) | set(lands) if verb == "stop" else set(s["stopped"]) - set(lands))
+        if verb in ("sync", "exclude", "include"):
+            s["sync_asked"] = s.get("sync_asked", 0) + 1      # the catalog ads follow this at once, or by the next round
+        store.save_settings(s)
+        return list(s["countries"]) if verb in ("start", "exclude", "include") else lands
+
+
+def _asked(store, s, cc, now):
+    """The month's money that goes with the amount somebody set by hand, as the client was asked."""
+    q = (store.peek()["campaigns"].get(cc) or {}).get("asked")
+    if not q or (now.astimezone(ZoneInfo(s["zone"])).date() - date.fromisoformat(q["day"])).days > 7:
+        raise Refusal("nothing_asked", f"{cc} 这几天没有人手改过预算，没有可以保持的", f"openmax-meta budget {cc} AMOUNT")
+    return q["monthly"]
+
+
+def _product(s, verb, args, hub, now):
+    if not args:
+        raise Refusal("bad_order", "要写是哪一款商品", f"openmax-meta {verb} HANDLE")
+    name, lands = args[0].strip().lower(), args[1:] or ["*"]
+    if not set(lands) <= {"*", *s["countries"]}:
+        raise Refusal("no_country", f"没有这个国家：{' '.join(lands)}", f"openmax-meta {verb} {args[0]}")
+    try:
+        hits = shelf.called(shelf.catalog(hub, now), name)
+        if not hits and not (verb == "include" and (name == "catalog" or name in s["excluded"])):
+            raise Refusal("no_product", f"店铺里没有「{args[0]}」这款商品，用商品链接最后那一段", f"openmax-meta {verb} HANDLE")
+        if hits and name not in hits[0]["names"]:          # said by the name people see: kept by the handle, when that is one product
+            if len(hits) > 1:
+                raise Refusal("which_product", f"有 {len(hits)} 款都叫「{args[0]}」：{'、'.join(p['handle'] for p in hits)}，要说是哪一款", f"openmax-meta {verb} {hits[0]['handle']}")
+            name = hits[0]["handle"].strip().lower()
+        other = sorted({k for k in s["excluded"] for p in hits if k in p["names"]} - {name})
+        if verb == "include" and other and name not in s["excluded"]:
+            raise Refusal("other_name", f"这款是按「{'、'.join(other)}」不投的，要用这个名字恢复（同一名字的商品会一起恢复）", f"openmax-meta include {other[0]}")
+    except Unclear:
+        pass                                        # the shop cannot be read now: keep the client's word as it is
+    had = s["excluded"].get(name, [])
+    if verb == "include":
+        s["excluded"][name] = [] if lands == ["*"] else [c for c in (s["countries"] if "*" in had else had) if c not in lands]
+        if not s["excluded"][name]:
+            del s["excluded"][name]
+        return
+    s["excluded"][name] = sorted({*had, *lands})
+
+
+def remake(store, meta, args, hub, now):
+    """`include` is also the client's word for an ad set somebody deleted in Ads Manager: where no ad set of the product is left, forget
+    what was made of it, so that the next round makes it anew. What did not work, in words."""
+    name, wrong = args[0].strip().lower(), []
+    if name == "catalog":                           # the client wants the catalog ad back that somebody deleted
+        for cc in [c for c in args[1:] if c != "*"] or list(store.state["campaigns"]):
+            if (rec := store.state["catalog"].get(cc)) and rec.get("state") == "deleted":
+                del rec["seen"]
+        store.save()
+        return wrong
+    try:
+        products = shelf.catalog(hub, now)
+        hits = shelf.called(products, name)
+    except Unclear as e:
+        return [f"{e}。删掉过的广告组要等店铺读得到以后再说一次"]
+    lands = [c for c in args[1:] if c != "*"] or list(store.state["campaigns"])
+    for cc, code in [(cc, ads.code(cc, pid)) for cc in lands for pid, p in products.items() if p in hits]:
+        rec, made = store.state["campaigns"].get(cc), store.state["made"]
+        mine = [k for k in made if k == code or k.startswith(code + " ")]
+        if not rec or not mine:
+            continue
+        try:
+            if code in made:                        # our ad set: forgotten, with its ads, only when the campaign holds none of the product
+                gone = [] if any(ads.key(a["name"]) == code or a["id"] == made[code]["id"] for a in meta.all(rec["id"] + "/adsets", fields="id,name")) else mine
+            else:                                   # taken over without an ad set: only the ads Meta says are deleted, one by one
+                had = {k: meta.get(made[k]["id"], fields="status,effective_status") for k in mine}
+                gone = [k for k, a in had.items() if a["status"] in ("DELETED", "ARCHIVED") or a.get("effective_status") in ("DELETED", "ARCHIVED")]
+        except (MetaError, Unknown) as e:
+            wrong.append(f"{cc}：{e}")
+            continue
+        store.state["made"] = {k: v for k, v in made.items() if k not in gone}
+    store.save()
+    return wrong
+
+
+def carry_out(store, meta, verb, lands, hub, now, args=()):
+    """Do on Meta what the settings now say, and read it back. {country: what Meta has}, and what did not take effect."""
+    with store.lock(wait=CHANGE, ask=True):
+        store.open(now)
+        s = store.settings()
+        if verb == "resume":
+            for cc in lands:                        # the client's word: also what a person paused by hand, or took away
+                revive(store, meta, cc)
+        unmade = remake(store, meta, args, hub, now) if verb == "include" else []
+        r = Round(store, meta, s, now, hub, only=set(lands), make=False, sync=verb in ("sync", "exclude", "include"))
+        r.run()
+        wrong = unmade + [t for k, t in r.found.items() if k.split(":")[1] in ("read", "late", "switch", "account", "campaign", "set", "ships")
+                 and (k != "shop:read" and not k.endswith(":ships") or verb in ("sync", "exclude", "include"))]
+        got = {}
+        for cc in lands:
+            rec = store.state["campaigns"].get(cc)
+            if not rec:
+                got[cc] = {"status": "none"}
+                if verb == "resume":
+                    wrong.append(f"{cc}：要等下一轮建好广告系列，建出来是暂停的，要人去打开")
+                continue
+            try:
+                c = meta.get(rec["id"], fields="status,daily_budget,spend_cap")
+            except (MetaError, Unknown) as e:
+                wrong.append(f"{cc}：{e}")
+                continue
+            stopped, monthly = cc in s["stopped"], money.minor(s["countries"][cc]["monthly"], s["currency"])
+            got[cc] = {"status": c["status"], "daily": money.shown(int(c.get("daily_budget") or 0), s["currency"]), "monthly": money.shown(monthly, s["currency"])}
+            if stopped and c["status"] == ads.ACTIVE:
+                wrong.append(f"{cc}：Meta 上还开着")
+            if verb == "resume" and c["status"] != ads.ACTIVE:
+                wrong.append(f"{cc}：Meta 上还停着" + ("，这个月的钱花完了" if store.state["off"].get(rec["id"]) == "month" else ""))
+            if verb in ("budget", "keep") and ((rec.get("plan") or [0, 0])[1] != monthly or [int(c.get("daily_budget") or 0)] != rec.get("daily")):
+                wrong.append(f"{cc}：今天的钱还没有改成")
+        return got, list(dict.fromkeys(wrong))
+
+
+def revive(store, meta, cc):
+    """Let a country run again although a person paused its campaign, or deleted it (a new one is then made)."""
+    rec = store.state["campaigns"].get(cc)
+    if not rec:
+        return
+    try:
+        c = meta.get(rec["id"], fields="status")
+    except (MetaError, Unknown):
+        return                                      # the round that follows says what is wrong
+    if c["status"] in ("DELETED", "ARCHIVED"):
+        store.state["past"][rec["id"]] = cc             # what it spent still counts, for the month and for the report
+        del store.state["campaigns"][cc]
+        store.state["made"] = {k: v for k, v in store.state["made"].items() if v.get("country") != cc}
+    elif c["status"] == ads.PAUSED:
+        store.state["off"].setdefault(rec["id"], "client")
+    store.save()
+
+
+
+def named(store, meta, ids, want, now, dry=False):
+    """Flow 4, the ads of the client's account that the client names (R29). Dry (D9): each as it is and what is asked. Else (D11): each is kept
+    as it is first, and the first goes alone: the others only when it reads back right and Meta has nothing against it. No round turns an ad on."""
+    seen = {i: edit.read(meta, i) for i in ids}
+    if other := [i for i, b in seen.items() if f"act_{b.get('account_id')}" != meta.account]:
+        raise Refusal("other_account", f"这几条广告不在客户的广告账户里：{'、'.join(other)}", "openmax-meta edit AD --set status=PAUSED --dry")
+    if dry:
+        return {"ads": [{**edit.brief(b), "to": want, **edit.plan(b, want)} for b in seen.values()]}
+    with store.lock(wait=CHANGE, ask=True):
+        state = store.open(now)
+        got = edit.each(meta, ids, want, lambda b: store.put(f"edited/{b['id']}.json", json.dumps(b, ensure_ascii=False)), one_first=True)
+        for a in [a for a in got["ads"] if a["code"] in SAID]:
+            state["journal"].append({"at": now.isoformat(), "country": next((v["country"] for v in state["made"].values() if v.get("id") == a["ad"] and v.get("country")), "广告"),
+                                     "text": f"按客户点名改了 {a['ad']}：{SAID[a['code']]}"})
+        store.save()
+    return {**got, "ads": [{**edit.brief(a["after"]), **{k: v for k, v in a.items() if k != "after"}} for a in got["ads"]]}

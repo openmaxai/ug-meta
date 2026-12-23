@@ -1,0 +1,13 @@
+{
+  "source": "视频各版位：Ads Manager 的报错原文（2026-12-14）。「不能投」一档和图片是工作值。见裁决 R20。「frames」是各版位整张放得下的画幅，4:5 在 Marketplace 这几处上下各切掉一点，见裁决 R34。",
+  "frames": [
+    {"name": "信息流", "whole": ["4:5", "1.91:1"]},
+    {"name": "快拍和 Reels", "whole": ["9:16", "9:16"], "bars": ["9:16", "1.91:1"]},
+    {"name": "Marketplace、右边栏、视频信息流", "whole": ["1:1", "1.91:1"]}],
+  "image": {"require": {"min_w": 500, "min_h": 262, "ratio": ["9:16", "1.91:1"]}, "placements": []},
+  "video": {"require": {"min_w": 500, "min_h": 262, "ratio": ["9:16", "1.91:1"], "max_s": 900},
+            "placements": [
+              {"name": "Facebook Reels 插播", "min_s": 5, "max_s": 15},
+              {"name": "IG 发现首页", "ratio": ["9:16", "4:5"], "max_s": 3600},
+              {"name": "IG 搜索结果", "ratio": ["4:5", "16:9"], "max_s": 3600}]}
+}

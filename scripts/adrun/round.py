@@ -1,0 +1,636 @@
+"""One round: read Meta, the shop and the creatives from scratch, and do only the difference. Money first, because it needs nothing but
+Meta. Then what may be sold. Then the ads that are missing. Each country, product and ad fails alone. What was done is written down before
+the next thing is tried."""
+
+import itertools
+import os
+from collections import Counter
+from datetime import datetime, timedelta
+from decimal import Decimal
+from zoneinfo import ZoneInfo
+
+from ug_meta_api import creative, insights, listing
+from ug_meta_api.graph import MetaError, OutOfTime, Unknown
+from ug_meta_api.media import film
+
+from . import Refusal, Unclear, ads, catalog, fit, money, shelf, texts, week
+from .ads import ACTIVE, PAUSED
+
+MAX_ADS, IN_A_ROW, PERSON_DAYS = 50, 5, 7       # ads Meta takes in one ad set; refusals before a country waits; days a person's yes holds
+JUDGED, ENOUGH = 14, 3                          # days an ad's return is judged by; orders' worth of money it must have spent before
+FAILED = (MetaError, Unknown, OSError, LookupError, TypeError, ValueError, AttributeError)         # the last four: an answer or a file in a shape nobody expected
+STAGE = {**dict.fromkeys(("switch", "set", "full"), "goods"), **dict.fromkeys(("ad", "row"), "ads"), "tracking": "tracking"}      # the part of a round that looks at a problem again; else the money
+
+
+def said(e):
+    return str(e) if isinstance(e, (MetaError, Refusal, Unknown)) else f"没料到的情况（{type(e).__name__}：{e}）"
+
+
+class Round:
+    def __init__(self, store, meta, settings, now, hub, only=None, make=True, sync=False):
+        self.store, self.state, self.meta, self.s, self.now, self.hub = store, store.state, meta, settings, now, hub
+        self.only, self.make, self.sync = only, make, sync          # sync: the catalog ads are brought up to date now, not once a day
+        self.day = now.astimezone(ZoneInfo(settings["zone"])).date()
+        self.cur = settings["currency"]
+        self.found, self.clean, self.row, self.mode, self.unsure = {}, set(), {}, {}, set()
+        self.made, self.whole = 0, True
+        self.past = None                            # the account's year, read when the first country needs it
+        self.live = {}                              # {country: {"campaign":…, "sets": {code: …}, "ads": {key: …}}}
+
+    # --- writing down ---
+    def bad(self, scope, what, text):
+        self.found[f"{scope}:{what}"] = text
+
+    def did(self, country, text):
+        self.state["journal"].append({"at": self.now.isoformat(), "country": country, "text": text})
+        self.store.save()
+
+    # --- the round ---
+    def run(self):
+        """True when every country was gone through."""
+        countries = [c for c in self.s["countries"] if self.only is None or c in self.only]
+        try:
+            for cc in countries:
+                try:
+                    self.money(cc)
+                except Refusal as e:
+                    self.bad(cc, "campaign", e.text)
+                except FAILED as e:
+                    self._failed(cc, "read", f"{cc}：{said(e)}", e)
+                if f"{cc}:read" not in self.found:
+                    self.clean.add(cc + ":money")
+            queue = self.goods([c for c in countries if c in self.live])
+            self.clean.add("meta:late")
+            if self.make:
+                self.build(queue)
+            self.clean |= {k.replace(":goods", ":ads") for k in self.clean if k.endswith(":goods")}
+        except OutOfTime:
+            self.clean.add("meta:account")
+            if "meta:late" not in self.clean:       # only making ads may be left for the next round
+                self.whole = False
+                self.bad("meta", "late", "这一轮的时间不够，有的国家没有看完")
+        except MetaError as e:
+            self.whole = False
+            self.bad("meta", "account", f"Meta 嫌请求太多，这一轮没做完：{e.text}" if e.throttled else f"Meta 不让程序操作了，投放照原样跑着，程序改不了：{e.text}")
+        else:
+            self.clean.add("meta:account")
+        self.settle()
+        return self.whole
+
+    def _failed(self, cc, what, text, e):
+        """One part of a country did not go through: the round is not whole, and goes on with the next part unless Meta refuses everything."""
+        self.whole = False
+        self.bad(cc, what, text)
+        self._stop_if_fatal(e)
+
+    @staticmethod
+    def _stop_if_fatal(e):
+        if isinstance(e, MetaError) and (e.fatal or e.throttled):
+            raise e
+
+    def settle(self):
+        """Bring the list of what is wrong up to date. A part nobody looked at this time keeps what it had."""
+        open_ = self.state["problems"]
+        if self.make:
+            for k in [k for k in open_ if k not in self.found]:
+                scope, what = k.split(":")[:2]
+                if (open_[k]["last"] < self.state["reported"] if scope == "state" else              # over at once, but the morning report says it
+                        {scope, f"{scope}:{what}", f"{scope}:{STAGE.get(what, 'money')}"} & self.clean):
+                    del open_[k]
+        for k, text in self.found.items():
+            p = open_.setdefault(k, {"first": self.now.isoformat(), "told": False})
+            p["text"], p["last"] = text, self.now.isoformat()
+        self.store.save()
+
+    # --- one country: what Meta holds, then its money ---
+    def money(self, cc):
+        c = self.campaign(cc)
+        if c is None:
+            return
+        sets, rows, known = {}, {}, {v["id"]: k for k, v in self.state["made"].items()}
+        all_sets = self.meta.all(c["id"] + "/adsets", fields="id,name,status")
+        all_ads = listing.ads(self.meta, c["id"])
+        for a in all_sets:
+            self._ours(cc, sets, a, 1, known)
+        for a in all_ads:
+            self._ours(cc, rows, a, 2, known)
+        self.live[cc] = {"campaign": c, "sets": sets, "ads": rows, "all_sets": all_sets, "all_ads": all_ads}
+        for step, key, what in ((lambda: self.cap(cc, c), "read", "写花费上限"), (lambda: self.waste(cc, c, rows), "waste", "停白花钱的广告"),
+                                (lambda: self.poor(cc, c, rows), "poor", "停回报低的广告")):
+            try:                                    # each on its own: a cap Meta does not take must not let an ad burn money
+                step()
+            except FAILED as e:
+                self._failed(cc, key, f"{cc}：{what}没做成：{said(e)}", e)
+        refused = [a for a in rows.values() if a.get("effective_status") == "DISAPPROVED"]
+        if refused:
+            self.bad(cc, "disapproved", f"{cc}：{len(refused)} 条广告没过 Meta 的审核，例如「{refused[0]['name']}」")
+
+    def _ours(self, cc, into, a, parts, known):
+        """Ours by the number we wrote down, else by the code in the name (the numbers are gone when the state is lost)."""
+        if a["id"] in self.state["strangers"]:
+            return
+        k = known.get(a["id"]) or ads.key(a["name"])
+        if not k or len(k.split()) != parts:
+            return
+        if k in into:
+            self.bad(cc, "twice:" + k, f"{cc}：有两个一样的「{a['name']}」，程序只管先建的那个，另一个请人看一下")
+            if int(a["id"]) > int(into[k]["id"]):
+                return
+        into[k] = a
+        rec = self.state["made"].setdefault(k, {})
+        rec.update(id=a["id"], country=cc, opened=rec.get("opened", False) or a["status"] == ACTIVE)
+
+    def campaign(self, cc):
+        """The country's campaign as Meta has it; made, paused, when there is none. None when there is nothing to do with it."""
+        fields = "id,name,status,daily_budget,spend_cap,created_time,promoted_object"
+        rec, title = self.state["campaigns"].get(cc) or {}, "OpenMax " + cc
+        if rec.get("id"):
+            c = self.meta.get(rec["id"], fields=fields)
+            if c["status"] in ("DELETED", "ARCHIVED"):
+                raise self._gone(cc)
+            return c
+        found = [x for x in self.meta.all(self.meta.account + "/campaigns", fields=fields) if x["name"] == title] or self._renamed(cc, fields)
+        if len(found) > 1:
+            self.bad(cc, "campaigns", f"有 {len(found)} 个叫「{title}」的广告系列，程序只管最早的那个")
+        if found:
+            c = min(found, key=lambda x: int(x["id"]))
+        elif not self.make or cc in self.s["stopped"]:
+            return None
+        else:
+            for x in self.meta.all(self.meta.account + "/campaigns", fields=fields, effective_status=["ARCHIVED"]):
+                if x["name"] == title and x["id"] not in self.state["past"]:       # our record is lost and a person put it away: what it spent still counts
+                    self.state["campaigns"][cc] = {"id": x["id"]}
+                    self.store.save()
+                    raise self._gone(cc)
+            monthly = money.minor(self.s["countries"][cc]["monthly"], self.cur)
+            body = {"name": title, "objective": "OUTCOME_SALES", "status": PAUSED, "special_ad_categories": [], "buying_type": "AUCTION",
+                    "bid_strategy": "LOWEST_COST_WITHOUT_CAP", "daily_budget": money.daily(monthly, self.day), "spend_cap": monthly}
+            if top := catalog.catalog_id(self):     # said now or never: a campaign takes no catalog later
+                body["promoted_object"] = {"product_catalog_id": top}
+            c = {**body, "id": self.meta.post(self.meta.account + "/campaigns", body)["id"], "created_time": self.now.isoformat()}
+            self.did(cc, "建了广告系列，暂停着等人打开")
+        self.state["campaigns"][cc] = {"id": c["id"]}
+        self.store.save()
+        return c
+
+    @staticmethod
+    def _gone(cc):
+        return Refusal("campaign_gone", f"{cc} 的广告系列被人删了或归档了，程序没有再建。要重新投，请跑 resume {cc}")
+
+    def _renamed(self, cc, fields):
+        """A person renamed the campaign, and our record is lost: the ad sets in it still carry our codes."""
+        for a in self.meta.all(self.meta.account + "/adsets", fields="name,campaign_id"):
+            if ads.key(a["name"]) and a["name"].startswith(cc + " "):
+                c = self.meta.get(a["campaign_id"], fields=fields)
+                if c["status"] not in ("DELETED", "ARCHIVED"):
+                    return [c]
+        return []
+
+    def spent(self, cc, c):
+        """What went out this month, and on each day of this week."""
+        rec, first, start, own, gone = self.state["campaigns"][cc], self.day.replace(day=1), week.begin(self.day), {}, {}
+        for into, ids in ((own, [c["id"]]), (gone, self._before(cc))):
+            for i in ids:
+                for d, n in insights.by_day(self.meta, i, min(first, start), self.day, self.cur).items():
+                    into[d] = into.get(d, 0) + n["spend"]
+        mine, rec["elsewhere"] = (sum(n for d, n in days.items() if d >= first.isoformat()) for days in (own, gone))
+        rec["spent"] = mine + rec["elsewhere"]
+        rec["went"] = {d: own.get(d, 0) + gone.get(d, 0) for d in {*own, *gone} if d >= start.isoformat()}
+        rec["at"] = self.now.isoformat()
+
+    def _before(self, cc):
+        """The country's campaigns that were deleted or put away and replaced."""
+        return [i for i, land in self.state["past"].items() if land == cc]
+
+    def plan(self, cc, monthly):
+        """What today gets: weekdays weighed once a week, amounts every day and at once when the month's money changes. None: the core did not say, and what Meta has stays (R35)."""
+        rec, start = self.state["campaigns"][cc], week.begin(self.day).isoformat()
+        if rec.get("week") != start or "order" not in rec:         # the second: a state from before orders were weighed
+            try:
+                if self.past is None:
+                    try:
+                        self.past = insights.history(self.meta, week.begin(self.day) - timedelta(days=365), week.begin(self.day) - timedelta(days=2), self.cur)          # whole weeks, up to a Sunday
+                    except OutOfTime:
+                        raise
+                    except Exception as e:          # asked once a round, not once a country
+                        self.past = e
+                if isinstance(self.past, Exception):
+                    raise self.past
+                rec["order"] = money.order_value(self.past, cc)
+                rec["weights"], rec["why"] = week.weigh(self.past.get(cc, {}), week.begin(self.day), monthly, self.cur)
+                rec["week"] = start
+            except OutOfTime:
+                raise
+            except Exception as e:                  # the weights are no reason to leave the day without its money
+                self._stop_if_fatal(e)
+                old = "week" in rec
+                rec.setdefault("weights", week.EVEN)
+                rec["why"] = "过去几周的成绩这次没读到，先" + ("照上周的比例" if old else "每天一样多")
+                self.bad(cc, "week", f"{cc}：{rec['why']}，下一轮再读：{said(e)}")
+        today, ask = self.day.isoformat(), rec.get("ask") or {"day": "", "to": None}
+        if rec.get("amount", [None])[0] != monthly:           # since when the month has had this amount: a raise we asked for takes one step in, any other amount is the new normal
+            rec.update(step=max(rec.get("step", 0) - 1, 0) if (ask["day"][:7], ask["to"]) == (today[:7], monthly) else 0, amount=[monthly, today], level=None, last=None)
+        key = [today, monthly, rec["weights"], rec.get("step", 0)]
+        if rec.get("plan") != key:
+            if (rec.get("plan") or [None])[0] != today:
+                rec["last"] = rec.get("level")      # yesterday's, however often today's amount is worked out
+            kept = {d: n for d, n in rec.get("days", {}).items() if start <= d < today}
+            try:
+                days, rec["level"], rec["short"] = week.spread(rec, self.day, monthly, self.s["least"], self.cur)
+            except Exception as e:                  # any: the cap and the pause come after this
+                self.bad(cc, "week", f"{cc}：今天的预算没有算出来，Meta 上的数先不动；每月上限和停广告照常，下一轮再算：{said(e)}")
+                return None
+            rec["days"], rec["plan"] = {**kept, **days}, key
+        return rec["days"][today]
+
+    def cap(self, cc, c):
+        """The month's cap and the day's amount on the campaign, and its pause when the month is used up or the client says stop."""
+        self.spent(cc, c)
+        rec, month = self.state["campaigns"][cc], f"{self.day:%Y-%m}"
+        monthly = money.minor(self.s["countries"][cc]["monthly"], self.cur)
+        if rec.get("read") != self.day.isoformat():
+            born = datetime.fromisoformat(c["created_time"]).astimezone(ZoneInfo(self.s["zone"])).date()
+            rec["base"] = insights.spent_before(self.meta, c["id"], born, self.day, self.cur)
+            rec["read"] = self.day.isoformat()
+        why = "client" if cc in self.s["stopped"] else "month" if rec["spent"] >= monthly else None
+        self.switch(cc, c, why, {"client": "客户要停", "month": "这个月的钱花完了"}.get(why), f"{cc} 整个国家")
+        want = rec["base"] + max(monthly - rec["elsewhere"], self.s["least"])       # Meta takes no smaller cap; the month's end is watched above too
+        same = rec.get("month") == month and rec.get("monthly") == monthly
+        change, day = {}, self.plan(cc, monthly)
+        if int(c.get("spend_cap") or 0) != want and want > rec["base"] + rec["spent"] - rec["elsewhere"]:       # Meta takes no cap below what is spent
+            change["spend_cap"] = want
+            if same and rec.get("cap") == want:
+                self.bad(cc, "cap", f"{cc}：有人改过 Meta 上的花费上限，已经改回这个月的 {money.shown(monthly, self.cur)}")
+        have = int(c.get("daily_budget") or 0)
+        if day is not None:
+            rec["hand"] = self.by_hand(cc, rec, monthly, have, day)
+        if day is not None and not rec["hand"] and have != day:
+            change["daily_budget"] = day
+            rec["daily"] = [have, day]              # written down first: if the answer is lost, either of the two is ours
+            self.store.save()
+        if change:
+            self.meta.post(c["id"], change)
+            c.update(change)
+            self.did(cc, "，".join(([f"这个月最多花 {money.shown(monthly, self.cur)}"] if "spend_cap" in change else [])
+                                  + ([f"今天的预算写成 {money.shown(day, self.cur)}"] if "daily_budget" in change else [])))
+        rec.update(month=month, monthly=monthly, cap=want)
+        if day is not None and not rec["hand"]:
+            rec["daily"] = [day]
+        rec["real"] = {**{d: n for d, n in rec.get("real", {}).items() if d >= (week.begin(self.day) - timedelta(days=1)).isoformat()}, self.day.isoformat(): int(c["daily_budget"])}
+        self.store.save()
+
+    def by_hand(self, cc, rec, monthly, have, day):
+        """The amount somebody set in Ads Manager today: it holds today, and the client is asked whether it stays (`keep`). None otherwise."""
+        if rec.get("monthly") != monthly:           # the first round, or the client's own word since
+            rec.pop("asked", None)
+            return None
+        today, q, unit = self.day.isoformat(), rec.get("asked") or {}, 1 if self.cur in money.WHOLE else 100
+        if have == day or have in (*rec["daily"], *rec["days"].values()):       # an older state still knows the week
+            if q.get("day") == today:               # put back by hand: nothing is left to keep
+                rec.pop("asked")
+            return None
+        if rec.get("hand") == have:                 # asked before: over with the day it was set on
+            return have if q.get("day") == today else None
+        new = max(int(monthly * have * rec["level"]) // max(day, 1) // unit * unit, self.s["least"])          # with this month's money the normal day is what they set
+        a, b, c, d = (money.shown(n, self.cur) for n in (day, have, monthly, new))
+        rec["asked"] = {"day": today, "monthly": money.plain(new, self.cur), "told": False, "text":
+                        f"{cc}：今天有人{'又改了一次，以这一条为准：' if q.get('day') == today else ''}在 Meta 上把每天的预算从 {a} 改成了 {b}，今天照 {b} 花。\n要一直保持这个幅度吗？保持的话，每月上限从 {c} 变成 {d}，后面每天的预算按它重新分。\n"
+                        "要保持，请回复「保持」；不保持或者没有回复，明天恢复原来的计划。"}
+        self.did(cc, f"有人把今天的预算从 {a} 改成了 {b}，今天照他的，问客户要不要保持")
+        return have
+
+    def switch(self, cc, thing, why, said, label):
+        """Pause for a reason, and turn on again only what we paused. True when a person has it paused although it could run."""
+        off = self.state["off"]
+        if thing["status"] == ACTIVE:
+            off.pop(thing["id"], None)
+            if why:
+                off[thing["id"]] = why              # written down first: if the answer is lost, we still know it was us
+                self.store.save()
+                try:
+                    self.meta.post(thing["id"], {"status": PAUSED})
+                except MetaError:
+                    off.pop(thing["id"], None)
+                    raise
+                thing["status"] = PAUSED
+                self.did(cc, f"停了{label}：{said}")
+        elif why:
+            off.update({thing["id"]: why} if thing["id"] in off else {})
+        elif thing["id"] in off:
+            self.meta.post(thing["id"], {"status": ACTIVE})
+            thing["status"] = ACTIVE
+            off.pop(thing["id"])
+            self.did(cc, f"重新打开了{label}")
+        else:
+            return True
+        return False
+
+    def waste(self, cc, c, rows):
+        """Stop an ad that spent today's limit with no cart, no checkout and no order."""
+        carts = None
+        if f"{cc}:tracking" in self.state["problems"] and (carts := insights.happened(self.meta, self.day, "cart")):
+            self.clean.add(cc + ":tracking")        # it is over only when a cart is seen again
+        if c["status"] != ACTIVE:
+            return
+        limit, by_id = self.most(cc)[0], {a["id"]: a for a in rows.values()}
+        for r in insights.ads(self.meta, {c["id"]}, self.day, self.day):
+            if r["spend"] < limit or r["cart"] or r["checkout"] or r["orders"] or not self._may_stop(by_id.get(r["ad"])):
+                continue
+            carts = insights.happened(self.meta, self.day, "cart") if carts is None else carts
+            if not carts:
+                self.bad(cc, "tracking", f"{cc}：整个账户 7 天没有一次加购，多半是像素坏了。这段时间白花钱的广告一条都没停，请检查像素")
+                return
+            self._stop(cc, by_id[r["ad"]], f"今天花了 {money.shown(r['spend'], self.cur)}，没有加购、结账和购买")
+
+    def most(self, cc):
+        """(what an ad may spend in a day with nothing to show, what one order may cost). An order may cost what it brings on average
+        over the return the client wants at least; a day's limit is that, and never more than half an even day, or a small country would
+        never reach it. The client's own `stop_loss` goes before. The second is None while it cannot be told."""
+        land, order, least = self.s["countries"][cc], self.state["campaigns"][cc].get("order"), self.s.get("stop_roas")
+        one = int(order / Decimal(least)) if order and least else None
+        half = money.daily(money.minor(land["monthly"], self.cur), self.day) // 2
+        return money.minor(land["stop_loss"], self.cur) if land.get("stop_loss") else max(min(one or half, half), 1), one
+
+    def poor(self, cc, c, rows):
+        """Once a day: stop an ad that brought too little for its money in the last whole days, even were there one order more."""
+        rec, one, today = self.state["campaigns"][cc], self.most(cc)[1], self.day.isoformat()
+        if c["status"] != ACTIVE or not one or rec.get("judged") == today:
+            return
+        got, by_id = {}, {a["id"]: a for a in rows.values()}
+        for r in insights.ads(self.meta, {c["id"]}, self.day - timedelta(days=JUDGED), self.day - timedelta(days=1)):
+            had = got.setdefault(r["ad"], Counter())
+            had.update(spend=r["spend"], sales=r["sales"])
+        least = Decimal(self.s["stop_roas"])
+        low = [(i, n) for i, n in got.items() if n["spend"] >= ENOUGH * one and n["sales"] + rec["order"] < least * n["spend"] and self._may_stop(by_id.get(i))]
+        if low and not insights.happened(self.meta, self.day, "purchase"):
+            return self.bad(cc, "orders", f"{cc}：整个账户 7 天没有一次购买，可能是像素没有把购买记下来。回报低的广告一条都没停，请先检查像素")
+        done = [self._stop(cc, by_id[i], f"过去 {JUDGED} 天花了 {money.shown(n['spend'], self.cur)}，卖了 {money.shown(n['sales'], self.cur)}，再多算一单也不到花费的 {self.s['stop_roas']} 倍") for i, n in low]
+        if all(done):                               # else looked at again in the next round
+            rec["judged"] = today
+            self.store.save()
+
+    def _may_stop(self, ad):
+        """Ours, running, and not turned on again by a person after we stopped it."""
+        was = ad and self.state["waste"].get(ad["id"])
+        return bool(ad) and ad["status"] == ACTIVE and not (
+            was and was["done"] and self.day - datetime.fromisoformat(was["day"]).date() < timedelta(days=PERSON_DAYS))
+
+    def _stop(self, cc, ad, why):
+        log = self.state["waste"]
+        log[ad["id"]] = {"day": self.day.isoformat(), "done": False}
+        self.store.save()
+        try:
+            self.meta.post(ad["id"], {"status": PAUSED})
+        except FAILED as e:                         # one ad Meta does not stop must not keep the others running
+            self._failed(cc, "waste:" + ad["id"], f"{cc}：广告「{ad['name']}」该停，没停成：{said(e)}", e)
+            return False
+        ad["status"], log[ad["id"]]["done"] = PAUSED, True
+        self.did(cc, f"停了广告「{ad['name']}」：{why}")
+        return True
+
+    # --- what may be sold, and what is missing ---
+    def goods(self, countries):
+        """Switch the ad sets to what the shop can sell; the ads to make, each product's first creative before any second."""
+        try:
+            products = shelf.catalog(self.hub, self.now)
+            shelf.options(self.hub, products, self.s.get("rules") or {})
+            if missing := shelf.unmatched(products, self.s.get("rules") or {}):
+                raise Unclear(f"缺货规则里的「{'、'.join(missing)}」在店铺商品里一个都没有，看商品页上选项和值怎么写，改 rules")
+            self.clean.add("shop")
+        except Unclear as e:
+            self.bad("shop", "read", f"{e}。停和开都没有动，也没有建新广告")
+            products = None
+        made = shelf.Creatives(self.now, self.state["hashes"], products, self.s.get("folders")).read(self.s["creatives"], self.hub, self.s.get("library"))
+        self.state["hashes"] = {p: v for p, v in made.hashes.items() if os.path.exists(p)}
+        self.state["codes"] = {**self.state["codes"], **{c["key"]: c["id"] for rows in made.found.values() for c in rows}}
+        if products is not None:
+            for k, text in made.problems.items():
+                self.bad("creatives", k, text)
+            self.clean.add("creatives")
+        queue, served = [], {g for p in (products or {}).values() for v in p["rows"] for g in v["geo"]}
+        for cc in countries:
+            try:
+                self.unwanted(cc, made.stop)
+                if served and cc not in served:     # the shop counts stock by where it is sent, and nobody said what is sent there
+                    self.bad(cc, "ships", f"{cc}：没说从哪些仓发货，库存算不出来。停和开都没有动，也没有建新广告。问客户，再写进店铺包的 SHOPIFY_SERVE")
+                elif products is not None:
+                    queue += self.country(cc, products, made.found)
+                    self.clean.add(cc + ":goods")
+            except FAILED as e:
+                self.bad(cc, "switch", f"{cc}：{said(e)}")
+                self._stop_if_fatal(e)
+        return [x for rows in itertools.zip_longest(*[[q for q in queue if q[0] == cc] for cc in countries]) for x in rows if x]
+
+    def unwanted(self, cc, stop):
+        keys = {shelf.short(i): why for i, why in stop.items()}
+        for k, a in self.live[cc]["ads"].items():
+            why = keys.get(k.split()[1])
+            if why and a["status"] == ACTIVE:
+                self.meta.post(a["id"], {"status": PAUSED})
+                a["status"] = PAUSED
+                self.did(cc, f"停了广告「{a['name']}」：{why}")
+
+    def country(self, cc, products, creatives):
+        excluded = {str(h).strip().lower() for h, where in self.s["excluded"].items() if "*" in where or cc in where}
+        why_not = {p: shelf.barred(x, cc, self.s.get("rules") or {}) for p, x in products.items()}
+        sells = {p for p, why in why_not.items() if not why}
+        self._believe(cc, len(sells))
+        allowed = {p for p in sells if not products[p]["names"] & excluded}
+        deleted = {p for p in allowed if ads.code(cc, p) in self.state["made"] and ads.code(cc, p) not in self.live[cc]["sets"]}
+        wanted = allowed - deleted                  # an ad set a person deleted: not made again, nor shown in the catalog ads, until `include`
+        codes = {ads.code(cc, p): p for p in products}
+        held = []
+        for k, a in self.live[cc]["sets"].items():
+            pid = codes.get(k)
+            why = None if pid in wanted else "client" if pid in sells else "stock"
+            try:
+                if self.switch(cc, a, why, {"client": "客户不投这款", "stock": why_not.get(pid) or "缺货或下架"}.get(why), f"「{a['name'].split(' | ')[0]}」"):
+                    held.append(a["name"].split(" | ")[0])
+            except FAILED as e:
+                self.bad(cc, "set:" + k, f"{a['name']}：{said(e)}")
+                self._stop_if_fatal(e)
+        self.state["count"][cc] = {**self.state["count"][cc], "held": held, "sells": len(wanted), "left_out": dict(Counter(filter(None, why_not.values()))), "with_ads": 0,
+                                   "total": len(products), "excluded": len(sells) - len(allowed), "deleted": sorted(shelf.label(products[p]) for p in deleted), "with_files": sum(bool(creatives.get(p)) for p in wanted),
+                                   "no_files": sorted(shelf.label(products[p]) for p in wanted if not creatives.get(p)), "running": len(
+                                       {k.split()[0] for k, a in self.live[cc]["ads"].items() if a["status"] == ACTIVE} & {k for k, a in self.live[cc]["sets"].items() if a["status"] == ACTIVE})}
+        try:                                        # the products' own ads do not wait for the catalog ad
+            catalog.keep(self, cc, wanted, products)
+        except FAILED as e:
+            self.bad(cc, "set:catalog", f"{cc}：目录广告没有弄好：{said(e)}")
+            if not catalog.local(e):
+                self._stop_if_fatal(e)
+        queue = []
+        for pid in sorted(wanted):
+            code, have = ads.code(cc, pid), [k for k in self.live[cc]["ads"] if k.split()[0] == ads.code(cc, pid)]
+            for c in creatives.get(pid, []):        # what file an ad shows, so that a creative filed under another name is not made twice
+                if (rec := self.state["made"].get(f"{code} {c['key']}")) and "sha" not in rec:
+                    rec["sha"] = c["sha"]
+            shown = {rec.get("sha") for k, rec in self.state["made"].items() if k.startswith(code + " ")}
+            there = {k.split()[1] for k in (*self.live[cc]["ads"], *self.state["made"]) if k.startswith(code + " ")}
+            alive = {a["id"] for a in self.live[cc]["all_ads"]}
+            there |= {k.split()[1] for k, i in self.state["theirs"].items() if k.startswith(code + " ") and i in alive}       # somebody's own ad shows it
+            todo = [c for c in creatives.get(pid, []) if c["key"] not in there and (c["replaces"] or not (shown & (files := {c["sha"], (c.get("tall") or c)["sha"], *c["from"]}) or there & {shelf.short(sha[:12]) for sha in files}))]       # by its file too: so the pack before us named it, and one that runs is not made again in other sizes; one that replaces another is made all the same
+            if len(have) + len(todo) > MAX_ADS:
+                self.bad(cc, "full:" + code, f"{cc}「{products[pid]['title']}」已经有 {len(have)} 条广告，一组最多 {MAX_ADS} 条，多的没有建")
+                todo = todo[:max(0, MAX_ADS - len(have))]
+            self.state["count"][cc]["with_ads"] += bool(have)
+            queue += [(n + len(have), cc, pid, products[pid], c) for n, c in enumerate(todo)]
+        dpa = self.state["catalog"].get(cc, {}).get("state")
+        self.state["count"][cc].update(status=self.live[cc]["campaign"]["status"], to_make=len(queue), catalog=dpa, waiting=(dpa == "waiting") + sum(
+            a["status"] == PAUSED and not self.state["made"][k]["opened"] for k, a in self.live[cc]["ads"].items()))
+        self._note_goods(cc, products, creatives, why_not, allowed, deleted)
+        return [x[1:] for x in sorted(queue, key=lambda x: (x[0], x[2]))]
+
+    def _note_goods(self, cc, products, creatives, why_not, allowed, deleted):
+        """What the console says of each product in the country."""
+        sets, out = self.live[cc]["sets"], {}
+        for pid, p in products.items():
+            code = ads.code(cc, pid)
+            mine = [a for k, a in self.live[cc]["ads"].items() if k.split()[0] == code]
+            why = "stock" if why_not.get(pid) else "deleted" if pid in deleted else None if pid in allowed else "client"
+            out[pid] = {"name": shelf.label(p), "code": code, "stock": shelf.units(p, cc), "why": why, "short": why_not.get(pid), "ads": len(mine), "files": bool(creatives.get(pid)), "price": money.minor(shelf.price(p, cc, self.cur) or 0, self.cur),
+                        "on": (sets.get(code) or {}).get("status") == ACTIVE and any(a["status"] == ACTIVE for a in mine)}
+        self.state["goods"][cc] = out
+
+    def _believe(self, cc, n):
+        """A shop that suddenly sells less than half is believed when the next round says so too."""
+        was = self.state["count"].get(cc) or {}
+        if n < was.get("n", 0) / 2 and not was.get("low"):
+            self.state["count"][cc] = {**was, "low": True}
+            raise Unknown(f"能卖的商品从 {was['n']} 款一下变成 {n} 款，先不动，下一轮还是这样才照做")
+        self.state["count"][cc] = {**was, "n": n, "low": False}
+
+    # --- making ads ---
+    def build(self, queue):
+        """Make what is missing. A video Meta still works on is tried again at the end, then by the next round."""
+        later = []
+        for tries, rows in ((1, queue), (8, later)):
+            for cc, pid, product, c in rows:
+                if self.store.asked():
+                    raise OutOfTime("客户的指令先做")
+                if cc in self.s["stopped"] or ads.code(cc, pid) in self.unsure or self.row.get(cc, 0) >= IN_A_ROW:
+                    continue
+                key = f"{ads.code(cc, pid)} {c['key']}"
+                try:
+                    if self._resting(cc, key):
+                        continue
+                    if not self.ad(cc, pid, product, c, key, tries) and tries == 1:
+                        later.append((cc, pid, product, c))
+                except Refusal as e:
+                    self.bad("creatives", "texts", e.text)
+                    return
+                except FAILED as e:
+                    self._refused(cc, key, product, c, e)
+                    self._stop_if_fatal(e)
+
+    def _resting(self, cc, key):
+        r = self.state["refused"].get(key)
+        if r and datetime.fromisoformat(r["next"]) > self.now:
+            self.bad(cc, "ad:" + key, r["text"])
+            return True
+        return False
+
+    def _refused(self, cc, key, product, c, e):
+        text = f"{cc}「{product['title']}」的素材「{c['id']}」没建成：{said(e)}"
+        self.bad(cc, "ad:" + key, text)
+        self.row[cc] = self.row.get(cc, 0) + 1
+        if self.row[cc] == IN_A_ROW:
+            self.bad(cc, "row", f"{cc}：一连 {IN_A_ROW} 条没建成，这一轮不再给这个国家建新广告")
+        if isinstance(e, MetaError) and (e.fatal or e.throttled):
+            return
+        if isinstance(e, Unknown):                  # its ad set may be there by now: the next listing tells
+            self.unsure.add(key.split()[0])
+        times = self.state["refused"].get(key, {}).get("times", 0) + 1
+        wait = timedelta(hours=min(2 ** times, 24)) - timedelta(minutes=30)
+        self.state["refused"][key] = {"times": times, "next": (self.now + wait).isoformat(), "text": text}
+        self.store.save()
+
+    def media(self, f, tries):
+        """Meta's name for a file; None while a video is still being worked on."""
+        have = self.state["media"]
+        if f["sha"] not in have:
+            with open(f["path"], "rb") as h:
+                raw = h.read()
+            have[f["sha"]] = self.meta.upload_image(raw) if f["kind"] == "image" else self.meta.upload_video(raw, f["sha"][:16] + os.path.splitext(f["path"])[1].lower())
+            self.store.save()
+        if f["kind"] == "image":
+            return {"hash": have[f["sha"]]}
+        try:
+            cover = listing.cover(self.meta, have[f["sha"]], tries)
+        except MetaError as e:
+            if not (e.fatal or e.throttled):        # this upload is no use: the next try sends the file again
+                have.pop(f["sha"], None)
+            raise
+        return cover and {"video_id": have[f["sha"]], "thumbnail_url": cover}
+
+    def others(self, cc, sid):
+        """Whether this set holds an ad the pack did not make."""
+        ours = {v["id"] for v in self.state["made"].values()}
+        return any(a.get("adset_id") == sid and a["id"] not in ours for a in self.live[cc]["all_ads"])
+
+    def already(self, cc, sid, c, media):
+        """An ad of this set that the pack did not make and that shows this file; None when there is none. A picture is told by the name
+        Meta gives its bytes, the same at every upload; a video has no such name, so by its length and size."""
+        if not self.others(cc, sid):
+            return None                             # nothing of anybody else's there: nothing to ask Meta
+        films = [x for x in (film(f["path"]) for f in (c, c.get("tall")) if f) if x] if c["kind"] == "video" else []
+        return listing.showing(self.meta, sid, {m["hash"] for m in media if "hash" in m}, films, {v["id"] for v in self.state["made"].values()})
+
+    def ad(self, cc, pid, product, c, key, tries):
+        label, code, sets = shelf.label(product), ads.code(cc, pid), self.live[cc]["sets"]
+        deck, said = texts.deck(self.store.texts(), product, label, self.s.get("brand", ""), self.day)
+        if code not in sets and catalog.in_catalog_campaign(self, cc) and not catalog.set_of(self, cc):
+            self.bad(cc, "set:products", f"{cc}：这个系列按商品目录建的，新广告组要有商品组，现在没有，新商品的广告没建。在 setup 文件里写 catalog_id")
+            return True
+        fits = fit.judge(c)
+        blocked, missing, unsaid, lacks, full = (fits[k] for k in ("blocked", "missing", "lacks", "absent", "full"))       # unsaid: a size with neither a file nor a verdict
+        if blocked or unsaid:                       # not sent to Meta at all: the client is asked for a better file, or the size wants its verdict
+            self.bad("creatives", "fit:" + c["key"], f"「{label}」的素材「{c['id']}」" + (f"不能投：{'；'.join(blocked)}，要换合格的原片" if blocked else f"没有建广告：{'、'.join(unsaid)} 没有结论（缺这个尺寸，或缺验收过的交付单）。按补尺寸的步骤出交付单，或向客户要这个尺寸"))
+            return True
+        media = self.media(c, tries)
+        tall = self.media(c["tall"], tries) if media and c.get("tall") else None
+        if media is None or (c.get("tall") and tall is None):
+            return False
+        if code in sets and not c["replaces"] and (other := self.already(cc, sets[code]["id"], c, [m for m in (media, tall) if m])):
+            self.state["theirs"][key] = other["id"]
+            self.store.save()
+            self.did(cc, f"「{label}」的素材 {c['id']} 账户里已经有广告「{other['name']}」在用（不是程序建的），没有再建")
+            return True
+        if code not in sets:
+            sets[code] = {"id": self.ad_set(cc, ads.name(cc, label, code), catalog.set_of(self, cc)), "name": ads.name(cc, label, code), "status": ACTIVE}
+            self.state["made"][code] = {"id": sets[code]["id"], "country": cc}
+            self.did(cc, f"建了「{label}」的广告组")
+        title = ads.name(cc, label, code, c["key"])
+        on = bool(self.store.settings().get("auto_open")) and not (c["unseen"] or c["replaces"] or c["ordered"])        # read for each ad: the client may say "off" meanwhile; what an agent cut and the client has not said yes to, or replaces an ad, is looked at first
+        rows = creative.forms(title, c["kind"], media, deck, self.link(cc, product), self.who(), tall, ads.URL_TAGS, () if (as_is := "none" in c["sizes"].values()) else ("crop",) if on else ("crop", "expand"), full)       # what Meta draws by AI is looked at before it runs
+        if as_is:                                   # a size we did not make, Meta does not make either: no form goes without the switches, one dict they share
+            rows = [r for r in rows if "degrees_of_freedom_spec" in r]
+            rows[0]["degrees_of_freedom_spec"]["creative_features_spec"].update({"adapt_to_placement": {"enroll_status": "OPT_OUT"}} if c["kind"] == "image" else {})
+        body = {"name": title, "adset_id": sets[code]["id"], "status": ACTIVE if on else PAUSED,
+                "tracking_specs": [{"action.type": ["offsite_conversion"], "fb_pixel": [self.s["pixel_id"]]}]}
+        mode = c["kind"] + (" tall" if tall else "") + (" as is" if as_is else "") + (" full" if full else "")
+        got, self.mode[mode] = creative.ladder(rows, self.mode.get(mode, 0), lambda form: self.meta.post(self.meta.account + "/ads", {**body, "creative": form}))
+        self.state["made"][key] = {"id": got["id"], "country": cc, "sha": c["sha"], "opened": on}
+        self.state["wrote"].update(said)
+        self.state["refused"].pop(key, None)
+        self.row[cc] = 0
+        self.made += 1
+        self.did(cc, f"建了广告「{label}」，素材 {c['id']}，" + ("直接打开了（客户说过新广告自动打开）" if on else "暂停着等人打开") + ("，尺寸是 Agent 补的，客户还没验收，先看预览再打开" if c["unseen"] else "") + ("" if "asset_feed_spec" in rows[self.mode[mode]] else "；Meta 只收了一条文字") + ("；素材自带提醒：" + "、".join(c["warnings"]) if c["warnings"] else "") + ("；这些版位放不了：" + "、".join(missing) if missing else "") + (f"；没有 {'、'.join(lacks)} 的版本" if lacks else "") + ("，只投快拍和 Reels" if full else "")
+                 + ("；组里有别人建的广告，如果用的是同一张图，正式跑时不会建" if c["kind"] == "image" and media.get("hash") == "dry" and self.others(cc, sets[code]["id"]) else ""))
+        return True
+
+    def who(self):
+        return {"page_id": self.s["page_id"], **({"instagram_user_id": self.s["instagram_id"]} if self.s.get("instagram_id") else {})}
+
+    def ad_set(self, cc, title, sid):
+        extra = dict(self.s["countries"][cc].get("extra") or {})
+        targeting = {"geo_locations": {"countries": [cc]}, "targeting_automation": {"advantage_audience": 1}, **extra.pop("targeting", {})}
+        return self.meta.post(self.meta.account + "/adsets", {
+            "name": title, "campaign_id": self.live[cc]["campaign"]["id"], "status": ACTIVE, "billing_event": "IMPRESSIONS",
+            "optimization_goal": "OFFSITE_CONVERSIONS", "attribution_spec": [{"event_type": "CLICK_THROUGH", "window_days": 1}], "destination_type": "WEBSITE", "targeting": targeting,
+            "promoted_object": {**({"product_set_id": sid} if sid else {"pixel_id": self.s["pixel_id"]}), "custom_event_type": "PURCHASE"}, **extra})["id"]
+
+    def link(self, cc, product):
+        path = (self.s["countries"][cc].get("path") or "").strip("/")
+        host, _, rest = product["url"].partition("://")[2].partition("/")
+        return f"https://{host}/" + (path + "/" if path else "") + rest
