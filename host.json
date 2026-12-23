@@ -4,7 +4,7 @@
   "install_name": "meta",
   "short": "meta",
   "kind": "role",
-  "version": "0.22.0",
+  "version": "0.24.0",
   "cli": {"bin": "openmax-meta", "entry": "scripts/meta.py", "doctor": ["doctor", "--json"]},
   "data": {"env": "META_DATA_DIR", "exchange": "UG_HUB_DIR"},
   "verbs": [
