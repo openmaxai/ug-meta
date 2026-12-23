@@ -1,0 +1,398 @@
+# customer.value/1
+{
+  "contract": "customer.value/1",
+  "producer": "meas",
+  "produced_at": "2026-11-20T03:00:00Z",
+  "as_of": "2026-10-31",
+  "currency": "XTS",
+  "since_month": "2024-10",
+  "payback_days_main": 90,
+  "variable_cost_share": {
+    "value": null,
+    "state": "none"
+  },
+  "markets": [
+    {
+      "market": "DEMOXA",
+      "repurchase": [
+        {
+          "days": 30,
+          "eligible": 2400,
+          "repeat": 96,
+          "share": 0.04,
+          "low": 0.0329,
+          "high": 0.0486,
+          "thin": false
+        },
+        {
+          "days": 60,
+          "eligible": 2300,
+          "repeat": 161,
+          "share": 0.07,
+          "low": 0.0603,
+          "high": 0.0812,
+          "thin": false
+        },
+        {
+          "days": 90,
+          "eligible": 2200,
+          "repeat": 176,
+          "share": 0.08,
+          "low": 0.0694,
+          "high": 0.0921,
+          "thin": false
+        },
+        {
+          "days": 180,
+          "eligible": 1900,
+          "repeat": 228,
+          "share": 0.12,
+          "low": 0.1061,
+          "high": 0.1354,
+          "thin": false
+        },
+        {
+          "days": 365,
+          "eligible": 1200,
+          "repeat": 192,
+          "share": 0.16,
+          "low": 0.1403,
+          "high": 0.1818,
+          "thin": false
+        }
+      ],
+      "gap": {
+        "median_days": 45,
+        "customers": 96,
+        "thin": false
+      },
+      "value": [
+        {
+          "days": 30,
+          "state": "read",
+          "eligible": 2400,
+          "basis": "margin",
+          "value": 36.96,
+          "low": 36.58,
+          "high": 37.34,
+          "revenue_per_customer": 52.8,
+          "margin_rate": 0.7,
+          "goods_share": 0.3,
+          "cost_coverage": 0.9,
+          "variable_cost_share": null,
+          "thin": false,
+          "interval": "ok"
+        },
+        {
+          "days": 60,
+          "state": "read",
+          "eligible": 2300,
+          "basis": "margin",
+          "value": 38.43,
+          "low": 37.92,
+          "high": 38.94,
+          "revenue_per_customer": 54.9,
+          "margin_rate": 0.7,
+          "goods_share": 0.3,
+          "cost_coverage": 0.9,
+          "variable_cost_share": null,
+          "thin": false,
+          "interval": "ok"
+        },
+        {
+          "days": 90,
+          "state": "read",
+          "eligible": 2200,
+          "basis": "margin",
+          "value": 38.92,
+          "low": 38.36,
+          "high": 39.48,
+          "revenue_per_customer": 55.6,
+          "margin_rate": 0.7,
+          "goods_share": 0.3,
+          "cost_coverage": 0.9,
+          "variable_cost_share": null,
+          "thin": false,
+          "interval": "ok"
+        },
+        {
+          "days": 180,
+          "state": "read",
+          "eligible": 1900,
+          "basis": "margin",
+          "value": 40.88,
+          "low": 40.16,
+          "high": 41.6,
+          "revenue_per_customer": 58.4,
+          "margin_rate": 0.7,
+          "goods_share": 0.3,
+          "cost_coverage": 0.9,
+          "variable_cost_share": null,
+          "thin": false,
+          "interval": "ok"
+        },
+        {
+          "days": 365,
+          "state": "read",
+          "eligible": 1200,
+          "basis": "margin",
+          "value": 42.84,
+          "low": 41.82,
+          "high": 43.86,
+          "revenue_per_customer": 61.2,
+          "margin_rate": 0.7,
+          "goods_share": 0.3,
+          "cost_coverage": 0.9,
+          "variable_cost_share": null,
+          "thin": false,
+          "interval": "ok"
+        }
+      ],
+      "payback_line": [
+        {
+          "days": 30,
+          "state": "read",
+          "value": 36.96,
+          "low": 36.58,
+          "high": 37.34,
+          "basis": "margin",
+          "is_line": true,
+          "thin": false,
+          "interval": "ok",
+          "main": false
+        },
+        {
+          "days": 90,
+          "state": "read",
+          "value": 38.92,
+          "low": 38.36,
+          "high": 39.48,
+          "basis": "margin",
+          "is_line": true,
+          "thin": false,
+          "interval": "ok",
+          "main": true
+        },
+        {
+          "days": 180,
+          "state": "read",
+          "value": 40.88,
+          "low": 40.16,
+          "high": 41.6,
+          "basis": "margin",
+          "is_line": true,
+          "thin": false,
+          "interval": "ok",
+          "main": false
+        }
+      ]
+    },
+    {
+      "market": "DEMOXB",
+      "repurchase": [
+        {
+          "days": 30,
+          "eligible": 120,
+          "repeat": 0,
+          "share": 0.0,
+          "low": 0.0,
+          "high": 0.031,
+          "thin": true
+        },
+        {
+          "days": 60,
+          "eligible": 110,
+          "repeat": 11,
+          "share": 0.1,
+          "low": 0.0568,
+          "high": 0.1702,
+          "thin": true
+        },
+        {
+          "days": 90,
+          "eligible": 100,
+          "repeat": 10,
+          "share": 0.1,
+          "low": 0.0552,
+          "high": 0.1744,
+          "thin": true
+        },
+        {
+          "days": 180,
+          "eligible": 70,
+          "repeat": 7,
+          "share": 0.1,
+          "low": 0.0493,
+          "high": 0.1923,
+          "thin": true
+        },
+        {
+          "days": 365,
+          "eligible": 0,
+          "repeat": 0,
+          "share": null,
+          "low": null,
+          "high": null,
+          "thin": true
+        }
+      ],
+      "gap": {
+        "median_days": null,
+        "customers": 0,
+        "thin": true
+      },
+      "value": [
+        {
+          "days": 30,
+          "state": "read",
+          "eligible": 120,
+          "basis": "revenue",
+          "value": 60.0,
+          "low": null,
+          "high": null,
+          "revenue_per_customer": 60.0,
+          "margin_rate": null,
+          "goods_share": 0.3,
+          "cost_coverage": 0.5,
+          "variable_cost_share": null,
+          "thin": true,
+          "interval": "none_no_spread"
+        },
+        {
+          "days": 60,
+          "state": "read",
+          "eligible": 110,
+          "basis": "revenue",
+          "value": 66.0,
+          "low": 62.62,
+          "high": 69.38,
+          "revenue_per_customer": 66.0,
+          "margin_rate": null,
+          "goods_share": 0.3,
+          "cost_coverage": 0.5,
+          "variable_cost_share": null,
+          "thin": true,
+          "interval": "ok"
+        },
+        {
+          "days": 90,
+          "state": "read",
+          "eligible": 100,
+          "basis": "revenue",
+          "value": 66.0,
+          "low": 62.45,
+          "high": 69.55,
+          "revenue_per_customer": 66.0,
+          "margin_rate": null,
+          "goods_share": 0.3,
+          "cost_coverage": 0.5,
+          "variable_cost_share": null,
+          "thin": true,
+          "interval": "ok"
+        },
+        {
+          "days": 180,
+          "state": "read",
+          "eligible": 70,
+          "basis": "revenue",
+          "value": 66.0,
+          "low": 61.75,
+          "high": 70.25,
+          "revenue_per_customer": 66.0,
+          "margin_rate": null,
+          "goods_share": 0.3,
+          "cost_coverage": 0.5,
+          "variable_cost_share": null,
+          "thin": true,
+          "interval": "ok"
+        },
+        {
+          "days": 365,
+          "state": "not_old_enough",
+          "eligible": 0,
+          "thin": true
+        }
+      ],
+      "payback_line": [
+        {
+          "days": 30,
+          "state": "read",
+          "value": 60.0,
+          "low": null,
+          "high": null,
+          "basis": "revenue",
+          "is_line": false,
+          "thin": true,
+          "interval": "none_no_spread",
+          "main": false
+        },
+        {
+          "days": 90,
+          "state": "read",
+          "value": 66.0,
+          "low": 62.45,
+          "high": 69.55,
+          "basis": "revenue",
+          "is_line": false,
+          "thin": true,
+          "interval": "ok",
+          "main": true
+        },
+        {
+          "days": 180,
+          "state": "read",
+          "value": 66.0,
+          "low": 61.75,
+          "high": 70.25,
+          "basis": "revenue",
+          "is_line": false,
+          "thin": true,
+          "interval": "ok",
+          "main": false
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "the margin takes off the goods cost only: shipping, payment fees and returns wait for the client's confirmed share (variable_cost_share)",
+    "DEMOXB: the goods cost is known for too little of the revenue, so the value is on revenue, an upper bound and not a payback line",
+    "DEMOXB: the 90-day line rests on fewer than 20 returning customers; read its interval, not its middle"
+  ],
+  "note_codes": [
+    {
+      "code": "value_goods_cost_only",
+      "params": {
+        "state": "none"
+      }
+    },
+    {
+      "code": "value_revenue_basis",
+      "params": {
+        "market": "DEMOXB"
+      }
+    },
+    {
+      "code": "value_thin",
+      "params": {
+        "market": "DEMOXB",
+        "days": 90,
+        "floor": 20
+      }
+    }
+  ],
+  "thresholds": {
+    "value_min_events": 20.0,
+    "value_lookback_months": 24.0,
+    "cost_coverage_min": {
+      "value": 0.8,
+      "source": "meta"
+    },
+    "payback_days_main": 90.0
+  },
+  "sources": [
+    {
+      "table": "cohorts",
+      "pulled_on": "2026-11-20T02:00:00Z"
+    }
+  ]
+}

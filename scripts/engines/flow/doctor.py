@@ -22,7 +22,7 @@ has a command to name; a render that returns anything else is the pack's bug (Ty
                  while its owner's automation is on) that cannot write warn (flow_doctor_switch_routines_off).
   write_route    the route a write takes in this run and where it comes from (env, armed, default), info.
 
-`runtime`, `env_writes` and `env_route` are what the pack's environment holds (the engine reads none: tools/flow_admission.py).
+`runtime`, `env_writes` and `env_route` are what the pack's environment holds (the engine reads none).
 
 Test: tests/test_flow_doctor.py.
 """

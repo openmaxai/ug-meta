@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.5.63 (ug/base/protocol#108): the receipt of site.page_task/1 (ug/roles/organic/seo ruling R68, flow 16 step p16_A3).",
+  "$id": "site.page_result-1.schema.json",
+  "title": "site.page_result/1",
+  "description": "The SEO role's answer to one page task: the page is live at this address, or the task is returned with the reason.",
+  "x-contract": "site.page_result/1",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "seo:planned"
+  ],
+  "x-consumers": [
+    "geo:planned"
+  ],
+  "x-rules": [
+    "One answer per task, under the asking role's `task` id; it is written once the page is live or the task is given up, and not for a task still waiting.",
+    "A returned task is the asking role's again: the SEO role does not keep it as a topic of its own (ug/roles/organic/seo ruling R68).",
+    "The readers are the roles that hand in site.page_task/1: a role that starts handing tasks in is added to both lists."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "task",
+    "result",
+    "decided_at"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "task": {
+      "description": "The `task` of the site.page_task/1 answered.",
+      "type": "string",
+      "minLength": 1
+    },
+    "result": {
+      "description": "live: the page is on the client's site; returned: the task goes back.",
+      "type": "string",
+      "enum": [
+        "live",
+        "returned"
+      ]
+    },
+    "url": {
+      "description": "The live page; present when `result` is live.",
+      "type": "string",
+      "pattern": "^https?://"
+    },
+    "reason": {
+      "description": "Why it goes back, in words the asking role can show a person; present when `result` is returned.",
+      "type": "string",
+      "minLength": 1
+    },
+    "decided_at": {
+      "description": "When the page went live, or the task was given up (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "result": {
+            "description": "The result is live.",
+            "const": "live"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "url"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "result": {
+            "description": "The result is returned.",
+            "const": "returned"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "reason"
+        ]
+      }
+    }
+  ]
+}

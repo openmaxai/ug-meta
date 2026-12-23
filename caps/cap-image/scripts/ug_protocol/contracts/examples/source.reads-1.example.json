@@ -1,0 +1,27 @@
+# source.reads/1
+{
+  "producer": "kb",
+  "produced_at": "2026-12-09T09:00:00Z",
+  "request": "DEMO-R1",
+  "reads": [
+    {
+      "item": "demo-valve",
+      "field": "rated pressure",
+      "value": "16",
+      "unit": "bar",
+      "file": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "page": 2,
+      "lang": "en",
+      "doc_kind": "datasheet"
+    },
+    {
+      "item": "demo-valve",
+      "field": "材质",
+      "value": "不锈钢",
+      "file": "demo/manual.pdf",
+      "page": 1,
+      "lang": "zh",
+      "doc_kind": "manual"
+    }
+  ]
+}

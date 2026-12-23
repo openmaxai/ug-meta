@@ -1,0 +1,35 @@
+# shop.connection/1
+{
+  "producer": "shopify",
+  "produced_at": "2026-12-10T05:00:00+08:00",
+  "scopes": {
+    "state": "read",
+    "read_at": "2026-12-10T05:00:00+08:00",
+    "granted": [
+      "read_orders",
+      "read_products"
+    ],
+    "missing": []
+  },
+  "pixel": {
+    "state": "read",
+    "read_at": "2026-12-10T05:00:01+08:00",
+    "installed_by": [
+      {
+        "by": "shop_channel",
+        "app": "Facebook & Instagram",
+        "data_sharing": "maximum"
+      }
+    ]
+  },
+  "conversions_api": {
+    "state": "unread",
+    "read_at": "2026-12-10T05:00:01+08:00",
+    "why": "no platform interface gives the channel's data-sharing level"
+  },
+  "checkout_events": {
+    "state": "unread",
+    "read_at": "2026-12-10T05:00:02+08:00",
+    "why": "no platform interface says whether the events fire"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "ratio_tolerance": 0.03,
+  "labels_min_chips": 2,
+  "headline_min_width": 0.5,
+  "headline_max_blocks": 3,
+  "grid_min_blocks": 4,
+  "poster_text_share": 0.3,
+  "flat_largest_share": 0.5,
+  "flat_max_colours": 3
+}

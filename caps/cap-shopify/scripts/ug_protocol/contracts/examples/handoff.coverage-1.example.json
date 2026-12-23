@@ -1,0 +1,80 @@
+# handoff.coverage/1
+{
+ "as_of": "2026-12-01",
+ "blocking": ["certificate-demo-std-1"],
+ "campaign": "standing",
+ "contract": "handoff.coverage/1",
+ "for": "seo",
+ "needs": [
+  {
+   "blocks": false,
+   "class": "company_licence",
+   "files": [
+    {
+     "bytes": 482113,
+     "expires": "2030-06-30",
+     "expires_in_days": 1307,
+     "node_id": "demo-node-0001",
+     "path": "company/licence/demo-licence.pdf",
+     "proof": {"expires": "2030-06-30", "holder": "DEMO Glass Co. Ltd", "number": "DEMO-LIC-0001"},
+     "publish": "yes",
+     "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+     "usable": true,
+     "where": "shelf",
+     "why_not": null,
+     "why_not_code": null
+    }
+   ],
+   "id": "company_licence-company",
+   "label": "Business licence",
+   "publish": "yes",
+   "required": true,
+   "state": "covered",
+   "subject": "company"
+  },
+  {
+   "blocks": true,
+   "class": "certificate",
+   "files": [
+    {
+     "bytes": 210044,
+     "expires": "2026-10-31",
+     "expires_in_days": -31,
+     "node_id": "demo-node-0002",
+     "path": "company/certificates/demo-std-1/demo-cert.pdf",
+     "proof": {"expires": "2026-10-31", "holder": "DEMO Glass Co. Ltd", "issued": "2023-11-01", "number": "DEMO-CERT-0042", "standard": "DEMO STD 1"},
+     "publish": "yes",
+     "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+     "usable": false,
+     "where": "shelf",
+     "why_not": "the certificate ended on 2026-10-31",
+     "why_not_code": {"code": "proof_expired", "params": {"expires": "2026-10-31"}}
+    }
+   ],
+   "id": "certificate-demo-std-1",
+   "label": "DEMO STD 1 safety glass certificate",
+   "publish": "yes",
+   "required": true,
+   "standard": {"certificate": "yes", "id": "demo-std-1", "report": "yes", "status": "draft"},
+   "state": "spec",
+   "subject": "demo-std-1"
+  },
+  {
+   "blocks": false,
+   "class": "factory_photos",
+   "files": [],
+   "id": "factory_photos-production",
+   "label": "Production line",
+   "publish": "internal",
+   "required": false,
+   "state": "missing",
+   "subject": "production"
+  }
+ ],
+ "produced_at": "2026-12-01T00:00:00Z",
+ "producer": "asset",
+ "profile": "b2b",
+ "pulled_on": "2026-11-30",
+ "ready": false,
+ "standards": {"confirmed": [], "draft": ["demo-std-1"]}
+}

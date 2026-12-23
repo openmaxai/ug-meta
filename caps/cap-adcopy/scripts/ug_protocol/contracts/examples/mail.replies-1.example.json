@@ -1,0 +1,17 @@
+# mail.replies/1
+{
+  "producer": "mail",
+  "produced_at": "2026-12-20T10:00:00Z",
+  "batch": "demo_1",
+  "replies": [
+    {
+      "id": "r-1",
+      "mail_id": "ask-L-1001-1",
+      "at": "2026-12-20T09:55:00Z",
+      "kind": "answer",
+      "stop": false,
+      "record": "/var/demo/replies/r-1.json",
+      "subject_id": "L-1001"
+    }
+  ]
+}

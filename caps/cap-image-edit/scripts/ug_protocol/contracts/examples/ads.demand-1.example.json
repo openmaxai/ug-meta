@@ -1,0 +1,35 @@
+# ads.demand/1
+{
+  "produced_at": "2026-10-23T08:00:00+08:00",
+  "producer": "mads",
+  "requests": [
+    {
+      "count": 6,
+      "format": "video_9x16",
+      "basis": [
+        {"entry_id": "DEMO-ENTRY-1", "source": "account", "kind": "video", "label": "DEMO hook on the dimming feature", "place": 1, "recipe": {"pack": "video-recipes", "doc": "recipe/1", "id": "DEMO-FORM-1"}, "fit": "yes"},
+        {"entry_id": "DEMO-ENTRY-2", "source": "client", "kind": "image", "label": "DEMO price card", "place": 2}
+      ],
+      "currency": "CNY",
+      "needed_by": "2026-10-30",
+      "note": "Two hooks on the dimming feature, four on the price.",
+      "platform": "qianchuan",
+      "product": "DEMO-LAMP",
+      "request_id": "demand-2026-w43-1",
+      "slot": "feed",
+      "unit_cost": 800,
+      "window_days": 7
+    },
+    {
+      "market": "DE",
+      "audience": "distributor",
+      "audience_note": "DEMO lighting shops that could resell the lamp.",
+      "count": 2,
+      "format": "video_9x16",
+      "needed_by": "2026-10-30",
+      "platform": "qianchuan",
+      "product": "DEMO-LAMP",
+      "request_id": "demand-2026-w43-2"
+    }
+  ]
+}

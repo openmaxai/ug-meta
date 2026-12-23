@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.8.42 (ug/base/protocol#235): for process 8 (p8_A5) of the role inbound (ruling R8 there), before any code; draft.",
+  "$id": "mail.replies-1.schema.json",
+  "title": "mail.replies/1",
+  "description": "What came back to the mails sent: each answer, bounce or automatic reply, by the id of the mail it answers. The letter stays in a message file on the install.",
+  "x-contract": "mail.replies/1",
+  "x-label": "收到的回信",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "pseudonymous",
+  "x-personal-fields": [
+    "replies[].subject_id"
+  ],
+  "x-producer": [
+    "mail:planned"
+  ],
+  "x-consumers": [
+    "inbound:planned",
+    "outbound:planned"
+  ],
+  "x-rules": [
+    "One file is one hand-over, in its own directory: partitioned by `batch`. A reader reads every batch and keeps each reply `id` once.",
+    "A reply `id` is the capability's own, never the letter's Message-ID, which carries the sender's domain; `record`'s file name does not carry it either.",
+    "`mail_id` is the `id` of the change in mail.sends/1 that the reply answers. That no reply came is not written: the reader tells it from the time.",
+    "`stop` true: the person asked for no more mail. The reader never plans another mail to them, whatever `kind` the reply is.",
+    "`record` is the absolute path of a message file on this install, outside the exchange folder; the subject, the text and the address are there and nowhere in this file.",
+    "`subject_id` is the one the mail was sent with, the writer's pseudonym on this installation.",
+    "No person's name, email address or telephone number is in this file."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "batch",
+    "replies"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "batch": {
+      "description": "This hand-over's id, new for each file.",
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "replies": {
+      "description": "What came back.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "mail_id",
+          "at",
+          "kind",
+          "stop",
+          "record"
+        ],
+        "properties": {
+          "id": {
+            "description": "This reply's id, the same each time the same message is read.",
+            "type": "string",
+            "minLength": 1
+          },
+          "mail_id": {
+            "description": "The `id` of the mail it answers.",
+            "type": "string",
+            "minLength": 1
+          },
+          "at": {
+            "description": "When it was received (RFC 3339, UTC, ending in Z).",
+            "type": "string",
+            "minLength": 1,
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "kind": {
+            "description": "`answer`: a person wrote; `bounce`: the mail was not delivered; `auto`: an automatic reply.",
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "answer",
+              "bounce",
+              "auto"
+            ]
+          },
+          "stop": {
+            "description": "The person asked for no more mail.",
+            "type": "boolean"
+          },
+          "record": {
+            "description": "The message file.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^/"
+          },
+          "subject_id": {
+            "description": "The `subject_id` of the mail answered.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

@@ -25,7 +25,7 @@ ORDERS = ("start", "stop", "resume", "budget", "keep", "exclude", "include", "au
 VERBS = ("round", "report", *ORDERS, "edit", "setup", "adopt", "texts", "check", "status", "doctor", "export", "import", "pull", "creative")
 HELP = {"round": "one hourly round; --dry lists what it would change", "report": "update the console and send the morning message with its link", "start": "begin, once the client agrees",
         "stop": "CC ... | all", "resume": "CC ... | all", "budget": "CC AMOUNT a month", "keep": "CC: the daily budget somebody set by hand stays", "exclude": "PRODUCT [CC ...]", "include": "PRODUCT [CC ...]: advertise it again, also after its ad set was deleted", "autoopen": "on | off: new ads run at once, or wait for a person",
-        "edit": "AD ... --set status=PAUSED|ACTIVE / pixel=N / link=URL / url_tags=TEXT / website_only=true [--dry]",
+        "edit": "AD ... --set status=PAUSED|ACTIVE / pixel=N / link=URL / url_tags=TEXT / website_only=true / tall=true (the accepted 9:16) / feed=true (the accepted 4:5, for an ad of one 9:16) [--dry]",
         "sync": "[CC ...]: bring the catalog ads up to date now, from the shop's last read",
         "setup": "--file FILE: check and keep the settings", "adopt": "--from FOLDER --file FILE: take over what ads-launch runs",
         "texts": "the ad texts kept, by product",
@@ -60,22 +60,12 @@ class App:
         return self.maker(token, account, deadline=time.time() + seconds if seconds else None)
 
     # --- the two tasks ---
-    def _agreed(self):
-        """The settings once the client has said yes; None before."""
-        try:
-            s = self.store.settings()
-        except Refusal as e:
-            if e.code == "not_set_up":
-                return None
-            raise
-        return s if s["started"] else None
-
     def round(self, a):
         store = self.store
         if a.dry:
             return self._rehearse(store.settings())
-        s = self._agreed()
-        if not s:
+        s = orders.kept(store)
+        if not s.get("started"):
             return {"idle": "客户还没有点头，没有跑"}
         held = adopt.alone(store)
         with store.lock(), held or contextlib.nullcontext():
@@ -104,8 +94,8 @@ class App:
         """Every morning: read yesterday's numbers, draw the console, and send one short message with its link. Numbers that could not be read leave
         the console as it was, and the message says so."""
         store = self.store
-        s = self._agreed()
-        if not s:
+        s = orders.kept(store)
+        if not s.get("started"):
             return {"idle": "客户还没有点头，没有更新控制台"}
         with store.lock(wait=ROUND_SECONDS, ask=True):
             state, notes = store.open(self.now), []
@@ -202,10 +192,10 @@ class App:
         if not a.rest or not all(x.isdigit() for x in a.rest) or not a.set:
             raise Refusal("bad_order", "写广告编号，再用 --set 写改什么", f"{CLI} edit 120000000000 --set status=PAUSED --dry")
         try:
-            want = edit.wants(a.set)
+            want = {a.set[0][:4]: True} if a.set in (["tall=true"], ["feed=true"]) else edit.wants(a.set)
         except ValueError as e:
             raise Refusal("bad_order", str(e), f"{CLI} edit AD --set status=PAUSED --dry") from None
-        return orders.named(self.store, self.meta(self.store.settings()["account"]), a.rest, want, self.now, a.dry)
+        return orders.named(self.store, self.meta(self.store.settings()["account"]), a.rest, want, self.now, a.dry, self.hub)
 
     def setup(self, a):
         return orders.setup(self.store, self.meta, self._file(a), self.now)
@@ -242,7 +232,7 @@ class App:
         rows = [(c, fit.judge(c)) for c in seen.look(paths)]
         if not rows and not seen.problems:
             raise Refusal("no_file", "没说看哪个文件，或者里面没有图片和视频", f"{CLI} check FILE|FOLDER ...")
-        return {"files": [{"file": c["path"], "tall": (c.get("tall") or {}).get("path"), "decided": c["sizes"], **{k: v for k, v in got.items() if k not in ("absent", "full")}} for c, got in rows],
+        return {"files": [{"file": c["path"], "tall": (c.get("tall") or {}).get("path"), "decided": c["sizes"], "ads": [*shelf.showing(self.store.peek()["made"], c)], **{k: v for k, v in got.items() if k not in ("absent", "full")}} for c, got in rows],
                 "make_sizes": orders.kept(self.store).get("make_sizes", False), "problems": [*seen.problems.values()]}
 
     # --- looking ---
@@ -290,10 +280,7 @@ class App:
         return {"checks": checks, "ready": bool(s) and all(c["ok"] for c in checks)}
 
     def _shop(self):
-        try:
-            return f"{len(shelf.catalog(self.hub, self.now))} 款商品"
-        except shelf.Unclear as e:
-            _no("no_shop", str(e), "装好店铺数据包，让它先交一次商品数据")
+        return f"{len(orders.shop(self.hub, self.now))} 款商品"
 
     def _library(self, top):
         if not Path(top).expanduser().is_dir():

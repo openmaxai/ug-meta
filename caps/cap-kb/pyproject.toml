@@ -1,0 +1,40 @@
+# kb 不是 Python 包（package = false），只用 uv 管依赖：引擎（#17）和协议（#22）按 git tag 引用，不提交 scripts/engines/、scripts/kit/、protocol/ 拷贝。
+# 做法：引擎仓 docs/consuming-as-package.md（tag v0.7.1）、协议仓 README「包怎么用」（tag v0.6.9）。升级引擎改下面的 tag 和 .gitlab-ci.yml 里 include 引擎模板的 ref（同一个 tag），然后 `uv lock`。
+# kit（agent-flow-kit）本包直接 import（写知识库的护栏 kit.write_guard），所以单写一行，和引擎钉的同一个 tag（规范 P2）。
+# 发版（引擎模板的 host release）按 uv.lock 把运行时依赖装进安装包的 scripts/：这里的 dependencies 就是主机上有什么，只能是纯 Python（带编译扩展的会被拒绝）。
+# 所以 ug-protocol 在这里不带 [check]（它带 PyYAML）：contract_check 读 packs.yaml 要的 PyYAML 在 dev 组里，只给 CI 和本地检查，不进安装包。
+
+[project]
+name = "kb"
+version = "0"   # uv 要这一项；不是本包的版本（那在 VERSION / host.json / CHANGELOG），发版不改它，免得 uv.lock 跟着变
+requires-python = ">=3.12"
+dependencies = [
+    "agent-flow-engine",
+    "agent-flow-kit",
+    "ug-protocol",
+]
+
+[dependency-groups]
+dev = [
+    "ug-protocol[check]",
+    "ruff==0.17.7",      # make lint
+    "pytest==9.2.0",     # ug 开发规范的依赖组（本仓 make test 照旧用 unittest，规范 Q5）
+    "copier==9.19.1",    # 照模板仓拷新版规范文件时用（copier copy 到仓外的新目录，规范第 15 节）
+]
+
+[tool.uv.sources]   # 引擎、协议的版本就是这里的 tag；引擎的 tag 不低于 host.json 的 `engine`
+agent-flow-engine = { git = "https://git.coco.xyz/agent-flow/engine.git", tag = "v0.7.1" }
+agent-flow-kit = { git = "https://git.coco.xyz/agent-flow/kit.git", tag = "v0.180.0" }
+ug-protocol = { git = "https://git.coco.xyz/ug/base/protocol.git", tag = "v0.6.9" }
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 140
+target-version = "py312"
+
+[tool.ruff.lint.per-file-ignores]
+# kblib/core.py imports the protocol's contract_check / contract_rules once (after tools_on_path) for exchange.py, reads.py and the tests
+# to take from it: a re-export, not an unused import. Left as a lint setting so this standards change does not touch the pack's code.
+"scripts/kblib/core.py" = ["F401"]

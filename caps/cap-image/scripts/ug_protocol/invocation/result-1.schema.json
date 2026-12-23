@@ -1,0 +1,321 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "result-1.schema.json",
+ "title": "invocation.result/1",
+ "$comment": "v0.5.0 (#18 item 1, note 479078 item 6): the one document a pack verb of the protocol prints on stdout under --json, for export, import, pull and doctor (protocol 12.9). The failure half is the old kit's output contract (playbook kit/contract.py: {error, next, code, params}, exit 2 for a named refusal, 1 for anything else) with ok and verb added, so a caller branches on one key. Only the keywords of protocol 12.2; a reader ignores a key it does not know (a verb may add its own keys).",
+ "description": "What one run of export, import, pull or doctor says, success or failure, as one JSON document on stdout; nothing else is printed on stdout.",
+ "type": "object",
+ "required": [
+  "ok",
+  "verb",
+  "pack"
+ ],
+ "properties": {
+  "ok": {
+   "description": "true: the verb did what it was asked (doctor: every check passed); false: a refusal or a failed check, with code.",
+   "type": "boolean"
+  },
+  "verb": {
+   "description": "Which verb ran.",
+   "enum": [
+    "export",
+    "import",
+    "pull",
+    "doctor"
+   ]
+  },
+  "pack": {
+   "description": "The pack's short name (contracts/packs.yaml).",
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9-]*$"
+  },
+  "contract": {
+   "description": "export and import: the contract id, <name>/<version>.",
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*/[1-9][0-9]*$"
+  },
+  "files": {
+   "description": "export: the files written (or found already written), each once.",
+   "type": "array",
+   "items": {
+    "description": "One file of the contract.",
+    "type": "object",
+    "required": [
+     "path",
+     "sha256"
+    ],
+    "properties": {
+     "path": {
+      "description": "Where the file is: absolute, or relative to the hub (exchange/<kind>/<major>/<producer>/<day>.json, protocol 3.5).",
+      "type": "string",
+      "minLength": 1
+     },
+     "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "The file's sha256."
+     },
+     "bytes": {
+      "description": "Its size in bytes.",
+      "type": "integer",
+      "minimum": 0
+     },
+     "written": {
+      "description": "export: true when this run wrote it, false when the same bytes were already there (a file is written once).",
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "file": {
+   "description": "import: the file read and kept.",
+   "type": "object",
+   "required": [
+    "path",
+    "sha256"
+   ],
+   "properties": {
+    "path": {
+     "description": "Where the file is: absolute, or relative to the hub (exchange/<kind>/<major>/<producer>/<day>.json, protocol 3.5).",
+     "type": "string",
+     "minLength": 1
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$",
+     "description": "The file's sha256."
+    },
+    "bytes": {
+     "description": "Its size in bytes.",
+     "type": "integer",
+     "minimum": 0
+    },
+    "written": {
+     "description": "export: true when this run wrote it, false when the same bytes were already there (a file is written once).",
+     "type": "boolean"
+    }
+   }
+  },
+  "source": {
+   "description": "pull: the source's name, as the pack declares it in skill-pack.toml [pull.<source>].",
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_-]*$"
+  },
+  "fetched": {
+   "description": "pull: what was read from the source and kept in the pack's own data folder.",
+   "type": "array",
+   "items": {
+    "description": "One kept file.",
+    "type": "object",
+    "required": [
+     "path",
+     "sha256"
+    ],
+    "properties": {
+     "path": {
+      "description": "Where the file is: absolute, or relative to the hub (exchange/<kind>/<major>/<producer>/<day>.json, protocol 3.5).",
+      "type": "string",
+      "minLength": 1
+     },
+     "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "The file's sha256."
+     },
+     "bytes": {
+      "description": "Its size in bytes.",
+      "type": "integer",
+      "minimum": 0
+     },
+     "written": {
+      "description": "export: true when this run wrote it, false when the same bytes were already there (a file is written once).",
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "as_of": {
+   "description": "export and pull: the day or time the data stands at, ISO 8601.",
+   "type": "string",
+   "minLength": 10
+  },
+  "checks": {
+   "description": "doctor: every check run, in order.",
+   "type": "array",
+   "items": {
+    "description": "One check.",
+    "type": "object",
+    "required": [
+     "id",
+     "ok"
+    ],
+    "properties": {
+     "id": {
+      "description": "The check's id, lower case with dots or underscores.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]*$"
+     },
+     "ok": {
+      "description": "Whether it passed.",
+      "type": "boolean"
+     },
+     "detail": {
+      "description": "What was found, one line; never a credential's value.",
+      "type": "string"
+     }
+    }
+   }
+  },
+  "warnings": {
+   "description": "Things worth saying that did not stop the verb.",
+   "type": "array",
+   "items": {
+    "description": "One warning.",
+    "type": "object",
+    "required": [
+     "code"
+    ],
+    "properties": {
+     "code": {
+      "description": "The warning's message code.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+     },
+     "params": {
+      "description": "The values the message names.",
+      "type": "object"
+     }
+    }
+   }
+  },
+  "code": {
+   "description": "On ok false: the message code of the refusal (snake_case), what a caller branches on; doctor_failed when a doctor check failed.",
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_]*$"
+  },
+  "error": {
+   "description": "On ok false: the refusal in words, one line, for a person.",
+   "type": "string",
+   "minLength": 1
+  },
+  "params": {
+   "description": "On ok false: the values the message names.",
+   "type": "object"
+  },
+  "next": {
+   "description": "On ok false: the command or commands that fix it.",
+   "type": "array",
+   "items": {
+    "description": "One command line.",
+    "type": "string",
+    "minLength": 1
+   }
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "ok": {
+      "const": false,
+      "description": "The run's outcome."
+     }
+    },
+    "required": [
+     "ok"
+    ]
+   },
+   "then": {
+    "required": [
+     "code",
+     "error",
+     "next"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "ok": {
+      "const": true,
+      "description": "The run's outcome."
+     },
+     "verb": {
+      "const": "export",
+      "description": "The verb."
+     }
+    },
+    "required": [
+     "ok",
+     "verb"
+    ]
+   },
+   "then": {
+    "required": [
+     "contract",
+     "files"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "ok": {
+      "const": true,
+      "description": "The run's outcome."
+     },
+     "verb": {
+      "const": "import",
+      "description": "The verb."
+     }
+    },
+    "required": [
+     "ok",
+     "verb"
+    ]
+   },
+   "then": {
+    "required": [
+     "contract",
+     "file"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "verb": {
+      "const": "pull",
+      "description": "The verb."
+     }
+    },
+    "required": [
+     "verb"
+    ]
+   },
+   "then": {
+    "required": [
+     "source"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "verb": {
+      "const": "doctor",
+      "description": "The verb."
+     }
+    },
+    "required": [
+     "verb"
+    ]
+   },
+   "then": {
+    "required": [
+     "checks"
+    ]
+   }
+  }
+ ]
+}

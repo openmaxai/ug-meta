@@ -1,0 +1,32 @@
+# competitor.asins/1
+{
+  "producer": "competitor-research",
+  "produced_at": "2026-12-08T09:00:00Z",
+  "market": "US",
+  "products": [
+    {
+      "asin": "B000000001",
+      "candidates": [
+        {
+          "asin": "B000000002",
+          "evidence": [
+            "same category, appears for the same term"
+          ],
+          "keywords": [
+            "demo pump"
+          ],
+          "days": [
+            {
+              "day": "2026-12-07",
+              "price": {
+                "amount": 18,
+                "currency": "USD"
+              },
+              "rank": 900
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

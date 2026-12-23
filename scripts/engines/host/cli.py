@@ -56,7 +56,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import checks, generate, install, runtime
+from . import checks, errors, generate, install, runtime
 from .manifest import ManifestError, load
 from .zylos import Host
 
@@ -105,28 +105,44 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str], root: str | Path, host: Host | None = None) -> int:
-    if argv[:1] == ["exec"]:                      # the pack's own arguments are not ours to parse
-        args = argv[1:]
-        args = args[1:] if args[:1] == ["--"] else args
+    verb = "host"
+    m = None
+    try:
+        if argv[:1] == ["exec"]:                  # the pack's arguments are not ours to parse
+            verb = "exec"
+            try:
+                m = load(root)
+            except ManifestError as e:
+                print(f"host.py: {e}", file=sys.stderr)
+                return 1
+            host = host or Host.here()
+            return _exec(argv[1:], m, host)
+        a = _parser().parse_args(argv)
+        verb = a.verb
         try:
             m = load(root)
         except ManifestError as e:
-            print(f"host.py: {e}", file=sys.stderr)
+            _print({"ok": False, "error": str(e)})
             return 1
         host = host or Host.here()
-        try:
-            py = runtime.python(m, host)
-        except runtime.EnvError as e:
-            print(f"host.py: {e}", file=sys.stderr)
-            return 1
-        os.execve(py, [py, str(m.entry), *args], runtime.activate(install.environment(m, host), py))
-    a = _parser().parse_args(argv)
-    try:
-        m = load(root)
-    except ManifestError as e:
-        _print({"ok": False, "error": str(e)})
+        return _run(a, m, host)
+    except Exception as e:
+        _print(errors.unexpected(e, verb, m, host))
         return 1
-    host = host or Host.here()
+
+
+def _exec(args: list[str], m, host: Host) -> int:
+    args = args[1:] if args[:1] == ["--"] else args
+    try:
+        py = runtime.python(m, host)
+    except runtime.EnvError as e:
+        print(f"host.py: {e}", file=sys.stderr)
+        return 1
+    os.execve(py, [py, str(m.entry), *args], runtime.activate(install.environment(m, host), py))
+    return 2
+
+
+def _run(a: argparse.Namespace, m, host: Host) -> int:
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     try:
         if a.verb == "configure":

@@ -1,0 +1,60 @@
+# site.pages/1
+{
+  "producer": "website-astro",
+  "produced_at": "2026-12-15T09:00:00+08:00",
+  "read_at": "2026-12-15T08:58:00+08:00",
+  "head": "0000000000000000000000000000000000000001",
+  "branch": "main",
+  "site": "https://example.test/",
+  "languages": [
+    "en",
+    "de"
+  ],
+  "default_language": "en",
+  "collections": {
+    "products": {
+      "dir": "src/content/products",
+      "fields": {
+        "title": {
+          "type": "string",
+          "required": true,
+          "max": 70
+        },
+        "finish": {
+          "type": "enum",
+          "required": false,
+          "enum": [
+            "clear",
+            "frosted"
+          ]
+        }
+      }
+    },
+    "posts": {
+      "dir": "src/content/posts",
+      "fields": null
+    }
+  },
+  "pages": [
+    {
+      "path": "/products/demo-panel",
+      "url": "https://example.test/products/demo-panel",
+      "title": "Demo panel",
+      "description": null,
+      "language": "en",
+      "collection": "products",
+      "hidden": false,
+      "file": "src/content/products/demo-panel.md",
+      "file_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "text": "A demo panel for partition walls."
+    }
+  ],
+  "warnings": [
+    {
+      "code": "fields_unreadable",
+      "params": {
+        "collection": "posts"
+      }
+    }
+  ]
+}

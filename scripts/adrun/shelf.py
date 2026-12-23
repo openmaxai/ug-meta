@@ -25,6 +25,12 @@ def short(text, n=12):
     return hashlib.sha256(text.encode()).hexdigest()[:n]
 
 
+def showing(made, c):
+    """{ad number: the file it shows} of the ads we made of one of a creative's files, or of the file its sizes were made of."""
+    files = {short(x[:12]): x for x in (c["sha"], (c.get("tall") or c)["sha"], *c["from"])}
+    return {v["id"]: own for k, v in made.items() if " " in k and (own := v["sha"] if v.get("sha") in files.values() else files.get(k.split()[1]))}
+
+
 def _read(path):
     """A contract file's JSON, with or without its mark line."""
     text = Path(path).read_text("utf-8")
@@ -41,18 +47,20 @@ def _newest(hub, contract):
 def catalog(hub, now):
     """{product id: product} of everything the shop has published. Unclear when there is no file, it is old or it is not whole."""
     try:
-        if not (doc := _newest(hub, "catalog")):
+        doc, out = _newest(hub, "catalog"), {}
+        if not doc:
             raise Unclear("店铺的商品数据还没有送来")
-        at, out = datetime.fromisoformat(doc["produced_at"]), {}
+        _fresh(doc["produced_at"], now, "商品数据")
         for r in doc["products"]:
             _add(out, r)
     except (OSError, ValueError, KeyError, TypeError) as e:
         raise Unclear(f"店铺的商品数据读不了（{type(e).__name__}）") from None
-    if at.tzinfo is None:
-        raise Unclear("店铺的商品数据没写时区，分不清新旧")
-    if now - at > FRESH:
-        raise Unclear(f"店铺的商品数据停在 {at:%m-%d %H:%M}，没有更新")
     return out
+
+
+def _fresh(text, now, what):
+    if (at := datetime.fromisoformat(text)).tzinfo is None or now - at > FRESH:
+        raise Unclear(f"店铺的{what}停在 {at:%m-%d %H:%M}，没有更新" if at.tzinfo else f"店铺的{what}没写时区，分不清新旧")
 
 
 def orders(hub):
@@ -81,22 +89,24 @@ def price(product, country, currency):
     return got[len(got) // 2] if got else None
 
 
-def options(hub, products, rules):
+def options(hub, products, rules, now):
     """The product list only says size and colour. Where a rule names another option, every variant gets all of its options from the shop's
-    stock verdicts: the newest revision of the newest day. Unclear when they do not cover every variant: a rule would pass what it missed."""
+    stock verdicts: the newest revision of the newest day. Unclear when they are old or do not cover every variant: a rule would pass what it missed."""
     if all(_word(option) in ("size", "colour") for option, _value in keys(rules)):
         return
     files = sorted((Path(hub) / "exchange" / "stock.verdict" / "1").glob("shopify*/????-??-??.json"),          # under shopify, shopify-r02, …
                    key=lambda p: (p.stem, int(p.parent.name.rpartition("-r")[2]) if "-r" in p.parent.name else 1))
+    if not files:
+        raise Unclear("店铺的库存判断没有覆盖全部商品，缺货规则算不准")
     try:
-        said = {str(row["variant_id"]): {_word(o["name"]): _word(o["value"]) for o in row["options"]}
-                for v in (_read(files[-1])["verdicts"] if files else []) for row in v["variants"]}
+        doc = _read(files[-1])
+        said = {str(row["variant_id"]): {_word(o["name"]): _word(o["value"]) for o in row["options"]} for v in doc["verdicts"] for row in v["variants"]}
+        _fresh(doc["read"]["stock_taken_at"], now, "库存判断")
     except (OSError, ValueError, KeyError, TypeError) as e:
         raise Unclear(f"店铺的库存判断读不了（{type(e).__name__}）") from None
-    rows = [v for p in products.values() for v in p["rows"]]
-    if any(v["variant"] not in said for v in rows):
+    if any(v["variant"] not in said for p in products.values() for v in p["rows"]):
         raise Unclear("店铺的库存判断没有覆盖全部商品，缺货规则算不准")
-    for v in rows:
+    for v in (v for p in products.values() for v in p["rows"]):
         v["options"] = {**said[v["variant"]], **v["options"]}
 
 
@@ -113,9 +123,7 @@ def _add(out, r):
     p["colour"] |= {r["colour"]} if r.get("colour") else {r["option"]["value"]} if (r.get("option") or {}).get("name") == "colour" else set()
     p["names"] |= {str(x).strip().lower() for x in (handle, r.get("style"), r.get("sku"), r.get("item_id"), *ids.values()) if x}
     said = r.get("option") or {}
-    options = {_word(said["name"]): _word(said["value"])} if said.get("name") and said.get("value") else {}
-    if r.get("colour"):
-        options["colour"] = _word(r["colour"])
+    options = ({_word(said["name"]): _word(said["value"])} if said.get("name") and said.get("value") else {}) | ({"colour": _word(r["colour"])} if r.get("colour") else {})
     p["rows"].append({"variant": str(ids.get("variant_id")), "options": options, "open": r["availability"] in ("in_stock", "preorder"), "stock": r.get("stock"), "price": (r.get("market"), r.get("currency"), str(r.get("price"))),
                       "geo": {g["geo"]: g["stock"] for g in r.get("stock_by_geo") or []}})
 
@@ -212,7 +220,7 @@ class Creatives:
         resized = {sha for rows in self.found.values() for c in rows for sha in c["from"]}         # no ads of their own beside the sizes made of them
         for pid, rows in self.found.items():
             seen = set()
-            self.found[pid] = [c for c in sorted(rows, key=lambda c: not c["replaces"]) if (c["fitted"] or c["sha"] not in resized) and not seen & {c["key"], c["sha"]} and not seen.update((c["key"], c["sha"]))]
+            self.found[pid] = [c for c in sorted(sorted(rows, key=lambda c: c["at"], reverse=True), key=lambda c: not c["replaces"]) if (c["fitted"] or c["sha"] not in resized) and not seen & {c["key"], c["sha"]} and not seen.update((c["key"], c["sha"]))]
         return self
 
     def _library(self, top, root):
@@ -343,7 +351,8 @@ class Creatives:
             c["fitted"] = fitted = (note or {}).get("maker") == "placement-fit"          # sizes the image or video capability made of the client's file
             made, yes = {"frame", "ground"} & {*said} or {*c["sizes"].values()} & {"crop", "blur", "ground"}, said.get("approved")
             c["unseen"] = bool(fitted and made and not (isinstance(yes, dict) and yes.get("by") and yes.get("on")))       # made by an agent, and the client has not said yes to it
-            c["from"] = set(note["sources"]) if fitted else set()
+            c["from"], c["at"] = set(note["sources"]) if fitted else set(), str(note.get("made_at") or "") if fitted else ""
+            c["upright"] = c.get("tall") or ({k: c[k] for k in ("kind", "path", "sha")} if main == "9x16" and c["from"] - {c["sha"]} else None)          # the 9:16 for the ads that show the file already
             out.append(c)
         return creative_order.allowed(out, note, self.problems, d.name)
 

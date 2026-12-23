@@ -1,0 +1,20 @@
+# prospect.request/1
+{
+  "producer": "outbound",
+  "produced_at": "2026-12-08T09:00:00Z",
+  "request": "DEMO-R1",
+  "line": "pumps",
+  "countries": [
+    "DE"
+  ],
+  "words": [
+    "pump distributor"
+  ],
+  "exclude": [
+    "example.test"
+  ],
+  "spend_cap": {
+    "amount": 0,
+    "currency": "USD"
+  }
+}

@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
-from ug_meta_api import creative, insights, listing
+from ug_meta_api import creative, insights, listing, structure, upload
 from ug_meta_api.graph import MetaError, OutOfTime, Unknown
 from ug_meta_api.media import film
 
@@ -163,10 +163,8 @@ class Round:
                     self.store.save()
                     raise self._gone(cc)
             monthly = money.minor(self.s["countries"][cc]["monthly"], self.cur)
-            body = {"name": title, "objective": "OUTCOME_SALES", "status": PAUSED, "special_ad_categories": [], "buying_type": "AUCTION",
-                    "bid_strategy": "LOWEST_COST_WITHOUT_CAP", "daily_budget": money.daily(monthly, self.day), "spend_cap": monthly}
-            if top := catalog.catalog_id(self):     # said now or never: a campaign takes no catalog later
-                body["promoted_object"] = {"product_catalog_id": top}
+            top = catalog.catalog_id(self)          # said now or never: a campaign takes no catalog later
+            body = structure.campaign(title, "OUTCOME_SALES", categories=[], daily=money.daily(monthly, self.day), cap=monthly, promoted=top and {"product_catalog_id": top})
             c = {**body, "id": self.meta.post(self.meta.account + "/campaigns", body)["id"], "created_time": self.now.isoformat()}
             self.did(cc, "建了广告系列，暂停着等人打开")
         self.state["campaigns"][cc] = {"id": c["id"]}
@@ -189,7 +187,7 @@ class Round:
     def spent(self, cc, c):
         """What went out this month, and on each day of this week."""
         rec, first, start, own, gone = self.state["campaigns"][cc], self.day.replace(day=1), week.begin(self.day), {}, {}
-        for into, ids in ((own, [c["id"]]), (gone, self._before(cc))):
+        for into, ids in ((own, [c["id"]]), (gone, [i for i, land in self.state["past"].items() if land == cc])):
             for i in ids:
                 for d, n in insights.by_day(self.meta, i, min(first, start), self.day, self.cur).items():
                     into[d] = into.get(d, 0) + n["spend"]
@@ -197,10 +195,6 @@ class Round:
         rec["spent"] = mine + rec["elsewhere"]
         rec["went"] = {d: own.get(d, 0) + gone.get(d, 0) for d in {*own, *gone} if d >= start.isoformat()}
         rec["at"] = self.now.isoformat()
-
-    def _before(self, cc):
-        """The country's campaigns that were deleted or put away and replaced."""
-        return [i for i, land in self.state["past"].items() if land == cc]
 
     def plan(self, cc, monthly):
         """What today gets: weekdays weighed once a week, amounts every day and at once when the month's money changes. None: the core did not say, and what Meta has stays (R35)."""
@@ -358,8 +352,7 @@ class Round:
             return
         got, by_id = {}, {a["id"]: a for a in rows.values()}
         for r in insights.ads(self.meta, {c["id"]}, self.day - timedelta(days=JUDGED), self.day - timedelta(days=1)):
-            had = got.setdefault(r["ad"], Counter())
-            had.update(spend=r["spend"], sales=r["sales"])
+            got.setdefault(r["ad"], Counter()).update(spend=r["spend"], sales=r["sales"])
         least = Decimal(self.s["stop_roas"])
         low = [(i, n) for i, n in got.items() if n["spend"] >= ENOUGH * one and n["sales"] + rec["order"] < least * n["spend"] and self._may_stop(by_id.get(i))]
         if low and not insights.happened(self.meta, self.day, "purchase"):
@@ -393,7 +386,7 @@ class Round:
         """Switch the ad sets to what the shop can sell; the ads to make, each product's first creative before any second."""
         try:
             products = shelf.catalog(self.hub, self.now)
-            shelf.options(self.hub, products, self.s.get("rules") or {})
+            shelf.options(self.hub, products, self.s.get("rules") or {}, self.now)
             if missing := shelf.unmatched(products, self.s.get("rules") or {}):
                 raise Unclear(f"缺货规则里的「{'、'.join(missing)}」在店铺商品里一个都没有，看商品页上选项和值怎么写，改 rules")
             self.clean.add("shop")
@@ -424,8 +417,8 @@ class Round:
     def unwanted(self, cc, stop):
         keys = {shelf.short(i): why for i, why in stop.items()}
         for k, a in self.live[cc]["ads"].items():
-            why = keys.get(k.split()[1])
-            if why and a["status"] == ACTIVE:
+            size = self.state["made"].get(k, {}).get("size") or [""]           # the 9:16 put on it, whose stop stops it too
+            if (why := keys.get(k.split()[1]) or keys.get(shelf.short(size[0]))) and a["status"] == ACTIVE:
                 self.meta.post(a["id"], {"status": PAUSED})
                 a["status"] = PAUSED
                 self.did(cc, f"停了广告「{a['name']}」：{why}")
@@ -438,8 +431,7 @@ class Round:
         allowed = {p for p in sells if not products[p]["names"] & excluded}
         deleted = {p for p in allowed if ads.code(cc, p) in self.state["made"] and ads.code(cc, p) not in self.live[cc]["sets"]}
         wanted = allowed - deleted                  # an ad set a person deleted: not made again, nor shown in the catalog ads, until `include`
-        codes = {ads.code(cc, p): p for p in products}
-        held = []
+        codes, held = {ads.code(cc, p): p for p in products}, []
         for k, a in self.live[cc]["sets"].items():
             pid = codes.get(k)
             why = None if pid in wanted else "client" if pid in sells else "stock"
@@ -451,8 +443,7 @@ class Round:
                 self._stop_if_fatal(e)
         self.state["count"][cc] = {**self.state["count"][cc], "held": held, "sells": len(wanted), "left_out": dict(Counter(filter(None, why_not.values()))), "with_ads": 0,
                                    "total": len(products), "excluded": len(sells) - len(allowed), "deleted": sorted(shelf.label(products[p]) for p in deleted), "with_files": sum(bool(creatives.get(p)) for p in wanted),
-                                   "no_files": sorted(shelf.label(products[p]) for p in wanted if not creatives.get(p)), "running": len(
-                                       {k.split()[0] for k, a in self.live[cc]["ads"].items() if a["status"] == ACTIVE} & {k for k, a in self.live[cc]["sets"].items() if a["status"] == ACTIVE})}
+                                   "no_files": sorted(shelf.label(products[p]) for p in wanted if not creatives.get(p))}
         try:                                        # the products' own ads do not wait for the catalog ad
             catalog.keep(self, cc, wanted, products)
         except FAILED as e:
@@ -463,13 +454,13 @@ class Round:
         for pid in sorted(wanted):
             code, have = ads.code(cc, pid), [k for k in self.live[cc]["ads"] if k.split()[0] == ads.code(cc, pid)]
             for c in creatives.get(pid, []):        # what file an ad shows, so that a creative filed under another name is not made twice
-                if (rec := self.state["made"].get(f"{code} {c['key']}")) and "sha" not in rec:
-                    rec["sha"] = c["sha"]
-            shown = {rec.get("sha") for k, rec in self.state["made"].items() if k.startswith(code + " ")}
-            there = {k.split()[1] for k in (*self.live[cc]["ads"], *self.state["made"]) if k.startswith(code + " ")}
+                self.state["made"].get(f"{code} {c['key']}", {}).setdefault("sha", c["sha"])
+            mine = {k: rec for k, rec in self.state["made"].items() if k.startswith(code + " ")}
+            shown = {sha for rec in mine.values() for sha in (rec.get("sha"), (rec.get("size") or [None])[-1])}
             alive = {a["id"] for a in self.live[cc]["all_ads"]}
-            there |= {k.split()[1] for k, i in self.state["theirs"].items() if k.startswith(code + " ") and i in alive}       # somebody's own ad shows it
-            todo = [c for c in creatives.get(pid, []) if c["key"] not in there and (c["replaces"] or not (shown & (files := {c["sha"], (c.get("tall") or c)["sha"], *c["from"]}) or there & {shelf.short(sha[:12]) for sha in files}))]       # by its file too: so the pack before us named it, and one that runs is not made again in other sizes; one that replaces another is made all the same
+            there = {k.split()[1] for k in (*self.live[cc]["ads"], *mine, *(k for k, i in self.state["theirs"].items() if i in alive)) if k.startswith(code + " ")}       # the last: somebody's own ad shows it
+            ran = there | {shelf.short(rec["size"][0]) for rec in mine.values() if rec.get("size")}       # what a delivery `replaces` may never have been an ad: then it is one more size of the file that runs
+            todo = [c for c in creatives.get(pid, []) if c["key"] not in there and (c["replaces"] and (shelf.short(c["replaces"]) in ran or not shelf.showing(mine, c)) or not (shown & (files := {c["sha"], (c.get("tall") or c)["sha"], *c["from"]}) or there & {shelf.short(sha[:12]) for sha in files}))]       # by its file too: so the pack before us named it, and one that runs is not made again in other sizes; one that replaces another is made all the same
             if len(have) + len(todo) > MAX_ADS:
                 self.bad(cc, "full:" + code, f"{cc}「{products[pid]['title']}」已经有 {len(have)} 条广告，一组最多 {MAX_ADS} 条，多的没有建")
                 todo = todo[:max(0, MAX_ADS - len(have))]
@@ -483,14 +474,15 @@ class Round:
 
     def _note_goods(self, cc, products, creatives, why_not, allowed, deleted):
         """What the console says of each product in the country."""
-        sets, out = self.live[cc]["sets"], {}
+        sets, out, running = self.live[cc]["sets"], {}, {a.get("adset_id") for a in self.live[cc]["all_ads"] if a["status"] == ACTIVE}
         for pid, p in products.items():
             code = ads.code(cc, pid)
             mine = [a for k, a in self.live[cc]["ads"].items() if k.split()[0] == code]
             why = "stock" if why_not.get(pid) else "deleted" if pid in deleted else None if pid in allowed else "client"
             out[pid] = {"name": shelf.label(p), "code": code, "stock": shelf.units(p, cc), "why": why, "short": why_not.get(pid), "ads": len(mine), "files": bool(creatives.get(pid)), "price": money.minor(shelf.price(p, cc, self.cur) or 0, self.cur),
-                        "on": (sets.get(code) or {}).get("status") == ACTIVE and any(a["status"] == ACTIVE for a in mine)}
+                        "on": (home := sets.get(code) or {}).get("status") == ACTIVE and home["id"] in running}
         self.state["goods"][cc] = out
+        self.state["count"][cc]["running"] = sum(g["on"] for g in out.values())      # the one reading, so that no two pages of the console differ
 
     def _believe(self, cc, n):
         """A shop that suddenly sells less than half is believed when the next round says so too."""
@@ -547,21 +539,7 @@ class Round:
 
     def media(self, f, tries):
         """Meta's name for a file; None while a video is still being worked on."""
-        have = self.state["media"]
-        if f["sha"] not in have:
-            with open(f["path"], "rb") as h:
-                raw = h.read()
-            have[f["sha"]] = self.meta.upload_image(raw) if f["kind"] == "image" else self.meta.upload_video(raw, f["sha"][:16] + os.path.splitext(f["path"])[1].lower())
-            self.store.save()
-        if f["kind"] == "image":
-            return {"hash": have[f["sha"]]}
-        try:
-            cover = listing.cover(self.meta, have[f["sha"]], tries)
-        except MetaError as e:
-            if not (e.fatal or e.throttled):        # this upload is no use: the next try sends the file again
-                have.pop(f["sha"], None)
-            raise
-        return cover and {"video_id": have[f["sha"]], "thumbnail_url": cover}
+        return upload.media(self.meta, f, self.state["media"], self.store.save, tries)
 
     def others(self, cc, sid):
         """Whether this set holds an ad the pack did not make."""
@@ -624,11 +602,9 @@ class Round:
 
     def ad_set(self, cc, title, sid):
         extra = dict(self.s["countries"][cc].get("extra") or {})
-        targeting = {"geo_locations": {"countries": [cc]}, "targeting_automation": {"advantage_audience": 1}, **extra.pop("targeting", {})}
-        return self.meta.post(self.meta.account + "/adsets", {
-            "name": title, "campaign_id": self.live[cc]["campaign"]["id"], "status": ACTIVE, "billing_event": "IMPRESSIONS",
-            "optimization_goal": "OFFSITE_CONVERSIONS", "attribution_spec": [{"event_type": "CLICK_THROUGH", "window_days": 1}], "destination_type": "WEBSITE", "targeting": targeting,
-            "promoted_object": {**({"product_set_id": sid} if sid else {"pixel_id": self.s["pixel_id"]}), "custom_event_type": "PURCHASE"}, **extra})["id"]
+        counted = {**({"product_set_id": sid} if sid else {"pixel_id": self.s["pixel_id"]}), "custom_event_type": "PURCHASE"}
+        return self.meta.post(self.meta.account + "/adsets", structure.ad_set(title, self.live[cc]["campaign"]["id"], "OFFSITE_CONVERSIONS", [cc], counted, destination="WEBSITE",
+                                                                              click_days=1, targeting=extra.pop("targeting", None), status=ACTIVE, extra=extra))["id"]
 
     def link(self, cc, product):
         path = (self.s["countries"][cc].get("path") or "").strip("/")

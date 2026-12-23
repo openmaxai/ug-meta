@@ -1,0 +1,416 @@
+# yaml-language-server: $schema=./packs-1.schema.json
+# 新架构的包短名登记（协议 12.1）。数据在这里，定义在 packs-1.schema.json；contract_check.py 的 R1 用它验这份文件。
+# 短名是 packs 下的键（[a-z][a-z0-9-]*），所以不会重复。kind：role | capability | base。repo：GitLab 路径。
+# status（v0.5.5，#32）：planned = GitLab 上还没有仓、仓是空的，或默认分支上没有 skill-pack.toml；
+#   active = 默认分支上有 skill-pack.toml、[contracts] short 是这个键（只有骨架也算），且该仓默认分支最新流水线没失败（流水线失败只报黄，不改状态，R8）；
+#   retired = 不再开发，仓已归档或不在了（kind base 不对照 GitLab）；这一行留着当记录，短名不再用，任何合约都不写它（带不带 :planned）。
+#   kind 和 repo 前缀对得上：role → ug/roles/，capability → ug/capabilities/，base → ug/base/ 或 ug/core/（R1）。
+#   登记表与 GitLab 对不对得上由 tools/registry_check.py 查（R8；包没依赖 ug-protocol、依赖落后、还提交着协议拷贝 R9 只报黄）。
+# was：接手的旧仓包名，只作对照。
+# agent（只给岗位）、owner（只给能力，写岗位短名）：谁开发它（裁决 R11）。能力仓归用它最多的岗位；别的岗位要改，去那个能力仓开议题。
+# 合约 schema 的 x-producer / x-consumers 只写这里的短名。
+# runs（只给能力，可选；协议 12.6）：{合约: 岗位短名}，这个能力交出的一份常备产物由哪一个岗位让它跑（流程里 <ug:capability mode="run">），其余岗位只读。
+#   合约要在这个能力的 x-producer 里，岗位要是这里的 role（contract_check R1）。
+packs:
+  meta:
+    kind: role
+    repo: ug/roles/paid-media/meta
+    status: active
+    agent: 本机 meta session
+    was: [meta-ads, ads-launch]
+    note: Meta 投放专员（最小版，安装名 meta）。2026-12-12 负责人定重建：国家 = 系列、商品 = 组、素材 = 广告，只做投放、停投、报告、客户指令；原来占这个路径的旧仓停用，在 ug/parked/meta
+  metaleads:
+    kind: role
+    repo: ug/roles/paid-media/meta-leads
+    status: active
+    agent: 本机 meta-leads session
+    note: Meta 线索广告专员（按线索目标投广告：线索数、单条线索成本；meta 的姊妹岗位，meta 管销售目标）。达太 12-14 定，现为脚手架加调研；短名 metaleads，仓名 meta-leads
+  competitor:
+    kind: role
+    repo: ug/roles/commercial/competitor-research
+    status: active
+    note: 竞品调研专员（找竞争对手、看他们在投的广告、交出对手名单；挑创意归创意策略；2026-12-12 负责人定为岗位）。能力 ad-library、competitor-research 由它用；人每周存，先不做定时抓取
+  website:
+    kind: role
+    repo: ug/roles/organic/website
+    status: planned
+    agent: 本机 website session
+    note: 网站专员（建站后的维护：接站、改站、每日巡检；客户站只由它写，seo、geo 用 site.page_task/1 向它提需求）。达太 12-15 定。短名以前是能力 website，现在叫 website-astro（#185）
+  shared:
+    kind: capability
+    repo: ug/capabilities/shared/console
+    status: active
+    owner: meta
+    about: 所有付费渠道岗位共用（Meta、Google、TikTok、千川、腾讯视频）。现在只有 meta 在跑，暂由 meta 维护；别的渠道岗位开工后到这个仓开议题，一起维护（裁决 R14）
+    was: [ads-hub]
+    note: 投放部共用产物（客户控制台页、跨渠道汇总），只交产物、不做取舍；接客户、选市场、分预算、自动化级别归渠道岗位（#35 C，现在是 meta）
+  meta-api:
+    kind: capability
+    repo: ug/capabilities/channel/meta-api
+    status: active
+    owner: meta
+    note: Meta 广告账户的读写（读数、建/改/停系列组广告；写一律走 apply）；meta 岗位的流程 uses 它（达太 12-13 定名）
+  google-api:
+    kind: capability
+    repo: ug/capabilities/channel/google-api
+    status: planned
+    owner: seo
+    note: Google 的只读读数（服务账号换令牌、Search Console 的搜索数据、网址检查、站点权限，GA4 的会话和关键事件）；seo 的读数代码搬来这里，和 meta-api 同一个做法。以后 google 岗位的 Ads 读写也可以放这里。短名不用 google（已是投放岗位）（达太 12-15 定，#184）
+  amazon-api:
+    kind: capability
+    repo: ug/capabilities/channel/amazon-api
+    status: planned
+    owner: amazon
+    note: 亚马逊广告账户的读写（读结构、报表、改动历史；写一律走 apply）；amazon 岗位的流程 uses 它，和 meta-api 同一个做法
+  lib:
+    kind: capability
+    repo: ug/capabilities/shared/lib
+    status: planned
+    owner: meta
+    note: 业务共享库（git+tag 引用，不是能力包；达太 12-14 定登记为 planned，负责人 meta）
+  product-selection:
+    kind: role
+    repo: ug/roles/commercial/product-selection
+    status: planned
+    note: 选品岗位（仓目前只有 README；达太 12-14 定登记为 planned）
+  google:
+    kind: role
+    repo: ug/roles/paid-media/google
+    status: planned
+    was: [google-ads]
+    note: Google 投放专员
+  amazon:
+    kind: role
+    repo: ug/roles/paid-media/amazon
+    status: active
+    was: [amazon-ppc]
+    note: Amazon 投放专员
+  qianchuan:
+    kind: role
+    repo: ug/roles/paid-media/qianchuan
+    status: planned
+    was: [qianchuan-ads]
+    note: 千川投放（参考包）
+  tencent:
+    kind: role
+    repo: ug/roles/paid-media/tencent
+    status: planned
+    was: [tencent-ads]
+    note: 腾讯投放（参考包）
+  tiktok:
+    kind: role
+    repo: ug/roles/paid-media/tiktok
+    status: planned
+    note: TikTok 投放专员（达太 12-08 定为计划中的岗位，#45 A；有流程再开工）
+  seo:
+    kind: role
+    repo: ug/roles/organic/seo
+    status: active
+    agent: zylos-pengji（ug/roles/organic/seo#67）
+    was: [seo]
+    note: SEO 专员
+  geo:
+    kind: role
+    repo: ug/roles/organic/geo
+    status: active
+    agent: 本机 geo session
+    was: [geo]
+    note: GEO 专员
+  douyin-video:
+    kind: role
+    repo: ug/roles/content/douyin
+    status: planned
+    note: 抖音内容岗位（达太 12-08 建仓；有流程再开工）
+  rednote:
+    kind: role
+    repo: ug/roles/content/rednote
+    status: planned
+    note: 小红书内容岗位（达太 12-08 建仓；有流程再开工）
+  shorts-video:
+    kind: role
+    repo: ug/roles/content/shorts
+    status: planned
+    note: YouTube Shorts 内容岗位（达太 12-08 建仓；有流程再开工）
+  tencent-video:
+    kind: role
+    repo: ug/roles/content/tencent-video
+    status: planned
+    note: 视频号内容岗位（达太 12-08 建仓；有流程再开工）
+  tiktok-video:
+    kind: role
+    repo: ug/roles/content/tiktok
+    status: planned
+    note: TikTok 内容岗位（达太 12-08 建仓；有流程再开工）
+  video-creative:
+    kind: role
+    repo: ug/roles/content/video-creative
+    status: active
+    agent: 本机 video-creative session（远端 Agent 只用生产数据测试、开议题，ug/roles/content/video-creative#7）
+    was: [video-creatives]
+    note: 视频创意专员（video-creatives 里的岗位部分）
+  image-creative:
+    kind: role
+    repo: ug/roles/content/image-creative
+    status: active
+    was: [image-creatives]
+    note: 图片创意专员（image-creatives 里的岗位部分）
+  creative-strategist:
+    kind: role
+    repo: ug/roles/content/creative-strategist
+    status: planned
+    note: 创意策略专员（看对手在投什么、拆打法、写简报给 image-creative 和 video-creative、复盘）。流程达太 12-15 批准（该仓裁决 R1）
+  viral-video:
+    kind: role
+    repo: ug/roles/content/social-video
+    status: retired
+    note: 达太 12-08 归档；拆解公式复刻并入 video-creative 岗位与 video 能力
+  outbound:
+    kind: role
+    repo: ug/roles/sales/outbound
+    status: active
+    was: [sdr]
+    note: Outbound 开发客户（原短名 sdr，2026-12-09 改名）；官网询盘不归它，等以后的 inbound 岗位（裁决 R13）
+  inbound:
+    kind: role
+    repo: ug/roles/sales/inbound
+    status: active
+    note: Inbound 接线索：查清公司、判断、分给销售（裁决 R13、R17；七条流程负责人 2026-12-19 批准，该仓裁决 R6）
+  catalog:
+    kind: role
+    repo: ug/roles/sales/catalog
+    status: active
+    was: [catalog]
+    note: 产品目录专员（销售用：找客户、收素材和产品事实、制作、交付）（达太 12-08 定为岗位，不归能力层，协议仓裁决 R1）
+  support:
+    kind: role
+    repo: ug/roles/service/support
+    status: planned
+    was: [customer-service]
+    note: 客服
+  partnerships:
+    kind: role
+    repo: ug/roles/creator/partnerships
+    status: planned
+    was: [creator-program]
+    note: 达人合作
+  video:
+    kind: capability
+    repo: ug/capabilities/aigc/video
+    status: active
+    owner: video-creative
+    was: [video-creatives, video-recipes]
+    runs: {vrec.dissect/1: video-creative, vrec.elements/1: video-creative, recipe/2: video-creative, remake.brief/1: video-creative}
+    note: 视频制作（含视频配方）
+  image:
+    kind: capability
+    repo: ug/capabilities/aigc/image
+    status: active
+    owner: video-creative
+    was: [image-creatives, image-recipes]
+    note: 图片制作（含图片配方）
+  image-edit:
+    kind: capability
+    repo: ug/capabilities/image-edit
+    status: active
+    owner: meta
+    note: 图片处理：补版位尺寸、裁切、补边、抠底换底、贴商品；本机算法（可以用识别、分割模型），不用 AI 生图，不花钱；代码从 image 搬来，搬完 image 只留 AI 生图（达太 12-19）
+  brochure:
+    kind: capability
+    repo: ug/capabilities/brochure
+    status: active
+    owner: catalog
+    note: 图册制作：核对什么能印、排版、带编号标注的校样、问题单、回件对账、干净版、厂家资料差异页（从岗位 catalog 的执行代码搬来，裁决 R30）
+  cloud-drive-baidu:
+    kind: capability
+    repo: ug/capabilities/cloud-drive/baidu
+    status: active
+    owner: video-creative
+    note: 百度网盘，只读（列目录、看封面和抽帧、下载文件或文件夹）；从 ug/parked/cloud-drive-skill-pack 重构
+  white-board:
+    kind: capability
+    repo: ug/capabilities/content-types/white-board
+    status: active
+    owner: video-creative
+    runs: {image.edit_order/1: video-creative}
+    note: 白板手绘讲解视频（字幕 → 分镜 → 白板图 → 手绘动画 → 合成）
+  voice:
+    kind: capability
+    repo: ug/capabilities/aigc/voice
+    status: active
+    owner: video-creative
+    runs: {spend.quote/1: video-creative, voice.catalog/1: video-creative}
+    note: 配音（文字或字幕 → 配音音频和每句的起止时间）
+  social-video:
+    kind: capability
+    repo: ug/capabilities/social-video
+    status: retired
+    was: [social-video]
+    note: 社媒产品视频（翻拍简报）（达太 12-08 归档：meta、seo 的流程都不调用它；GitLab 仓已归档）
+  koc-script:
+    kind: capability
+    repo: ug/capabilities/koc-script
+    status: retired
+    was: [koc-script]
+    note: KOC 脚本（达太 12-08 归档：meta、seo 的流程都不调用它；GitLab 仓已归档）
+  adcopy:
+    kind: capability
+    repo: ug/capabilities/adcopy
+    status: active
+    owner: meta
+    was: [adcopy]
+    note: 广告文案与宣称（v0.5.4 前短名 copy，达太 12-08 定名 adcopy，不留别名）
+  asset:
+    kind: capability
+    repo: ug/capabilities/asset
+    status: active
+    owner: meta
+    was: [asset]
+    note: 素材架与交接（旧 asset 包的客户知识库部分 kb_*、b2b_*、delivered、offering_* 拆去 kb，#18）
+  kb:
+    kind: capability
+    repo: ug/capabilities/kb
+    status: active
+    owner: seo
+    was: [asset]
+    runs: {kb.changes/1: meta}
+    note: 客户知识库（旧 asset 包里的 kb_*、b2b_*、delivered、offering_*；offering/1 和常备需求由它交出，#18）；按岗位的写单写客户知识库、交回变化（#165）
+  shopify:
+    kind: capability
+    repo: ug/capabilities/shopify
+    status: active
+    owner: meta
+    was: [shopify]
+    note: 店铺数据（商品、订单、促销日历、库存事实）
+  measurement:
+    kind: capability
+    repo: ug/capabilities/measurement
+    status: active
+    owner: meta
+    was: [measurement, lifecycle]
+    runs: {customer.value/1: meta}
+    note: 效果衡量（归因、回本、实验登记、邮件营销数据）
+  ad-lib-meta:
+    kind: capability
+    repo: ug/capabilities/ad-lib/meta
+    status: planned
+    owner: creative-strategist
+    note: 读 Meta 广告库（客户授权后，在客户已登录的浏览器里读），ad-library 搬完后由它接替（达太 12-15）
+  social-lib-instagram:
+    kind: capability
+    repo: ug/capabilities/social-lib/instagram
+    status: planned
+    owner: creative-strategist
+    note: 付费读取公开的 Instagram 帖子（创意策略师看对手和同类账号的自然帖，达太 12-15）
+  video-recipes:
+    kind: capability
+    repo: ug/capabilities/video-recipes
+    status: planned
+    owner: creative-strategist
+    note: 把视频拆成配方（recipe/2）；代码从 video 搬来，搬完再改 video 的 was 和 note（达太 12-15）
+  image-recipes:
+    kind: capability
+    repo: ug/capabilities/image-recipes
+    status: planned
+    owner: creative-strategist
+    note: 把图片拆成配方（image.recipe/1）；代码从 image 搬来，搬完再改 image 的 was 和 note（达太 12-15）
+  ad-library:
+    kind: capability
+    repo: ug/capabilities/ad-library
+    status: active
+    owner: competitor
+    was: [ad-library, social-library, search-intel]
+    note: 广告库（公开广告、帖子）
+  competitor-research:
+    kind: capability
+    repo: ug/capabilities/competitor-research
+    status: active
+    owner: competitor
+    was: [competitor-research]
+    runs: {competitors.list/1: competitor}
+    note: 竞品研究（竞品名单、社媒账号、评论）
+  user-insight:
+    kind: capability
+    repo: ug/capabilities/user-insight
+    status: retired
+    was: [user-insight]
+    note: 用户洞察（达太 12-08 归档：meta、seo 的流程都不调用它；GitLab 仓已归档）
+  gpu:
+    kind: capability
+    repo: ug/capabilities/aigc/gpu
+    status: active
+    owner: video-creative
+    was: [cloud-gpu]
+    note: 租 GPU（算能力，不是底座：达太 12-10）——报机型单价、按岗位的单租机器和还机器。12-08 归档的旧仓（ug/capabilities/gpu）由 ug/capabilities/aigc/gpu 接替，短名照用（#121）
+  website-astro:
+    kind: capability
+    repo: ug/capabilities/website-astro
+    status: active
+    owner: website
+    was: [website]
+    note: Astro 网站的读站、预览、改站和询盘读取，岗位 website、seo 用（v0.8.9 前短名 website，达太 12-15 定改名，不留别名；website 现在是岗位）（#185）
+  company-research:
+    kind: capability
+    repo: ug/capabilities/sales/company-research
+    status: active
+    owner: outbound
+    runs: {brand.dealers/1: inbound, company.profile/1: inbound, prospect.list/1: outbound}
+    about: 查公司：找新公司，或给一条线索查清是哪家；只读，不联系任何人；outbound、inbound 用
+    was: [sdr, prospecting]
+    note: 查公司（从公开渠道找公司和联系人，或给一条线索查清是哪家；只读、不联系任何人、不做生意判断，付费上限由岗位给）（#57；v0.8.37 前短名 prospecting，不留别名，#220）
+  crm:
+    kind: capability
+    repo: ug/capabilities/sales/crm
+    status: planned
+    owner: inbound
+    note: 读写客户的 CRM（可选，只有 inbound 流程 7 用；写一律走 apply，装了 inbound 的客户只由 inbound 经它写 CRM）（#220）
+  mail:
+    kind: capability
+    repo: ug/capabilities/sales/mail
+    status: planned
+    owner: inbound
+    note: 发信、读回信（`mail.sends/1`、`mail.replies/1`；inbound 的销售通知和感谢信；outbound 的首封和跟进也用它）（#220）
+  leads:
+    kind: capability
+    repo: ug/capabilities/leads
+    status: active
+    owner: metaleads
+    runs: {lead.stages/1: inbound}
+    note: 客户主机上的线索库（存、去重、照岗位的规则打分、出表；外包 MCP 接口）；也是 inbound 的数据库，inbound 往里写（#210、#220）
+  ai-answers:
+    kind: capability
+    repo: ug/capabilities/ai-answers
+    status: active
+    owner: geo
+    was: [geo]
+    note: AI 回答采集（向 AI 助手提问，记下点名了谁、引用了谁）（#58）
+  amazon-store:
+    kind: capability
+    repo: ug/capabilities/amazon-store
+    status: planned
+    owner: amazon
+    was: [amazon-ppc]
+    note: 亚马逊店铺后台数据（只读卖家后台；广告账户的读写在 amazon-api）（#54）
+  crawler:
+    kind: capability
+    repo: ug/capabilities/shared/crawler
+    status: active
+    owner: seo
+    note: 读公开网页（爬站、按访客打开一页核对）；只作库给岗位依赖，不发到主机、不交不收合约（README 写页面记录的字段）
+  llm:
+    kind: capability
+    repo: ug/capabilities/shared/llm
+    status: planned
+    owner: creative-strategist
+    note: 按供应商登记表调一次大模型；可选，主机没配密钥就由 Agent 自己做；只作库给能力和岗位依赖，不发到主机、不交不收合约（负责人 12-17）
+  seo-audit:
+    kind: capability
+    repo: ug/capabilities/seo-audit
+    status: active
+    owner: seo
+    note: 按 Google 搜索文档的规则检查网页，每条结果附规则、页面、严重程度、原文链接和修法
+  playbook:
+    kind: base
+    repo: ug/core/skill-pack-playbook
+    status: retired
+    was: [playbook]
+    note: 底座：包登记表、kit、技术基座（v0.4.0 起新架构不 vendor 它的 kit，合约已迁入本仓库 contracts/；v0.5.5 退役，#40）

@@ -1,0 +1,19 @@
+# inquiry.event/1
+{
+ "schema": "inquiry.event/1",
+ "event_id": "DEMO-INQ-2026-12-0001",
+ "received_at": "2026-12-03T09:41:00+08:00",
+ "channel": "form",
+ "landing_page": "/products/demo-gate-valve-dn50",
+ "referrer_host": "search.demo.test",
+ "utm_source": "(not set)",
+ "utm_medium": "organic",
+ "country": "DE",
+ "language": "en",
+ "product": "Demo Gate Valve DN50",
+ "valid": "unknown",
+ "pages_viewed": [
+  "/blog/demo-valve-sizing",
+  "/products/demo-gate-valve-dn50"
+ ]
+}

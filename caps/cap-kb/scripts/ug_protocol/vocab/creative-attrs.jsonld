@@ -1,0 +1,594 @@
+{
+ "@context": {
+  "skos": "http://www.w3.org/2004/02/skos/core#",
+  "dct": "http://purl.org/dc/terms/",
+  "ug": "https://git.coco.xyz/ug/ns/ug/1#",
+  "id": "@id",
+  "type": "@type",
+  "included": "@included",
+  "ConceptScheme": "skos:ConceptScheme",
+  "Concept": "skos:Concept",
+  "Collection": "skos:Collection",
+  "notation": "skos:notation",
+  "prefLabel": {
+   "@id": "skos:prefLabel",
+   "@container": "@language"
+  },
+  "altLabel": {
+   "@id": "skos:altLabel",
+   "@container": "@language"
+  },
+  "definition": {
+   "@id": "skos:definition",
+   "@container": "@language"
+  },
+  "example": {
+   "@id": "skos:example",
+   "@container": "@language"
+  },
+  "hasTopConcept": {
+   "@id": "skos:hasTopConcept",
+   "@type": "@id"
+  },
+  "member": {
+   "@id": "skos:member",
+   "@type": "@id"
+  },
+  "source": "dct:source",
+  "maintainer": "ug:maintainer",
+  "readers": {
+   "@id": "ug:readers",
+   "@container": "@set"
+  },
+  "publish": "ug:publish",
+  "blockLevel": "ug:blockLevel",
+  "usuallyOn": {
+   "@id": "ug:usuallyOn",
+   "@container": "@set"
+  },
+  "risk": "ug:risk",
+  "owl": "http://www.w3.org/2002/07/owl#",
+  "deprecated": "owl:deprecated",
+  "isReplacedBy": {
+   "@id": "dct:isReplacedBy",
+   "@type": "@id",
+   "@container": "@set"
+  },
+  "keeps": {
+   "@id": "ug:keeps",
+   "@type": "@id"
+  },
+  "says": "ug:says"
+ },
+ "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs",
+ "type": "ConceptScheme",
+ "prefLabel": {
+  "en": "Creative attributes: the closed words for what a made creative shows",
+  "zh": "素材属性：成品素材内容的封闭词表"
+ },
+ "maintainer": "asset",
+ "source": "skill-pack-playbook@4ca88099:kit/creative_attrs.d/words.tsv, content_kinds.tsv, keeps.tsv, attrs.tsv (the five attributes with words of their own, 3 retired words); the attributes person, product_focus, shot, setting use vocab/scene-words.jsonld",
+ "hasTopConcept": [
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#content_kind.packshot",
+   "type": "Concept",
+   "notation": "packshot",
+   "prefLabel": {
+    "en": "the product alone on a plain ground",
+    "zh": "单品图"
+   },
+   "definition": {
+    "en": "the catalog picture"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#content_kind.detail",
+   "type": "Concept",
+   "notation": "detail",
+   "prefLabel": {
+    "en": "a part or the material close up",
+    "zh": "细节特写"
+   },
+   "definition": {
+    "en": "as a video, with its own sound (ASMR)"
+   },
+   "keeps": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep.sound"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#content_kind.scale",
+   "type": "Concept",
+   "notation": "scale",
+   "prefLabel": {
+    "en": "its size shown",
+    "zh": "尺寸示意"
+   },
+   "definition": {
+    "en": "beside a hand or an object, with measurements; a size and fit picture"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#content_kind.in_use",
+   "type": "Concept",
+   "notation": "in_use",
+   "prefLabel": {
+    "en": "a person wears, holds or uses the product",
+    "zh": "使用场景图"
+   },
+   "definition": {
+    "en": "the use case image: a model in the client's clothes, a model holding a product, a try-on, a haul, an outfit photo, the stretch of a vlog or a getting-ready video where it is used; studio or street is `shot` and `setting`"
+   },
+   "keeps": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep.whole_product"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#content_kind.in_scene",
+   "type": "Concept",
+   "notation": "in_scene",
+   "prefLabel": {
+    "en": "the product placed in a real setting, nobody wearing or using it",
+    "zh": "场景摆放"
+   },
+   "definition": {
+    "en": "a jacket over a chair in a cafe; with a person using it, it is in_use"
+   },
+   "keeps": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep.context"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#content_kind.demo",
+   "type": "Concept",
+   "notation": "demo",
+   "prefLabel": {
+    "en": "the product put to a test, or a feature shown working",
+    "zh": "功能演示"
+   },
+   "definition": {
+    "en": "a stretch test; it shows a result"
+   },
+   "keeps": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep.action",
+   "says": "result"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#content_kind.unboxing",
+   "type": "Concept",
+   "notation": "unboxing",
+   "prefLabel": {
+    "en": "opening the parcel, the first look",
+    "zh": "开箱"
+   },
+   "definition": {
+    "en": "first impressions"
+   },
+   "keeps": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep.opening"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#content_kind.how_to",
+   "type": "Concept",
+   "notation": "how_to",
+   "prefLabel": {
+    "en": "steps taught: how to style it, use it or care for it",
+    "zh": "教程"
+   },
+   "definition": {
+    "en": "a tutorial"
+   },
+   "keeps": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep.step_order"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#content_kind.before_after",
+   "type": "Concept",
+   "notation": "before_after",
+   "prefLabel": {
+    "en": "two states, without and with",
+    "zh": "前后对比"
+   },
+   "definition": {
+    "en": "it shows a result"
+   },
+   "keeps": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep.both_states",
+   "says": "result"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#content_kind.review",
+   "type": "Concept",
+   "notation": "review",
+   "prefLabel": {
+    "en": "what she thinks of it, said or written",
+    "zh": "评价"
+   },
+   "definition": {
+    "en": "a testimonial, a review, a comparison, a written review; it states an opinion"
+   },
+   "keeps": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep.statement",
+   "says": "opinion"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#content_kind.other",
+   "type": "Concept",
+   "notation": "other",
+   "prefLabel": {
+    "en": "someone looked, and it is none of these",
+    "zh": "其他"
+   },
+   "definition": {
+    "en": "a value, not unknown; never an arm of a comparison"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#voice.brand",
+   "type": "Concept",
+   "notation": "brand",
+   "prefLabel": {
+    "en": "the brand's own",
+    "zh": "品牌自己"
+   },
+   "definition": {
+    "en": "its own shoot or make, whoever is in it: a hired model, staff, nobody, a generated person"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#voice.creator",
+   "type": "Concept",
+   "notation": "creator",
+   "prefLabel": {
+    "en": "a creator's",
+    "zh": "达人"
+   },
+   "definition": {
+    "en": "content of a person with an audience of their own, made by that person or with them as themselves; the shelf holds a record of the person with their handle"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#voice.customer",
+   "type": "Concept",
+   "notation": "customer",
+   "prefLabel": {
+    "en": "a customer's",
+    "zh": "买家"
+   },
+   "definition": {
+    "en": "a buyer's own photo, video or review"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#talent.real",
+   "type": "Concept",
+   "notation": "real",
+   "prefLabel": {
+    "en": "a real person",
+    "zh": "真人"
+   },
+   "definition": {
+    "en": "whoever the person is: a hired model, a creator, a customer, staff"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#talent.ai_person",
+   "type": "Concept",
+   "notation": "ai_person",
+   "prefLabel": {
+    "en": "a generated person",
+    "zh": "AI 生成的人"
+   },
+   "definition": {
+    "en": "the person was generated; the producer says so, a look cannot be relied on to tell"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#talent.none",
+   "type": "Concept",
+   "notation": "none",
+   "prefLabel": {
+    "en": "nobody",
+    "zh": "无人"
+   },
+   "definition": {
+    "en": "no person is shown"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#talent.pro_model",
+   "type": "Concept",
+   "notation": "pro_model",
+   "prefLabel": {
+    "en": "a professional model",
+    "zh": "职业模特"
+   },
+   "definition": {
+    "en": "a professional model is how a product image was shot, not a kind of person"
+   },
+   "deprecated": true,
+   "isReplacedBy": [
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#voice.brand",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#talent.real"
+   ]
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#talent.creator_koc",
+   "type": "Concept",
+   "notation": "creator_koc",
+   "prefLabel": {
+    "en": "a creator or a customer",
+    "zh": "达人或买家本人"
+   },
+   "definition": {
+    "en": "whose content it is, is `voice`"
+   },
+   "deprecated": true,
+   "isReplacedBy": [
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#voice.creator",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#talent.real"
+   ]
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#talent.ordinary",
+   "type": "Concept",
+   "notation": "ordinary",
+   "prefLabel": {
+    "en": "an ordinary person",
+    "zh": "普通人"
+   },
+   "definition": {
+    "en": "staff or a friend in the brand's own material"
+   },
+   "deprecated": true,
+   "isReplacedBy": [
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#voice.brand",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#talent.real"
+   ]
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#person_style.everyday",
+   "type": "Concept",
+   "notation": "everyday",
+   "prefLabel": {
+    "en": "everyday",
+    "zh": "日常"
+   },
+   "definition": {
+    "en": "as on a normal day: nothing of a shoot about it"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#person_style.polished",
+   "type": "Concept",
+   "notation": "polished",
+   "prefLabel": {
+    "en": "polished",
+    "zh": "精致大片感"
+   },
+   "definition": {
+    "en": "as in a fashion shoot"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#motion.none",
+   "type": "Concept",
+   "notation": "none",
+   "prefLabel": {
+    "en": "no movement",
+    "zh": "不动"
+   },
+   "definition": {
+    "en": "the subject does not move (a camera move alone is none)"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#motion.micro",
+   "type": "Concept",
+   "notation": "micro",
+   "prefLabel": {
+    "en": "small movement",
+    "zh": "微动作"
+   },
+   "definition": {
+    "en": "a smile, a tilt, a hand to the fabric"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#motion.medium",
+   "type": "Concept",
+   "notation": "medium",
+   "prefLabel": {
+    "en": "medium movement",
+    "zh": "中动作"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#motion.large",
+   "type": "Concept",
+   "notation": "large",
+   "prefLabel": {
+    "en": "large movement",
+    "zh": "大动作"
+   },
+   "definition": {
+    "en": "a turn, a step, a spin"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep.sound",
+   "type": "Concept",
+   "notation": "sound",
+   "definition": {
+    "en": "The source's own sound stays; no music is laid over it",
+    "zh": "保留素材自己的声音，不盖配乐"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep.whole_product",
+   "type": "Concept",
+   "notation": "whole_product",
+   "definition": {
+    "en": "The whole product is in frame at least once; a crop never reduces it to a part",
+    "zh": "产品至少完整出现一次；裁剪不能只剩局部"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep.context",
+   "type": "Concept",
+   "notation": "context",
+   "definition": {
+    "en": "The surroundings stay: it is not cropped down to the product",
+    "zh": "保留周围环境，不能裁到只剩产品"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep.action",
+   "type": "Concept",
+   "notation": "action",
+   "definition": {
+    "en": "The moment the product does it is uncut and at its own speed",
+    "zh": "产品起作用的那一刻不剪断、不变速"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep.opening",
+   "type": "Concept",
+   "notation": "opening",
+   "definition": {
+    "en": "The cut starts where the source starts and runs unbroken to the reveal; nothing is put in front of it",
+    "zh": "从素材开头开始，一直到露出产品都不剪断，前面不加东西"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep.step_order",
+   "type": "Concept",
+   "notation": "step_order",
+   "definition": {
+    "en": "The steps stay in order; none is dropped that a later one needs",
+    "zh": "步骤顺序不变，后面要用到的步骤不能删"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep.both_states",
+   "type": "Concept",
+   "notation": "both_states",
+   "definition": {
+    "en": "Both states are in the creative, framed alike, neither retouched",
+    "zh": "前后两个状态都在，取景一致，都不修图"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep.statement",
+   "type": "Concept",
+   "notation": "statement",
+   "definition": {
+    "en": "No cut inside a sentence; a qualification is never cut from the praise beside it; captions are the words heard, quoted text the words written",
+    "zh": "不在一句话中间剪；夸奖旁边的保留意见不能剪掉；字幕是听到的原话，引用的文字是写下的原话"
+   }
+  }
+ ],
+ "included": [
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#content_kind",
+   "type": "Collection",
+   "prefLabel": {
+    "en": "what the creative shows",
+    "zh": "画面内容"
+   },
+   "member": [
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#content_kind.packshot",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#content_kind.detail",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#content_kind.scale",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#content_kind.in_use",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#content_kind.in_scene",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#content_kind.demo",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#content_kind.unboxing",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#content_kind.how_to",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#content_kind.before_after",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#content_kind.review",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#content_kind.other"
+   ],
+   "definition": {
+    "en": "What the creative shows, never how it is told or produced; one list for a product image and for a creator's content. Set by whoever looked at it, or by the maker when its cut changes it or it made it from a recipe. `other` is a value (someone looked) and is never one side of a comparison."
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#voice",
+   "type": "Collection",
+   "prefLabel": {
+    "en": "whose content it is",
+    "zh": "谁的内容"
+   },
+   "member": [
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#voice.brand",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#voice.creator",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#voice.customer"
+   ],
+   "definition": {
+    "en": "Whose content it is. Set by the shelf from its record of the person and, for the client's own material, from its class table; a maker passes it on and writes brand for what it generated. A generated person is never a voice."
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#talent",
+   "type": "Collection",
+   "prefLabel": {
+    "en": "whether the person shown is real or generated",
+    "zh": "出镜的人是否真人"
+   },
+   "member": [
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#talent.real",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#talent.ai_person",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#talent.none",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#talent.pro_model",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#talent.creator_koc",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#talent.ordinary"
+   ],
+   "definition": {
+    "en": "Whether the person shown is real or generated; who they are is `voice`. Set by the maker, or by whoever looked."
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#person_style",
+   "type": "Collection",
+   "prefLabel": {
+    "en": "how the person is presented",
+    "zh": "人物呈现方式"
+   },
+   "member": [
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#person_style.everyday",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#person_style.polished"
+   ],
+   "definition": {
+    "en": "How the person is presented, whoever the person is. Set by the maker, or by whoever looked."
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#motion",
+   "type": "Collection",
+   "prefLabel": {
+    "en": "how much the subject moves in a video",
+    "zh": "人物动作幅度"
+   },
+   "member": [
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#motion.none",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#motion.micro",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#motion.medium",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#motion.large"
+   ],
+   "definition": {
+    "en": "How much the subject moves; a video only. Set by the maker."
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep",
+   "type": "Collection",
+   "prefLabel": {
+    "en": "what a cut keeps",
+    "zh": "剪辑要保留什么"
+   },
+   "member": [
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep.sound",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep.whole_product",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep.context",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep.action",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep.opening",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep.step_order",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep.both_states",
+    "https://git.coco.xyz/ug/ns/vocab/creative-attrs#keep.statement"
+   ],
+   "definition": {
+    "en": "Not an attribute of a creative: what a cut of one content_kind may not lose, named by that kind's ug:keeps."
+   }
+  }
+ ]
+}

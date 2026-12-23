@@ -1,0 +1,20 @@
+{
+  "made_by": "engines/release from uv.lock (python3 -m engines.release): do not edit",
+  "install": "the host installs the release's uv.lock into this pack's own environment (engines/host/runtime.py): uv sync --frozen --no-dev --no-default-groups --no-install-project --no-install-package agent-flow-engine --no-install-package agent-flow-kit --no-install-package ug-mcp-call --no-install-package ug-mcp-decl-video --no-install-package ug-mcp-mod-video --no-install-package ug-protocol --no-install-package video --no-build",
+  "in_scripts": [
+    "agent-flow-engine",
+    "agent-flow-kit",
+    "ug-mcp-call",
+    "ug-mcp-decl-video",
+    "ug-mcp-mod-video",
+    "ug-protocol",
+    "video"
+  ],
+  "checked": {
+    "python": "3.12",
+    "platforms": [
+      "x86_64-manylinux_2_28",
+      "aarch64-manylinux_2_28"
+    ]
+  }
+}

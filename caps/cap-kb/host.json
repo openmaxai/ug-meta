@@ -1,0 +1,43 @@
+{
+  "format": "agent-flow.host/1",
+  "install_name": "cap-kb",
+  "short": "kb",
+  "kind": "capability",
+  "version": "0.4.2",
+  "engine": "0.7.1",
+  "cli": {
+    "bin": "openmax-kb",
+    "entry": "scripts/kb.py",
+    "doctor": ["doctor", "--json"]
+  },
+  "data": {"env": "KB_DATA_DIR", "exchange": "UG_HUB_DIR"},
+  "verbs": [
+    {"name": "import", "means": "收岗位交回的确认过的值，核对后记下", "writes": false,
+     "contracts": ["client.facts/1"]},
+    {"name": "export", "means": "交出客户卖什么、从产品资料读到的值到交换目录（或 --out）", "writes": false,
+     "contracts": ["offering/1", "source.reads/1", "kb.receipts/1", "kb.changes/1"]},
+    {"name": "record", "means": "记下从客户知识库读到的草稿、从产品资料读到的值（带出处）", "writes": false},
+    {"name": "setup", "means": "登记人确认过的客户知识库文件夹（按节点号），或整个知识库（--whole-kb）", "writes": false},
+    {"name": "apply", "means": "照岗位的写单在登记过的文件夹里建文件夹、放文件、挪和改名、更新页面；不删任何东西；没开写开关只出计划", "writes": true,
+     "contracts": ["kb.writes/1"]},
+    {"name": "scan", "means": "查登记过的客户文件夹有什么变化（只读知识库）；设了 ASSET_SHELF_DIR 就把文件夹同步到本机", "writes": false},
+    {"name": "sync", "means": "每小时的一次：先照做等着的写单并交回执（没开写开关就不写），再查文件夹的变化", "writes": true},
+    {"name": "doctor", "means": "自检", "writes": false}
+  ],
+  "connections": [
+    {"env": "KB_ALLOW_WRITES", "kind": "setting", "means": "写 1 才往客户知识库写；不设就只出计划", "required": false},
+    {"env": "ASSET_SHELF_DIR", "kind": "setting", "means": "客户知识库文件夹在本机的同步目录（素材架读的就是它）：设了，每小时查变化时一起同步；不设不同步", "required": false}
+  ],
+  "recipients": [
+    {"word": "operator", "means": "装这个包的人：写单或查知识库连续一天做不成、有文件一天以上读不到时告诉他，每天最多一次"}
+  ],
+  "tasks": [
+    {"name": "export", "cron": "17 5 * * *", "run": ["export", "offering/1", "--json"], "timeout_minutes": 5,
+     "data": {"produces": ["offering/1"]}},
+    {"name": "sync", "cron": "7 * * * *", "run": ["sync", "--json"], "notify": ["operator"], "timeout_minutes": 30,
+     "data": {"produces": ["kb.receipts/1", "kb.changes/1"]}}
+  ],
+  "migrations": {
+    "database": {"file": "kb.sqlite3", "migrate": ["db", "migrate", "--json"]}
+  }
+}

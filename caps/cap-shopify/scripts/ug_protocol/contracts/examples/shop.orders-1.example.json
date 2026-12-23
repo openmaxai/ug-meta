@@ -1,0 +1,44 @@
+# shop.orders/1
+{
+  "meta": {
+    "from": "2026-11-01",
+    "history_complete": true,
+    "timezone": "Asia/Demo",
+    "to": "2026-11-02"
+  },
+  "orders": [
+    {
+      "country": "AA",
+      "created_at": "2026-11-01T10:30:00+08:00",
+      "currency": "XTS",
+      "customer_key": "0123456789abcdef0123456789abcdef",
+      "customer_order_index": 1,
+      "day": "2026-11-01",
+      "entry_product_id": "9100",
+      "hour": 10,
+      "lines": [
+        {"net": 30, "product_id": "9100", "quantity": 1, "variant_id": "9101"},
+        {"net": 15, "product_id": "9200", "quantity": 1, "variant_id": "9201"},
+        {"net": 5, "quantity": 1}
+      ],
+      "net_revenue": 50,
+      "order_id": "9001",
+      "status": "counted",
+      "utm": {"utm_content": "demo-ad-name", "utm_source": "demo", "utm_term": "123456"}
+    },
+    {
+      "created_at": "2026-11-02T23:05:00+08:00",
+      "currency": "XTS",
+      "day": "2026-11-02",
+      "entry_product_id": "",
+      "hour": 23,
+      "lines": [{"net": 0, "product_id": "9200", "quantity": 1, "variant_id": "9201"}],
+      "net_revenue": 0,
+      "order_id": "9002",
+      "status": "cancelled",
+      "utm": {}
+    }
+  ],
+  "produced_at": "2026-11-02T16:00:00Z",
+  "producer": "shop"
+}

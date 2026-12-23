@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://git.coco.xyz/ug/capabilities/asset/-/raw/main/params/asset.params-1.schema.json",
+  "$comment": "协议 12.5（v0.5.0）：本能力包的生意参数，从 protocol/templates/params.schema.json.tmpl 建。一个生意判断一个属性：description、type、范围、default（默认值只写在这里）、x-unit（UCUM，可省）、x-roles（可以覆盖它的岗位短名，排序）、x-where（旧仓快照出处 <仓>@<提交>:<文件>:<行>，新加的写 new）。没有通用默认值的：不写 default，放进 required，并写 x-issue。岗位的覆盖值写在岗位仓 params/asset.yaml，用本 schema 验。检查：contract_check.py --pack-root . 的 P6、P7。",
+  "title": "asset 生意参数",
+  "x-contract": "asset.params/1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "gift_card_product_types": {
+      "description": "店铺里这些商品类型是礼品卡：不要原图，不做素材。",
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [
+        "gift card",
+        "gift cards",
+        "giftcard"
+      ],
+      "x-roles": [
+        "meta"
+      ],
+      "x-where": "asset-skill-pack@3c0559c2:ssot/gift_card_signals.tsv:3"
+    },
+    "input_ask_cycle_days": {
+      "description": "我们替客户写的卖点等草稿，隔几天合成一批问一次。",
+      "type": "integer",
+      "minimum": 1,
+      "default": 14,
+      "x-roles": [
+        "meta"
+      ],
+      "x-where": "asset-skill-pack@3c0559c2:ssot/constants.tsv:23",
+      "x-unit": "d"
+    },
+    "need_ask_wait_days": {
+      "description": "问过客户一次以后隔几天再问；问满两次还没给，需求标 exhausted，交给谁由岗位定。",
+      "type": "integer",
+      "minimum": 1,
+      "default": 3,
+      "x-unit": "d",
+      "x-roles": [
+        "meta",
+        "seo"
+      ],
+      "x-where": "asset-skill-pack@3c0559c2:ssot/constants.tsv:14"
+    },
+    "originals_round_size": {
+      "description": "缺原图时一轮向客户要几个商品，要的多的排前面。",
+      "type": "integer",
+      "minimum": 1,
+      "default": 3,
+      "x-roles": [
+        "meta"
+      ],
+      "x-where": "asset-skill-pack@3c0559c2:ssot/constants.tsv:24"
+    },
+    "photo_min_images": {
+      "description": "一个商品至少要几张可用原图才放行给做图方。",
+      "type": "integer",
+      "minimum": 1,
+      "default": 4,
+      "x-roles": [
+        "meta"
+      ],
+      "x-where": "asset-skill-pack@3c0559c2:ssot/constants.tsv:17"
+    },
+    "photo_min_side_px": {
+      "description": "原图短边至少多少像素才算可用。",
+      "type": "integer",
+      "minimum": 1,
+      "default": 1000,
+      "x-roles": [
+        "meta"
+      ],
+      "x-where": "asset-skill-pack@3c0559c2:ssot/constants.tsv:18"
+    },
+    "proof_expiry_warn_days": {
+      "description": "证件离到期不到这么多天就提醒。",
+      "type": "integer",
+      "minimum": 1,
+      "default": 90,
+      "x-unit": "d",
+      "x-roles": [
+        "seo"
+      ],
+      "x-where": "asset-skill-pack@3c0559c2:ssot/constants.tsv:22"
+    },
+    "renewal_remind_days": {
+      "description": "客户说证书在续期、没给日子时，隔几天提醒一次。",
+      "type": "integer",
+      "minimum": 1,
+      "default": 30,
+      "x-unit": "d",
+      "x-roles": [
+        "seo"
+      ],
+      "x-where": "asset-skill-pack@3c0559c2:ssot/constants.tsv:15"
+    },
+    "required_sizes": {
+      "description": "做图方的静态图素材要齐哪几个尺寸才算能用（交付单写明某个尺寸不做并给了认得的原因的，这个尺寸不算缺）；客户自己做的成品有其中一个就行。",
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [
+        "4x5",
+        "9x16"
+      ],
+      "x-roles": [
+        "meta"
+      ],
+      "x-where": "asset-skill-pack@3c0559c2:scripts/_lib/handoff_core.py:60"
+    },
+    "rights_unconfirmed_originals": {
+      "description": "原图能不能用于广告没人说过时：remind 照常放行只提醒；block 先扣着等人确认。客户叫停的一律立刻挡。",
+      "type": "string",
+      "enum": [
+        "block",
+        "remind"
+      ],
+      "default": "remind",
+      "x-roles": [
+        "meta"
+      ],
+      "x-where": "asset-skill-pack@3c0559c2:scripts/_lib/shelf_rights.py:132"
+    }
+  },
+  "required": []
+}

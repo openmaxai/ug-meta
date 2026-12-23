@@ -1,0 +1,60 @@
+# 本包不是 Python 包（package = false），只用 uv 管依赖（规范 E2、E3）：引擎、协议一律按 git + tag 引用，不提交拷贝。
+# 版本：project.version 只是 uv 要的占位，包的版本在 VERSION / host.json / CHANGELOG.md（规范 R1）。
+# 升引擎：改下面引擎的 tag 和 .gitlab-ci.yml 里 include 引擎模板的 ref（同一个 tag）（规范 P2），然后 `uv lock`。
+
+[project]
+name = "video"
+version = "0"
+requires-python = ">=3.12"
+# Runtime. The readers and the drawing (scripts/videolib/workers/: cuts, text, speech, the words on the picture, the face) have
+# compiled wheels: since engine v0.8.0 (agent-flow/engine#82) the release leaves them out of scripts/ and the host installs them from
+# uv.lock into the pack's own environment at install time; the pack's commands run in it. The workers still run as child processes
+# of that Python. Pins: the former requirements.txt.
+dependencies = [
+    "agent-flow-engine",
+    "ug-protocol",
+    # The core is mcp-server's module `video`, called through the entry (remote mode: skill-pack.toml [core]); only its declaration ships.
+    # ug-mcp-call is written word for word as the module distributions write it: any other form is another reference to uv (conflicting URLs).
+    "ug-mcp-call @ git+https://git.coco.xyz/ug/base/mcp-server.git@v0.7.1#subdirectory=packaging/call",
+    "ug-mcp-decl-video",
+    "av==16.0.1",
+    "faster-whisper==1.2.1",
+    "numpy==2.2.6",
+    "onnxruntime==1.23.2",
+    # rapidocr and scenedetect ask for opencv-python with no version, and both packages write the same `cv2`: pin the two alike,
+    # or the newest one wins (5.x has no CascadeClassifier, which the speaking piece's mouth check needs).
+    "opencv-python==4.12.0.88",
+    "opencv-python-headless==4.12.0.88",
+    "pillow==12.0.0",
+    "rapidocr==3.4.5",
+    "scenedetect==0.7.2",
+]
+
+[dependency-groups]
+dev = [
+    # The checks (contract_check reads packs.yaml) need PyYAML, which has compiled wheels: checking tools go here, never into the
+    # runtime dependencies (standard P2, R5).
+    "ug-protocol[check]",
+    "ug-mcp-mod-video",   # the tests run the core in this process (UG_MCP_MODE=local, tests/helpers.py); remote ships no algorithm
+    "ruff==0.17.7",
+    "pytest==9.2.0",
+    "copier==9.19.1",    # 拉模板的更新（模板仓 docs/instantiation.md）
+]
+
+[tool.uv.sources]
+agent-flow-engine = { git = "https://git.coco.xyz/agent-flow/engine.git", tag = "v0.10.0" }
+ug-protocol = { git = "https://git.coco.xyz/ug/base/protocol.git", tag = "v0.8.58" }
+ug-mcp-decl-video = { git = "https://git.coco.xyz/ug/base/mcp-server.git", tag = "v0.7.1", subdirectory = "packaging/decl-video" }
+ug-mcp-mod-video = { git = "https://git.coco.xyz/ug/base/mcp-server.git", tag = "v0.7.1", subdirectory = "packaging/mod-video" }
+
+[tool.uv]
+package = false
+# The host installs from uv.lock on these two (engine v0.8.0): `uv lock` says early when a wheel-only dependency has no wheel for one.
+required-environments = [
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "sys_platform == 'linux' and platform_machine == 'aarch64'",
+]
+
+[tool.ruff]
+line-length = 140
+target-version = "py312"

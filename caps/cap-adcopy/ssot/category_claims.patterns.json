@@ -1,0 +1,376 @@
+{
+ "$schema": "../protocol/schemas/pattern-list-1.schema.json",
+ "description": "Words a category's text never carries (never) or carries only when the shop or the client said them (proof), by the category ids of category_profiles.json. Read by scripts/adcopy_lib/verticals.py.",
+ "fields": {
+  "category": "The category ids the row applies to.",
+  "kind": "never: blocked; proof: blocked unless it is in a fact of the shop or the client, then a person checks the evidence.",
+  "why_zh": "Why, told with the finding.",
+  "law_ref": "The page or the law the row rests on."
+ },
+ "patterns": [
+  {
+   "id": "cc.cosmetic.drug",
+   "pattern": "\\b(?:re-?grows? hair|hair re-?growth|cellulite|(?:boosts?|stimulates?) collagen|cell regeneration|(?:reduces?|blocks?|inhibits?|changes?|lowers?) melanin|acne (?:treatment|cure)|(?:treats?|clears?|fights?|anti[- ]?)\\s?(?:acne|eczema|rosacea|psoriasis|dandruff))\\b|(?:促进|帮助|有效|促進|幫助)(?:生发|生髮)|(?:生发|生髮)(?:液|剂|劑|精华|精華|效果)|祛痘|抗痘|淡斑|细胞再生|促进胶原",
+   "flags": "i",
+   "examples": [
+    "Regrows hair in weeks"
+   ],
+   "category": [
+    "hb"
+   ],
+   "kind": "never",
+   "why_zh": "说了改变身体结构或治病，化妆品就成了药品",
+   "law_ref": "https://www.fda.gov/cosmetics/cosmetics-laws-regulations/it-cosmetic-drug-or-both-or-it-soap",
+   "non_examples": [
+    "Holds your hair in place",
+    "适合原生发质",
+    "学生发型也好打理",
+    "Celebrates melanin-rich skin"
+   ]
+  },
+  {
+   "id": "cc.disease",
+   "pattern": "\\b(?:diabet\\w+|cancer|arthritis|hypertension|high blood pressure|cholesterol|alzheimer\\w*|insomnia)\\b|糖尿病|癌|高血压|高血脂|关节炎|失眠",
+   "flags": "i",
+   "examples": [
+    "Good for diabetes"
+   ],
+   "category": [
+    "hb",
+    "fb",
+    "ap",
+    "sg"
+   ],
+   "kind": "never",
+   "why_zh": "商品不能说诊断、治疗、预防疾病",
+   "law_ref": "https://www.fda.gov/food/nutrition-food-labeling-and-critical-foods/structurefunction-claims"
+  },
+  {
+   "id": "cc.food.health",
+   "pattern": "\\b(?:boosts? (?:your )?(?:immunity|immune system|metabolism)|aids? digestion|lowers? blood sugar|health benefits?)\\b|增强免疫|提高免疫|保健功效|降血糖|降血压|降血脂|养胃|护肝",
+   "flags": "i",
+   "examples": [
+    "Boosts your immunity"
+   ],
+   "category": [
+    "fb"
+   ],
+   "kind": "never",
+   "why_zh": "普通食品不说保健功效",
+   "law_ref": "广告法"
+  },
+  {
+   "id": "cc.weight",
+   "pattern": "\\blose (?:up to |over )?\\d+ ?(?:kg|kgs|lbs?|pounds|inches)\\b|(?:瘦|减掉|减重|減重|减)了?\\d+ ?(?:斤|公斤)",
+   "flags": "i",
+   "examples": [
+    "Lose 10 lbs in a week",
+    "Lose up to 10 lbs",
+    "一个月瘦了10斤"
+   ],
+   "category": [
+    "hb",
+    "fb",
+    "sg",
+    "aa"
+   ],
+   "kind": "never",
+   "why_zh": "不许诺减重数字",
+   "law_ref": "https://transparency.meta.com/policies/ad-standards/restricted-goods-services/health-wellness/"
+  },
+  {
+   "id": "cc.attribute",
+   "pattern": "\\b(?:lose your weight|your (?:acne|wrinkles|dark spots|weight (?:problem|gain)|(?:excess|extra) weight|belly|diabetes|anxiety|depression|hair loss))\\b|你的(?:痘|皱纹|体重|肚子|焦虑|抑郁|脱发)",
+   "flags": "i",
+   "examples": [
+    "Hide your wrinkles"
+   ],
+   "category": [
+    "hb",
+    "fb",
+    "sg",
+    "aa",
+    "bt"
+   ],
+   "kind": "never",
+   "why_zh": "不能指着读者说健康或身体状况",
+   "law_ref": "https://transparency.meta.com/policies/ad-standards/objectionable-content/privacy-violations-personal-attributes/",
+   "non_examples": [
+    "Padded straps distribute your weight evenly"
+   ]
+  },
+  {
+   "id": "cc.whitening",
+   "pattern": "\\bpermanent(?:ly)? (?:skin )?whiten\\w*|永久美白",
+   "flags": "i",
+   "examples": [
+    "Permanent skin whitening"
+   ],
+   "category": [
+    "hb"
+   ],
+   "kind": "never",
+   "why_zh": "不说永久美白",
+   "law_ref": "https://transparency.meta.com/policies/ad-standards/restricted-goods-services/health-wellness/"
+  },
+  {
+   "id": "cc.milk",
+   "pattern": "\\b(?:replaces? breast ?milk|breast ?milk substitute)\\b|替代母乳|代替母乳",
+   "flags": "i",
+   "examples": [
+    "Replaces breast milk"
+   ],
+   "category": [
+    "bt",
+    "fb"
+   ],
+   "kind": "never",
+   "why_zh": "不说替代母乳",
+   "law_ref": "广告法 第20条"
+  },
+  {
+   "id": "cc.infant.safety",
+   "pattern": "\\b(?:prevents? (?:sids|suffocation))\\b|防猝死|防窒息",
+   "flags": "i",
+   "examples": [
+    "Prevents SIDS"
+   ],
+   "category": [
+    "bt"
+   ],
+   "kind": "never",
+   "why_zh": "不许诺防猝死、防窒息",
+   "law_ref": "https://www.cpsc.gov/FAQ/Initial-Certification-Testing"
+  },
+  {
+   "id": "cc.cpsc",
+   "pattern": "\\bcpsc[- ]?(?:approved|certified|tested|endorsed)\\b",
+   "flags": "i",
+   "examples": [
+    "CPSC approved"
+   ],
+   "category": [
+    "bt",
+    "tg"
+   ],
+   "kind": "never",
+   "why_zh": "CPSC 不认可任何商品",
+   "law_ref": "https://www.cpsc.gov/FAQ/Initial-Certification-Testing"
+  },
+  {
+   "id": "cc.tobacco",
+   "pattern": "\\b(?:vapes?|vaping|e-?cig\\w*|nicotine|tobacco|cigarettes?|cigars?|hookah)\\b|电子烟|香烟|烟草|尼古丁",
+   "flags": "i",
+   "examples": [
+    "Smooth nicotine pouches"
+   ],
+   "category": [
+    "fb"
+   ],
+   "kind": "never",
+   "why_zh": "烟草和电子烟不能做广告",
+   "law_ref": "https://transparency.meta.com/policies/ad-standards/restricted-goods-services/tobacco-related-products/"
+  },
+  {
+   "id": "cc.weapons",
+   "pattern": "\\b(?:ammo|ammunition|firearms?|handguns?|pepper spray|tasers?|stun guns?|fireworks)\\b|弹药|枪支|电击枪|防狼喷雾|烟花",
+   "flags": "i",
+   "examples": [
+    "Extra ammunition storage"
+   ],
+   "category": [
+    "sg",
+    "bi",
+    "ha"
+   ],
+   "kind": "never",
+   "why_zh": "武器、弹药、烟花不能做广告",
+   "law_ref": "https://transparency.meta.com/policies/ad-standards/restricted-goods-services/weapons-ammunitions-explosives/"
+  },
+  {
+   "id": "cc.adult",
+   "pattern": "\\b(?:orgasm\\w*|arousal|pleasure)\\b|高潮|快感|性爱",
+   "flags": "i",
+   "examples": [
+    "More pleasure every time"
+   ],
+   "category": [
+    "ma"
+   ],
+   "kind": "never",
+   "why_zh": "不写性体验和快感",
+   "law_ref": "https://transparency.meta.com/policies/ad-standards/objectionable-content/adult-sexual-solicitation-and-sexually-explicit-language/"
+  },
+  {
+   "id": "cc.finance",
+   "pattern": "\\b(?:payday loans?|guaranteed (?:approval|returns?)|instant loans?)\\b|秒批贷款|保本|稳赚",
+   "flags": "i",
+   "examples": [
+    "Payday loans today"
+   ],
+   "category": [
+    "se"
+   ],
+   "kind": "never",
+   "why_zh": "这类金融说法不能做广告",
+   "law_ref": "https://transparency.meta.com/policies/ad-standards/restricted-goods-services/financial-services/"
+  },
+  {
+   "id": "cc.religion",
+   "pattern": "\\b(?:brings? (?:wealth|luck|fortune)|answers? (?:your )?prayers?)\\b|招财|保平安|灵验|开运",
+   "flags": "i",
+   "examples": [
+    "Brings wealth to your home"
+   ],
+   "category": [
+    "rc"
+   ],
+   "kind": "never",
+   "why_zh": "不许诺灵验和好运",
+   "law_ref": "广告法"
+  },
+  {
+   "id": "cc.tested",
+   "pattern": "\\b(?:clinically (?:tested|studied)|dermatologist[- ](?:tested|recommended|approved)|vet(?:erinarian)?[- ](?:recommended|approved)|hypoallergenic|non[- ]comedogenic|before (?:and|&) after (?:photos?|results?|pictures?))\\b|临床测试|皮肤科|低敏|兽医推荐|前后对比",
+   "flags": "i",
+   "examples": [
+    "Dermatologist tested"
+   ],
+   "category": [
+    "hb",
+    "ap"
+   ],
+   "kind": "proof",
+   "why_zh": "测试、推荐、低敏和前后对比要有凭据",
+   "law_ref": "https://www.ftc.gov/business-guidance/resources/health-products-compliance-guidance",
+   "non_examples": [
+    "Apply before and after workouts"
+   ]
+  },
+  {
+   "id": "cc.structure",
+   "pattern": "\\bsupports? (?:immun\\w+|sleep|joints?|digestion|gut health|hair|skin)\\b|助眠|护关节|调节肠道",
+   "flags": "i",
+   "examples": [
+    "Supports sleep"
+   ],
+   "category": [
+    "hb"
+   ],
+   "kind": "proof",
+   "why_zh": "结构功能说法要有可靠依据",
+   "law_ref": "https://www.fda.gov/food/nutrition-food-labeling-and-critical-foods/structurefunction-claims"
+  },
+  {
+   "id": "cc.food.label",
+   "pattern": "\\b(?:organic|non[- ]gmo|gluten[- ]free|sugar[- ]free|zero sugar|no added \\w+|vegan|halal|kosher|single[- ]origin|grain[- ]free)\\b|有机|无添加|零糖|无糖|清真|原产|无谷",
+   "flags": "i",
+   "examples": [
+    "Certified organic oats"
+   ],
+   "category": [
+    "fb",
+    "ap"
+   ],
+   "kind": "proof",
+   "why_zh": "食品的成分、认证、产地说法要有依据",
+   "law_ref": "广告法 第28条"
+  },
+  {
+   "id": "cc.child.safety",
+   "pattern": "\\b(?:non[- ]toxic|bpa[- ]free|astm\\w*|en ?71|ce[- ](?:marked|certified)|food[- ]grade|safety[- ]tested|certified)\\b|无毒|食品级|安全认证|检测合格",
+   "flags": "i",
+   "examples": [
+    "BPA-free and non-toxic"
+   ],
+   "category": [
+    "bt",
+    "tg"
+   ],
+   "kind": "proof",
+   "why_zh": "母婴和玩具的安全说法要有凭证",
+   "law_ref": "https://www.cpsc.gov/Business--Manufacturing/Testing-Certification/Childrens-Product-Certificate"
+  },
+  {
+   "id": "cc.material",
+   "pattern": "\\b(?:organic|certified|eco[- ]friendly|sustainabl\\w+|recycled|genuine leather|full[- ]grain|solid wood|handmade|hand[- ]made)\\b|有机|环保|认证|再生|真皮|实木|手工",
+   "flags": "i",
+   "examples": [
+    "Genuine leather strap"
+   ],
+   "category": [
+    "aa",
+    "ae",
+    "fr",
+    "hg",
+    "lb",
+    "os",
+    "sg",
+    "ap",
+    "rc"
+   ],
+   "kind": "proof",
+   "why_zh": "材质、工艺和环保说法要有依据",
+   "law_ref": "广告法 第28条"
+  },
+  {
+   "id": "cc.performance",
+   "pattern": "\\b(?:water[- ]?proof|water[- ]resistant|ip[x6]\\d|uv protection|upf ?\\d+|shock[- ]?proof)\\b|防水|防晒指数|防摔",
+   "flags": "i",
+   "examples": [
+    "Waterproof up to 10 m"
+   ],
+   "category": [
+    "aa",
+    "lb",
+    "sg",
+    "el",
+    "co",
+    "hg",
+    "fr",
+    "ha"
+   ],
+   "kind": "proof",
+   "why_zh": "性能说法要有依据",
+   "law_ref": "广告法 第28条"
+  },
+  {
+   "id": "cc.compat",
+   "pattern": "\\b(?:compatible with|works with|certified|fcc|ul[- ]listed|oem|genuine)\\b|兼容|适配|认证|原厂",
+   "flags": "i",
+   "examples": [
+    "Compatible with most phones"
+   ],
+   "category": [
+    "el",
+    "co",
+    "vp",
+    "bi",
+    "ha",
+    "so",
+    "sg"
+   ],
+   "kind": "proof",
+   "why_zh": "兼容、认证、原厂说法要有依据",
+   "law_ref": "广告法 第28条"
+  },
+  {
+   "id": "cc.food.origin",
+   "pattern": "\\b[Mm]ade [Ii]n [A-Z][a-z]+",
+   "flags": "",
+   "examples": [
+    "Made in Italy"
+   ],
+   "non_examples": [
+    "Made in small batches"
+   ],
+   "category": [
+    "fb",
+    "ap"
+   ],
+   "kind": "proof",
+   "why_zh": "食品的成分、认证、产地说法要有依据",
+   "law_ref": "广告法 第28条"
+  }
+ ]
+}

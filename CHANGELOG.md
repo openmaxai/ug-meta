@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.25.0] - 2026-12-23
+
+- 升级引擎和随包能力，安装名改为 `ug-meta`，声明旧安装名 `meta` 用于迁移。
+
+Host action: 新主机直接安装 `ug-meta`。已经装着 `meta` 的主机先别装 `ug-meta`，否则两个组件会各自运行。换装另行安排。
+
+## [0.24.2] - 2026-12-23
+
+- When a stock rule names an option other than size or colour, stock verdicts older than 26 hours are no longer used: that round neither stops nor opens anything and says so, as it already did for an old product list.
+- The console no longer says a product is not running when only an ad made by hand runs in its ad set.
+- `SKILL.md`: how to answer who paused something, and open the console link once as the client would before it is sent.
+
+Host action: none beyond the upgrade.
+
+## [0.24.1] - 2026-12-23
+
+- Releases now go to GitHub `openmaxai/ug-meta` only; `zylos-ug/meta` stays at 0.24.0. Nothing in the pack itself changes: commands, settings, install name and data folder are the same.
+
+Host action: none. An installed pack keeps running.
+
+## [0.24.0] - 2026-12-23
+
+- An ad made of one 9:16 alone, which shows in Stories and Reels only, can now be given the 4:5 the client said yes to: `openmax-meta edit AD ... --set feed=true`. The feeds then show the 4:5, Stories and Reels go on with the 9:16. Same rules as for adding a 9:16: only an accepted file, one ad first, a paused ad stays paused, no second ad is made of it.
+- A video ad whose cover Meta stores again under its own number is no longer taken for a failed change.
+
+Host action: none beyond the upgrade. Nothing changes on running ads by itself.
+
+## [0.23.0] - 2026-12-23
+
+- A missing 9:16 is now added to the ad that already runs, instead of a second ad beside it: `openmax-meta edit AD ... --set tall=true`. Only a file the client said yes to is used. The ad keeps its number, texts, link and results in Ads Manager; it gets a new post, so public likes and comments start again and Meta reviews it. One ad first, the others when that one runs again. An ad a person paused stays paused.
+- `openmax-meta check` says which ads already show a file (`ads`).
+- New files from the client are one more ad unless the client says they replace one, in every country that sells the product unless the client names one.
+
+Host action: none beyond the upgrade. Nothing changes on running ads by itself.
+
 ## [0.22.0] - 2026-12-22
 
 - New, off until the client turns it on: the client names a product and asks for new pictures, and the pack orders them from the picture-making role (`creative` verb). It follows each order: the morning message says how many came, how many will not come and why. Ads of ordered pictures are made paused, also when new ads turn on by themselves. Pictures only.

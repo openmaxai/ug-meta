@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://git.coco.xyz/ug/capabilities/kb/-/raw/main/params/kb.params-1.schema.json",
+  "$comment": "协议 12.5（v0.5.0）：本能力包的生意参数，从协议仓的 templates/params.schema.json.tmpl 建。一个生意判断一个属性：description、type、范围、default（默认值只写在这里）、x-unit（UCUM，可省）、x-roles（可以覆盖它的岗位短名，排序）、x-where（旧仓快照出处 <仓>@<提交>:<文件>:<行>，新加的写 new）。没有通用默认值的：不写 default，放进 required，并写 x-issue。岗位的覆盖值写在岗位仓 params/kb.yaml，用本 schema 验。检查：contract_check.py --pack-root . 的 P6、P7。properties 现在为空，迁代码时逐项填。",
+  "title": "kb 生意参数",
+  "x-contract": "kb.params/1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {},
+  "required": []
+}

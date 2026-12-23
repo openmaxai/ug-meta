@@ -28,6 +28,13 @@ def _campaigns(store):
     return {v["id"] for v in store.state["campaigns"].values()} | set(store.state["past"])
 
 
+def _had(store, name):
+    try:
+        return json.loads((store.root / name).read_text("utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
 def results(meta, store, settings, hub, now, out=None, write=True):
     """Read the last days and write the contract file. The rows, for the report."""
     today = now.astimezone(ZoneInfo(settings["zone"])).date()
@@ -35,20 +42,15 @@ def results(meta, store, settings, hub, now, out=None, write=True):
     if not campaigns:
         raise Refusal("no_campaigns", "这里还没有广告系列的记录，要等下一轮从 Meta 认回来", "openmax-meta round")
     rows = insights.ads(meta, campaigns, today - timedelta(days=WINDOW), today - timedelta(days=1))
-    path = store.root / "results-seen.json"
-    try:
-        seen = json.loads(path.read_text("utf-8"))
-    except (OSError, ValueError):
-        seen = {}
     told = [{**r, "code": store.state["codes"].get((ads.key(r["ad_name"]) or " ").split(" ")[-1])} for r in rows]
-    text, marks = document([r for r in told if r["code"]], settings["account"], seen, now, today)
+    text, marks = document([r for r in told if r["code"]], settings["account"], _had(store, "results-seen.json"), now, today)
     unknown = {r["ad_name"] for r in told if not r["code"] and not re.fullmatch("[A-Z]{2} catalog", r["ad_name"])}      # the catalog ad shows the shop's catalog, no creative of anybody
     to = out or hub / "exchange" / "ads.results" / "2" / "meta" / f"{now.astimezone().date().isoformat()}.tsv"
     if out:
         put(to, text)
     elif write and not to.exists():         # a file handed over is never changed
         put(to, text)
-        put(path, json.dumps(marks))
+        store.put("results-seen.json", json.dumps(marks))
     return rows, unknown, str(to)
 
 
@@ -75,11 +77,7 @@ def first_day(key, last):
 
 def _past(meta, store, today, last, cur):
     """The months before that of `last` (insights.months), kept in console-past.json so that Meta is asked for each once."""
-    try:
-        kept = json.loads((store.root / "console-past.json").read_text("utf-8"))
-    except (OSError, ValueError):
-        kept = {}
-    return insights.months(meta, kept, last, today, cur, SIZES[-1], lambda got: store.put("console-past.json", json.dumps(got, ensure_ascii=False)))
+    return insights.months(meta, _had(store, "console-past.json"), last, today, cur, SIZES[-1], lambda got: store.put("console-past.json", json.dumps(got, ensure_ascii=False)))
 
 
 def keep(meta, store, settings, now, hub):

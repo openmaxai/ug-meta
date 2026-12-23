@@ -1,10 +1,11 @@
 {
   "format": "agent-flow.host/1",
   "engine": "0.7.0",
-  "install_name": "meta",
+  "install_name": "ug-meta",
+  "migrations": {"replaces": ["meta"]},
   "short": "meta",
   "kind": "role",
-  "version": "0.22.0",
+  "version": "0.25.0",
   "cli": {"bin": "openmax-meta", "entry": "scripts/meta.py", "doctor": ["doctor", "--json"]},
   "data": {"env": "META_DATA_DIR", "exchange": "UG_HUB_DIR"},
   "verbs": [
@@ -31,7 +32,7 @@
   ],
   "connections": [
     {"env": "META_ACCESS_TOKEN", "kind": "secret", "means": "能读写这个广告账户的 Meta 令牌", "required": true},
-    {"env": "UG_MCP_KEY_META", "kind": "secret", "means": "算预算的服务给这台安装的钥匙，ugmk_live_ 开头：每天的预算和加减要它；没有它，每天的预算停在原来的数，每月上限和停广告照常。向给你装包的人要，不要从别的机器拷", "required": false}
+    {"env": "UG_MCP_KEY_META", "kind": "secret", "means": "算预算的服务给这台安装的钥匙：ugmk_test_ 连 int、ugmk_live_ 连 prod；每天的预算和加减要它；没有它，每天的预算停在原来的数，每月上限和停广告照常。向给你装包的人要，不要从别的机器拷", "required": false}
   ],
   "recipients": [
     {"word": "operator", "means": "装这个包的人：出错时告诉他", "settles": true},

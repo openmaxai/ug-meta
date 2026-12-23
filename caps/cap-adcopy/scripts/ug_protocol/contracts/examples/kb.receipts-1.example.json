@@ -1,0 +1,66 @@
+# kb.receipts/1
+{
+  "contract": "kb.receipts/1",
+  "producer": "kb",
+  "produced_at": "2026-12-12T01:05:00Z",
+  "request": "demo-writes-1",
+  "writer": "meta",
+  "root": "main",
+  "results": [
+    {
+      "op": "1",
+      "kind": "folder",
+      "status": "done",
+      "node_id": "demo-node-1"
+    },
+    {
+      "op": "2",
+      "kind": "file",
+      "status": "done",
+      "node_id": "demo-node-2",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+      "size": 120,
+      "archived_node_ids": [
+        "demo-node-0"
+      ]
+    },
+    {
+      "op": "3",
+      "kind": "file",
+      "status": "held",
+      "code": "name_taken",
+      "reason": "products/demo-tee/ads/c-001/demo-tee-1x1.jpg is another file"
+    },
+    {
+      "op": "4",
+      "kind": "refile",
+      "status": "skipped",
+      "node_id": "demo-node-9"
+    },
+    {
+      "op": "5",
+      "kind": "page",
+      "status": "done",
+      "page_id": "demo-page-1",
+      "node_id": "demo-node-5",
+      "revision_id": 3,
+      "overwritten_revision_id": 2
+    }
+  ],
+  "calls": [
+    {
+      "at": "2026-12-12T01:04:00Z",
+      "op": "1",
+      "command": "kb.folder_create",
+      "node_id": "demo-node-1",
+      "outcome": "ok"
+    },
+    {
+      "at": "2026-12-12T01:04:30Z",
+      "op": "5",
+      "command": "kb.page_content_write",
+      "node_id": "demo-node-5",
+      "outcome": "ok"
+    }
+  ]
+}

@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in protocol v0.5.71 (ug/base/protocol#121; the owner's decision of 2026-12-10: the generating capabilities of the old video pack are split into video, image, voice and gpu, a role orders from each, and money goes only through spend.grant/1); no earlier schema. The other half of spend.grant/1: before a role grants, it must know the unit price, and spend.grant/1 x-rules 3 refuses an unknown one. The video-creative role already needs it: processes/8-order.bpmn p8_H1 estimates a batch with the unit price the making capability reports, and its ruling R38 counts a price nobody confirmed as over the cap. One shape for every capability that pays. v0.5.78 (ug/base/protocol#129): video-creative's code reads this document today (p8_H1's estimate), so its side loses :planned.",
+  "$id": "spend.quote-1.schema.json",
+  "title": "spend.quote/1",
+  "description": "The paid providers (an API model, or a machine to rent) a capability can call on this installation, each with the unit price it pays and where that price comes from, and optionally what an order it holds would cost: what a role needs to estimate a batch and to write spend.grant/1.",
+  "x-contract": "spend.quote/1",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "gpu:planned",
+    "image:planned",
+    "video",
+    "voice:planned"
+  ],
+  "x-consumers": [
+    "image-creative:planned",
+    "video-creative"
+  ],
+  "x-rules": [
+    "One document lists every provider the capability can call on this installation that day; a provider not listed is not callable. The capability writes a new document when a price, a provider or its availability changes, and at least once a day while any order of it is open.",
+    "`quote` names the document: orders and results refer to it. Before valid_from or from valid_until on, no price of it is confirmed. Units of a per-character price are counted as `counting` says, so an estimate and a bill count the same way.",
+    "A price is confirmed exactly when unit_amount is present with its price_source and checked_at. A provider with no unit_amount is listed so a person can see it, but no paid call is made to it (spend.grant/1 x-rules 3) and a role counts its estimate as unconfirmed. A provider with on_lease true is the one exception: it runs on a rented machine, a call costs nothing by itself, and the money is the machine's (gpu.order/1).",
+    "Transition (the owner, 2026-12-10): until the product team's unified API publishes its prices, the prices read off autodl count as confirmed when they carry unit_amount and price_source. When the unified prices are out, they replace these and the autodl rows go.",
+    "unit_amount is per `unit` in `currency`; it is what the capability counts against a grant for one unit, so a grant's cap.unit_amount is compared with unit_amount times the units of one call. When the provider bills failed or blocked calls, `billed_on_failure` is true and the capability counts them too.",
+    "`id` is the capability's name for one provider and model or one machine type (for example minimax-speech-02-hd, autodl-rtx4090); orders name providers by it, and it keeps its meaning: a different model or a different billing is a new id.",
+    "`estimates` are the capability's own estimate of orders it holds, expected retries counted in; a role may use them or compute its own. An estimate is no grant and no promise.",
+    "The first line of the file is `# spend.quote/1`; each producer writes into exchange/spend.quote/1/<producer>/ (protocol 3.5)."
+  ],
+  "$defs": {
+    "time": {
+      "description": "A moment, RFC 3339 date-time with its offset (Z or +hh:mm).",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "currency": {
+      "description": "An ISO 4217 alphabetic code (CNY, USD).",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    }
+  },
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "quote",
+    "providers"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's own mark, spend.quote/1, repeated inside the document.",
+      "const": "spend.quote/1"
+    },
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written.",
+      "$ref": "#/$defs/time"
+    },
+    "providers": {
+      "description": "The providers callable on this installation; empty when none is (no credential set).",
+      "type": "array",
+      "items": {
+        "description": "One provider and model, or one machine type.",
+        "type": "object",
+        "required": [
+          "id",
+          "work",
+          "unit",
+          "currency",
+          "billed_on_failure"
+        ],
+        "properties": {
+          "id": {
+            "description": "The capability's id of the provider (x-rules).",
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*$",
+            "maxLength": 80
+          },
+          "work": {
+            "description": "What one call makes, in the capability's words (for example tts, voice_clone, text_to_image, image_to_video, gpu_rental).",
+            "type": "string",
+            "minLength": 1
+          },
+          "unit": {
+            "description": "What unit_amount is the price of.",
+            "enum": [
+              "call",
+              "image",
+              "1k_chars",
+              "10k_chars",
+              "second",
+              "hour"
+            ]
+          },
+          "unit_amount": {
+            "description": "The price of one unit, in currency, above 0; absent means the price is not confirmed (x-rules).",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "currency": {
+            "description": "The price's currency.",
+            "$ref": "#/$defs/currency"
+          },
+          "price_source": {
+            "description": "Where the price comes from: the public price page's address, or `client_contract` when the client's own account terms were set on the installation.",
+            "type": "string",
+            "minLength": 1
+          },
+          "checked_at": {
+            "description": "When the price was last checked against price_source.",
+            "$ref": "#/$defs/time"
+          },
+          "billed_on_failure": {
+            "description": "Whether the provider bills a failed or blocked call.",
+            "type": "boolean"
+          },
+          "on_lease": {
+            "description": "True when the provider runs on a rented machine and a call costs nothing by itself (x-rules); absent means false.",
+            "type": "boolean"
+          },
+          "traits": {
+            "description": "Craft facts a role or another capability may choose by, in the capability's words (for example stock_voices_zh, vram_24gb, voice_clone), sorted.",
+            "type": "array",
+            "items": {
+              "description": "One trait.",
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "counting": {
+            "description": "For a price per characters: how they are counted; chars_cjk_double bills a Chinese, Japanese or Korean character as 2. Absent means chars.",
+            "type": "string",
+            "enum": [
+              "chars",
+              "chars_cjk_double"
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "unit_amount"
+              ]
+            },
+            "then": {
+              "required": [
+                "price_source",
+                "checked_at"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "estimates": {
+      "description": "Optional estimates of orders the capability holds (x-rules).",
+      "type": "array",
+      "items": {
+        "description": "One order's estimate.",
+        "type": "object",
+        "required": [
+          "order",
+          "request_id",
+          "provider",
+          "units",
+          "amount",
+          "currency"
+        ],
+        "properties": {
+          "order": {
+            "description": "The order's id as its order document names it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "request_id": {
+            "description": "The order's request.request_id: the scope a grant for it names.",
+            "type": "string",
+            "minLength": 1
+          },
+          "provider": {
+            "description": "The providers[].id it would be made with.",
+            "type": "string",
+            "minLength": 1
+          },
+          "units": {
+            "description": "How many units, expected retries included.",
+            "type": "number",
+            "minimum": 0
+          },
+          "amount": {
+            "description": "units times the provider's unit_amount; 0 for an on_lease provider.",
+            "type": "number",
+            "minimum": 0
+          },
+          "currency": {
+            "description": "The provider's currency.",
+            "$ref": "#/$defs/currency"
+          },
+          "machine_seconds": {
+            "description": "For an on_lease provider: how long the work is expected to hold a rented machine, in seconds.",
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "quote": {
+      "description": "This quote's number: one number names one content; a changed price or provider list is a new number.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+      "maxLength": 120
+    },
+    "valid_from": {
+      "description": "From when these prices hold; absent means from produced_at.",
+      "$ref": "#/$defs/time"
+    },
+    "valid_until": {
+      "description": "Until when they hold, that moment excluded; absent means until a newer quote.",
+      "$ref": "#/$defs/time"
+    }
+  }
+}

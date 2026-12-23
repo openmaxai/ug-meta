@@ -1,0 +1,113 @@
+{
+ "$schema": "../schemas/adcopy.market_words-1.schema.json",
+ "words": [
+  {
+   "word": "台灣",
+   "market": "tw"
+  },
+  {
+   "word": "台湾",
+   "market": "tw"
+  },
+  {
+   "word": "臺灣",
+   "market": "tw"
+  },
+  {
+   "word": "全台",
+   "market": "tw"
+  },
+  {
+   "word": "Taiwan",
+   "market": "tw"
+  },
+  {
+   "word": "香港",
+   "market": "hk"
+  },
+  {
+   "word": "全港",
+   "market": "hk"
+  },
+  {
+   "word": "港",
+   "market": "hk"
+  },
+  {
+   "word": "Hong Kong",
+   "market": "hk"
+  },
+  {
+   "word": "內地",
+   "market": "cn"
+  },
+  {
+   "word": "内地",
+   "market": "cn"
+  },
+  {
+   "word": "大陸",
+   "market": "cn"
+  },
+  {
+   "word": "大陆",
+   "market": "cn"
+  },
+  {
+   "word": "mainland China",
+   "market": "cn"
+  },
+  {
+   "word": "United Kingdom",
+   "market": "gb"
+  },
+  {
+   "word": "UK",
+   "market": "gb"
+  },
+  {
+   "word": "Great Britain",
+   "market": "gb"
+  },
+  {
+   "word": "Britain",
+   "market": "gb"
+  },
+  {
+   "word": "England",
+   "market": "gb"
+  },
+  {
+   "word": "Germany",
+   "market": "de"
+  },
+  {
+   "word": "Deutschland",
+   "market": "de"
+  },
+  {
+   "word": "德国",
+   "market": "de"
+  },
+  {
+   "word": "France",
+   "market": "fr"
+  },
+  {
+   "word": "法国",
+   "market": "fr"
+  },
+  {
+   "word": "Italy",
+   "market": "it"
+  },
+  {
+   "word": "Italia",
+   "market": "it"
+  },
+  {
+   "word": "意大利",
+   "market": "it"
+  }
+ ]
+}

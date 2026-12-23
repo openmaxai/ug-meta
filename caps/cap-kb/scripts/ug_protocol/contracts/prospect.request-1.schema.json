@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.5.25 (#57). Names and first fields only: the two repos settle the fields together when the code is written.",
+  "$id": "prospect.request-1.schema.json",
+  "title": "prospect.request/1",
+  "description": "What the sales role asks the prospecting capability to look for: the sales line, countries, words, exclusions and the most it may spend.",
+  "x-contract": "prospect.request/1",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "outbound:planned"
+  ],
+  "x-consumers": [
+    "prospecting:planned"
+  ],
+  "x-rules": [
+    "The capability never spends past spend_cap; a cap of 0 means free sources only.",
+    "It contacts nobody."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "request",
+    "line",
+    "countries",
+    "words",
+    "spend_cap"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "request": {
+      "description": "This request's id.",
+      "type": "string",
+      "minLength": 1
+    },
+    "line": {
+      "description": "The sales line it is for.",
+      "type": "string",
+      "minLength": 1
+    },
+    "countries": {
+      "description": "Where to look.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]{2}$"
+      },
+      "minItems": 1
+    },
+    "words": {
+      "description": "Words to search with.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "exclude": {
+      "description": "Companies or domains to leave out.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "spend_cap": {
+      "description": "The most paid sources may cost for this request",
+      "type": "object",
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "properties": {
+        "amount": {
+          "description": "The amount.",
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "description": "ISO 4217.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    }
+  }
+}

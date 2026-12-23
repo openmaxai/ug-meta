@@ -1,0 +1,25 @@
+# 本包不是 Python 包（package = false），只用 uv 管依赖：引擎和协议按 git + tag 引用，不提交拷贝。
+# project.version 只是 uv 要的占位，包的版本在 VERSION / host.json / CHANGELOG.md。
+# 升引擎：改下面引擎的 tag 和 .gitlab-ci.yml 里 include 引擎模板的 ref（同一个 tag），再 `uv lock`。
+# 发版时发版工具按 uv.lock 把运行时依赖装进安装包的 scripts/（engine docs/consuming-as-package.md 第 6 节）：只能是纯 Python。
+
+[project]
+name = "cap-adcopy"
+version = "0"
+requires-python = ">=3.12"
+dependencies = [
+    "agent-flow-engine",
+    "ug-protocol",
+]
+
+[dependency-groups]
+dev = [
+    "ug-protocol[check]",    # contract_check 读 packs.yaml 要 PyYAML；带编译轮子，只在开发组
+]
+
+[tool.uv.sources]
+agent-flow-engine = { git = "https://git.coco.xyz/agent-flow/engine.git", tag = "v0.10.0" }
+ug-protocol = { git = "https://git.coco.xyz/ug/base/protocol.git", tag = "v0.8.57" }
+
+[tool.uv]
+package = false

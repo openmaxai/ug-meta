@@ -1,0 +1,27 @@
+# creative.order/1
+{
+ "contract": "creative.order/1",
+ "producer": "video-creative",
+ "produced_at": "2026-12-08T10:00:00+08:00",
+ "orders": [
+  {
+   "batch": "demo-project.demo-group:a1b2c3",
+   "request": {"producer": "meta", "request_id": "demand-2026-w43-1"},
+   "recipe": {"contract": "recipe/1", "producer": "vrec", "form_id": "form-1a2b3c4d"},
+   "product": "demo-top",
+   "market": "HK",
+   "count": 3,
+   "sources": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"],
+   "voiceovers": [{"order": "demo_vo_0002", "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}],
+   "portraits": [{"order": "DEMO-O1", "item": "j4", "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}],
+   "lease": "demo_gpu_0001",
+   "creatives": [
+    {"id": "demo-001", "channel": "demo_feed", "size": "9x16", "ai_label": true, "legal": "demo approval number 000", "voiceover": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "scenes": [{"source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "start_s": 1, "seconds": 3, "text": "demo line"}, {"source": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "seconds": 2, "speaks": true, "action": "holds the phone at arm's length in a kitchen, nods once", "second": {"source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "place": "bottom", "start_s": 2}}],
+     "callouts": [{"text": "demo words", "from_s": 0.5, "to_s": 2}], "cta": {"text": "Shop now", "from_s": 3.5}, "music": {"source": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "volume": 0.2}},
+    {"id": "demo-002", "channel": "demo_feed", "size": "9x16", "ai_label": false, "scenes": [{"source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "seconds": 4}]},
+    {"id": "demo-003", "channel": "demo_feed", "size": "1x1", "ai_label": false, "music": {"source": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "volume": 0.8, "start_s": 8.55}, "scene_sound": false, "scenes": [{"source": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "seconds": 4}]}
+   ]
+  }
+ ]
+}

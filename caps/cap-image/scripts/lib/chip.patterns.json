@@ -1,0 +1,47 @@
+{
+  "$schema": "https://git.coco.xyz/ug/base/protocol/-/raw/v0.6.2/schemas/pattern-list-1.schema.json",
+  "description": "What a text block of an image ad is, by kind; reader_worker.py tries the rows in order and a line no row matches is a claim. From ug/shared/image-creatives-skill-pack@6a40c8b7:ssot/chip_patterns.tsv",
+  "patterns": [
+    {
+      "id": "price",
+      "pattern": "[$¥￥€£]\\s*\\d|\\d\\s*[$¥￥€£]|\\d+\\s*%|\\b(off|sale|save|discount|dollars?|free shipping)\\b|折|元|立减|优惠|促销|包邮|\\d+\\s*(usd|hkd|sgd|twd|rmb|cny)\\b",
+      "flags": "i",
+      "examples": [
+        "50% off",
+        "$ 12",
+        "立减20元"
+      ],
+      "non_examples": [
+        "soft cotton"
+      ],
+      "note": "a currency sign next to a figure, a percentage, or a promotion word"
+    },
+    {
+      "id": "cta",
+      "pattern": "^\\W*(shop|buy|order|learn|get|try|discover|book|sign up|subscribe|download|claim|see)\\b.{0,24}$|^\\W*(立即|马上|点击|了解|购买|领取|下单|抢购|预约)",
+      "flags": "i",
+      "examples": [
+        "Shop now",
+        "立即抢购"
+      ],
+      "non_examples": [
+        "a shop that has been open for many long years here"
+      ],
+      "note": "a short line that begins by inviting to act"
+    },
+    {
+      "id": "social_proof",
+      "pattern": "[★☆⭐]|\\b(reviews?|rated|rating|customers?|loved by|bestsell\\w*|stars?)\\b|好评|万人|人已|销量|热卖|口碑|评分",
+      "flags": "i",
+      "examples": [
+        "★★★★★",
+        "4.9 stars",
+        "好评如潮"
+      ],
+      "non_examples": [
+        "new colour"
+      ],
+      "note": "stars, reviews or a count of buyers"
+    }
+  ]
+}

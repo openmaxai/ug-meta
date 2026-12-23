@@ -1,0 +1,88 @@
+# vrec.elements/1
+{
+  "schema": "vrec.elements/1",
+  "engine": 4,
+  "video": {
+    "name": "demo-ref-01.mp4",
+    "duration_s": 21.4,
+    "width": 1080,
+    "height": 1920,
+    "rotation": 0,
+    "matrix": "bt709"
+  },
+  "reader": {
+    "name": "rapidocr",
+    "fps": 2,
+    "frames": 43,
+    "frame_px": [
+      540,
+      960
+    ]
+  },
+  "limits": {
+    "elements_plate_share": 0.5
+  },
+  "elements": [
+    {
+      "id": "e001",
+      "t_start": 0.5,
+      "t_end": 3.0,
+      "chars": 12,
+      "kind": "callout",
+      "conf": "ok",
+      "flags": [],
+      "spread": 4.0,
+      "frames": 3,
+      "persistent": false,
+      "look": {
+        "plate": "#d02020",
+        "text": "#ffffff",
+        "radius_px": 12,
+        "pad_x": 24,
+        "pad_y": 10,
+        "w_frac": 0.42,
+        "h_frac": 0.06,
+        "pos": [
+          0.5,
+          0.3
+        ],
+        "size_frac": 0.035
+      }
+    },
+    {
+      "id": "e002",
+      "t_start": 0.0,
+      "t_end": 21.4,
+      "chars": 9,
+      "kind": "platform_ui",
+      "conf": "ok",
+      "flags": [],
+      "spread": 0.0,
+      "frames": 43,
+      "persistent": true,
+      "box": [
+        0.04,
+        0.03,
+        0.2,
+        0.02
+      ]
+    }
+  ],
+  "counts": {
+    "callout": 1,
+    "platform_ui": 1
+  },
+  "subtitles": {
+    "tracks": 0,
+    "lines": 0,
+    "platform_ui": 1,
+    "overlay_dropped": 0
+  },
+  "warnings": [],
+  "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "inputs": {
+    "engine": 4,
+    "fps": 2,
+    "reader": "rapidocr"
+  }
+}

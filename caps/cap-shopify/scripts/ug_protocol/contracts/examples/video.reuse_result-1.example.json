@@ -1,0 +1,29 @@
+# video.reuse_result/1
+{
+ "contract": "video.reuse_result/1",
+ "producer": "video",
+ "produced_at": "2026-12-11T09:00:01+08:00",
+ "check": "demo-batch-1",
+ "shot_reuse_max_share": 0.1,
+ "over": true,
+ "share": 0.6,
+ "shots": 5,
+ "reused": 3,
+ "films": [
+  {
+   "film": "demo-001",
+   "shots": 3,
+   "reused": [
+    "take-a"
+   ]
+  },
+  {
+   "film": "demo-002",
+   "shots": 2,
+   "reused": [
+    "take-a",
+    "take-d"
+   ]
+  }
+ ]
+}

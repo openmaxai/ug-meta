@@ -1,0 +1,56 @@
+# audience.lenses/1
+{
+  "lenses": [
+    {
+      "basis": "result",
+      "hypothesis_id": "H3",
+      "id": "lens.ordinary_person",
+      "kind": "lens",
+      "result": {
+        "arm": "creator",
+        "as_of": "2026-12-14",
+        "at": "2026-12-15",
+        "attr": "voice",
+        "control": "brand",
+        "producer": "mads",
+        "sample": {
+          "arm": {
+            "creatives": 5,
+            "purchases": 64
+          },
+          "control": {
+            "creatives": 4,
+            "purchases": 51
+          }
+        },
+        "source_sha256": "3f0c8a1b2d4e5f60718293a4b5c6d7e8f9011a2b3c4d5e6f708192a3b4c5d6e7",
+        "status": "confirmed",
+        "verdict": "a_ahead",
+        "window": {
+          "from": "2026-12-01",
+          "to": "2026-12-14"
+        }
+      },
+      "status": "confirmed",
+      "trust": "evidence"
+    },
+    {
+      "basis": "none",
+      "hypothesis_id": "H4",
+      "id": "lens.fit_drape",
+      "kind": "lens",
+      "status": "guess",
+      "trust": "guess"
+    },
+    {
+      "basis": "person",
+      "hypothesis_id": "H5",
+      "id": "gaze.suggestive_pose",
+      "kind": "gaze",
+      "status": "refuted",
+      "trust": "dropped"
+    }
+  ],
+  "produced_at": "2026-12-15T02:10:00Z",
+  "producer": "insight"
+}

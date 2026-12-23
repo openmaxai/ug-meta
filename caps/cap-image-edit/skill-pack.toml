@@ -1,0 +1,40 @@
+# 本包的声明（协议 12.3）。从模板实例化时：本包没有自己的数据库，不写 db_file。
+# 检查：make verify-protocol（协议 contract_check 的 P1–P12）。
+
+[skill_pack]
+name = "cap-image-edit"
+cli = "image-edit"
+env_prefix = "IMAGE_EDIT"
+
+# kind / short 先在协议 contracts/packs.yaml 登记（开 MR 给协议仓）。provides / accepts 只列有流程步骤用的合约，
+# 改清单先改协议里合约的 x-producer / x-consumers（P4、P5）。accepts 写在一行上：tests 的协议种子用例按一行改它。
+[contracts]
+kind = "capability"
+short = "image-edit"
+provides = ["image.edit_result/1", "shelf.delivery/1"]
+accepts = ["image.edit_order/1"]
+verbs = ["headline", "place"]
+
+# pull background-model 下一次抠底用的开源模型（MIT，按 sha256 核对），不要任何凭据。
+[pull.background-model]
+env = []
+
+# 核心算法不在包里（规范 P3）：改图单里哪些活做、抠出来的图能不能用，由 ug/base/mcp-server 的 image 模块算，远程调用：
+# key 读环境变量 UG_MCP_KEY_IMAGE_EDIT（本安装自己的，运维发）；测试和 CI 用 UG_MCP_MODE=local 跑装在 dev 组里的模块。
+# 只有按改图单做的活（export image.edit_result/1）要核心；--fit、place、headline 不要。
+[core]
+mode = "remote"
+modules = ["image"]
+
+[feedback]
+repo = "https://git.coco.xyz/ug/capabilities/image/image-edit"
+
+# 发版：vX.Y.Z tag 的流水线由引擎模板 ci/pack-host-release.gitlab-ci.yml 发到 GitHub 的 <org>/<安装名>。
+# token_var 是组 CI 变量的名字，不是值（规范 S6）。
+[publish]
+github = true
+org = "zylos-ug"
+token_var = "ZYLOS_UG_PUBLISH_TOKEN"
+
+[release]
+ship = ["params/", "schemas/"]

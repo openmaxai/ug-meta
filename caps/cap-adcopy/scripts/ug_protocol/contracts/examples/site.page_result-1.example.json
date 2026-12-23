@@ -1,0 +1,9 @@
+# site.page_result/1
+{
+  "producer": "website",
+  "produced_at": "2026-12-12T09:00:00Z",
+  "task": "geo-page-1",
+  "result": "live",
+  "url": "https://example.test/pages/tempered-glass",
+  "decided_at": "2026-12-12T08:40:00Z"
+}

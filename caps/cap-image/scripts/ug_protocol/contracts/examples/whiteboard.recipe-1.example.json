@@ -1,0 +1,23 @@
+# whiteboard.recipe/1
+{
+ "contract": "whiteboard.recipe/1",
+ "producer": "video-creative",
+ "produced_at": "2026-12-10T18:00:00+08:00",
+ "forms": [
+  {
+   "id": "wb-doodle-explainer",
+   "name": "Black line doodles, voiced, stock hand",
+   "style": "minimal_doodle",
+   "images": {"provider": "qwen-image-2.0", "quote": "image-20261210-1"},
+   "voice": {"provider": "minimax-speech-2.8-turbo", "id": "female-demo", "style": "calm", "quote": "voice-20261210-1"}
+  },
+  {
+   "id": "wb-kawaii-short-scenes",
+   "style": "kawaii_pastel",
+   "scenes": {"min_s": 2, "max_s": 5},
+   "images": {"provider": "qwen-image-2.0", "size": {"width": 1792, "height": 1024}},
+   "hand": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "brand": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]
+  }
+ ]
+}

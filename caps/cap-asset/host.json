@@ -1,0 +1,40 @@
+{
+  "format": "agent-flow.host/1",
+  "install_name": "cap-asset",
+  "short": "asset",
+  "kind": "capability",
+  "version": "0.5.7",
+  "engine": "0.8.0",
+  "cli": {
+    "bin": "openmax-asset",
+    "entry": "scripts/asset.py",
+    "doctor": ["doctor", "--json"]
+  },
+  "data": {"env": "ASSET_DATA_DIR", "exchange": "UG_HUB_DIR"},
+  "verbs": [
+    {"name": "pull", "means": "读素材架、客户资料文件夹、店铺公开商品列表（只读）。pull shelf 带 --export 时读成功后交合约文件", "writes": false},
+    {"name": "import", "means": "收一份合约文件，核对后记下", "writes": false,
+     "contracts": ["ads.demand/1", "channels/1", "handoff.needs/1", "offering/1"]},
+    {"name": "export", "means": "交出一份合约文件到交换目录（或 --out）", "writes": false,
+     "contracts": ["handoff.batch/1", "handoff.coverage/1", "handoff.inputs/1", "handoff.originals/1"]},
+    {"name": "show", "means": "看每个文件认成了什么、缺什么、该问客户什么", "writes": false},
+    {"name": "record", "means": "记下看到的和人确认的话", "writes": false},
+    {"name": "doctor", "means": "自检", "writes": false}
+  ],
+  "connections": [
+    {"env": "ASSET_SHELF_DIR", "kind": "setting", "means": "素材架在本机的目录（同步下来的客户知识库文件夹）：每小时的任务读它；没设就不登记这个任务", "required": false},
+    {"env": "ASSET_SHOP_URL", "kind": "setting", "means": "客户店铺的网址：pull shop 不带 --url 时读它", "required": false}
+  ],
+  "recipients": [
+    {"word": "operator", "means": "装这个包的人：定时读素材架失败时告诉他"}
+  ],
+  "tasks": [
+    {"name": "shelf-hourly", "cron": "40 * * * *",
+     "run": ["pull", "shelf", "--export", "handoff.batch/1", "--export", "handoff.originals/1", "--json"],
+     "requires": ["ASSET_SHELF_DIR"], "notify": ["operator"], "miss_threshold": 1800, "expect_within": 7200, "timeout_minutes": 15,
+     "data": {"produces": ["handoff.batch/1", "handoff.originals/1"]}}
+  ],
+  "migrations": {
+    "database": {"file": "asset.sqlite3", "migrate": ["db", "migrate", "--json"]}
+  }
+}

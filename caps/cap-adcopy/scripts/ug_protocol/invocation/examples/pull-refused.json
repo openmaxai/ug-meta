@@ -1,0 +1,15 @@
+{
+ "ok": false,
+ "verb": "pull",
+ "pack": "kb",
+ "source": "kb",
+ "code": "pull_credential_missing",
+ "error": "No credential for the source kb: the environment variable KB_API_TOKEN is not set",
+ "params": {
+  "source": "kb",
+  "env": "KB_API_TOKEN"
+ },
+ "next": [
+  "set KB_API_TOKEN in the pack's environment file, then: kb pull kb --json"
+ ]
+}

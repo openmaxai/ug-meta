@@ -1,0 +1,60 @@
+# 本包不是 Python 包（package = false），只用 uv 管依赖（规范 E2、E3）：引擎、协议、kit 一律按 git + tag 引用，不提交拷贝。
+# 版本：project.version 只是 uv 要的占位，包的版本在 VERSION / host.json / CHANGELOG.md（规范 R1）。
+# 升引擎：改下面引擎的 tag 和 .gitlab-ci.yml 里 include 引擎模板的 ref（同一个 tag）（规范 P2；引擎 docs/consuming-as-package.md
+# 第 2、5 节），然后 `uv lock`。
+
+[project]
+name = "cap-image-edit"
+version = "0"
+requires-python = ">=3.12"
+# Runtime: pure Python by default (standard R5); a PyPI registry package may ship a compiled wheel if the whole runtime dependency
+# closure comes from PyPI only, `uv sync --dry-run --no-build --python-platform` actually installs for linux x86_64 and aarch64, and
+# a `[tool.uv] required-environments` entry (none declared here yet: none of our deps need this) covers both. Git deps (engine,
+# protocol, kit) stay pure Python always. ug-protocol itself has no dependency.
+dependencies = [
+    "agent-flow-engine",
+    "ug-protocol",
+    # The core is mcp-server's module `image`, called through the entry (remote mode: skill-pack.toml [core]); only its declaration ships.
+    # ug-mcp-call is written word for word as the module distributions write it: any other form is another reference to uv (conflicting URLs).
+    "ug-mcp-call @ git+https://git.coco.xyz/ug/base/mcp-server.git@v0.8.2#subdirectory=packaging/call",
+    "ug-mcp-decl-image",
+    "rapidocr==3.10.0",
+    "onnxruntime==1.31.1",
+    "numpy==2.5.4",
+    "opencv-python-headless==4.13.0.92",
+    "pillow==13.0.0",
+    "pypdf==7.3.1",      # crop_from_page reads a PDF page
+]
+
+[dependency-groups]
+dev = [
+    # The checks (contract_check reads packs.yaml, verify-ci-include reads .gitlab-ci.yml) need PyYAML, which has compiled wheels:
+    # checking tools go here, never into the runtime dependencies (standard P2, R5).
+    "ug-protocol[check]",
+    "ug-mcp-mod-image",  # the tests run the core in this process (UG_MCP_MODE=local); remote ships no algorithm
+    "ruff==0.17.7",
+    "pytest==9.2.0",     # make test
+    "copier==9.19.1",    # 从模板建包、拉模板的更新（docs/instantiation.md 在模板仓）；模板仓的 make verify-instances 也用它
+]
+
+[tool.uv.sources]
+agent-flow-engine = { git = "https://git.coco.xyz/agent-flow/engine.git", tag = "v0.10.0" }
+ug-mcp-decl-image = { git = "https://git.coco.xyz/ug/base/mcp-server.git", tag = "v0.8.2", subdirectory = "packaging/decl-image" }
+ug-mcp-mod-image = { git = "https://git.coco.xyz/ug/base/mcp-server.git", tag = "v0.8.2", subdirectory = "packaging/mod-image" }
+ug-protocol = { git = "https://git.coco.xyz/ug/base/protocol.git", tag = "v0.8.57" }
+
+[tool.uv]
+package = false
+# The hosts the release is installed on: `uv lock` fails early when a wheel-only dependency has no wheel for one of them.
+required-environments = [
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "sys_platform == 'linux' and platform_machine == 'aarch64'",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -p no:cacheprovider"
+
+[tool.ruff]
+line-length = 140
+target-version = "py312"

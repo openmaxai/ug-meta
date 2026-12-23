@@ -1,0 +1,270 @@
+# image.recipe/1
+{
+ "producer": "irec",
+ "produced_at": "2026-11-15T09:00:00+00:00",
+ "niche": "demo-labels",
+ "sizes": [
+  "4x5",
+  "9x16"
+ ],
+ "safe_zone": {
+  "4x5": {
+   "side": 0.07,
+   "top": 0.12,
+   "bottom": 0.12
+  },
+  "9x16": {
+   "side": 0.07,
+   "top": 0.14,
+   "bottom": 0.2
+  }
+ },
+ "coverage": {
+  "taken": 8,
+  "covered": 5,
+  "singles": 3,
+  "unread": 0,
+  "linked": 8
+ },
+ "forms": [
+  {
+   "id": "f-dc79e18bef",
+   "layout": "photo_labels",
+   "ratio": "4x5",
+   "slots": [
+    {
+     "id": "s1",
+     "kind": "claim",
+     "kinds": [
+      {
+       "kind": "claim",
+       "n": 3
+      }
+     ],
+     "cell": "r1c0",
+     "chip": true,
+     "at": {
+      "4x5": [
+       0.025,
+       0.525
+      ],
+      "9x16": [
+       0.025,
+       0.574
+      ]
+     },
+     "style": "dark",
+     "width": 0.497,
+     "align": "left",
+     "lines": 1
+    },
+    {
+     "id": "s2",
+     "kind": "price",
+     "kinds": [
+      {
+       "kind": "price",
+       "n": 3
+      }
+     ],
+     "cell": "r1c0",
+     "chip": true,
+     "at": {
+      "4x5": [
+       0.022,
+       0.668
+      ],
+      "9x16": [
+       0.022,
+       0.739
+      ]
+     },
+     "style": "dark",
+     "width": 0.42,
+     "align": "left",
+     "lines": 1
+    },
+    {
+     "id": "s3",
+     "kind": "cta",
+     "kinds": [
+      {
+       "kind": "cta",
+       "n": 3
+      }
+     ],
+     "cell": "r2c0",
+     "chip": true,
+     "at": {
+      "4x5": [
+       0.02,
+       0.813
+      ],
+      "9x16": [
+       0.02,
+       0.906
+      ]
+     },
+     "style": "dark",
+     "width": 0.294,
+     "align": "left",
+     "lines": 1
+    }
+   ],
+   "text_chips": {
+    "blocks": 3,
+    "on_chips": 3,
+    "kinds": [
+     {
+      "kind": "claim",
+      "slots": 1
+     },
+     {
+      "kind": "price",
+      "slots": 1
+     },
+     {
+      "kind": "cta",
+      "slots": 1
+     }
+    ]
+   },
+   "varies": [
+    {
+     "what": "text_area_share",
+     "of": 3,
+     "min": 0.051,
+     "median": 0.054,
+     "max": 0.061
+    },
+    {
+     "what": "colours",
+     "of": 3,
+     "min": 4,
+     "median": 6,
+     "max": 7
+    }
+   ],
+   "evidence": {
+    "images": 3,
+    "linked": 3,
+    "advertisers": 3
+   },
+   "name": "Photo with labels on chips, portrait, 4:5, 3 block(s)",
+   "rules": [
+    "Layout: Photo with labels on chips. Size: portrait, 4:5. 3 text block(s), 3 of them on opaque chips.",
+    "Block 1: claim, middle left, left-aligned, about 50% of the safe zone's width; on a dark chip.",
+    "Block 2: price, middle left, left-aligned, about 42% of the safe zone's width; on a dark chip.",
+    "Block 3: call to action, bottom left, left-aligned, about 29% of the safe zone's width; on a dark chip.",
+    "Keep every block inside the safe zone of its size."
+   ],
+   "posts": [
+    "https://registry.demo-medium-a.test/ad/DEMO-AD-1001",
+    "https://registry.demo-medium-a.test/ad/DEMO-AD-1002",
+    "https://registry.demo-medium-a.test/ad/DEMO-AD-1003"
+   ],
+   "window": {
+    "first_seen": "2026-10-26",
+    "last_seen": "2026-11-09"
+   },
+   "shares": [
+    {
+     "what": "has a public link",
+     "n": 3,
+     "of": 3
+    }
+   ]
+  },
+  {
+   "id": "f-4bfca5ac2b",
+   "layout": "photo_headline",
+   "ratio": "9x16",
+   "slots": [
+    {
+     "id": "s1",
+     "kind": "claim",
+     "kinds": [
+      {
+       "kind": "claim",
+       "n": 2
+      }
+     ],
+     "cell": "r0c1",
+     "chip": false,
+     "at": {
+      "4x5": [
+       0.118,
+       0.049
+      ],
+      "9x16": [
+       0.118,
+       0.026
+      ]
+     },
+     "width": 0.763,
+     "align": "left",
+     "lines": 1
+    }
+   ],
+   "text_chips": {
+    "blocks": 1,
+    "on_chips": 0,
+    "kinds": [
+     {
+      "kind": "claim",
+      "slots": 1
+     }
+    ]
+   },
+   "varies": [
+    {
+     "what": "text_area_share",
+     "of": 2,
+     "min": 0.029,
+     "median": 0.034,
+     "max": 0.04
+    },
+    {
+     "what": "colours",
+     "of": 2,
+     "min": 4,
+     "median": 4.5,
+     "max": 5
+    }
+   ],
+   "evidence": {
+    "images": 2,
+    "linked": 2,
+    "advertisers": 2
+   },
+   "name": "Photo with a headline line, full screen, 9:16, 1 block(s)",
+   "rules": [
+    "Layout: Photo with a headline line. Size: full screen, 9:16. 1 text block(s), 0 of them on opaque chips.",
+    "Block 1: claim, top centre, left-aligned, about 76% of the safe zone's width.",
+    "Keep every block inside the safe zone of its size."
+   ],
+   "posts": [
+    "https://registry.demo-medium-a.test/ad/DEMO-AD-1005",
+    "https://registry.demo-medium-a.test/ad/DEMO-AD-1006"
+   ],
+   "window": {
+    "first_seen": "2026-10-26",
+    "last_seen": "2026-11-09"
+   },
+   "shares": [
+    {
+     "what": "has a public link",
+     "n": 2,
+     "of": 2
+    }
+   ]
+  }
+ ],
+ "platforms": [
+  "demo_medium_a"
+ ],
+ "window": {
+  "first_seen": "2026-10-26",
+  "last_seen": "2026-11-09"
+ }
+}

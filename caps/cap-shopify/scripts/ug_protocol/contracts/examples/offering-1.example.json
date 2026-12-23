@@ -1,0 +1,92 @@
+# offering/1
+{
+  "excluded": [
+    {
+      "confirmed": {"at": "2026-11-20T10:05:00+08:00", "by": "owner", "via": "agent card"},
+      "name": "Gate valves",
+      "reason": "The maker builds quarter-turn valves only.",
+      "terms": [
+        {"kind": "buyer", "lang": "en", "text": "gate valve"},
+        {"kind": "buyer", "lang": "zh", "text": "闸阀"},
+        {"derived": true, "kind": "trade", "lang": "en", "market": "US", "source": "search-intel keyword read", "text": "wedge gate valve"}
+      ]
+    }
+  ],
+  "lines": [
+    {
+      "applications": ["process water", "compressed air"],
+      "buyers": ["plant-engineers"],
+      "category": [
+        {"code": "8481.80", "system": "hs"},
+        {"code": "40141600", "system": "unspsc"}
+      ],
+      "category_label": "Industrial valves",
+      "confirmed": {"at": "2026-11-20T10:00:00+08:00", "by": "owner", "via": "agent card"},
+      "id": "ball-valves",
+      "names": [
+        {"lang": "en", "text": "Ball valves"},
+        {"lang": "zh", "text": "球阀"}
+      ],
+      "proofs": [
+        {
+          "evidence": "products/ball-valves/certificates/iso-9001.pdf",
+          "id": "iso-9001",
+          "kind": "certificate",
+          "statement": "The plant is certified to ISO 9001.",
+          "valid_until": "2027-06-30"
+        }
+      ],
+      "source": "products/ball-valves/",
+      "specs": [
+        {"name": "Nominal pressure", "unit": "bar", "value": 40},
+        {"name": "Body material", "value": "stainless steel"}
+      ],
+      "status": "live",
+      "terms": [
+        {"kind": "buyer", "lang": "en", "text": "ball valve"},
+        {"kind": "trade", "lang": "en", "text": "quarter-turn valve"},
+        {"kind": "abbreviation", "lang": "en", "text": "BV"},
+        {"kind": "own_brand_model", "lang": "en", "text": "Demo BV-40"},
+        {"derived": true, "kind": "trade", "lang": "en", "source": "seo products fact, read through onboard.reads/1", "text": "shut-off valve"}
+      ]
+    },
+    {
+      "applications": ["hiking", "daily wear"],
+      "category": [
+        {
+          "code": "209",
+          "path": "Apparel & Accessories > Clothing > Underwear & Socks > Socks",
+          "system": "google_product_taxonomy"
+        }
+      ],
+      "category_label": "Socks",
+      "confirmed": {"at": "2026-11-20T10:02:00+08:00", "by": "owner", "via": "agent card"},
+      "id": "merino-socks",
+      "names": [{"lang": "en", "text": "Merino socks"}],
+      "source": "shop collection merino-socks",
+      "status": "live",
+      "terms": [
+        {"kind": "buyer", "lang": "en", "market": "US", "text": "wool hiking socks"},
+        {"kind": "buyer", "lang": "en", "market": "GB", "text": "walking socks"}
+      ]
+    },
+    {
+      "buyers": ["fleet-managers"],
+      "category": [
+        {"code": "511210", "system": "naics"},
+        {"code": "518210", "derived": true, "source": "computed from the line's description", "system": "naics"}
+      ],
+      "category_label": "Fleet software",
+      "id": "fleet-tracking",
+      "names": [{"lang": "en", "text": "Fleet tracking software"}],
+      "source": "products/fleet-tracking/",
+      "status": "roadmap",
+      "terms": [
+        {"derived": true, "kind": "buyer", "lang": "en", "source": "search-intel keyword read", "text": "vehicle gps tracker"}
+      ]
+    }
+  ],
+  "produced_at": "2026-11-21T09:00:00+08:00",
+  "producer": "kb",
+  "source": "products/"
+}

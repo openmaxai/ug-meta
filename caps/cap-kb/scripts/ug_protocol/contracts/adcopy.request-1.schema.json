@@ -1,0 +1,256 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Renamed from copy.request/1 in protocol v0.5.4 (达太 12-08: the capability is named adcopy, the short name copy is gone with no alias); fields, status and sides unchanged. New in protocol v0.4.0 (no earlier schema). Today ad-copy answers meta-ads' by-name ask by reading meta's private command output: adcopy-skill-pack@239cf9fe:scripts/_lib/ask_answer.py `read` takes the JSON of `mads compute copy --json` (meta-ads-skill-pack@a77c15f7:scripts/compute_copy.py:103, request.ask_adcopy, built by scripts/_lib/copy_choice.py:130-138 ask_of) and maps Meta's part words to its own field words (PARTS message->primary_text, headline->headline). That is a capability reading a role's private output (D3), so this contract states the same request as a document a role hands to the copy capability, platform-neutral: (1) parts [message | headline] become fields in adcopy's field words (primary_text, headline, description), the words copy.proposals/1 `field` already uses; (2) the placement is named by the channel id of channels/1 (D5: <platform>_<placement>, whose row's copy_placement names copy's placement word), never by a Meta field or limit; meta's ask names none today and ad-copy falls back on its own default placement (baseline_defaults placement meta_feed_image); (3) family becomes ad (the handoff.batch/1 family the texts are for, which the answer repeats as copy.proposals/1 `ad`); item, avoid and within keep meta's meaning, avoid's part becomes field; (4) new, optional: request_id, market, lang and accept (which proposal statuses the requester will use; absent means clean only, which is the owner's ruling of 2026-11-24 that ad-copy hard-codes today: a decision of the role, D4, so the role states it in the request). Producer meta is planned: meta-ads emits the predecessor payload (request.ask_adcopy inside its command output, with Meta part words, no mark, no channel), not this document. Consumer copy is planned: ad-copy's reader takes only the predecessor shape. Draft until both sides write and read this document. Changed in v0.5.0 (#18 note 479204 A-G4; draft, so changed in place): (5) a field may be `on_media:<slot>`, a line printed on a picture or a video, by slot type: the 12 slot words of adcopy-skill-pack@239cf9fe:ssot/on_media_slots.tsv (read by scripts/_lib/on_media.py; `adcopy propose offer --slot TYPE[:MAX]`), listed in x-vocabulary.on_media_slot; (6) an ask may name its `moment`, the 5 moments of the same repo's ssot/moments.tsv (`adcopy propose offer --moment M`), listed in x-vocabulary.moment, and its own `lang`; `lang` (top level and per ask) is a BCP 47 language tag; (7) the content roles image-creative and video-creative are producers (planned): text on a picture or a video is asked by the content role, never by the image or video capability (479078 item 2: a capability that needs another capability's output goes through a role). The slot and moment word lists move to vocab/ in the vocab follow-up change; until then x-vocabulary holds them here.",
+  "$id": "adcopy.request-1.schema.json",
+  "title": "adcopy.request/1",
+  "description": "What a role asks the adcopy capability for: per ad (a creative family), the text fields it lacks for a channel, the texts already tried that must not come back, and the phrases no text may carry. The adcopy capability answers with adcopy.proposals/1; it chooses no text for the role and takes no business decision.",
+  "x-contract": "adcopy.request/1",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "amazon:planned",
+    "google:planned",
+    "image-creative:planned",
+    "meta:planned",
+    "qianchuan:planned",
+    "tencent:planned",
+    "video-creative:planned"
+  ],
+  "x-consumers": [
+    "adcopy"
+  ],
+  "x-vocabulary": {
+    "field": [
+      "primary_text",
+      "headline",
+      "description",
+      "on_media:<slot>"
+    ],
+    "on_media_slot": [
+      "badge",
+      "overlay_headline",
+      "callout",
+      "deadline",
+      "qa_question",
+      "qa_answer",
+      "offer_note",
+      "stack_event",
+      "stack_offer",
+      "stack_scope",
+      "footer_mechanics",
+      "footer_deadline"
+    ],
+    "moment": [
+      "daily",
+      "sale_event",
+      "restock",
+      "launch",
+      "preorder"
+    ],
+    "category": [
+      "cosmetics",
+      "food",
+      "general",
+      "health_food",
+      "home_goods",
+      "medical_device",
+      "otc_drug"
+    ]
+  },
+  "x-rules": [
+    "Renamed from copy.request/1 (v0.5.4): a writer writes the name adcopy.request/1 (first line, `contract` key, exchange/adcopy.request/1/). Transition: until the old-tree writers are migrated (no writer today), a reader also accepts the same document named copy.request/1, read from exchange/copy.request/1/.",
+    "One ask is one ad and one channel; an ad that runs in two channels is two asks. The answer is adcopy.proposals/1: each proposal for an ask has ad = the ask's ad, id = <ad>:<base id>, item one of the ask's items, field one of the ask's fields, and placement the copy_placement that channels/1 names for the ask's channel.",
+    "channel is a channels/1 channel id. The limits a field's text must keep (length, count rule, hard or recommended) are the channel's, declared by the channel role in channels/1 (D5); neither this request nor the adcopy capability's own registry decides them. Until channels/1 carries text-field limits, adcopy reads its own placement table for the placement channels/1 names (a known gap, not a rule).",
+    "avoid lists texts the requester already holds and will not use: adcopy never answers with a text equal to one of them (compared as written, whitespace trimmed); its status and findings say why it failed, so a rewrite can work against them.",
+    "within lists phrases no answer may carry (the requester's phrase blocks in force and the client's never-words), compared as words. Which phrases are in force is the role's decision (D4: its claim_block_days threshold and its own records); adcopy only obeys the list.",
+    "accept lists the proposal statuses the requester will use; absent means [clean]. adcopy answers an asked field with a text of an accepted status or not at all, and says in its own output which asks it could not answer; it never lowers a check to reach an accepted status.",
+    "item lists the products the ad shows (handoff.batch/1 item, shop handles); an empty list means the requester does not know them and adcopy takes them from the newest handoff.batch/1 family of that ad.",
+    "A field on_media:<slot> asks for a line printed on the creative itself, of the slot type <slot> (x-vocabulary.on_media_slot); the answer's adcopy.proposals/1 `field` repeats it as asked. The most characters a slot holds is the layout's; this version does not carry it (a known gap; adcopy's on-media lines take it from the caller today, `--slot TYPE[:MAX]`, and list a line over it as too long, never cut it).",
+    "moment says which moment the ad serves (x-vocabulary.moment: daily, sale_event, restock, launch, preorder); adcopy fills the offer lines of that moment from offers/1 and promo.calendar/1, and a moment missing a fact it requires gets no text, said in adcopy's own output. Absent means the requester names none.",
+    "lang is a BCP 47 language tag (en, en-US, zh-Hant-TW); an ask's lang replaces the request's for that ask.",
+    "An absent optional key means unknown, never null and never an empty string."
+  ],
+  "$defs": {
+    "time": {
+      "description": "A moment, ISO 8601 with its zone.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    },
+    "finding": {
+      "description": "One finding of a check on a text.",
+      "type": "object",
+      "required": [
+        "check"
+      ],
+      "properties": {
+        "check": {
+          "description": "The checking pack's code for the finding.",
+          "type": "string",
+          "minLength": 1
+        },
+        "severity": {
+          "description": "block (the text cannot be used) or warn (a person would decide).",
+          "enum": [
+            "block",
+            "warn"
+          ]
+        },
+        "message": {
+          "description": "The finding in words.",
+          "type": "string"
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "asks"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the request (its CLI word).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "$ref": "#/$defs/time"
+    },
+    "request_id": {
+      "description": "The requester's id of the request, stable for the same asks, so an answer can name what it answers.",
+      "type": "string",
+      "minLength": 1
+    },
+    "market": {
+      "description": "The hub's market word the texts are for (market and language), as adcopy.proposals/1 `market`.",
+      "type": "string",
+      "minLength": 1
+    },
+    "lang": {
+      "description": "The language the texts are to be written in, a BCP 47 language tag (for example en, en-US, zh-Hant-TW), when the requester knows it; an ask's own lang replaces it; absent on both means adcopy takes the language of the product's own text.",
+      "type": "string",
+      "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$"
+    },
+    "accept": {
+      "description": "The proposal statuses the requester will use; absent means clean only.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "enum": [
+          "clean",
+          "to_decide"
+        ]
+      }
+    },
+    "asks": {
+      "description": "One entry per ad and channel that lacks a usable text; empty when nothing is asked.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "ad",
+          "item",
+          "channel",
+          "fields"
+        ],
+        "properties": {
+          "ad": {
+            "description": "The ad the texts are for: the handoff.batch/1 family (meta's ask `family`), which the answer repeats as adcopy.proposals/1 `ad`.",
+            "type": "string",
+            "minLength": 1
+          },
+          "item": {
+            "description": "The products the ad shows, as shop handles (handoff.batch/1 item); empty when the requester does not know them.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "channel": {
+            "description": "The channel the ad runs in: a channels/1 channel id, <platform>_<placement> (for example meta_feed).",
+            "type": "string",
+            "pattern": "^[a-z0-9]+(_[a-z0-9]+)+$"
+          },
+          "fields": {
+            "description": "The text fields the ad lacks a usable text for, in adcopy's field words (x-vocabulary.field: primary_text, headline, description, or on_media:<slot> with a slot of x-vocabulary.on_media_slot); meta's part message is primary_text.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^(primary_text|headline|description|on_media:[a-z][a-z_]*)$"
+            }
+          },
+          "moment": {
+            "description": "The moment the ad serves, a word of x-vocabulary.moment (daily, sale_event, restock, launch, preorder); absent when the requester names none.",
+            "type": "string",
+            "pattern": "^[a-z][a-z_]*$"
+          },
+          "lang": {
+            "description": "The language of this ask's texts, a BCP 47 language tag; replaces the request's lang for this ask.",
+            "type": "string",
+            "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$"
+          },
+          "avoid": {
+            "description": "The texts the requester already holds for these fields and will not use, each with why it failed.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "field",
+                "text"
+              ],
+              "properties": {
+                "id": {
+                  "description": "The text's adcopy.proposals/1 id, when it was a proposal.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "field": {
+                  "description": "The field the text was for, in adcopy's field words.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "text": {
+                  "description": "The text as it was proposed.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "status": {
+                  "description": "The text's status where the requester read it (adcopy.proposals/1 status).",
+                  "enum": [
+                    "clean",
+                    "to_decide",
+                    "blocked"
+                  ]
+                },
+                "findings": {
+                  "description": "What the checks found in it.",
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/finding"
+                  }
+                }
+              }
+            }
+          },
+          "within": {
+            "description": "Phrases no answer may carry: the requester's phrase blocks in force and the client's never-words.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "category": {
+            "description": "The product's category, an id of adcopy's category list (ssot/categories.json; today's ids in x-vocabulary.category), so the banned words that apply to that category are checked; absent: adcopy checks the general rows only.",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          }
+        }
+      }
+    }
+  }
+}

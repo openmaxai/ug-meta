@@ -1,0 +1,51 @@
+# 本包不是 Python 包（package = false），只用 uv 管依赖（规范 E2、E3）：引擎、协议一律按 git + tag 引用，不提交拷贝。
+# 版本：project.version 只是 uv 要的占位，包的版本在 VERSION / host.json / CHANGELOG.md（规范 R1）。
+# 升引擎：改下面引擎的 tag 和 .gitlab-ci.yml 里 include 引擎模板的 ref（同一个 tag）（规范 P2），然后 `uv lock`。
+
+[project]
+name = "image"
+version = "0"
+requires-python = ">=3.12"
+# Runtime. The reading and drawing libraries have compiled wheels: from engine v0.8.0 (agent-flow/engine#82) the release
+# ships uv.lock and the host installs these, as locked, into the pack's own environment at install time (post-install `uv sync
+# --frozen --no-dev`); the pack's commands run in that environment. The picture workers (scripts/lib/reader_worker.py,
+# still_worker.py, frame_worker.py) and the YAML params reader (lib/params.py) still run as child processes of
+# IMAGE_PYTHON, which is this Python unless set. Pins: ug/shared/image-creatives-skill-pack@6a40c8b7:scripts/_lib/provision.py
+# (the former requirements.txt). ug-protocol itself has no dependency.
+dependencies = [
+    "agent-flow-engine",
+    "ug-protocol",
+    "rapidocr==3.10.0",
+    "onnxruntime==1.31.1",
+    "numpy==2.5.4",
+    "opencv-python-headless==4.13.0.92",
+    "pillow==13.0.0",
+    "pyyaml==6.0.2",     # a role's params/image.yaml (lib/params.py)
+]
+
+[dependency-groups]
+dev = [
+    # The checks (contract_check reads packs.yaml) need ug-protocol's [check] extra: checking tools go here, not into the runtime
+    # dependencies (standard P2).
+    "ug-protocol[check]",
+    "ruff==0.17.7",
+    "pytest==9.2.0",
+    "copier==9.19.1",    # 拉模板的更新（模板仓 docs/instantiation.md）
+]
+
+[tool.uv.sources]
+agent-flow-engine = { git = "https://git.coco.xyz/agent-flow/engine.git", tag = "v0.8.0" }
+ug-protocol = { git = "https://git.coco.xyz/ug/base/protocol.git", tag = "v0.6.2" }
+
+[tool.uv]
+package = false
+# The hosts the release is installed on (engine v0.8.0 checks the lock for both): `uv lock` fails early when a wheel-only
+# dependency has no wheel for one of them.
+required-environments = [
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "sys_platform == 'linux' and platform_machine == 'aarch64'",
+]
+
+[tool.ruff]
+line-length = 140
+target-version = "py312"

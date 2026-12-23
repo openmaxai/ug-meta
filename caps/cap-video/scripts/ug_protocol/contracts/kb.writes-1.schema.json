@@ -1,0 +1,270 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in protocol v0.6.9 (#165, asked by ug/capabilities/kb#23; the layout and the owner's consent to write the client's default knowledge base: meta ruling R459, 2026-12-11). A contract of its own, not a wider source.files/1: that hands files to be kept, this writes into the client's own knowledge base, with renaming, moving, pages and receipts. The fields are those the code of kb!20-!22 reads and writes (not merged, never run against a real knowledge base). Status draft.",
+  "$id": "kb.writes-1.schema.json",
+  "title": "kb.writes/1",
+  "description": "One order of writes into the client's knowledge base, from a role to the capability that writes it: make folders, put finished files, move and rename files that are already there, make or update pages.",
+  "x-contract": "kb.writes/1",
+  "x-label": "知识库写入单",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "image-creative:planned",
+    "meta:planned",
+    "metaleads:planned",
+    "seo"
+  ],
+  "x-consumers": [
+    "kb"
+  ],
+  "x-rules": [
+    "One document is one order, partitioned by its request (protocol 3.5): exchange/kb.writes/1/<producer>.<key>/<day>.json, the key being the request when it is lower-case letters, digits and underscores only, else the first 12 hex digits of the request's sha256. The first line of the file is `# kb.writes/1`.",
+    "The files and page bodies lie beside the document, each named by its sha256 and its extension (a file's: that of its `name`; a body's: .md or .txt); the writer puts them there before the document.",
+    "A reader checks the whole order and every file beside it before it does anything, and does nothing of an order that has a problem. Each `op` is once in the order; the steps are done in the order written, except that a sources.json goes first.",
+    "`root` is the alias of a folder a person registered at installation; every path is relative to it and nothing is written outside it.",
+    "Nothing is deleted: with `on_same_name` archive_old the old file is moved to archive/<day>/.",
+    "A picture or a video put under products/<product>/ads/<creative>/ needs sources.json in that folder, from this order or already there; without it the step is held.",
+    "`path` under creators/ names a creator by their public business account, and nothing else about a person."
+  ],
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "request",
+    "root",
+    "ops"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's own mark, kb.writes/1, repeated inside the document.",
+      "const": "kb.writes/1"
+    },
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "produced_at": {
+      "$ref": "#/$defs/time",
+      "description": "When the document was written: RFC 3339 with its offset."
+    },
+    "request": {
+      "description": "The order's id as the role names it; kb.receipts/1 answers under the same one.",
+      "type": "string",
+      "minLength": 1
+    },
+    "root": {
+      "description": "The alias of the registered folder the order writes into.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+    },
+    "ops": {
+      "description": "The steps, 1 to 200.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "description": "One step.",
+        "required": [
+          "op",
+          "kind"
+        ],
+        "properties": {
+          "op": {
+            "description": "The step's own id, once in the order; the receipt answers by it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "description": "folder (make sure the folder is there), file (put a finished file), refile (move and rename a file that is already there) or page (make or update a page).",
+            "type": "string",
+            "enum": [
+              "folder",
+              "file",
+              "refile",
+              "page"
+            ]
+          },
+          "path": {
+            "$ref": "#/$defs/path",
+            "description": "folder, file, page: the folder, relative to the root."
+          },
+          "to_path": {
+            "$ref": "#/$defs/path",
+            "description": "refile: the folder the file is moved to, relative to the root."
+          },
+          "name": {
+            "description": "file, refile: the name the file is to have.",
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*(\\.[a-z0-9]+)+$",
+            "maxLength": 200
+          },
+          "sha256": {
+            "description": "file: the file's SHA-256, lowercase hex.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "size": {
+            "description": "file: its size in bytes.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "on_same_name": {
+            "description": "file: what to do when another file of that name is there: skip (the step is held) or archive_old (the old one is moved to archive/<day>/).",
+            "type": "string",
+            "enum": [
+              "skip",
+              "archive_old"
+            ]
+          },
+          "node_id": {
+            "description": "refile: the file's node in the knowledge base.",
+            "type": "string",
+            "minLength": 1
+          },
+          "token": {
+            "description": "refile: `<artifact_id>@<updated_at>` of the file as the role saw it; another now means it changed.",
+            "type": "string",
+            "pattern": "^[^@]+@.*$"
+          },
+          "from_root": {
+            "description": "refile: the alias of another registered folder the file lies in now; absent: the order's root.",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,31}$"
+          },
+          "key": {
+            "description": "page: the fixed id the role gives the page; the same key updates the same page.",
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+          },
+          "title": {
+            "description": "page: its title, any characters but /.",
+            "type": "string",
+            "pattern": "^[^/]+$",
+            "maxLength": 200
+          },
+          "format": {
+            "description": "page: the body's format; the body lies beside the document as <body_sha256>.md (markdown) or .txt (plain_text).",
+            "type": "string",
+            "enum": [
+              "markdown",
+              "plain_text"
+            ]
+          },
+          "body_sha256": {
+            "description": "page: the SHA-256 of the body, lowercase hex.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "on_conflict": {
+            "description": "page: overwrite writes over a page a person changed since it was last written here; absent: the step is held.",
+            "type": "string",
+            "enum": [
+              "overwrite"
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "folder",
+                  "description": "kind is folder."
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "path"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "file",
+                  "description": "kind is file."
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "path",
+                "name",
+                "sha256",
+                "size",
+                "on_same_name"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "refile",
+                  "description": "kind is refile."
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "node_id",
+                "token",
+                "to_path",
+                "name"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "page",
+                  "description": "kind is page."
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "path",
+                "key",
+                "title",
+                "format",
+                "body_sha256"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "path": {
+      "type": "string",
+      "pattern": "^(inbox|products|brand|campaigns|competitors|data|archive)(/(_shared|[a-z0-9]+(-[a-z0-9]+)*)){0,3}$"
+    }
+  }
+}

@@ -1,0 +1,29 @@
+# 能力包 kb（Zylos 客户知识库）：协议第 12 节的包声明和收/交清单。
+# provides / accepts 只列有岗位流程步骤调用的合约；改清单先改底座的 schema（P4、P5）。
+# 检查：协议包 ug-protocol 的 contract_check.py（README「检查」）。
+
+# kit 按这张表认本包（写护栏的数据目录、环境变量前缀 KB_）。
+[skill_pack]
+name = "kb"
+cli = "kb"
+env_prefix = "KB"
+db_file = "kb.sqlite3"
+
+[contracts]
+kind = "capability"
+short = "kb"
+provides = ["kb.changes/1", "kb.receipts/1", "offering/1", "source.reads/1"]
+accepts = ["client.facts/1", "kb.writes/1"]
+
+[feedback]
+repo = "https://git.coco.xyz/ug/capabilities/kb"
+
+# 发版：vX.Y.Z 标签的流水线把这一版发到 GitHub 的 zylos-ug/cap-kb（引擎的 engines/release；protocol#91）。
+# token_var 是组 CI 变量的名字，不是值；令牌和客户名清单（KIT_PUBLISH_CLIENT_TERMS）由负责人在组里设。
+[publish]
+github = true
+org = "zylos-ug"
+token_var = "ZYLOS_UG_PUBLISH_TOKEN"
+
+[release]
+ship = ["params/"]

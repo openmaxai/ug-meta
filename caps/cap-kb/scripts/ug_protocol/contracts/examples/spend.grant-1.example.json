@@ -1,0 +1,23 @@
+# spend.grant/1
+{
+ "contract": "spend.grant/1",
+ "grants": [
+  {
+   "cap": {"amount": 100, "currency": "CNY"},
+   "granted_by": {"kind": "person", "person": "demo-owner"},
+   "id": "demo-grant-0001",
+   "scope": {"request_id": "demand-2026-w43-1"},
+   "step": "p2_B6",
+   "validity": {"end": "2026-12-09T00:00:00+08:00", "start": "2026-12-08T09:30:00+08:00"}
+  },
+  {
+   "cap": {"amount": 10, "currency": "CNY"},
+   "granted_by": {"kind": "autopilot", "preset": "week"},
+   "id": "demo-grant-0002",
+   "scope": {"request_id": "demand-2026-w43-1"},
+   "step": "p4_D11",
+   "validity": {"end": "2026-12-09T00:00:00+08:00", "start": "2026-12-08T00:00:00+08:00"}
+  }
+ ],
+ "issued_at": "2026-12-08T09:30:12+08:00"
+}

@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.5.25 (#58, ug/roles/organic/seo#36): role to role. Names and first fields only: the two repos settle the fields together when the code is written. v0.5.63 (ug/base/protocol#111): ai_disclosure_on added and required, edited in place, draft with no code writing or reading it.",
+  "$id": "site.page_task-1.schema.json",
+  "title": "site.page_task/1",
+  "description": "A page the GEO role asks the SEO role to put on the client's site, with the copy for it.",
+  "x-contract": "site.page_task/1",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "geo:planned"
+  ],
+  "x-consumers": [
+    "seo:planned"
+  ],
+  "x-rules": [
+    "Publishing is the SEO role's, under its own approval; this file publishes nothing.",
+    "`ai_disclosure_on` true: the page is published with the declaration; false: the client turned it off. The publisher does not decide it.",
+    "The answer is site.page_result/1."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "task",
+    "kind",
+    "title",
+    "body",
+    "language",
+    "ai_disclosure_on"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "task": {
+      "description": "The task's id.",
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "description": "A new page, or a change to one.",
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "new",
+        "change"
+      ]
+    },
+    "page": {
+      "description": "The page to change.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^https?://"
+    },
+    "title": {
+      "description": "The page's title.",
+      "type": "string",
+      "minLength": 1
+    },
+    "body": {
+      "description": "The copy.",
+      "type": "string",
+      "minLength": 1
+    },
+    "language": {
+      "description": "BCP 47.",
+      "type": "string",
+      "minLength": 2
+    },
+    "questions": {
+      "description": "The question ids of questions.set/1 it answers.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "ai_disclosure_on": {
+      "description": "Whether the page is declared as made by AI when it is published: the client's switch as the asking role holds it (ug/roles/organic/geo ruling R11, on by default).",
+      "type": "boolean"
+    }
+  }
+}

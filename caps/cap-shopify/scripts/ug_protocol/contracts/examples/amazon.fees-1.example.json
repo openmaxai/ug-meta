@@ -1,0 +1,24 @@
+# amazon.fees/1
+{
+  "producer": "amazon-store",
+  "produced_at": "2026-12-08T09:00:00Z",
+  "market": "US",
+  "fees": [
+    {
+      "asin": "B000000001",
+      "price": {
+        "amount": 20,
+        "currency": "USD"
+      },
+      "referral": {
+        "amount": 3,
+        "currency": "USD"
+      },
+      "fulfilment": {
+        "amount": 4.5,
+        "currency": "USD"
+      },
+      "read_at": "2026-12-08T08:00:00Z"
+    }
+  ]
+}

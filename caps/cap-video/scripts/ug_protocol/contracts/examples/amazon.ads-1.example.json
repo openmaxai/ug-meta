@@ -1,0 +1,141 @@
+# amazon.ads/1
+{
+  "producer": "amazon-api",
+  "produced_at": "2026-12-03T02:10:00Z",
+  "market": "AA",
+  "currency": "XTS",
+  "from": "2026-12-01",
+  "to": "2026-12-01",
+  "missing": [
+    "campaign_days_sd"
+  ],
+  "campaigns": [
+    {
+      "campaign_id": "1001",
+      "name": "Demo manual",
+      "state": "enabled",
+      "targeting": "manual",
+      "budget": 20,
+      "start_date": "2026-11-01",
+      "bidding": "legacyForSales",
+      "placement_bids": {
+        "top_of_search": 10
+      }
+    }
+  ],
+  "ad_groups": [
+    {
+      "ad_group_id": "2001",
+      "campaign_id": "1001",
+      "name": "Demo group",
+      "state": "enabled",
+      "default_bid": 0.5
+    }
+  ],
+  "product_ads": [
+    {
+      "ad_id": "3001",
+      "ad_group_id": "2001",
+      "campaign_id": "1001",
+      "state": "enabled",
+      "asin": "B000000001",
+      "sku": "DEMO-1"
+    }
+  ],
+  "targets": [
+    {
+      "target_id": "4001",
+      "ad_group_id": "2001",
+      "campaign_id": "1001",
+      "kind": "keyword",
+      "match": "phrase",
+      "text": "demo lamp",
+      "bid": 0.6,
+      "state": "enabled"
+    },
+    {
+      "target_id": "4002",
+      "ad_group_id": "2001",
+      "campaign_id": "1001",
+      "kind": "product",
+      "asin": "B000000009",
+      "state": "enabled"
+    }
+  ],
+  "negatives": [
+    {
+      "negative_id": "5001",
+      "campaign_id": "1001",
+      "ad_group_id": "2001",
+      "kind": "exact",
+      "text": "demo lamp parts"
+    }
+  ],
+  "search_terms": [
+    {
+      "date": "2026-12-01",
+      "campaign_id": "1001",
+      "ad_group_id": "2001",
+      "target_id": "4001",
+      "term": "small demo lamp",
+      "impressions": 300,
+      "clicks": 6,
+      "spend": 3.2,
+      "orders": 1,
+      "sales": 25
+    }
+  ],
+  "placements": [
+    {
+      "date": "2026-12-01",
+      "campaign_id": "1001",
+      "placement": "top_of_search",
+      "impressions": 300,
+      "clicks": 6,
+      "spend": 3.2,
+      "orders": 1,
+      "sales": 25
+    }
+  ],
+  "campaign_days": [
+    {
+      "date": "2026-12-01",
+      "campaign_id": "1001",
+      "ad_product": "sp",
+      "spend": 3.2,
+      "budget": 20,
+      "clicks": 6,
+      "orders": 1,
+      "sales": 25
+    },
+    {
+      "date": "2026-12-01",
+      "campaign_id": "1009",
+      "ad_product": "sb",
+      "spend": 1.5
+    }
+  ],
+  "product_days": [
+    {
+      "date": "2026-12-01",
+      "campaign_id": "1001",
+      "ad_group_id": "2001",
+      "asin": "B000000001",
+      "clicks": 6,
+      "spend": 3.2,
+      "orders": 1,
+      "sales": 25
+    }
+  ],
+  "changes": [
+    {
+      "at": "2026-11-30T08:00:00Z",
+      "object": "keyword",
+      "object_id": "4001",
+      "campaign_id": "1001",
+      "change": "bid_amount",
+      "before": "0.5",
+      "after": "0.6"
+    }
+  ]
+}

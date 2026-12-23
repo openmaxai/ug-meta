@@ -1,0 +1,161 @@
+# handoff.originals/1
+{
+  "contract": "handoff.originals/1",
+  "items": [
+    {
+      "clips": [
+        {
+          "class": "koc",
+          "content_kind": "unboxing",
+          "duration_s": 41.5,
+          "height": 1920,
+          "id": "kb:node-demo-0201",
+          "locator": {
+            "kind": "kb_node",
+            "value": "node-demo-0201"
+          },
+          "origin": "kb",
+          "origin_ref": "node-demo-0201",
+          "person_ref": "cr-0a1b2c3d",
+          "position": 1,
+          "rights_code": "kb_koc_rights_unstated",
+          "rights_params": {"files": 1, "style": "demo-top-style"},
+          "voice": "creator",
+          "width": 1080
+        }
+      ],
+      "item": "demo-top",
+      "item_id": "demo-top",
+      "originals": [
+        {
+          "bytes": 184320,
+          "height": 1500,
+          "id": "shop:101",
+          "locator": {
+            "kind": "url",
+            "value": "https://cdn.demo-shop.test/files/demotop-1.jpg?v=1700000000"
+          },
+          "origin": "shop",
+          "origin_ref": "101",
+          "position": 1,
+          "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "width": 1000
+        },
+        {
+          "height": 1500,
+          "id": "shop:102",
+          "locator": {
+            "kind": "url",
+            "value": "https://cdn.demo-shop.test/files/demotop-2.jpg?v=1700000000"
+          },
+          "origin": "shop",
+          "origin_ref": "102",
+          "position": 2,
+          "width": 1000
+        },
+        {
+          "class": "koc",
+          "connection": "gifted",
+          "content_kind": "in_use",
+          "height": 1536,
+          "id": "kb:node-demo-0101",
+          "locator": {
+            "kind": "kb_node",
+            "value": "node-demo-0101"
+          },
+          "obtained": "client_supplied",
+          "origin": "kb",
+          "origin_ref": "node-demo-0101",
+          "person_ref": "cr-0a1b2c3d",
+          "position": 3,
+          "rights_code": "kb_koc_rights_unstated",
+          "rights_params": {"files": 1, "style": "demo-top-style"},
+          "scene": {"setting": "cafe_counter", "light": "daylight_soft", "shot": "candid", "person": "one_woman", "pose": "leaning", "framing": "three_quarter", "product_focus": "worn_whole", "text": "none"},
+          "rights_until": "2027-05-31",
+          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "voice": "creator",
+          "width": 1024
+        }
+      ],
+      "refs": [
+        {"kind": "product_id", "platform": "shopify", "value": "7000000000001"},
+        {"kind": "handle", "platform": "shopify", "value": "demo-top"}
+      ],
+      "rights": "cleared",
+      "status": "ready",
+      "title": "Demo Top",
+      "variant": {
+        "axis": "colour",
+        "value": "Sage"
+      }
+    },
+    {
+      "held_code": "size_chart_unrecognised",
+      "held_params": {
+        "style": "demo-card"
+      },
+      "item": "demo-card",
+      "item_id": "demo-card",
+      "originals": [],
+      "refs": [
+        {"kind": "product_id", "platform": "shopify", "value": "7000000000002"},
+        {"kind": "handle", "platform": "shopify", "value": "demo-card"}
+      ],
+      "rights": "cleared",
+      "status": "held",
+      "title": "Demo Card"
+    },
+    {
+      "item": "demo-knit",
+      "item_id": "demo-knit",
+      "originals": [
+        {
+          "height": 3000,
+          "id": "kb:node-demo-0007",
+          "locator": {
+            "kind": "kb_node",
+            "value": "node-demo-0007"
+          },
+          "origin": "kb",
+          "origin_ref": "node-demo-0007",
+          "position": 1,
+          "width": 2000
+        }
+      ],
+      "refs": [
+        {"kind": "product_id", "platform": "shopify", "value": "7000000000003"},
+        {"kind": "handle", "platform": "shopify", "value": "demo-knit-sweater-new"}
+      ],
+      "rights": "unknown",
+      "status": "ready",
+      "title": "Demo Knit"
+    },
+    {
+      "item": "demo-top-style",
+      "originals": [
+        {
+          "class": "koc",
+          "height": 1536,
+          "id": "kb:node-demo-0102",
+          "locator": {
+            "kind": "kb_node",
+            "value": "node-demo-0102"
+          },
+          "origin": "kb",
+          "origin_ref": "node-demo-0102",
+          "position": 1,
+          "rights_code": "kb_koc_rights_unstated",
+          "rights_params": {"files": 1, "style": "demo-top-style"},
+          "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "width": 1024
+        }
+      ],
+      "products": ["demo-top", "demo-knit"],
+      "rights": "cleared",
+      "status": "ready",
+      "title": "Demo Top"
+    }
+  ],
+  "produced_at": "2026-11-11T09:00:00+00:00",
+  "producer": "handoff"
+}

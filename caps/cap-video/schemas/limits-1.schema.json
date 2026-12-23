@@ -1,0 +1,680 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "limits-1.schema.json",
+ "$comment": "The method numbers dissect, elements and speaking takes measure with (scripts/videolib/limits.json). Code data, not business judgement: no role overrides them (protocol 12.5). From video-creatives-skill-pack@ee2bb571:recipes/ssot/constants.tsv.",
+ "title": "video limits",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "cut_scene_score",
+  "cut_content_threshold",
+  "cut_adaptive_ratio",
+  "cut_min_shot_s",
+  "cut_merge_s",
+  "silence_lufs",
+  "voice_min_s",
+  "voice_no_speech_prob",
+  "voice_min_avg_logprob",
+  "voice_max_compression",
+  "voice_gap_s",
+  "reader_timeout_s",
+  "reader_frame_timeout_s",
+  "elements_plate_dist",
+  "elements_plate_share",
+  "elements_low_spread",
+  "elements_edge_share",
+  "elements_min_text_share",
+  "elements_ring_share",
+  "elements_same_text",
+  "elements_same_box",
+  "elements_min_conf",
+  "elements_min_span_s",
+  "elements_ocr_fps",
+  "elements_frame_w",
+  "elements_subtitle_w",
+  "subtitle_min_cues",
+  "subtitle_min_cover",
+  "subtitle_min_part",
+  "subtitle_min_distinct",
+  "subtitle_y_band",
+  "subtitle_size_ratio",
+  "subtitle_sample_cues",
+  "subtitle_flat_dist",
+  "subtitle_cluster_dist",
+  "subtitle_cluster_tight",
+  "subtitle_pure_share",
+  "subtitle_cluster_min",
+  "subtitle_thin_share",
+  "subtitle_attach_overlap",
+  "subtitle_sibling_overlap",
+  "subtitle_shielded_share",
+  "subtitle_min_stroke_px",
+  "subtitle_min_offset_px",
+  "subtitle_heavy_stem",
+  "subtitle_serif_ratio",
+  "subtitle_watermark_cover",
+  "subtitle_low_spread",
+  "subtitle_long_share",
+  "subtitle_stack_x",
+  "subtitle_stack_gap_min",
+  "subtitle_stack_gap_max",
+  "subtitle_stack_overlap",
+  "subtitle_twin_overlap",
+  "subtitle_corner_x",
+  "subtitle_corner_y",
+  "subtitle_corner_h",
+  "subtitle_hl_min_height",
+  "subtitle_hl_max_height",
+  "subtitle_hl_min_scale",
+  "subtitle_plate_max_height",
+  "subtitle_plate_min_pad",
+  "subtitle_touch_share",
+  "subtitle_layer_max",
+  "subtitle_bg_share",
+  "text_margin",
+  "text_bottom",
+  "text_subtitle_size",
+  "text_legal_size",
+  "text_callout_size",
+  "text_cta_size",
+  "text_ai_label_height",
+  "text_ai_label_top",
+  "speak_max_s",
+  "speak_warn_s",
+  "speak_takes",
+  "speak_prompt_bytes",
+  "generate_takes",
+  "one_take_cut_score",
+  "gateway_poll_s",
+  "gateway_patience_s",
+  "gateway_gap_s",
+  "gateway_retry_s",
+  "gateway_retry_max_s",
+  "mouth_static_floor",
+  "mouth_min_speech_s",
+  "mouth_face_min_h",
+  "fit_frame_every_s",
+  "fit_frames_min",
+  "fit_frames_max",
+  "fit_check_rows",
+  "fit_ocr_fps",
+  "fit_text_min_h",
+  "fit_min_width",
+  "fit_min_share",
+  "music_min_clear",
+  "music_max_bytes"
+ ],
+ "properties": {
+  "$schema": {
+   "description": "Where this definition is.",
+   "type": "string"
+  },
+  "cut_scene_score": {
+   "description": "how big a frame-to-frame change ffmpeg counts as a cut (score). 0.3 is the value the first runs used: it finds hard cuts between camera spots and misses a change inside one spot, which the second reader is for.",
+   "type": "number",
+   "minimum": 0.05,
+   "maximum": 0.95
+  },
+  "cut_content_threshold": {
+   "description": "how big a colour change the second cut reader counts as a cut (score). 15 is AdaptiveDetector's own default; on ten hand-marked real reels a floor of 27 missed four more cuts.",
+   "type": "number",
+   "minimum": 5,
+   "maximum": 100
+  },
+  "cut_adaptive_ratio": {
+   "description": "how far a change must stand out from its neighbours to count as a cut (times). 3 is the detector's own default; on ten hand-marked real reels it gave 3 false cuts where the earlier fixed threshold gave 25.",
+   "type": "number",
+   "minimum": 1.5,
+   "maximum": 10
+  },
+  "cut_min_shot_s": {
+   "description": "the shortest shot the second cut reader reports (seconds). A shot under five frames is a flash or a compression jump, not a shot a crew would film.",
+   "type": "number",
+   "minimum": 0.04,
+   "maximum": 2
+  },
+  "cut_merge_s": {
+   "description": "how close two cuts of different readers must be to count as one (seconds). About six frames at 25 frames a second: the two readers time a change at neighbouring frames.",
+   "type": "number",
+   "minimum": 0.04,
+   "maximum": 1
+  },
+  "silence_lufs": {
+   "description": "how quiet a track must be to count as silent (LUFS). -50 LUFS is far below any speech or music a viewer could hear; -70 is the meter's own floor.",
+   "type": "number",
+   "minimum": -70,
+   "maximum": -20
+  },
+  "voice_min_s": {
+   "description": "the least voice that makes a transcript (seconds). A word or a breath is not speech worth writing down; music-only tracks leave the reader a stray fraction of a second at most.",
+   "type": "number",
+   "minimum": 0.2,
+   "maximum": 10
+  },
+  "voice_no_speech_prob": {
+   "description": "how sure the speech model must be that a stretch is not speech to drop it (probability). 0.6 is Whisper's own default for its no-speech test.",
+   "type": "number",
+   "minimum": 0.1,
+   "maximum": 0.99
+  },
+  "voice_min_avg_logprob": {
+   "description": "how unsure of its own words a segment must be to be dropped (log probability). -1 is Whisper's own default for its low-confidence test.",
+   "type": "number",
+   "minimum": -5,
+   "maximum": 0
+  },
+  "voice_max_compression": {
+   "description": "how repetitive a segment must be to be dropped as made up (ratio). 2.4 is Whisper's own default for its repetition test.",
+   "type": "number",
+   "minimum": 1,
+   "maximum": 10
+  },
+  "voice_gap_s": {
+   "description": "a stretch of voice this long (seconds) with no word transcribed is read again by itself, and said when it stays empty. A pause between sentences is shorter.",
+   "type": "number",
+   "minimum": 1,
+   "maximum": 30
+  },
+  "reader_frame_timeout_s": {
+   "description": "how long the text reader may take per frame (seconds); a video gets this times its frames, never less than reader_timeout_s. Measured about 4 on 4 CPU cores.",
+   "type": "number",
+   "minimum": 1,
+   "maximum": 60
+  },
+  "reader_timeout_s": {
+   "description": "how long a cut or speech reader may work on one video (seconds). A short clip takes seconds; a host so slow that it needs more says so here.",
+   "type": "number",
+   "minimum": 30,
+   "maximum": 7200
+  },
+  "elements_plate_dist": {
+   "description": "how near two colours must be to count as one plate colour (colour distance). A plate's pixels are not one value in a compressed video.",
+   "type": "number",
+   "minimum": 5,
+   "maximum": 120
+  },
+  "elements_plate_share": {
+   "description": "how much of the area round a line of words one colour must fill for there to be a plate (share). A patch of footage must not be read as a plate, and a box a little too big or too tight must not lose one.",
+   "type": "number",
+   "minimum": 0.2,
+   "maximum": 1
+  },
+  "elements_low_spread": {
+   "description": "how widely a plate's colour may spread before the measure is called low confidence (colour distance). A gradient or a changing colour is never reported as a sure single colour.",
+   "type": "number",
+   "minimum": 5,
+   "maximum": 100
+  },
+  "elements_edge_share": {
+   "description": "how much of a row or column must be the plate's colour for the plate to continue there (share). Glyph gaps and rounded corners must not stop the growth.",
+   "type": "number",
+   "minimum": 0.5,
+   "maximum": 1
+  },
+  "elements_min_text_share": {
+   "description": "how much of the words' box must differ from the plate for a word colour to be read (share). A box with no glyph pixels has no word colour.",
+   "type": "number",
+   "minimum": 0.005,
+   "maximum": 0.3
+  },
+  "elements_ring_share": {
+   "description": "how much of the thin ring just outside a box one colour must fill, for a plate that hugs its words (share). A highlighter-style caption has almost no padding.",
+   "type": "number",
+   "minimum": 0.3,
+   "maximum": 1
+  },
+  "elements_same_text": {
+   "description": "how alike two readings of a line's text must be to be one line (ratio). A reader spells one line a little differently from frame to frame.",
+   "type": "number",
+   "minimum": 0.2,
+   "maximum": 1
+  },
+  "elements_same_box": {
+   "description": "how much two readings' boxes must overlap to be one line (share). The same line stays in the same place.",
+   "type": "number",
+   "minimum": 0.05,
+   "maximum": 1
+  },
+  "elements_min_conf": {
+   "description": "the text reader's lowest confidence that is kept (score). Small print is read a dozen ways.",
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "elements_min_span_s": {
+   "description": "the shortest stretch of on-screen text that is measured (seconds). A flash is not a plate worth a style.",
+   "type": "number",
+   "minimum": 0.1,
+   "maximum": 3
+  },
+  "elements_ocr_fps": {
+   "description": "how often the text reader looks (frames per second). Half a second is finer than any plate stays.",
+   "type": "number",
+   "minimum": 0.5,
+   "maximum": 6
+  },
+  "elements_frame_w": {
+   "description": "how wide a frame is read for measuring (pixels). The plate's rectangle needs no more.",
+   "type": "number",
+   "minimum": 180,
+   "maximum": 1080
+  },
+  "elements_subtitle_w": {
+   "description": "how wide a frame is read for measuring a subtitle (pixels). Thin strokes need resolution.",
+   "type": "number",
+   "minimum": 180,
+   "maximum": 1080
+  },
+  "subtitle_min_cues": {
+   "description": "how many different lines a subtitle track has at least (lines). A subtitle changes with the speech.",
+   "type": "number",
+   "minimum": 2,
+   "maximum": 50
+  },
+  "subtitle_min_cover": {
+   "description": "how much of the film a subtitle track is on at least (share). A subtitle covers most of the film.",
+   "type": "number",
+   "minimum": 0.1,
+   "maximum": 1
+  },
+  "subtitle_min_part": {
+   "description": "how much of the film one style of a subtitle covers at least, when the film changes style (share). A film that changes the style of its key sentences has several styles.",
+   "type": "number",
+   "minimum": 0.02,
+   "maximum": 0.5
+  },
+  "subtitle_min_distinct": {
+   "description": "how many of a track's lines must be different words (share). A subtitle changes with the speech.",
+   "type": "number",
+   "minimum": 0.1,
+   "maximum": 1
+  },
+  "subtitle_y_band": {
+   "description": "how near two lines' centres are, as a fraction of the picture's height, to be at one height (fraction). The vertical place is stable.",
+   "type": "number",
+   "minimum": 0.005,
+   "maximum": 0.2
+  },
+  "subtitle_size_ratio": {
+   "description": "how far apart two lines' word heights may be, as a ratio, to be one subtitle (ratio). One style has one size.",
+   "type": "number",
+   "minimum": 1.05,
+   "maximum": 3
+  },
+  "subtitle_sample_cues": {
+   "description": "how many lines of a subtitle track are measured (lines). The style is a median, not every line.",
+   "type": "number",
+   "minimum": 2,
+   "maximum": 200
+  },
+  "subtitle_flat_dist": {
+   "description": "how near a pixel's neighbours must be for it to count as flat (colour distance). Text colours are read from flat pixels.",
+   "type": "number",
+   "minimum": 5,
+   "maximum": 100
+  },
+  "subtitle_cluster_dist": {
+   "description": "how near flat pixels are looked at together when the colours of a line are found (colour distance). Compression spreads one colour a little.",
+   "type": "number",
+   "minimum": 10,
+   "maximum": 120
+  },
+  "subtitle_cluster_tight": {
+   "description": "how near a pixel must be to a text colour to belong to it (colour distance). The extent of a stroke or a shadow is counted in its pixels.",
+   "type": "number",
+   "minimum": 3,
+   "maximum": 60
+  },
+  "subtitle_pure_share": {
+   "description": "how much of the flat pixels near a colour must be almost exactly it for it to be a text colour (share). Footage is not read as a stroke.",
+   "type": "number",
+   "minimum": 0.3,
+   "maximum": 1
+  },
+  "subtitle_cluster_min": {
+   "description": "how much of the measured area a colour must hold in flat pixels to be looked at (share). A highlight is a small cluster.",
+   "type": "number",
+   "minimum": 0.001,
+   "maximum": 0.2
+  },
+  "subtitle_thin_share": {
+   "description": "how much of a colour's pixels must have another colour within two pixels for it to be thin (share). Footage is not read as words.",
+   "type": "number",
+   "minimum": 0.05,
+   "maximum": 1
+  },
+  "subtitle_attach_overlap": {
+   "description": "how much of a colour's columns must be the base colour's for it to be its outline or shadow (share). Told from a highlight, which lies on other columns.",
+   "type": "number",
+   "minimum": 0.3,
+   "maximum": 1
+  },
+  "subtitle_sibling_overlap": {
+   "description": "how few of a colour's columns may be the base colour's for it to be another set of words (a highlight) (share). Told from an outline or shadow.",
+   "type": "number",
+   "minimum": 0.05,
+   "maximum": 0.8
+  },
+  "subtitle_shielded_share": {
+   "description": "how little of a colour may touch the footage for another colour to be covering it (the fill inside an outline) (share). Tells the fill from the outline.",
+   "type": "number",
+   "minimum": 0.01,
+   "maximum": 0.5
+  },
+  "subtitle_min_stroke_px": {
+   "description": "the thinnest outline that is reported (pixels of a 1080-wide picture) (px). An outline of nothing is none.",
+   "type": "number",
+   "minimum": 0.5,
+   "maximum": 10
+  },
+  "subtitle_min_offset_px": {
+   "description": "the smallest shadow offset that is reported, in either direction (pixels of a 1080-wide picture) (px). A shadow of nothing is none.",
+   "type": "number",
+   "minimum": 0.5,
+   "maximum": 20
+  },
+  "subtitle_heavy_stem": {
+   "description": "the stem width over the glyph height at which a face is heavy (fraction). Font class, never a font name.",
+   "type": "number",
+   "minimum": 0.03,
+   "maximum": 0.4
+  },
+  "subtitle_serif_ratio": {
+   "description": "how much thinner the horizontal strokes are than the vertical ones, as a ratio, for a serif face (ratio). Font class, never a font name.",
+   "type": "number",
+   "minimum": 0.2,
+   "maximum": 1
+  },
+  "subtitle_watermark_cover": {
+   "description": "how much of the film small words in a corner are on to be a watermark (share). The platform's marks are not the film's elements.",
+   "type": "number",
+   "minimum": 0.3,
+   "maximum": 1
+  },
+  "subtitle_low_spread": {
+   "description": "how far apart a subtitle's lines' colours may be before the style is low confidence (colour distance). A colour that changes between lines is not one style.",
+   "type": "number",
+   "minimum": 5,
+   "maximum": 100
+  },
+  "subtitle_long_share": {
+   "description": "how much of the film a stretch of text may be on and still be a line of speech (share). A subtitle changes with the speech.",
+   "type": "number",
+   "minimum": 0.3,
+   "maximum": 1
+  },
+  "subtitle_stack_x": {
+   "description": "how near the centres of two lines of one caption are across, as a fraction of the picture's width (fraction). Two lines are one subtitle.",
+   "type": "number",
+   "minimum": 0.02,
+   "maximum": 0.5
+  },
+  "subtitle_stack_gap_min": {
+   "description": "the least distance between two lines of one caption, in line heights (line heights). Two lines are one subtitle.",
+   "type": "number",
+   "minimum": 0.3,
+   "maximum": 2
+  },
+  "subtitle_stack_gap_max": {
+   "description": "the most distance between two lines of one caption, in line heights (line heights). Two lines are one subtitle.",
+   "type": "number",
+   "minimum": 1,
+   "maximum": 6
+  },
+  "subtitle_stack_overlap": {
+   "description": "how much of the shorter line's time two lines of one caption must be on together (share). Two lines are one subtitle.",
+   "type": "number",
+   "minimum": 0.05,
+   "maximum": 1
+  },
+  "subtitle_twin_overlap": {
+   "description": "how much of the shorter track's time two subtitle tracks are on together to be two sets of captions of one film (share). A film with generated captions under ours.",
+   "type": "number",
+   "minimum": 0.2,
+   "maximum": 1
+  },
+  "subtitle_corner_x": {
+   "description": "how near a side of the picture a corner mark's centre is, as a fraction of the picture's width (fraction). The platform's marks are not the film's elements.",
+   "type": "number",
+   "minimum": 0.05,
+   "maximum": 0.5
+  },
+  "subtitle_corner_y": {
+   "description": "how near the top or the foot a corner mark's centre is, as a fraction of the picture's height (fraction). The platform's marks are not the film's elements.",
+   "type": "number",
+   "minimum": 0.02,
+   "maximum": 0.4
+  },
+  "subtitle_corner_h": {
+   "description": "how low a corner mark's words are, as a fraction of the picture's height (fraction). The platform's marks are small.",
+   "type": "number",
+   "minimum": 0.01,
+   "maximum": 0.2
+  },
+  "subtitle_hl_min_height": {
+   "description": "how short a highlight's glyphs may be against the fill's, as a ratio (ratio). A highlight is the fill's size or bigger.",
+   "type": "number",
+   "minimum": 0.3,
+   "maximum": 1
+  },
+  "subtitle_hl_max_height": {
+   "description": "how tall a highlight's glyphs may be against the fill's, as a ratio (ratio). A highlight is a little bigger, not a title.",
+   "type": "number",
+   "minimum": 1.2,
+   "maximum": 5
+  },
+  "subtitle_hl_min_scale": {
+   "description": "how much taller than the fill a highlight must be to be reported as bigger (ratio). A measure's noise is not a size.",
+   "type": "number",
+   "minimum": 1,
+   "maximum": 1.2
+  },
+  "subtitle_plate_max_height": {
+   "description": "how tall a subtitle's plate may be, in line heights (line heights). A plate wraps its words.",
+   "type": "number",
+   "minimum": 1.2,
+   "maximum": 20
+  },
+  "subtitle_plate_min_pad": {
+   "description": "how much padding a plate has at least, as a share of the glyph height (top and bottom together) (fraction). A thick outline is not a plate.",
+   "type": "number",
+   "minimum": 0.05,
+   "maximum": 2
+  },
+  "subtitle_touch_share": {
+   "description": "how much of an outline's or a shadow's pixels must be next to the words (share). A wall behind the words is not their shadow.",
+   "type": "number",
+   "minimum": 0.01,
+   "maximum": 0.9
+  },
+  "subtitle_layer_max": {
+   "description": "how big an outline or a shadow may be, as a share of the glyph height (fraction). An outline is a fraction of the letter, not a wall.",
+   "type": "number",
+   "minimum": 0.1,
+   "maximum": 2
+  },
+  "subtitle_bg_share": {
+   "description": "how much of the ring of picture round the words' box one colour may fill and still be the words (share). Words are not the ground.",
+   "type": "number",
+   "minimum": 0.3,
+   "maximum": 1
+  },
+  "text_margin": {
+   "description": "side margin of drawn text (share of the frame width)",
+   "type": "number",
+   "minimum": 0.005,
+   "maximum": 0.3
+  },
+  "text_bottom": {
+   "description": "clear space under the legal bar, where platform buttons sit (share of the frame height)",
+   "type": "number",
+   "minimum": 0.005,
+   "maximum": 0.3
+  },
+  "text_subtitle_size": {
+   "description": "subtitle letter height (share of the frame width)",
+   "type": "number",
+   "minimum": 0.005,
+   "maximum": 0.3
+  },
+  "text_legal_size": {
+   "description": "legal bar letter height (share of the frame width)",
+   "type": "number",
+   "minimum": 0.005,
+   "maximum": 0.3
+  },
+  "text_callout_size": {
+   "description": "large words' letter height (share of the frame width)",
+   "type": "number",
+   "minimum": 0.005,
+   "maximum": 0.3
+  },
+  "text_cta_size": {
+   "description": "action button's letter height (share of the frame width)",
+   "type": "number",
+   "minimum": 0.005,
+   "maximum": 0.3
+  },
+  "text_ai_label_height": {
+   "description": "smallest height of the AI mark's characters (share of the frame's short side)",
+   "type": "number",
+   "minimum": 0.05,
+   "maximum": 0.3
+  },
+  "text_ai_label_top": {
+   "description": "clear space above the AI mark (share of the frame height)",
+   "type": "number",
+   "minimum": 0.005,
+   "maximum": 0.3
+  },
+  "speak_max_s": {
+   "description": "the longest speaking piece one take can say (seconds): the video gateway takes no longer voice",
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 15
+  },
+  "speak_warn_s": {
+   "description": "a speaking piece longer than this is made and said to be long (seconds): mouth sync gets worse on long takes (video#21)",
+   "type": "number",
+   "minimum": 1,
+   "maximum": 15
+  },
+  "speak_takes": {
+   "description": "how many takes, each with its own seed, one speaking piece is given in one run",
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 5
+  },
+  "generate_takes": {
+   "description": "how many tries one generated clip is given in one run",
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 3
+  },
+  "one_take_cut_score": {
+   "description": "how big a frame-to-frame change is a cut in a generated clip asked for as one take (ffmpeg's score, read 320 px wide). In three clips looked at, the one cut scored 0.28 and the biggest change without one 0.10.",
+   "type": "number",
+   "minimum": 0.05,
+   "maximum": 0.95
+  },
+  "gateway_poll_s": {
+   "description": "seconds between two questions to the video gateway about a take; its own papers say about 30",
+   "type": "number",
+   "minimum": 0,
+   "maximum": 60
+  },
+  "gateway_gap_s": {
+   "description": "least seconds between two requests to the video gateway: it asks for no more than 5 a second from a key",
+   "type": "number",
+   "minimum": 0
+  },
+  "speak_prompt_bytes": {
+   "description": "the most bytes of UTF-8 the video gateway takes as a take's prompt; an order's `action` is part of it",
+   "type": "integer",
+   "minimum": 1
+  },
+  "gateway_retry_s": {
+   "description": "seconds before an answer lost on the way is asked for again, doubled each time",
+   "type": "number",
+   "minimum": 0
+  },
+  "gateway_retry_max_s": {
+   "description": "the longest wait the video gateway may name before a retryable answer is left to a later run instead of waited out",
+   "type": "number",
+   "minimum": 0
+  },
+  "gateway_patience_s": {
+   "description": "seconds one take is waited for before it is left at the video gateway for a later run",
+   "type": "number",
+   "minimum": 0,
+   "maximum": 7200
+  },
+  "mouth_static_floor": {
+   "description": "mean grey-level change of the mouth region, in speech frames, under which the mouth is still",
+   "type": "number",
+   "minimum": 0,
+   "maximum": 20
+  },
+  "mouth_min_speech_s": {
+   "description": "speech a take needs before its mouth is judged (seconds)",
+   "type": "number",
+   "minimum": 0,
+   "maximum": 10
+  },
+  "mouth_face_min_h": {
+   "description": "the smallest face looked for, as a share of the picture's height",
+   "type": "number",
+   "minimum": 0.01,
+   "maximum": 1
+  },
+  "fit_frame_every_s": {
+   "description": "--fit: seconds of a shot per looked-at frame",
+   "type": "number",
+   "minimum": 0.1
+  },
+  "fit_frames_min": {
+   "description": "--fit: the fewest frames of a shot that are looked at",
+   "type": "integer",
+   "minimum": 2
+  },
+  "fit_frames_max": {
+   "description": "--fit: the most frames of a shot that are looked at",
+   "type": "integer",
+   "minimum": 2
+  },
+  "fit_check_rows": {
+   "description": "--fit: rows of one check.jpg; more go on check-2.jpg and on",
+   "type": "integer",
+   "minimum": 1
+  },
+  "fit_ocr_fps": {
+   "description": "--fit: frames a second the text reader reads for words that must not be cut",
+   "type": "number",
+   "minimum": 0.1
+  },
+  "fit_text_min_h": {
+   "description": "--fit: words lower than this share of the picture's height are background and may be cut",
+   "type": "number",
+   "minimum": 0
+  },
+  "fit_min_width": {
+   "description": "--fit: the narrowest size made; a film whose short side is under it is too small (a working value)",
+   "type": "integer",
+   "minimum": 1
+  },
+  "fit_min_share": {
+   "description": "--fit: under this share of the padded frame the original picture is too small to deliver (a working value)",
+   "type": "number",
+   "minimum": 0
+  },
+  "music_min_clear": {
+   "type": "number",
+   "description": "How much stronger than the rest of a track the onsets on its beats have to be, or no steady beat is heard."
+  },
+  "music_max_bytes": {
+   "type": "integer",
+   "minimum": 1,
+   "description": "The most read of a track that is downloaded."
+  }
+ }
+}

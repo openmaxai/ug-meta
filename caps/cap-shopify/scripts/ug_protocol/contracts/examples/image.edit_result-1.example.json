@@ -1,0 +1,52 @@
+# image.edit_result/1
+{
+  "contract": "image.edit_result/1",
+  "producer": "image",
+  "produced_at": "2026-12-09T10:00:00Z",
+  "order": "DEMO-O1",
+  "results": [
+    {
+      "item": "j1",
+      "state": "done",
+      "file": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "px": {
+        "width": 2400,
+        "height": 2400
+      }
+    },
+    {
+      "item": "j2",
+      "state": "needs_better_source",
+      "why": "The page scan is 600 pixels wide; a print needs at least 1800."
+    },
+    {
+      "item": "j3",
+      "state": "refused",
+      "why": "No client consent on this item."
+    },
+    {
+      "item": "j4",
+      "state": "done",
+      "file": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "name": "j4.png",
+      "px": {
+        "width": 928,
+        "height": 1664
+      },
+      "provider": "qwen-image-2.0",
+      "take": 1,
+      "ai_generated": true,
+      "check": {
+        "verdict": "passed"
+      }
+    }
+  ],
+  "spend": [
+    {
+      "grant": "demo-grant-0006",
+      "amount": 0.25,
+      "currency": "CNY",
+      "calls": 1
+    }
+  ]
+}

@@ -4,10 +4,14 @@
 
 ## 安装
 
-本包发布在 GitHub `zylos-ug/meta`。在客户主机上先装下面「依赖的能力」里要主机另装的能力，再装本包：
+本包只发布在 GitHub `openmaxai/ug-meta`。
+
+新主机直接安装 `ug-meta`。已经装着 `meta` 的主机先别装 `ug-meta`，否则两个组件会各自运行。换装另行安排。
+
+在新主机上先装下面「依赖的能力」里要主机另装的能力，再用同一版的离线包装本包：
 
 ```
-zylos add zylos-ug/meta --upstream-config direct --yes
+zylos add ./ug-meta-<版本>.tar.gz --upstream-config direct --yes
 ```
 
 装完验一下：`openmax-meta doctor --json`，每项都过、`ok` 为 true。
@@ -43,8 +47,8 @@ zylos add zylos-ug/meta --upstream-config direct --yes
 ## 开发
 
 - 开发在源仓里做，先读源仓的 `AGENTS.md`（它不随包发出去）。`make install-tools` 装好环境，`make ci` 跑全部检查。
-- 发版：`VERSION`、`host.json`、`CHANGELOG.md` 写好新版本，合进 main 后打 tag `vX.Y.Z`，流水线把同一份包发到 GitHub `zylos-ug/meta` 和 `openmaxai/ug-meta`。发出去的只有基础文件、`scripts/` 和 `skill-pack.toml` 里 `[release] ship` 列的路径；新加了运行时要读的文件，就写进 `ship`。
-- CI 里不在 `make ci` 的作业：`mr-title`（只在 MR 流水线跑，要读 MR 的标题）、`review-gate`（评审人看完点运行）、发版作业（只在 tag 流水线跑）、`engine portability`（引擎带来的流程可移植性检查，只提示、黄了不拦）。
+- 发版：`VERSION`、`host.json`、`CHANGELOG.md` 写好新版本，合进 main 后打 tag `vX.Y.Z`，流水线把包只发到 GitHub `openmaxai/ug-meta`，同一份离线包（`<安装名>-<版本>.tar.gz`）留在发版作业的产物里。发出去的只有基础文件、`scripts/` 和 `skill-pack.toml` 里 `[release] ship` 列的路径；新加了运行时要读的文件，就写进 `ship`。
+- CI 里不在 `make ci` 的作业：`mr-title`（只在 MR 流水线跑，要读 MR 的标题）、发版作业（只在 tag 流水线跑）、`engine portability`（引擎带来的流程可移植性检查，只提示、黄了不拦）。
 - 改 `scripts/adrun/round.py` 之前先跑 `tests/test_drills.py`（每一次写入处断掉、每一次存盘处杀掉，后面的轮次都不能重复建）。
 
 ## 文件地图

@@ -1,0 +1,25 @@
+# asset 不是 Python 包（package = false），只用 uv 管依赖：引擎和协议按 git tag 引用，不提交 scripts/engines/、scripts/kit/、protocol/ 拷贝（#22）。
+# 做法：引擎仓 docs/consuming-as-package.md（tag v0.7.0）、协议仓 README「包怎么用」（tag v0.8.21）。升级引擎改下面的 tag 和 .gitlab-ci.yml 里
+# include 引擎模板的 ref（同一个 tag），然后 `uv lock`。
+# kit（agent-flow-kit）是引擎的运行时依赖，随引擎装上、版本由引擎钉；本包代码不 import kit，所以不单写。
+# 发版（引擎模板的 host release）按 uv.lock 把运行时依赖装进安装包的 scripts/：这里的 dependencies 就是主机上有什么，只能是纯 Python。
+# 所以 ug-protocol 在这里不带 [check]（它带 PyYAML）：PyYAML 在 dev 组里，只给 CI 和本地检查，不进安装包。
+
+[project]
+name = "asset"
+version = "0"   # uv 要这一项；不是本包的版本（那在 VERSION / host.json / CHANGELOG）
+requires-python = ">=3.12"
+dependencies = [
+    "agent-flow-engine",
+    "ug-protocol",
+]
+
+[dependency-groups]
+dev = ["ug-protocol[check]"]
+
+[tool.uv.sources]   # 引擎、协议的版本就是这里的 tag；引擎的 tag 不低于 host.json 的 `engine`
+agent-flow-engine = { git = "https://git.coco.xyz/agent-flow/engine.git", tag = "v0.8.0" }
+ug-protocol = { git = "https://git.coco.xyz/ug/base/protocol.git", tag = "v0.8.49" }
+
+[tool.uv]
+package = false

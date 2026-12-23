@@ -1,0 +1,5 @@
+# The release's secret scan reads this file as the tag commits it (engine docs/consuming-as-package.md section 6): it must not be
+# export-ignore. The release tool points the path at the base rules of the engine it runs from. This pack talks to no outside
+# service of its own (it reads the client's knowledge base with the openmax skill), so there is no rule to add.
+[extend]
+path = "engines/release/gitleaks.toml"

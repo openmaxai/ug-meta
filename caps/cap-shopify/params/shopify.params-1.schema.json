@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://git.coco.xyz/ug/capabilities/shopify/-/raw/main/params/shopify.params-1.schema.json",
+  "$comment": "协议 12.5：本能力包的生意参数。默认值只写在这里，代码读它；岗位用 --param 名=值 覆盖。三个缺货阈值只决定 stock.verdict/1 的 state（协议 v0.5.53，ug/base/protocol#14、#16），停不停、恢复哪条广告仍由岗位定。过渡期公开默认值保留（协议 §12.5 要求移到 server/data/）：能力仓都还没有 server/，删公开默认值排在 agent-flow/engine#80 之后；跟踪 https://git.coco.xyz/ug/capabilities/shopify/-/work_items/9。",
+  "title": "shopify 生意参数",
+  "x-contract": "shopify.params/1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "catalog_sold_days": {
+      "description": "catalog/1 的 sold 看最近多少天的销量",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 365,
+      "default": 14,
+      "x-unit": "d",
+      "x-roles": [
+        "meta"
+      ],
+      "x-where": "shopify-skill-pack@5924212:scripts/export_catalog.py:333"
+    },
+    "onboard_read_days": {
+      "description": "onboard.reads/1 的国家数值看最近多少天的订单",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 365,
+      "default": 90,
+      "x-unit": "d",
+      "x-roles": [
+        "meta"
+      ],
+      "x-where": "shopify-skill-pack@5924212:scripts/onboard_read.py:256"
+    },
+    "return_min_orders": {
+      "description": "一个国家至少有多少张已稳定订单，退货率才算数",
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 1000,
+      "default": 50,
+      "x-roles": [
+        "meta"
+      ],
+      "x-where": "shopify-skill-pack@5924212:ssot/constants.tsv:6"
+    },
+    "return_settle_days": {
+      "description": "下单多少天之后，这张订单的退款才算收齐",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 365,
+      "default": 30,
+      "x-unit": "d",
+      "x-roles": [
+        "meta"
+      ],
+      "x-where": "shopify-skill-pack@5924212:ssot/constants.tsv:5"
+    },
+    "stock_history_min_days": {
+      "description": "有多少天的库存读数，才按在货日销量给变体算需求权重",
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 90,
+      "default": 14,
+      "x-unit": "d",
+      "x-roles": [
+        "meta"
+      ],
+      "x-where": "shopify-skill-pack@5924212:ssot/constants.tsv:14"
+    },
+    "stock_pause_on_key_out": {
+      "description": "某个关键选项值（如某个尺码）的变体全部缺货时，stock.verdict/1 的 state 是否直接算 out",
+      "type": "boolean",
+      "default": true,
+      "x-roles": [
+        "meta"
+      ],
+      "x-where": "shopify-skill-pack@d237ae3:ssot/constants.tsv:11"
+    },
+    "stock_unavailable_share_max": {
+      "description": "缺货变体的需求占比达到多少，stock.verdict/1 的 state 算 out",
+      "type": "number",
+      "minimum": 0.05,
+      "maximum": 1,
+      "default": 0.5,
+      "x-roles": [
+        "meta"
+      ],
+      "x-where": "shopify-skill-pack@d237ae3:ssot/constants.tsv:9"
+    },
+    "stock_unavailable_share_resume": {
+      "description": "缺货变体的需求占比降到多少及以下（且没有关键值缺货），state 算 ok；两者之间是 short",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 0.95,
+      "default": 0.3,
+      "x-roles": [
+        "meta"
+      ],
+      "x-where": "shopify-skill-pack@d237ae3:ssot/constants.tsv:10"
+    },
+    "stock_weight_min_units": {
+      "description": "窗口内至少卖出多少件，变体权重才跟销量走（否则平均分）",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "default": 10,
+      "x-roles": [
+        "meta"
+      ],
+      "x-where": "shopify-skill-pack@5924212:ssot/constants.tsv:13"
+    },
+    "stock_weight_window_days": {
+      "description": "给变体算需求权重看多少天的销量",
+      "type": "integer",
+      "minimum": 14,
+      "maximum": 365,
+      "default": 90,
+      "x-unit": "d",
+      "x-roles": [
+        "meta"
+      ],
+      "x-where": "shopify-skill-pack@5924212:ssot/constants.tsv:12"
+    }
+  },
+  "required": []
+}
