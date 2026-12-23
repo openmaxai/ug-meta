@@ -30,6 +30,8 @@ FULL = [[{"publisher_platforms": ["facebook"], "facebook_positions": x}, {"publi
 # The same said once more for the phone: no app and no shop inside Meta, even where the shop is linked. A campaign of Meta's "web and app" kind
 # will stop taking it (Meta's notice for 2026-10-27), so every form has a twin without it lower down.
 WEB = {**WEBSITE, "applink_treatment": "web_only"}
+# What Meta wants as the link of an ad whose button opens a lead form: the ad goes to no website.
+FORM_LINK = "http://fb.me/"
 KINDS = {"bodies": "body", "titles": "title", "descriptions": "description"}
 
 
@@ -40,18 +42,24 @@ def untouched(kind, fit=()):
         **{k: {"enroll_status": "OPT_OUT"} for k in OFF["both"] + OFF[kind]}, **{k: {"enroll_status": "OPT_IN"} for k in on}}}}
 
 
-def forms(title, kind, media, texts, link, who, tall=None, url_tags="", fit=(), full=False):
+def forms(title, kind, media, texts, link, who, tall=None, url_tags="", fit=(), full=False, form=None, button=None):
     """The same ad in the forms Meta may take, the fullest first. With `tall` (the 9:16 file): it in Stories and Reels, the other elsewhere.
     `texts`: {"bodies", "titles", "descriptions"}, at least one of each and at most five; Meta takes one description only beside a tall file.
     `fit`: what Meta may do to the file's shape (see untouched). `full`: `media` is a 9:16 file and the only one; every form names Stories
-    and Reels alone, since the feed would cut it."""
+    and Reels alone, since the feed would cut it. `form`, `button`: for a lead ad, the number of the form its button opens and Meta's name of the
+    button ("SIGN_UP"); such an ad has no `link` (None)."""
     if full and tall:
         raise ValueError("full is for one 9:16 file alone")
-    base = {"name": title, "url_tags": url_tags, **WEB}
+    if bool(form) != bool(button) or bool(form) == bool(link):
+        raise ValueError("an ad has a link, or a form and its button")
+    base = {"name": title, "url_tags": url_tags, **({} if form else WEB)}
     off = untouched(kind, fit)
-    files, cta = kind + "s", {"type": "SHOP_NOW", "value": {"link": link}}
-    feed = {"ad_formats": ["SINGLE_" + kind.upper()], files: [media], "link_urls": [{"website_url": link}], "call_to_action_types": ["SHOP_NOW"],
-            "optimization_type": "DEGREES_OF_FREEDOM", **{k: [{"text": x} for x in rows] for k, rows in texts.items()}}
+    files, cta = kind + "s", {"type": button, "value": {"lead_gen_form_id": str(form)}} if form else {"type": "SHOP_NOW", "value": {"link": link}}
+    link = link or FORM_LINK
+    # The form is said in call_to_actions alone: with call_to_action_types beside it Meta takes the creative and drops the form, saying nothing
+    # (tried on our test account, 2026-12-21).
+    feed = {"ad_formats": ["SINGLE_" + kind.upper()], files: [media], "link_urls": [{"website_url": link}],
+            **({"call_to_actions": [cta]} if form else {"call_to_action_types": ["SHOP_NOW"]}), "optimization_type": "DEGREES_OF_FREEDOM", **{k: [{"text": x} for x in rows] for k, rows in texts.items()}}
     i = int(hashlib.sha256(title.encode()).hexdigest(), 16)         # the one text of a single-text ad differs from ad to ad
     body, head, desc = (texts[k][i % len(texts[k])] for k in KINDS)
     if kind == "image":
@@ -65,7 +73,7 @@ def forms(title, kind, media, texts, link, who, tall=None, url_tags="", fit=(), 
     more = {k: feed[k] for k in (*texts, "optimization_type")}
     multi = dict(single, asset_feed_spec=more)
     plain = {k: v for k, v in single.items() if k != "applink_treatment"}
-    out = [dict(multi, **off), multi, dict(single, **off), single, dict(plain, **off), plain]
+    out = [dict(multi, **off), multi, dict(single, **off), single] + ([] if form else [dict(plain, **off), plain])
     if not (tall or full):
         return out
     words = {k: [{"text": x, "adlabels": [{"name": "words"}]} for x in (texts[k] if k != "descriptions" else [desc])] for k in texts}
@@ -96,6 +104,14 @@ def words(creative):
     one = next((story[k] for k in ("link_data", "video_data", "template_data") if story.get(k)), {})
     alone = {"bodies": one.get("message") or creative.get("body"), "titles": one.get("title") or one.get("name") or creative.get("title")}
     return {k: [x["text"] for x in feed.get(k) or () if x.get("text")] or [v] * bool(v) for k, v in alone.items()}
+
+
+def form_of(creative):
+    """The number of the lead form a creative opens, as Meta gives it back, whoever made it; None when it opens none."""
+    story, feed = creative.get("object_story_spec") or {}, creative.get("asset_feed_spec") or {}
+    ones = [story[k] for k in ("link_data", "video_data", "template_data") if story.get(k)]
+    buttons = [x.get("call_to_action") for one in ones for x in (one, *(one.get("child_attachments") or ()))] + list(feed.get("call_to_actions") or ())
+    return next((str(n) for b in buttons if b and (n := (b.get("value") or {}).get("lead_gen_form_id"))), None)
 
 
 def strays(creative, url_tags, fit=()):

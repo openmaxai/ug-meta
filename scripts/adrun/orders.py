@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 from ug_meta_api import edit
 from ug_meta_api.graph import MetaError, Unknown
 
-from . import Refusal, Unclear, ads, money, shelf
+from . import Refusal, Unclear, ads, fit, money, shelf
 from .round import Round
 
 ASK = {"account": "广告账户编号", "page_id": "Facebook 主页编号", "pixel_id": "像素编号", "creatives": "素材文件夹"}
@@ -35,7 +35,7 @@ def kept(store):
         return store.settings()
     except Refusal as e:
         if e.code != "not_set_up":
-            raise Refusal(e.code, "旧的投放设置读不了。先把它挪走，再重新上岗", e.next) from None
+            raise Refusal(e.code, "投放设置读不了，没有改任何东西。先把它挪走，再重新上岗", e.next) from None
         return {}
 
 
@@ -120,6 +120,13 @@ def read(meta, path, fields):
         return meta.get(path, fields=fields)
     except (MetaError, Unknown) as e:
         raise Refusal("meta_refused", str(e), "openmax-meta doctor --live") from None
+
+
+def shop(hub, now, so=""):
+    try:
+        return shelf.catalog(hub, now)
+    except Unclear as e:
+        raise Refusal("no_shop", f"{e}{so}", "装好店铺数据包，让它先交一次商品数据") from None
 
 
 def order(store, verb, args, hub, now):
@@ -234,9 +241,8 @@ def carry_out(store, meta, verb, lands, hub, now, args=()):
     with store.lock(wait=CHANGE, ask=True):
         store.open(now)
         s = store.settings()
-        if verb == "resume":
-            for cc in lands:                        # the client's word: also what a person paused by hand, or took away
-                revive(store, meta, cc)
+        for cc in lands if verb == "resume" else ():            # the client's word: also what a person paused by hand, or took away
+            revive(store, meta, cc)
         unmade = remake(store, meta, args, hub, now) if verb == "include" else []
         r = Round(store, meta, s, now, hub, only=set(lands), make=False, sync=verb in ("sync", "exclude", "include"))
         r.run()
@@ -284,20 +290,50 @@ def revive(store, meta, cc):
     store.save()
 
 
+def talls(store, seen, hub, now):
+    """{ad number: (the creative with the accepted 9:16 made for the file that ad shows, the newest; that file)} (R37). Any ad without one is refused, before anything is written."""
+    s, state, got = store.settings(), store.peek(), {}
+    shelves = shelf.Creatives(now, dict(state["hashes"]), shop(hub, now, "。没有动"), s.get("folders")).read(s["creatives"], hub, s.get("library"))
+    for c in sorted((c for rows in shelves.found.values() for c in rows if c["upright"]), key=lambda c: (not c["unseen"], c["at"]), reverse=True):
+        got = {**{i: (c, own) for i, own in shelf.showing(state["made"], c).items() if i in seen}, **got}
+    def why(c, fits):
+        return "补的 9:16 客户还没验收" if c["unseen"] else "；".join(fits["blocked"]) or ("那个文件不是 9:16" if "9:16" in fits["absent"] else "")
+    if bad := [f"{i}：{no}" for i in seen if (no := why(c := got[i][0], fit.judge({**c, **c["upright"], "tall": None})) if i in got else "没有给它现在这个文件做的 9:16（或者不是程序建的广告）")]:
+        raise Refusal("no_size", "这几条广告补不了，都没有动。" + "；".join(bad), "openmax-meta check FILE")
+    return got
 
-def named(store, meta, ids, want, now, dry=False):
+
+def named(store, meta, ids, want, now, dry=False, hub=None):
     """Flow 4, the ads of the client's account that the client names (R29). Dry (D9): each as it is and what is asked. Else (D11): each is kept
     as it is first, and the first goes alone: the others only when it reads back right and Meta has nothing against it. No round turns an ad on."""
     seen = {i: edit.read(meta, i) for i in ids}
     if other := [i for i, b in seen.items() if f"act_{b.get('account_id')}" != meta.account]:
         raise Refusal("other_account", f"这几条广告不在客户的广告账户里：{'、'.join(other)}", "openmax-meta edit AD --set status=PAUSED --dry")
+    files = talls(store, seen, hub, now) if want == {"tall": True} else {}
     if dry:
-        return {"ads": [{**edit.brief(b), "to": want, **edit.plan(b, want)} for b in seen.values()]}
+        have = store.peek()["media"]
+        look = {i: {"tall": {"hash" if c["kind"] == "image" else "video_id": have.get(c["upright"]["sha"], "new"), **({} if c["kind"] == "image" else {"thumbnail_url": "new"}), **({"beside": have[own]} if own in have else {})}} for i, (c, own) in files.items()}
+        return {"ads": [{**edit.brief(b), "to": {"tall": files[i][0]["upright"]["path"]} if files else want, **edit.plan(b, look.get(i, want))} for i, b in seen.items()]}
     with store.lock(wait=CHANGE, ask=True):
         state = store.open(now)
-        got = edit.each(meta, ids, want, lambda b: store.put(f"edited/{b['id']}.json", json.dumps(b, ensure_ascii=False)), one_first=True)
-        for a in [a for a in got["ads"] if a["code"] in SAID]:
-            state["journal"].append({"at": now.isoformat(), "country": next((v["country"] for v in state["made"].values() if v.get("id") == a["ad"] and v.get("country")), "广告"),
-                                     "text": f"按客户点名改了 {a['ad']}：{SAID[a['code']]}"})
+        r, recs, was = Round(store, meta, store.settings(), now, hub), {v["id"]: v for v in state["made"].values()}, {}
+
+        def tall(i):
+            """What to ask of this ad. Written down before it is done: the rounds make no second ad of that file, and a stop of it stops this ad."""
+            c, own = files[i]
+            if not (media := r.media(c["upright"], 8)):
+                raise Unknown("Meta 还在处理这段视频，过几分钟再跑一次同样的命令")
+            if own == c["sha"] and c["kind"] == "image":
+                r.media(c, 1)                       # an ad taken over: Meta gives the same bytes the same name
+            was[i], recs[i]["size"] = recs[i].get("size"), [c["id"], c["upright"]["sha"]]
+            store.save()
+            return {"tall": {**media, "beside": state["media"].get(own, "unknown")}}
+
+        got = edit.each(meta, ids, tall if files else want, lambda b: store.put(f"edited/{b['id']}.json", json.dumps(b, ensure_ascii=False)), one_first=True)
+        for i, code in [(a["ad"], a["code"]) for a in got["ads"]]:
+            if i in was and code in ("untouched", "moved", "restored"):
+                recs[i]["size"] = was[i]            # it is not on this ad
+            if code in SAID:
+                state["journal"].append({"at": now.isoformat(), "country": recs.get(i, {}).get("country") or "广告", "text": f"按客户点名改了 {i}：{SAID[code]}"})
         store.save()
     return {**got, "ads": [{**edit.brief(a["after"]), **{k: v for k, v in a.items() if k != "after"}} for a in got["ads"]]}

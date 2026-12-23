@@ -4,7 +4,7 @@ dependencies:
 description: "Meta (Facebook, Instagram) ads for one Shopify shop: one campaign per country, one ad set per product, every finished picture or video as an ad; spend kept under the client's monthly cap, and each country's daily money moved up or down a step by its results; a console page for the client, updated every morning, with one short message and its link. Use when a client wants to start, stop, resume or re-budget Meta ads, leave a product out, or asks what their ads spent. The command is openmax-meta."
 # made by engines/host from host.json (python3 scripts/host.py generate): do not edit
 name: "meta"
-version: "0.22.0"
+version: "0.23.0"
 bin: {"openmax-meta": "bin/openmax-meta"}
 lifecycle: {"hooks": {"configure": "hooks/configure.js", "post-install": "hooks/post-install.js", "post-upgrade": "hooks/post-upgrade.js", "pre-upgrade": "hooks/pre-upgrade.js", "pre-uninstall": "hooks/pre-uninstall.js"}}
 config: {"required": [{"name": "META_ACCESS_TOKEN", "description": "能读写这个广告账户的 Meta 令牌", "sensitive": true}, {"name": "TO_OPERATOR", "description": "where operator (装这个包的人：出错时告诉他) is told on this host: CHANNEL ENDPOINT, e.g. lark oc_xxx"}, {"name": "TO_CLIENT", "description": "where client (客户：每天早上收一条短消息和控制台链接) is told on this host: CHANNEL ENDPOINT, e.g. lark oc_xxx"}], "optional": [{"name": "UG_MCP_KEY_META", "description": "算预算的服务给这台安装的钥匙，ugmk_live_ 开头：每天的预算和加减要它；没有它，每天的预算停在原来的数，每月上限和停广告照常。向给你装包的人要，不要从别的机器拷", "sensitive": true}]}
@@ -32,7 +32,7 @@ The host runs the round (every hour from 9 to 21 by its own clock, none at night
 - `sync`: update the catalog ads from the stock now.
 - `autoopen on|off`: whether new ads turn on by themselves.
 - `check FILE|FOLDER ...`: the size sheet.
-- `edit AD ... --set KEY=VALUE ... [--dry]`: change ads the client named.
+- `edit AD ... --set KEY=VALUE ... [--dry]`: change ads the client named, or add the missing 9:16 to them (`--set tall=true`).
 - `texts`: the kept ad texts and their formulas.
 - `status`: what runs, what waits, what is broken.
 - `export`, `import`: hand over or take in a contract (`channels/1`, `adcopy.proposals/1`, ...).
@@ -120,7 +120,7 @@ A country nobody answered for is left as it is, and the round says so in `proble
 
 Not sure which country, product or amount they mean: ask first. The answer holds what Meta itself says after the change (`on_meta`): tell the client those numbers. On `not_in_effect` say that it is written down but not yet in effect, and why; the hourly round goes on trying. After `resume` on a campaign somebody deleted, a new one is made in the next round, paused, and a person has to turn it on.
 
-**When the client names ads to change.** Only these can be changed: pause or turn on (`status=PAUSED` / `ACTIVE`), the website pixel (`pixel=N`), the landing link (`link=URL`), the link's parameters (`url_tags=TEXT`), and website only (`website_only=true`). New pictures or videos go through the creatives; new texts through "The ad texts"; money through `budget`.
+**When the client names ads to change.** Only these can be changed: pause or turn on (`status=PAUSED` / `ACTIVE`), the website pixel (`pixel=N`), the landing link (`link=URL`), the link's parameters (`url_tags=TEXT`), website only (`website_only=true`), and the 9:16 the client said yes to, added to the ad that runs (`tall=true`). A different picture or video goes through the creatives; new texts through "The ad texts"; money through `budget`.
 
 1. Get the ad numbers (Ads Manager's ad ID). When it is not clear which ads they mean, ask.
 2. `openmax-meta edit AD ... --set KEY=VALUE ... --dry`. It reads each ad and changes nothing. Tell the client, ad by ad, what it is now and what it becomes. Where `cannot` is set, that ad cannot be changed so: say why. Where `new_post` is true, the ad gets a new post: its likes and comments stay with the old one, and Meta looks at it again.
@@ -186,10 +186,11 @@ When the client sends a picture or video:
 
 No ad is made of a creative unless its 4:5 and its 9:16 are each there: a file the client made in that size, or a verdict in a delivery note saying it was made (and how) or why it is not. The client settles this before any ad is made, not after.
 
-**The size sheet.** `openmax-meta check FILE|FOLDER ... --json` takes files and whole folders; two sizes of one creative are one row. It reads only, and ads that run stay as they are. Of each row:
+**The size sheet.** `openmax-meta check FILE|FOLDER ... --json` takes files and whole folders; two sizes of one creative are one row. It reads only. Of each row:
 
 - `places`: per group of placements `how` the file shows there: `whole`, `bars` (whole, with bars beside or above it), `cut` (Meta cuts it) or `off` (it is not shown there). `missing` names single placements Meta will not show it in, and why; the ad is still made.
 - `lacks`: the sizes that still need an answer. `gains`: where each of them would show it better or at all. `can_make`: whether the file is big enough to make a missing size from; the capability may still say no. `decided`: what a delivery note already says.
+- `ads`: the ads of this pack that show it already. A size made for it goes onto those ads ("A size for an ad that runs" below); no second ad is made.
 - `blocked`: it cannot be an ad; ask for a better file. `read: false`: the file's size could not be read here; look at it yourself.
 
 Give the client this as a short list in their words: what each piece can show in now, what it lacks, what the missing size would add. Many pieces with the same answer are one line. Then ask about the missing ones, once for all of them where they are alike:
@@ -210,7 +211,17 @@ For pictures only, `openmax-image-edit` also takes `--frame` (the only part of t
 
 Then tell the client which sizes were not made and why (for one too small, what original would do). An ad with a made size the client said yes to opens as new ads do for this client; with no yes in the note it stays paused until a person has looked at it, and so does one that replaces another. Where a size is not made, Meta may not crop or widen the file either. A file that runs as an ad already gets no second ad this way.
 
-**The client turns down a made size, or a creative is to be swapped.** Run the three again (with `--without` for the size they do not want; where that is all, use their original file). The new note says which creative it `replaces`, and the next round makes a new ad beside the old one, paused. The old ad is not touched: when the client has looked at the new one, turn it on and stop the old one on their word (`openmax-meta edit`).
+**A size for an ad that runs.** Where `check` gives `ads` for a file and `9x16` in `lacks`, start with the few that spend most, never all at once.
+
+1. Make the 9:16 with the three runs above. When you ask for the client's yes (run 3), say in the same message which ads it goes on, and what that costs: the likes and comments people see start again from nothing, Meta reviews the ad again, and the ad set may go back to learning. The numbers in Ads Manager stay. Promise no better results. Their yes covers both the picture and putting it on those ads.
+2. `openmax-meta edit AD ... --set tall=true --dry`: `to.tall` is the file each ad gets. It must be the one they saw. `drops_descriptions` above 0: beside two sizes Meta takes one description only, so the ad loses that many; tell the client before you go on.
+3. The same without `--dry`, as in "When the client names ads to change", step 4: one ad first; run it again when Meta has passed that one. A video Meta is still working on answers `untouched`; run it again after a few minutes.
+
+`no_size` means nothing was changed: that ad has no 9:16 the client said yes to, or the file is not 9:16; the text says which. `cannot` (or `why` with `untouched`) for a size: `other_file`, the ad no longer shows the file the size was made of, somebody changed it, so ask which picture is right; `sized`, it has two sizes already; `one_file`, it is not made of one picture or video; `kind`, a picture for a video or the other way round. Such an ad stays as it is: take it out of the list and go on with the others. An ad a person paused gets the size and stays paused.
+
+**New files from the client.** Unless they say it replaces something, it is one more ad and the old ones go on. Unless they name a country, it is for every country in the settings that sells the product.
+
+**The client turns down a made size, or a creative is to be swapped for another.** Run the three again (with `--without` for the size they do not want; where that is all, use their original file). The new note says which creative it `replaces`. When that one is an ad, or its 9:16 is on one, the next round makes a new ad beside it, paused; when it never was on any ad, the ad of the client's own file goes on and no new one is made. The old ad is not touched: when the client has looked at the new one, turn it on and stop the old one on their word (`openmax-meta edit`).
 
 **Never make an ad by hand**, neither in Ads Manager nor with Meta's API, also when it is urgent: the pack does not know that ad and makes a second one of the same picture.
 

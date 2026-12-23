@@ -35,7 +35,7 @@ dev = [
 
 [tool.uv.sources]
 ug-console = { git = "https://git.coco.xyz/ug/capabilities/shared/console.git", tag = "v0.5.0", subdirectory = "packaging/console" }
-ug-meta-api = { git = "https://git.coco.xyz/ug/capabilities/channel/meta-api.git", tag = "v0.11.0", subdirectory = "packaging/media" }
+ug-meta-api = { git = "https://git.coco.xyz/ug/capabilities/channel/meta-api.git", tag = "v0.13.0", subdirectory = "packaging/media" }
 agent-flow-engine = { git = "https://git.coco.xyz/agent-flow/engine.git", tag = "v0.11.0" }
 ug-protocol = { git = "https://git.coco.xyz/ug/base/protocol.git", tag = "v0.8.36" }
 ug-mcp-decl-meta = { git = "https://git.coco.xyz/ug/base/mcp-server.git", tag = "v0.9.1", subdirectory = "packaging/decl-meta" }

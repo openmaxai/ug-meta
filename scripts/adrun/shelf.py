@@ -25,6 +25,12 @@ def short(text, n=12):
     return hashlib.sha256(text.encode()).hexdigest()[:n]
 
 
+def showing(made, c):
+    """{ad number: the file it shows} of the ads we made of a creative's file, or of the file its sizes were made of."""
+    files = {short(x[:12]): x for x in (c["sha"], *c["from"])}
+    return {v["id"]: own for k, v in made.items() if " " in k and (own := v["sha"] if v.get("sha") in files.values() else files.get(k.split()[1]))}
+
+
 def _read(path):
     """A contract file's JSON, with or without its mark line."""
     text = Path(path).read_text("utf-8")
@@ -212,7 +218,7 @@ class Creatives:
         resized = {sha for rows in self.found.values() for c in rows for sha in c["from"]}         # no ads of their own beside the sizes made of them
         for pid, rows in self.found.items():
             seen = set()
-            self.found[pid] = [c for c in sorted(rows, key=lambda c: not c["replaces"]) if (c["fitted"] or c["sha"] not in resized) and not seen & {c["key"], c["sha"]} and not seen.update((c["key"], c["sha"]))]
+            self.found[pid] = [c for c in sorted(sorted(rows, key=lambda c: c["at"], reverse=True), key=lambda c: not c["replaces"]) if (c["fitted"] or c["sha"] not in resized) and not seen & {c["key"], c["sha"]} and not seen.update((c["key"], c["sha"]))]
         return self
 
     def _library(self, top, root):
@@ -343,7 +349,8 @@ class Creatives:
             c["fitted"] = fitted = (note or {}).get("maker") == "placement-fit"          # sizes the image or video capability made of the client's file
             made, yes = {"frame", "ground"} & {*said} or {*c["sizes"].values()} & {"crop", "blur", "ground"}, said.get("approved")
             c["unseen"] = bool(fitted and made and not (isinstance(yes, dict) and yes.get("by") and yes.get("on")))       # made by an agent, and the client has not said yes to it
-            c["from"] = set(note["sources"]) if fitted else set()
+            c["from"], c["at"] = set(note["sources"]) if fitted else set(), str(note.get("made_at") or "") if fitted else ""
+            c["upright"] = c.get("tall") or ({k: c[k] for k in ("kind", "path", "sha")} if main == "9x16" and c["from"] - {c["sha"]} else None)          # the 9:16 for the ads that show the file already
             out.append(c)
         return creative_order.allowed(out, note, self.problems, d.name)
 

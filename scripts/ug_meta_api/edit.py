@@ -7,7 +7,11 @@ What can be asked for (`want`, any of them together):
   url_tags      what is put behind the link.
   website_only  True: a click goes to the website and not to a shop or app, said the way new ads say it (creative.WEB); a campaign that takes
                 no word about apps gets the destination alone.
-The last three belong to the creative, and Meta does not change a creative: a copy is made with them, read back, and only then put on the ad.
+  tall          a 9:16 file to stand beside the one picture or video the ad has: {"hash"} of a picture, {"video_id", "thumbnail_url"} of a video.
+                Stories and Reels show it, every other placement the ad's own file. The words, the link, the switches and where a click goes stay;
+                Meta takes one description only beside a second file, the ad's own. A placement Meta does not take is left out, as creative.forms does.
+                With "beside", Meta's name of the file it was made of, an ad that shows another one by now is left as it is.
+The last four belong to the creative, and Meta does not change a creative: a copy is made with them, read back, and only then put on the ad.
 The ad keeps its number. A copy is a new post: the likes and comments of the old one do not come along. Meta does not say whether a swap
 sends the ad to review or to learning again, so a caller changes one ad first and the others when that one runs again.
 
@@ -26,8 +30,9 @@ Asked again with a `before` from earlier, an ad that anything has written to sin
 `wrong` holds field names as Meta says them ("status", "tracking_specs", "creative.url_tags")."""
 
 import copy
+import json
 
-from .creative import WEB, WEBSITE
+from .creative import FEED, KINDS, TALL, WEB, WEBSITE, ladder
 from .graph import MetaError, OutOfTime, Unknown
 
 # Of a creative: what makes it, which is what a copy is made with.
@@ -37,7 +42,7 @@ COPIED = ("object_story_spec", "asset_feed_spec", "degrees_of_freedom_spec", "ur
           "branded_content", "recommender_settings", "authorization_category")
 FIELDS = ("id,name,account_id,adset_id,updated_time,status,effective_status,issues_info,tracking_specs,"
           "creative{id,name,object_story_id,effective_object_story_id," + ",".join(COPIED) + "}")
-CREATIVE_WANTS = {"link", "url_tags", "website_only"}
+CREATIVE_WANTS = {"link", "url_tags", "website_only", "tall"}
 WANTS = {"status", "pixel", *CREATIVE_WANTS}
 SILENT = (Unknown, OutOfTime)
 NOT_THROUGH = {"DISAPPROVED", "WITH_ISSUES", "PENDING_REVIEW", "IN_PROCESS"}          # of effective_status
@@ -45,6 +50,11 @@ NOT_THROUGH = {"DISAPPROVED", "WITH_ISSUES", "PENDING_REVIEW", "IN_PROCESS"}    
 META_OWN = {"page", "post", "post.wall", "conversion_id"}
 # A creative made before Meta split this switch up reads back with it, and Meta takes no new creative that says it.
 RETIRED = "standard_enhancements"
+# An ad of one file of its own, by the part that holds it: the file's fields as an asset takes them, and the words. An ad with anything else in it is
+# not rebuilt with a second file: what we do not know would be lost.
+ONE_FILE = {"link_data": ("image", {"image_hash": "hash"}, {"bodies": "message", "titles": "name", "descriptions": "description"}),
+            "video_data": ("video", {"video_id": "video_id", "image_hash": "thumbnail_hash", "image_url": "thumbnail_url"},
+                           {"bodies": "message", "titles": "title", "descriptions": "link_description"})}
 
 
 def read(meta, ad):
@@ -92,10 +102,13 @@ def wants(items):
 
 
 def plan(snapshot, want):
-    """What `want` means for this ad, to tell the client before anything is done: {"cannot", "new_creative", "new_post", "adds_website_only"}.
+    """What `want` means for this ad, to tell the client before anything is done: {"cannot", "new_creative", "new_post", "adds_website_only",
+    "drops_descriptions"}. `drops_descriptions`: how many of its descriptions the ad loses, as Meta takes one only beside a second file.
     `adds_website_only`: not asked for, but the new creative will say the click goes to the website only, as the old one says nothing.
     `cannot`: None, or why this ad cannot be changed so: "no_creative" (Meta does not say what it is made of), "post_link" (it is a post of the
-    page, and the link is the post's), "links" (it has no one link: none, or one on each card)."""
+    page, and the link is the post's), "links" (it has no one link: none, or one on each card); for `tall`: "one_file" (it is not made of one picture or video that
+    leads to a website: a catalog, cards, a post, a form, or something in it we do not know), "sized" (it has a file for some placements already),
+    "kind" (a picture for a video or the other way round), "other_file" (its file is not the one said in "beside")."""
     _check(want)
     old = snapshot.get("creative") or {}
     body = _body(old)
@@ -107,9 +120,12 @@ def plan(snapshot, want):
             cannot = "post_link"
         elif "link" in want and (body.get("template_url_spec") or len({place[key] for place, key in _links(body)}) != 1):
             cannot = "links"
+        elif "tall" in want and not _has(body, want["tall"]):
+            cannot = _no_second(body, want["tall"])
     new = not cannot and _wanted(body, want) != body
     unasked = new and not want.get("website_only") and "destination_spec" in body and not old.get("destination_spec")
-    return {"cannot": cannot, "new_creative": new, "new_post": new and "object_story_spec" in body, "adds_website_only": bool(unasked)}
+    return {"cannot": cannot, "new_creative": new, "new_post": new and "object_story_spec" in body, "adds_website_only": bool(unasked),
+            "drops_descriptions": max(0, len(_descriptions(body)) - 1) if new and "tall" in want and not _has(body, want["tall"]) else 0}
 
 
 def differences(before, after, want):
@@ -129,7 +145,8 @@ def differences(before, after, want):
     old, new = before.get("creative") or {}, after.get("creative") or {}
     copied = old.get("id") != new.get("id")
     if CREATIVE_WANTS & set(want) and not plan(before, want)["cannot"]:
-        expected = _wanted(_body(old), want)
+        forms = [_wanted(_body(old), want, places) for places in TALL]          # with a tall file: whichever of them Meta took
+        expected = next((x for x in forms if _rules(_bare(x)) == _rules(_bare(_as_read(new)))), forms[0])
         if expected == _body(old):
             expected = _as_read(old)
         if copied and want.get("website_only") and not new.get("applink_treatment") and not old.get("applink_treatment"):
@@ -138,7 +155,7 @@ def differences(before, after, want):
         expected = _as_read(old)
         if CREATIVE_WANTS & set(want):          # what cannot be asked of this ad is never "as asked"
             out.append("creative")
-    _compare(_bare(expected), _bare(_as_read(new)), "creative", out)
+    _compare(_bare(expected, copied), _bare(_as_read(new), copied), "creative", out)
     return out
 
 
@@ -163,16 +180,14 @@ def change(meta, before, want):
 
     body, copied = {}, None
     if means["new_creative"]:
-        spec = _wanted(_body(before["creative"]), want)
+        old = _body(before["creative"])
+        forms = [_wanted(old, want, places) for places in (TALL if "tall" in want and not _has(old, want["tall"]) else TALL[:1])]
+        if want.get("website_only") and "applink_treatment" not in old:          # and each without the word about apps
+            forms = [y for x in forms for y in (x, {k: v for k, v in x.items() if k != "applink_treatment"})]
         path, name = f"act_{before['account_id']}/adcreatives", before["creative"].get("name") or before["name"]
         try:
-            try:
-                copied = str(meta.post(path, {"name": name, **spec})["id"])
-            except MetaError as e:
-                if e.fatal or e.throttled or not want.get("website_only") or "applink_treatment" in _body(before["creative"]):
-                    raise
-                del spec["applink_treatment"]           # refused, so nothing was made: asked once more without the word about apps
-                copied = str(meta.post(path, {"name": name, **spec})["id"])
+            made, form = ladder(forms, 0, lambda x: meta.post(path, {"name": name, **x}))          # refused, nothing was made: the next form
+            copied, spec = str(made["id"]), forms[form]
             made = meta.get(copied, fields=",".join(("id", "object_story_id", *COPIED)))
         except MetaError as e:
             if e.fatal or e.throttled:
@@ -181,7 +196,7 @@ def change(meta, before, want):
         except SILENT as e:
             return _answer(ad, "untouched", why=str(e), after=now)
         wrong = []
-        _compare(_bare(spec), _bare(_as_read(made)), "creative", wrong)
+        _compare(_bare(spec, True), _bare(_as_read(made), True), "creative", wrong)
         if wrong:
             return _answer(ad, "untouched", why="the copy of the creative is not the creative", wrong=wrong, after=now)
         body["creative"] = {"creative_id": copied}
@@ -242,16 +257,22 @@ def restore(meta, before):
 def each(meta, ads, want, keep, one_first=False):
     """`want` done to these ads one after the other, stopping at the first that is not done or same. `keep(before)` is called with each ad as it
     is, before anything is written to it: the caller puts it away. {"ads": [the answers], "left": [the ads not tried], "waiting": None}.
+    `want` may be a function that gives the want of an ad's number, asked when it is that ad's turn: each ad may have a tall file of its own,
+    and {} is for one that was done before (it still has to run before the others follow).
     `one_first`: the first ad goes alone when `want` changes the creative and the first has just got a new one, or Meta holds it (`held`):
     "waiting" says why; asked again later, the others follow once the first is fine. A first that does not run tries nothing out, so others
     that do run wait then too (unless `want` stops them all). And a first that already has its new creative but is closed is not opened here (`unopened`): somebody may
     have closed it since."""
-    _check(want)
+    asked = want
+    if not callable(asked):
+        _check(asked)
     out, ads = [], list(ads)
     for i, ad in enumerate(ads):
+        want = {}
         try:
+            want = asked(ad) if callable(asked) else asked
             before = read(meta, ad)
-            tried = one_first and not i and bool(ads[1:]) and bool(CREATIVE_WANTS & set(want))
+            tried = one_first and not i and bool(ads[1:]) and (callable(asked) or bool(CREATIVE_WANTS & set(want)))
             if tried and want.get("status") == "ACTIVE" and before.get("status") != "ACTIVE" and not plan(before, want)["new_creative"] \
                     and not differences(before, before, {k: v for k, v in want.items() if k != "status"}):
                 return {"ads": [_answer(ad, "unopened", wrong=["status"], after=before)], "left": ads[1:],
@@ -266,7 +287,7 @@ def each(meta, ads, want, keep, one_first=False):
         out.append(got)
         if got["code"] not in ("done", "same"):
             return {"ads": out, "left": ads[i + 1:], "waiting": None}
-        if one_first and not i and ads[1:] and CREATIVE_WANTS & set(want):
+        if one_first and not i and ads[1:] and (callable(asked) or CREATIVE_WANTS & set(want)):
             swapped = got["code"] == "done" and (got["after"]["creative"] or {}).get("id") != (before["creative"] or {}).get("id")
             why = "第一条刚换了新创意，等它在 Meta 上重新跑起来再改其余的" if swapped else held(got["after"]) or (want.get("status") != "PAUSED" and _no_trial(meta, got["after"], ads[1:]) or None)
             if why:
@@ -329,6 +350,8 @@ def _check(want):
         raise ValueError(f"url_tags is text, not {want['url_tags']!r}")
     if "website_only" in want and want["website_only"] is not True:
         raise ValueError("website_only can only be asked for: True")
+    if "tall" in want and not (isinstance(want["tall"], dict) and set(want["tall"]) - {"beside"} in ({"hash"}, {"video_id", "thumbnail_url"}) and all(want["tall"].values())):
+        raise ValueError(f"tall is {{'hash'}} of a picture or {{'video_id', 'thumbnail_url'}} of a video, with or without 'beside', not {want['tall']!r}")
 
 
 def _own_tracking(snapshot):
@@ -366,7 +389,7 @@ def _body(creative):
     return out
 
 
-def _wanted(body, want):
+def _wanted(body, want, places=TALL[0]):
     out = copy.deepcopy(body)
     if "link" in want:
         for place, key in _links(out):
@@ -383,7 +406,72 @@ def _wanted(body, want):
             feed.pop("onsite_destinations", None)
             if not feed:
                 del out["asset_feed_spec"]
+    if "tall" in want and not _has(body, want["tall"]):
+        _add_tall(out, want["tall"], places)
     return out
+
+
+def _has(body, tall):
+    """Whether a file is one of those a creative shows by placement. Meta gives its copy of a film another number: that is told by its label."""
+    feed = body.get("asset_feed_spec") or {}
+    if "hash" in tall:
+        return bool(_rules(body)) and any(x.get("hash") == tall["hash"] for x in feed.get("images") or ())
+    return bool(_rules(body)) and any(y.get("name") == _tall_name(tall) for x in feed.get("videos") or () for y in x.get("adlabels") or ())
+
+
+def _tall_name(tall):
+    """The label of a tall file. Of a film it holds the number it was uploaded under."""
+    return "tall" if "hash" in tall else f"tall {tall['video_id']}"
+
+
+def _rules(body):
+    return (body.get("asset_feed_spec") or {}).get("asset_customization_rules")
+
+
+def _no_second(body, tall):
+    """Why an ad cannot take a 9:16 file beside its own (see plan); None when it can."""
+    story, feed = body.get("object_story_spec") or {}, body.get("asset_feed_spec") or {}
+    if _rules(body):
+        return "sized"
+    part = next((k for k in ONE_FILE if story.get(k)), None)
+    if not part or set(story) - {part, "page_id", "instagram_user_id", "instagram_actor_id"} \
+            or set(feed) - {*KINDS, "optimization_type", "onsite_destinations"} or feed.get("optimization_type", "DEGREES_OF_FREEDOM") != "DEGREES_OF_FREEDOM":
+        return "one_file"
+    kind, file, words = ONE_FILE[part]
+    one, button = story[part], story[part].get("call_to_action") or {}
+    known = {"link", "call_to_action", *file, *words.values()}
+    if set(one) - known or next(iter(file)) not in one or set(button.get("value") or {}) - {"link"} or not button.get("type") or len({p[k] for p, k in _links(body)}) != 1 \
+            or any(set(x) - {"text"} for k in KINDS for x in feed.get(k) or ()):
+        return "one_file"
+    if (kind == "image") != ("hash" in tall):
+        return "kind"
+    return "other_file" if tall.get("beside", one[next(iter(file))]) != one[next(iter(file))] else None
+
+
+def _descriptions(body):
+    """The descriptions of an ad of one file, the ad's own first."""
+    story = body.get("object_story_spec") or {}
+    own = [story[k][words["descriptions"]] for k, (_kind, _file, words) in ONE_FILE.items() if (story.get(k) or {}).get(words["descriptions"])]
+    return list(dict.fromkeys([*own, *(x["text"] for x in (body.get("asset_feed_spec") or {}).get("descriptions") or () if x.get("text"))]))
+
+
+def _add_tall(body, tall, places):
+    """Turn an ad of one file (_no_second says it is) into one of two: the same rules as creative.forms writes for a new ad."""
+    part = next(k for k in ONE_FILE if body["object_story_spec"].get(k))
+    kind, file, words = ONE_FILE[part]
+    link = next(place[key] for place, key in _links(body))
+    one, old = body["object_story_spec"].pop(part), body.get("asset_feed_spec") or {}
+    texts = {k: [x["text"] for x in old.get(k) or ()] or [one.get(words[k])] * bool(one.get(words[k])) for k in KINDS}
+    texts["descriptions"] = _descriptions({"object_story_spec": {part: one}, "asset_feed_spec": old})[:1]
+    texts = {k: v for k, v in texts.items() if v}
+    name_of = _tall_name(tall)
+    named = {"feed": {to: one[k] for k, to in file.items() if one.get(k)}, name_of: {k: v for k, v in tall.items() if k != "beside"}}
+    body["asset_feed_spec"] = {
+        **{k: v for k, v in old.items() if k not in KINDS}, "ad_formats": ["SINGLE_" + kind.upper()], "optimization_type": "PLACEMENT",
+        kind + "s": [{**x, "adlabels": [{"name": name}]} for name, x in named.items()], "link_urls": [{"website_url": link}],
+        "call_to_action_types": [one["call_to_action"]["type"]], **{k: [{"text": x, "adlabels": [{"name": "words"}]} for x in v] for k, v in texts.items()},
+        "asset_customization_rules": [{"customization_spec": copy.deepcopy(spec), kind + "_label": {"name": name}, **{KINDS[k] + "_label": {"name": "words"} for k in texts},
+                                       "priority": n} for n, (spec, name) in enumerate([(places, name_of), (FEED, "feed"), ({}, "feed")], 1)]}
 
 
 def _website_only(body):
@@ -420,20 +508,32 @@ def _labels(x):
                 yield v
 
 
-def _bare(made_of):
-    """A creative's parts without what differs between two reads of the same thing."""
+def _bare(made_of, copy_of=False):
+    """A creative's parts without what differs between two reads of the same thing; with `copy_of`, between a creative and a copy of it: Meta
+    copies every film of a list for a new creative, under a number of its own. Such a film is then told by its cover and its placements only."""
     out = copy.deepcopy(made_of)
     for part in _dicts(out):
         for key in ("image_url", "picture", "thumbnail_url", *(["url"] if "hash" in part else [])):
             part.pop(key, None)
+        if isinstance(rule := part.get("customization_spec"), dict):          # read back with every age filled in and the positions in Meta's order
+            for key, everyone in (("age_min", 13), ("age_max", 65)):
+                if rule.get(key) == everyone:
+                    del rule[key]
+            for key in [k for k, v in rule.items() if isinstance(v, list)]:
+                rule[key] = sorted(rule[key], key=str)
     for label in _labels(out):
         label.pop("id", None)
+    feed = out.get("asset_feed_spec") or {}
+    for one in (feed.get("videos") or ()) if copy_of else ():
+        one.pop("video_id", None)
+    for key in {*KINDS, "images", "videos"} & set(feed):          # Meta gives them back in an order of its own; which goes where is said by the labels
+        feed[key] = sorted(feed[key], key=lambda x: json.dumps(x, sort_keys=True))
     return out
 
 
 def _turned_off(x):
     """Nothing but switches, all off: what Meta adds to a creative by itself."""
-    return x == {"enroll_status": "OPT_OUT"} or isinstance(x, dict) and bool(x) and all(map(_turned_off, x.values()))
+    return x is False or x == {"enroll_status": "OPT_OUT"} or isinstance(x, dict) and bool(x) and all(map(_turned_off, x.values()))
 
 
 def _compare(expected, got, path, out):

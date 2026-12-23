@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.23.0] - 2026-12-23
+
+- A missing 9:16 is now added to the ad that already runs, instead of a second ad beside it: `openmax-meta edit AD ... --set tall=true`. Only a file the client said yes to is used. The ad keeps its number, texts, link and results in Ads Manager; it gets a new post, so public likes and comments start again and Meta reviews it. One ad first, the others when that one runs again. An ad a person paused stays paused.
+- `openmax-meta check` says which ads already show a file (`ads`).
+- New files from the client are one more ad unless the client says they replace one, in every country that sells the product unless the client names one.
+
+Host action: none beyond the upgrade. Nothing changes on running ads by itself.
+
 ## [0.22.0] - 2026-12-22
 
 - New, off until the client turns it on: the client names a product and asks for new pictures, and the pack orders them from the picture-making role (`creative` verb). It follows each order: the morning message says how many came, how many will not come and why. Ads of ordered pictures are made paused, also when new ads turn on by themselves. Pictures only.
