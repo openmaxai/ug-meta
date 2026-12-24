@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The shop product-data capability publishes the promotion calendar. Consumers read the calendar for the market and effective window of each promotion.",
+  "$id": "promo.calendar-1.schema.json",
+  "title": "promo.calendar/1",
+  "description": "The sale and festival windows of each market, one row per window, written once by the pack that owns the product data so every pack that plans around a promotion reads the same dates.",
+  "x-contract": "promo.calendar/1",
+  "x-label": "大促和节日日历",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "shopify"
+  ],
+  "x-consumers": [
+    "adcopy:planned",
+    "google:planned",
+    "image:planned",
+    "meta:planned",
+    "video:planned"
+  ],
+  "x-evidence": [
+    "shopify-skill-pack:scripts/export_promo_calendar.py:166 writes {producer, produced_at, rows}; :108-109 a given row {market, name, kind, start, end, source}; scripts/_lib/shop_catalog.py:287-288 a price-rule row with source `shopify price rule <id>`; :169 into exchange/promo.calendar/1/<cli>/<day>.json, :172 kit.contracts.write to --out",
+    "adcopy-skill-pack:scripts/_lib/offer_facts.py:117 lists the hub's exchange; :146-149 reads rows[].market, name, kind, start, end, source; :155 a window running today of kind sale, festival or clearance",
+    "meta-ads-skill-pack:scripts/_lib/event_calendar.py:107 parses the newest exchange file of producer `shop` with kit contracts.parse; :108-110 reads rows[].kind, market, start, end, source, name",
+    "meta-ads-skill-pack:scripts/_lib/promo_ask.py:59-62 keeps the rows whose source starts with `shopify price rule` and reads start, end, name"
+  ],
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    }
+  },
+  "x-rules": [
+    "A window belongs to one market; the same festival in two markets is two rows, each with its own dates.",
+    "A market with no calendar has no rows: absent, never invented, and a reader treats it as unknown, not as no promotion.",
+    "end is the last day of the window, inclusive; end is never before start.",
+    "A promotion period follows the window of its row, not a length said aloud.",
+    "Dates are the market's own calendar days; produced_at carries its zone.",
+    "`source` is always written: a row the shop's own discount settings made begins with `shopify price rule` (then the rule's id); a row that begins with `public calendar candidate` is a candidate (next rule); any other source is a window a person gave. Readers tell the three apart by these prefixes.",
+    "A candidate is a public holiday or shopping day offered for a person to confirm, never a window: it is written only into a document the caller asked for (--out), never into the exchange folder; it counts no event day and no promotion; once a person confirms it, it is a window that person gave and its `source` says so.",
+    "A window both sources name (same market, name and start) is kept once, as the person gave it; a price rule with no start or no end is no window (never invented).",
+    "Rows are sorted by market, start and name. The document is written once into exchange/promo.calendar/1/<producer>/<day>.json of the client hub (or to --out), `<producer>` the packs.yaml short name (protocol 3.5; the system-1 writer uses its CLI word `shop`, which a reader accepts during the transition); a reader takes the newest document by (file name, folder name) that passes the schema, a same-day `-rNN` folder after its base folder (protocol 3.5).",
+    "Which kinds count as event days, and what a window means for spend or copy, is the reading role's choice, not the calendar's."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "rows"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document (its CLI word).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written: ISO 8601 with its zone.",
+      "$ref": "#/$defs/time"
+    },
+    "rows": {
+      "description": "One row per window per market.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "market",
+          "name",
+          "kind",
+          "start",
+          "end"
+        ],
+        "properties": {
+          "market": {
+            "description": "The market the window holds in, as the packs name markets (an ISO 3166 country or region code such as TW or HK).",
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "description": "The window's name as the market's calendar words it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "description": "What the window is.",
+            "type": "string",
+            "enum": [
+              "sale",
+              "festival",
+              "clearance",
+              "other"
+            ]
+          },
+          "start": {
+            "description": "The first day of the window, YYYY-MM-DD, in the market's own calendar.",
+            "$ref": "#/$defs/date"
+          },
+          "end": {
+            "description": "The last day of the window, YYYY-MM-DD, inclusive.",
+            "$ref": "#/$defs/date"
+          },
+          "source": {
+            "description": "Where the window came from (the calendar file or the person who gave it), so a reader can ask again.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1143 @@
+{
+ "$schema": "../protocol/schemas/pattern-list-1.schema.json",
+ "description": "Banned wording by product category and market, each row with the clause it rests on; read by scripts/adcopy_lib/copylint.py. From engine@607b0638:kit/rules.d/banned_terms.tsv. A row's status changes only through a person's review of a merge request.",
+ "fields": {
+  "category": "The product category the row is for (an id of categories.json), or all for every category.",
+  "market": "The market ids (market_words.json) whose ads the row applies to; [] is every market.",
+  "severity": "What a confirmed row does to a text: error blocks it, warn leaves it to a person.",
+  "status": "pending (a draft: it only warns), confirmed (a person confirmed it) or retired (never fires).",
+  "law_ref": "The clause or rule the row rests on.",
+  "except_after": "{match: text}: that match is no finding when the text just before it is this one (the dialect has no lookbehind).",
+  "confirmed_by": "Who confirmed the row; required once status is confirmed.",
+  "confirmed_on": "The day it was confirmed, YYYY-MM-DD; required once status is confirmed."
+ },
+ "patterns": [
+  {
+   "id": "b001",
+   "pattern": "最(好|佳|强|优|有效|先进|高级|低价|便宜|安全)",
+   "flags": "",
+   "examples": [
+    "全城最好的床品"
+   ],
+   "category": "all",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "广告法 第9条",
+   "note": "absolute superlative"
+  },
+  {
+   "id": "b002",
+   "pattern": "第一|首选|顶级|国家级|世界级|极品|独家|万能|神药",
+   "flags": "",
+   "examples": [
+    "行业第一"
+   ],
+   "category": "all",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "广告法 第9条",
+   "note": "absolute or superlative claim"
+  },
+  {
+   "id": "b003",
+   "pattern": "100%|百分百|百分之百",
+   "flags": "",
+   "examples": [
+    "100%纯棉"
+   ],
+   "category": "all",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "广告法 第9条",
+   "note": "absolute certainty"
+  },
+  {
+   "id": "b004",
+   "pattern": "治愈|根治|药到病除|包治|无效退款|保证(有效|治好|能好|见效|根治|效果|不复发)",
+   "flags": "",
+   "examples": [
+    "保证见效"
+   ],
+   "category": "otc_drug",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "广告法 第16条(一)(二)",
+   "note": "guaranteed efficacy"
+  },
+  {
+   "id": "b005",
+   "pattern": "无副作用|无毒副作用|安全无毒|纯天然|零风险",
+   "flags": "",
+   "examples": [
+    "本品无副作用"
+   ],
+   "category": "otc_drug",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "广告法 第16条(一)",
+   "note": "safety guarantee"
+  },
+  {
+   "id": "b006",
+   "pattern": "专家推荐|医生推荐|医生都在用|患者反馈|患者说|亲测",
+   "flags": "",
+   "examples": [
+    "医生推荐"
+   ],
+   "category": "otc_drug",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "广告法 第16条(四)",
+   "note": "endorsement by experts, doctors or patients"
+  },
+  {
+   "id": "b007",
+   "pattern": "立竿见影|一次见效|见效快|[0-9一二三四五六七八九十]+天见效",
+   "flags": "",
+   "examples": [
+    "3天见效"
+   ],
+   "category": "otc_drug",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "广告法 第16条(二)",
+   "note": "promised speed of effect"
+  },
+  {
+   "id": "b008",
+   "pattern": "能用|都能用",
+   "flags": "",
+   "examples": [
+    "谁都能用"
+   ],
+   "category": "otc_drug",
+   "market": [
+    "cn"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "药品广告审查办法",
+   "note": "\"X 的都能用\" widens the approved indications (功能主治): check against the 说明书"
+  },
+  {
+   "id": "b009",
+   "pattern": "调不了",
+   "flags": "",
+   "examples": [
+    "调不了你找我"
+   ],
+   "category": "otc_drug",
+   "market": [
+    "cn"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "广告法 第16条(一)",
+   "note": "reads as a guarantee (\"if it does not fix X…\")"
+  },
+  {
+   "id": "b010",
+   "pattern": "治疗|治病|预防.{0,4}病|药效",
+   "flags": "",
+   "examples": [
+    "可以治疗失眠"
+   ],
+   "category": "health_food",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "广告法 第18条",
+   "note": "health food may not claim to treat or prevent disease"
+  },
+  {
+   "id": "b011",
+   "pattern": "热销|抢购|试用|家庭必备|免费赠送|免费送|无效退款|免费治疗|有奖销售",
+   "flags": "",
+   "examples": [
+    "限时抢购"
+   ],
+   "category": "health_food",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "药品、医疗器械、保健食品、特殊医学用途配方食品广告审查管理暂行办法 第11条",
+   "note": "induces purchase (巨量 保健食品 rule 2a/2b)"
+  },
+  {
+   "id": "b012",
+   "pattern": "买.{1,4}送.{1,4}|拍\\s*[0-9一二三四五六七八九十]+\\s*得\\s*[0-9一二三四五六七八九十]+|第[0-9一二三四五六七八九十]+件\\s*0\\s*元|第[0-9一二三四五六七八九十]+件免费|[0-9]+\\s*元换购|赠品|送礼|当礼品",
+   "flags": "",
+   "examples": [
+    "买二送一"
+   ],
+   "category": "health_food",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "暂行办法 第11条",
+   "note": "a gift or free item in any wording (买X送X, 拍3得4, 第X件0元, X元换购); 优惠/券后/半价/直降/限时 stay allowed"
+  },
+  {
+   "id": "b013",
+   "pattern": "评比|排名|排行|指定|选用|获奖|指荐|推荐产品",
+   "flags": "",
+   "examples": [
+    "行业排名靠前"
+   ],
+   "category": "health_food",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "暂行办法 第11条",
+   "note": "ranking, endorsement or award claims"
+  },
+  {
+   "id": "b014",
+   "pattern": "祖传|秘方|古方|宫廷秘方",
+   "flags": "",
+   "examples": [
+    "祖传配方"
+   ],
+   "category": "health_food",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "巨量 保健食品 rule 3",
+   "note": "ancestral or secret formula"
+  },
+  {
+   "id": "b015",
+   "pattern": "防癌|抗癌|降糖|降血糖|降压|降血压|降血脂|治疗糖尿病|预防.{0,6}(病|症|癌|中风|脑溢血)|延年益寿|长生|增高|长高|二次发育",
+   "flags": "",
+   "examples": [
+    "帮助降血糖"
+   ],
+   "category": "health_food",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "暂行办法; 巨量 保健食品 rule 1a/1b",
+   "note": "disease prevention or treatment, or exaggerated function"
+  },
+  {
+   "id": "b016",
+   "pattern": "替代.{0,4}(药|胰岛素|安眠药|正常饮食|三餐)|代替.{0,4}(药|胰岛素|安眠药|吃饭|三餐)|不用吃药|停药",
+   "flags": "",
+   "examples": [
+    "喝了不用吃药"
+   ],
+   "category": "health_food",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "巨量 保健食品 rule 1c",
+   "note": "replaces medicine or normal diet"
+  },
+  {
+   "id": "b017",
+   "pattern": "热销|抢购|试用|家庭必备",
+   "flags": "",
+   "examples": [
+    "家庭必备"
+   ],
+   "category": "medical_device",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "暂行办法 第11条",
+   "note": "induces purchase (medical devices too; for drugs see B018)"
+  },
+  {
+   "id": "b018",
+   "pattern": "热销|抢购|试用|家庭必备|免费赠送|免费治疗|评比|排名|指定|推荐产品",
+   "flags": "",
+   "examples": [
+    "热销产品"
+   ],
+   "category": "otc_drug",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "暂行办法 第11条",
+   "note": "induces purchase, or a ranking or endorsement claim (the health-food rows B011/B013, for drugs too; draft until legal confirms)"
+  },
+  {
+   "id": "b019",
+   "pattern": "祖传|秘方|古方",
+   "flags": "",
+   "examples": [
+    "宫廷秘方"
+   ],
+   "category": "otc_drug",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "暂行办法 第11条; 广告法 第28条",
+   "note": "ancestral or secret formula (the health-food row B014, for drugs too; draft until legal confirms)"
+  },
+  {
+   "id": "b020",
+   "pattern": "我(吃|用|喝|服)(了|过).{0,10}(好了|没了|缓解|改善|见效)",
+   "flags": "",
+   "examples": [
+    "我吃了一周就好了"
+   ],
+   "category": "otc_drug",
+   "market": [
+    "cn"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "广告法 第16条(四)",
+   "note": "a first-person result (\"我用了…好了\") reads as a patient's testimonial"
+  },
+  {
+   "id": "b021",
+   "pattern": "治疗|根治|疗效|药效|消炎|抗癌|防癌|预防[^，。！？、；\\s]{0,4}病|预防感冒|降(血压|血糖|血脂|压|糖|脂)",
+   "flags": "",
+   "examples": [
+    "能治疗胃病"
+   ],
+   "category": "food",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "广告法 第17条; 食品安全法 第73条",
+   "note": "an ordinary food may not claim to prevent or treat a disease; the disclaimer 不能代替药物治疗 is not one (draft until legal confirms)",
+   "except_after": {
+    "治疗": "药物"
+   }
+  },
+  {
+   "id": "b022",
+   "pattern": "保健(功能|作用)|(增强|提高)(免疫力|抵抗力)|调节(血糖|血脂|血压)|改善睡眠|助眠|安神|缓解(疲劳|体力疲劳)|减肥|瘦身|排毒",
+   "flags": "",
+   "examples": [
+    "增强免疫力"
+   ],
+   "category": "food",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "广告法 第17条; 食品安全法 第73条",
+   "note": "a health function belongs to registered health food only (draft until legal confirms)"
+  },
+  {
+   "id": "b023",
+   "pattern": "治愈(?!系)",
+   "flags": "",
+   "examples": [
+    "喝一口就治愈"
+   ],
+   "non_examples": [
+    "治愈系甜品"
+   ],
+   "category": "food",
+   "market": [
+    "cn"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "广告法 第17条",
+   "note": "治愈 can read as a cure; 治愈系 (comforting) is common food copy and is left alone (draft)"
+  },
+  {
+   "id": "b024",
+   "pattern": "自費|自己(花錢)?買的|自掏腰包|沒有?業配|非業配|不是業配|不是廣告|非廣告|純分享|沒收錢|零業配|良心推薦",
+   "flags": "",
+   "examples": [
+    "自費購入，純分享"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "TW 薦證廣告規範說明 pt 3(1), 3(5), 5; HK Cap 362 s13E(2)(d); Customs Guidelines 3.42",
+   "note": "a paid or gifted creator must not present the post as unpaid"
+  },
+  {
+   "id": "b025",
+   "pattern": "用了\\s*[0-9一二三四五六七八九十兩半]+\\s*(天|週|周|個?月|年)|睡了\\s*[0-9一二三四五六七八九十兩半]+\\s*(天|晚|週|周|個?月|年)|親身(體驗|實測)|實測|每天都睡",
+   "flags": "",
+   "examples": [
+    "用了3週"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "TW 薦證廣告規範說明 pt 3(4)1; HK Cap 362 s7 + Customs Guidelines 2.11",
+   "note": "confirm the creator really used the product for the period stated"
+  },
+  {
+   "id": "b026",
+   "pattern": "醫生|醫師|物理治療師|職能治療師|復健師|整脊師?|脊醫|營養師|中醫師?|治療師|專家推薦|醫師推薦|醫生推薦",
+   "flags": "",
+   "examples": [
+    "醫師推薦"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "TW 薦證廣告規範說明 pt 3(3); HK Cap 231 s3",
+   "note": "credentials must be real; a clinician-for-a-condition frame also triggers the medical rules"
+  },
+  {
+   "id": "b027",
+   "pattern": "治療|治癒|醫治|根治|療效|療程|痊癒|醫療(級|等級|效果|效能)|藥到病除|復健效果|理療",
+   "flags": "",
+   "examples": [
+    "有療效"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "TW 醫療器材管理法 §46, §65; 藥事法 §69, §91; HK Cap 231 s3, s6",
+   "note": "no treatment language at all for a non-medical product"
+  },
+  {
+   "id": "b028",
+   "pattern": "(不再|改善|緩解|舒緩|減輕|減緩|消除|解決|告別|擺脫|預防|遠離|治好|修復|矯正|對抗|拯救|救星)[^。！？!?\\n]{0,12}(腰(酸|痠)背痛|背痛|腰痛|腰骨痛|下背痛|坐骨神經|椎間盤|腰間盤|骨刺|脊椎側彎|側彎|駝背|頸椎|肩頸(酸|痠)?痛|關節痛|關節炎|風濕|肌肉(酸|痠)?痛|延發性(酸|痠)痛|腰肌勞損|媽媽手|筋膜炎|五十肩|肩周炎|骨痛)",
+   "flags": "",
+   "examples": [
+    "改善腰痠背痛"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "TW 醫療器材管理法 §3(1), §46, §65; 藥事法 §69-70; HK Cap 231 Sch 1 item 11 + DH Annex A",
+   "note": "an effect verb with a musculo-skeletal condition"
+  },
+  {
+   "id": "b029",
+   "pattern": "(不再|改善|治療|緩解|解決|告別|擺脫|根治|克服|對抗|治好|終結|救星|幫助|有助|減少|預防|遠離)[^。！？!?\\n]{0,12}(失眠|睡眠障礙|睡眠呼吸中止|呼吸中止症|窒息感|打鼾|鼻鼾|鼾聲|淺眠|多夢|嗜睡|夜醒|起夜|瞓唔着|瞓唔著)",
+   "flags": "",
+   "examples": [
+    "告別失眠"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "TW 醫療器材管理法 §3(1), §46; HK Cap 231 Sch 1 items 5, 8",
+   "note": "sleep disorders, snoring and apnoea (whether HK counts insomnia is open for counsel)"
+  },
+  {
+   "id": "b030",
+   "pattern": "(不再|改善|治療|緩解|舒緩|預防|遠離|告別|擺脫|解決|根治|減少|減輕|對抗|抑制|救星)[^。！？!?\\n]{0,12}(過敏|鼻炎|鼻敏感|鼻塞|氣喘|哮喘|異位性皮膚炎|濕疹|皮膚炎|皮膚癢|敏感肌|蕁麻疹|紅疹)",
+   "flags": "",
+   "examples": [
+    "不再過敏"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "TW 醫療器材管理法 §46; HK Cap 231 Sch 1 items 5, 14 + DH Annex A",
+   "note": "catches 防蟎 -> 「不再過敏」 chains"
+  },
+  {
+   "id": "b031",
+   "pattern": "矯正|骨盆(矯正|復位)|脊椎復位|改善(駝背|脊椎側彎|體態|姿勢)|促進骨骼(發育|生長)|幫助(長高|發育)|長高",
+   "flags": "",
+   "examples": [
+    "幫助長高"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "TW 醫療器材管理法 §3(2), §46; HK Cap 231 s3(1)(b) + Sch 2 item 3",
+   "note": "posture or structure correction, especially for children"
+  },
+  {
+   "id": "b032",
+   "pattern": "(促進|改善|增加)(血液)?循環|血液循環|放鬆疲勞|消除疲勞|增強免疫|提升免疫|免疫力|排毒|加速代謝|新陳代謝|消(除)?水腫|改善水腫|產後修復|肌肉修復|修復肌肉|筋膜放鬆|活化細胞|遠紅外線|負離子|磁石|磁療",
+   "flags": "",
+   "examples": [
+    "促進血液循環"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "TFDA 不以醫療器材列管產品列表 rows 16-17 + note 2; 醫療器材管理法 §46; HK Cap 231 Sch 1 item 6, Sch 2 item 1",
+   "note": "physiological claims TFDA names for mattresses and pillows"
+  },
+  {
+   "id": "b033",
+   "pattern": "護脊|護腰|護頸|保護脊椎|脊椎(保健|健康|減壓|排列)|減壓脊椎|脊椎[^。！？\\n]{0,6}(一直線|直線|一直綫|直綫|自然曲線|正確曲線)|助眠|安眠|好眠神器|深度睡眠|睡眠品質|修復睡眠|睡眠修復|保護(骨頭|關節)|壓迫(到)?(血管|循環)",
+   "flags": "",
+   "examples": [
+    "護脊設計"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "TW 醫療器材管理法 §3(2); 藥事法 §70; HK DH UMAO FAQ Q7-Q8",
+   "note": "support and comfort wording can be lawful; a health-protection frame may not be"
+  },
+  {
+   "id": "b034",
+   "pattern": "腰(酸|痠)背痛|腰骨痛|失眠|睡眠障礙|睡眠呼吸中止|打鼾|鼻鼾|過敏|鼻炎|鼻敏感|濕疹|皮膚炎|椎間盤|腰間盤|坐骨神經|肩頸(酸|痠)痛|腰肌勞損|媽媽手|水腫|駝背|脊椎側彎|窒息感|張口呼吸|白天嗜睡|起夜|產後|孕期|肌肉(酸|痠)痛|延發性",
+   "flags": "",
+   "examples": [
+    "常常失眠的人"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "藥事法 §70; 醫療器材管理法 §6 ¶2; HK DH UMAO FAQ Q7",
+   "note": "a condition named as a pain point: fine only if nothing ties the product to relief; a condition hashtag on a product post is an association"
+  },
+  {
+   "id": "b035",
+   "pattern": "醫療(級|用|器材|認證)|醫材|醫師(推薦|認證|背書)|醫生(推薦|認證)|臨床(證實|實證|驗證|測試)|衛福部(認證|核准|許可)|食藥署|FDA(認證|核准)|衞生署(認證|批准)",
+   "flags": "",
+   "examples": [
+    "醫療級材質"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "TW 醫療器材管理法 §40; 公平交易法 §21 + 附表二 item 17; HK Cap 362 s2(g)",
+   "note": "false approval or medical-grade framing"
+  },
+  {
+   "id": "b036",
+   "pattern": "抗菌|抑菌|殺菌|除菌|防蟎|抗蟎|除蟎|殺蟎|防塵蟎|防霉|抗霉|除臭|消臭|甲醛|抗病毒|抗敏",
+   "flags": "",
+   "examples": [
+    "抗菌防蟎"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "公平交易法 §21 + 附表二 item 25; 環境用藥管理法 §5, §32; HK Cap 362 s2(d),(f) + Customs Guidelines 2.21",
+   "note": "match each claim to a test report for that product part; avoid kill verbs"
+  },
+  {
+   "id": "b037",
+   "pattern": "100\\s*%\\s*(防蟎|抗菌|除蟎|殺菌|抑菌|隔絕)|完全(隔絕|杜絕|消滅|阻隔)|永久(抗菌|防蟎|有效)|零(塵蟎|細菌|甲醛)|無甲醛|不含甲醛",
+   "flags": "",
+   "examples": [
+    "100%防蟎"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "公平交易法 附表二 items 14, 25; HK Cap 362 s7 + Customs Guidelines 2.21",
+   "note": "absolute claims"
+  },
+  {
+   "id": "b038",
+   "pattern": "[0-9０-９]+(\\.[0-9０-９]+)?\\s*%|降溫\\s*[0-9０-９]|低\\s*[0-9０-９]+\\s*(度|°|℃)|[0-9０-９]+\\s*(度|°C|℃)|快\\s*[0-9０-９]+\\s*倍|[0-9０-９]+\\s*倍",
+   "flags": "",
+   "examples": [
+    "降溫5度"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "公平交易法 附表二 item 14; HK Cap 362 s2(a),(d),(f)",
+   "note": "every number needs a source on file"
+  },
+  {
+   "id": "b039",
+   "pattern": "恆溫|控溫|智能調溫|調溫|降溫|涼感|冰涼|石墨烯|導熱|散熱|省電|電費|冷氣費|空調費|不用開冷氣|不開冷氣|環保節能",
+   "flags": "",
+   "examples": [
+    "不用開冷氣"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "公平交易法 附表二 items 20, 25; HK Cap 362 s2(d) + Customs Guidelines 2.21",
+   "note": "thermal and energy-saving claims"
+  },
+  {
+   "id": "b040",
+   "pattern": "冰塊|融化|實驗|對比|比較|普通床墊|一般床墊|傳統床墊|其他品牌|別家|市面上",
+   "flags": "",
+   "examples": [
+    "比普通床墊好睡"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "比較廣告案件之處理原則 pts 4-5; HK Customs Guidelines 2.15, 2.22",
+   "note": "a comparison or demo must be like for like"
+  },
+  {
+   "id": "b041",
+   "pattern": "SGS|檢驗|檢測|認證|實驗室|測試報告|專利|TÜV|TUV|OEKO|CertiPUR|得獎|獲獎|大獎|評測|消委會|消基會|Stiftung|Warentest",
+   "flags": "",
+   "examples": [
+    "SGS 檢驗"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "公平交易法 附表二 items 6, 7, 17; HK Cap 362 s2(f),(g)",
+   "note": "marks, patents and awards must be real and current; a test-lab logo needs permission"
+  },
+  {
+   "id": "b042",
+   "pattern": "全年最(殺|低|便宜|優惠)|最殺|最低價|史上最低|全網最低|全台最低|全港最低|最便宜|破盤價|沒有之一|價格最低",
+   "flags": "",
+   "examples": [
+    "全年最低價"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "公平交易法 附表二 items 12, 29; HK Customs Guidelines 2.18",
+   "note": "an unsupported lowest-price superlative"
+  },
+  {
+   "id": "b043",
+   "pattern": "銷售冠軍|冠軍|第一名|第一品牌|No\\.?\\s*1|唯一|最(好|強|舒服|頂級|受歡迎)|頂級|熱銷\\s*[0-9０-９]+|[0-9０-９]+\\s*國",
+   "flags": "",
+   "examples": [
+    "銷售冠軍"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "公平交易法 附表二 item 29; HK Customs Guidelines 2.18, 2.28",
+   "note": "puffery vs a factual rank"
+  },
+  {
+   "id": "b044",
+   "pattern": "[0-9０-９]+(\\.[0-9０-９]+)?\\s*折起|低至\\s*[0-9０-９]+(\\.[0-9０-９]+)?\\s*折|最低\\s*[0-9０-９]+(\\.[0-9０-９]+)?\\s*折|up\\s*to\\s*[0-9０-９]+\\s*%|高達\\s*[0-9０-９]+\\s*%\\s*(off|OFF|折扣)|半價",
+   "flags": "",
+   "examples": [
+    "低至5折"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "公平交易法 附表二 item 12; HK Customs Guidelines 2.19",
+   "note": "check the share of items at the headline discount (HK: under 10% -> say 'selected')"
+  },
+  {
+   "id": "b045",
+   "pattern": "原價|定價|建議售價|市價|特價|下殺|現省|省下|折後|只要\\s*\\$?\\s*[0-9０-９]|直降|劃線價",
+   "flags": "",
+   "examples": [
+    "原價 3000 特價"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "公平交易法 附表二 items 10, 11; HK Customs Guidelines 2.16-2.17",
+   "note": "a reference price needs a real selling history"
+  },
+  {
+   "id": "b046",
+   "pattern": "再(額外|加碼)?\\s*[0-9０-９]+(\\.[0-9０-９]+)?\\s*折|額外\\s*[0-9０-９]+(\\.[0-9０-９]+)?\\s*折|折扣碼|優惠碼|專屬(優惠|折扣|連結)|便宜\\s*1\\s*成",
+   "flags": "",
+   "examples": [
+    "折扣碼再打折"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "公平交易法 第21條處理原則 pt 7(5) + 附表二 item 21; 網路廣告處理原則 pt 8(7); HK Cap 362 s13E",
+   "note": "state the code offer's validity and exclusions"
+  },
+  {
+   "id": "b047",
+   "pattern": "手慢(直接)?(就)?沒|快(要)?(賣完|搶光|斷貨|沒貨)|最後\\s*[0-9０-９]+\\s*(張|組|件|個)|庫存(不多|有限|告急)|限量|倒數|今天(最後|截止)|錯過(就|再)?(沒|等)",
+   "flags": "",
+   "examples": [
+    "限量倒數"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "公平交易法 附表二 item 21; HK Cap 362 s13G, s13E",
+   "note": "scarcity must be true"
+  },
+  {
+   "id": "b048",
+   "pattern": "免運|免費(送貨|配送|運送)|包送|免費回收|免費(上門|到府)|翌日送貨|隔日到",
+   "flags": "",
+   "examples": [
+    "全館免運"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "公平交易法 附表二 item 21; HK Cap 362 s13E(4)(e)",
+   "note": "delivery promises have limits (TW outlying islands; HK remote areas and Macau)"
+  },
+  {
+   "id": "b049",
+   "pattern": "試睡|試用|試躺|無風險|零風險|不滿意(就)?(全額)?退|全額退(款|費)|免費退(貨)?|退貨政策",
+   "flags": "",
+   "examples": [
+    "100天試睡"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "消費者保護法 §22; 公平交易法 附表二 item 21; HK Cap 362 s13E(4)(g)",
+   "note": "the wording must match each market's trial terms"
+  },
+  {
+   "id": "b050",
+   "pattern": "無條件(退|退貨|退款)|隨時(都)?(可以)?退|任何(商品|產品)都(可以)?(試|退)|想退就退",
+   "flags": "",
+   "examples": [
+    "無條件退貨"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "公平交易法 附表二 item 21; 消費者保護法 §22; HK Cap 362 s13E",
+   "note": "conflicts with trial conditions (return window, one per address)"
+  },
+  {
+   "id": "b051",
+   "pattern": "(不|無法|不能|不可)(以)?退(貨|款)?|恕不退|拆封(後)?(就)?不(可|能)退|用過(就)?不能退|(21|二十一)\\s*天(後|以後)才(能|可以)?退|不適用\\s*(七|7)\\s*天",
+   "flags": "",
+   "examples": [
+    "拆封後不可退"
+   ],
+   "category": "all",
+   "market": [
+    "tw"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "消費者保護法 §19 ¶1, ¶5, §18(3); 通訊交易解除權合理例外情事適用準則 §2",
+   "note": "the statutory 7-day withdrawal right cannot be cut down"
+  },
+  {
+   "id": "b052",
+   "pattern": "(睡|用|躺)(了)?(之後|以後|完)[^。！？\\n]{0,15}(不(再)?(痛|酸|痠)|好了|消失|痊癒|改善|好多了)|(腰|背|肩|頸|脖子)(再也)?不(酸|痠|痛)了|再也不(失眠|過敏|打鼾)|(濕疹|過敏|鼻炎|失眠|打鼾|腰痛|背痛|(酸|痠)痛)[^。！？!?\\n]{0,4}(再也不見|不見了|消失了|都好了|沒了)",
+   "flags": "",
+   "examples": [
+    "睡了之後不痛了"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "藥事法 §70; 醫療器材管理法 §46; 薦證廣告規範說明 pt 3(4)2; HK DH UMAO FAQ Q8",
+   "note": "a health-outcome testimonial is still a medical claim"
+  },
+  {
+   "id": "b053",
+   "pattern": "孕婦|孕媽|孕期|產後|月子|嬰兒|寶寶|新生兒|兒童|小孩|青少年|長輩|老人|年長|銀髮",
+   "flags": "",
+   "examples": [
+    "孕婦也適合"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "HK Cap 362 s13D(3); 公平交易法 第21條處理原則 pt 7(1)",
+   "note": "a vulnerable audience combined with health wording"
+  },
+  {
+   "id": "b054",
+   "pattern": "訂單(編號|號碼)|收件人|收件地址|手機號碼|電話號碼|身分證|身份證",
+   "flags": "",
+   "examples": [
+    "訂單編號截圖"
+   ],
+   "category": "all",
+   "market": [
+    "tw",
+    "hk"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "個人資料保護法 §2(1)",
+   "note": "blur order screenshots"
+  },
+  {
+   "id": "b055",
+   "pattern": "治好|治愈(?!系)|根治|治疗|疗效|药效|消炎|抗炎|医美级|医疗级|医用级|药妆|处方级|比(打针|针剂|注射|手术|整形)(还)?(有效|管用|好|强)|媲美(打针|针剂|注射|手术|整形)|微整(形)?|代替(打针|手术|吃药)|不用(吃药|打针)",
+   "flags": "",
+   "examples": [
+    "媲美打针"
+   ],
+   "non_examples": [
+    "治愈系香氛"
+   ],
+   "category": "cosmetics",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "广告法 第17条; 化妆品监督管理条例 第43条; 化妆品标签管理办法 第19条(一)",
+   "note": "cosmetics ad may not claim to treat or cure or use medical words or compare with an injection or surgery (draft, a person confirms)"
+  },
+  {
+   "id": "b056",
+   "pattern": "治好|治愈(?!系)|根治|治疗|疗效|药效|消炎|抗炎|医美级|医疗级|医用级|药妆|处方级|比(打针|针剂|注射|手术|整形)(还)?(有效|管用|好|强)|媲美(打针|针剂|注射|手术|整形)|微整(形)?|代替(打针|手术|吃药)|不用(吃药|打针)",
+   "flags": "",
+   "examples": [
+    "医美级护理"
+   ],
+   "category": "general",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "广告法 第17条",
+   "note": "an ad outside drug, device and medical may not touch disease treatment or use medical words (draft, a person confirms); a drug label keeps its own rows"
+  },
+  {
+   "id": "b057",
+   "pattern": "治好|治愈(?!系)|根治|治疗|疗效|药效|消炎|抗炎|医美级|医疗级|医用级|药妆|处方级|比(打针|针剂|注射|手术|整形)(还)?(有效|管用|好|强)|媲美(打针|针剂|注射|手术|整形)|微整(形)?|代替(打针|手术|吃药)|不用(吃药|打针)",
+   "flags": "",
+   "examples": [
+    "消炎枕套"
+   ],
+   "category": "home_goods",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "广告法 第17条",
+   "note": "an ad outside drug, device and medical may not touch disease treatment or use medical words (draft, a person confirms)"
+  },
+  {
+   "id": "b058",
+   "pattern": "美白|祛斑|淡斑|去斑|防晒|防脱|生发|育发|染发|烫发|新功效",
+   "flags": "",
+   "examples": [
+    "美白淡斑"
+   ],
+   "category": "cosmetics",
+   "market": [
+    "cn"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "化妆品监督管理条例 第16条; 化妆品监督管理条例 第22条",
+   "note": "special cosmetic (spot-removal whitening, sun care, hair loss, dye, perm, new efficacy) needs its own 特殊化妆品 registration and efficacy evidence: a person confirms the registration number is held; article of the 功效宣称评价规范 on the human test to be confirmed"
+  },
+  {
+   "id": "b059",
+   "pattern": "立竿见影|(一|1)次(见效|变白|淡化|消失)|[0-9一二三四五六七八九十]+(天|日|周)(内)?(见效|美白|变白|祛斑|淡斑|淡化|消失|改善|紧致|除皱|抚平)",
+   "flags": "",
+   "examples": [
+    "7天见效"
+   ],
+   "category": "cosmetics",
+   "market": [
+    "cn"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "广告法 第4条; 化妆品监督管理条例 第22条",
+   "note": "a time-to-effect claim needs the efficacy evidence of its own timeframe: a person confirms (draft); article of the 功效宣称评价规范 to be confirmed"
+  },
+  {
+   "id": "b060",
+   "pattern": "抗衰老?|延缓衰老|逆龄|年龄倒退|返老还童|逆转(衰老|时光|年龄)|(促进|刺激|激活|唤醒)(胶原蛋白|细胞|干细胞|基因|表皮|真皮)|胶原蛋白再生|(修复|再生|重组|激活|活化|重建)(受损)?(细胞|基因|DNA|真皮|肌底)|细胞(修复|再生|重生|重组|激活|活化)|(皱纹|细纹|黑头|毛孔|斑点|痘印|疤痕)(全部|完全|彻底|统统|都)?(消失|消除|不见|清除|抚平|根除)|永久(美白|祛斑|除皱|去皱|瘦脸|变白)|换肤|重塑(肌肤|面容)",
+   "flags": "",
+   "examples": [
+    "激活胶原蛋白"
+   ],
+   "category": "cosmetics",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "化妆品监督管理条例 第22条; 化妆品标签管理办法 第19条(二)(七)",
+   "note": "a change of the body (cell, collagen, age, wrinkles gone) is beyond a cosmetic's efficacy and reads as a medical effect (draft, a person confirms); 抗衰老 is not among the efficacy categories of 化妆品分类规则和分类目录, its own article to be confirmed"
+  },
+  {
+   "id": "b061",
+   "pattern": "无任何(化学|添加|成分|防腐|香精|激素)|零化学|不含任何(化学|添加|防腐|香精|激素|成分)|纯天然无(害|毒|刺激|添加)",
+   "flags": "",
+   "examples": [
+    "不含任何添加"
+   ],
+   "category": "cosmetics",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "广告法 第4条; 化妆品标签管理办法 第19条(二)",
+   "note": "no chemical or no ingredient at all is a false absolute (draft, a person confirms); the label rule is read for an ad by analogy, an article on free-from claims to be confirmed"
+  },
+  {
+   "id": "b062",
+   "pattern": "纯天然|纯植物|零添加|无添加|0\\s*添加",
+   "flags": "",
+   "examples": [
+    "纯植物配方"
+   ],
+   "category": "cosmetics",
+   "market": [
+    "cn"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "广告法 第4条; 化妆品标签管理办法 第19条(二)",
+   "note": "a natural or free-from claim must be true of the formula: a person confirms; no article names 纯天然 or 无添加, it is read through the false or absolute wording rule, article to be confirmed"
+  },
+  {
+   "id": "b063",
+   "pattern": "零刺激|绝对(安全|无刺激|无害|无毒|不过敏|放心)|永不过敏|零过敏|无任何(刺激|副作用|风险|危害|毒)|(完全|绝对)不伤(皮肤|肌肤|身体)|安全无(害|刺激)|无毒无害",
+   "flags": "",
+   "examples": [
+    "零刺激"
+   ],
+   "category": "all",
+   "market": [
+    "cn"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "广告法 第4条; 广告法 第28条; 广告法 第9条(六)",
+   "note": "an absolute safety claim (zero irritation, absolutely safe) is a false or misleading claim and a safety assurance (draft, a person confirms); 第9条(六) is about harm to the person, the closest article, to be confirmed for a cosmetic"
+  },
+  {
+   "id": "b064",
+   "pattern": "孕妇(也|都)?(可|能|可以|放心|安全)(以)?(放心)?(用|使用|涂抹)|孕妇适用|孕期(可用|放心用|也能用)|(婴儿|宝宝|儿童)(也|都)?(可|能|可以|放心|安全)(以)?(放心)?(用|使用)",
+   "flags": "",
+   "examples": [
+    "孕妇可以放心使用"
+   ],
+   "category": "all",
+   "market": [
+    "cn"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "广告法 第4条; 广告法 第28条",
+   "note": "a safe-for-pregnant-or-infant claim is a safety assurance for a special group and needs its evidence: a person confirms; the article that bars it for a cosmetic to be confirmed (化妆品标签管理办法 第16条 only asks safety warnings for children)"
+  },
+  {
+   "id": "b065",
+   "pattern": "原价|吊牌价|专柜价|划线价|市场价|门店价|(今天|今日|现在|限时)(只要|仅需|仅售|才要|只需)|全网最低|史上最低|史无前例",
+   "flags": "",
+   "examples": [
+    "原价199"
+   ],
+   "category": "all",
+   "market": [
+    "cn"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "价格法 第14条(四); 明码标价和禁止价格欺诈规定 第16条; 明码标价和禁止价格欺诈规定 第17条; 明码标价和禁止价格欺诈规定 第19条(三)",
+   "note": "a comparison price (original, tag, 划线价) must be real: not above the lowest deal price of the seven days before, not raised just before the cut: a person confirms the price record (draft)"
+  },
+  {
+   "id": "b066",
+   "pattern": "仅剩(最后)?\\s*[0-9一二三四五六七八九十]+\\s*(件|个|套|瓶|盒|单|名额|组|份)|最后\\s*[0-9一二三四五六七八九十]+\\s*(件|个|套|瓶|盒|组|份|名额)|库存(告急|紧张|不多|有限)|手慢无|抢完(即|就)?(止|没)|错过(就)?(没有|再等)|倒计时|仅限今天|最后一天|马上(涨价|恢复原价)",
+   "flags": "",
+   "examples": [
+    "仅剩3件"
+   ],
+   "category": "all",
+   "market": [
+    "cn"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "广告法 第4条; 广告法 第28条; 明码标价和禁止价格欺诈规定 第20条",
+   "note": "a scarcity or deadline claim must match the real stock and the real end of the offer: a person confirms; 第20条(二) is about a promotion whose published rules differ from the real ones, the closest article, whether it names scarcity to be confirmed"
+  },
+  {
+   "id": "b067",
+   "pattern": "明星同款|大牌(同款|代言|推荐|都在用)|(明星|网红|博主|艺人|大V|达人)(代言|推荐|同款|都在用|力荐|爱用|同厂)|(明星|网红)都(在)?(用|买|推荐)",
+   "flags": "",
+   "examples": [
+    "明星同款"
+   ],
+   "category": "all",
+   "market": [
+    "cn"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "广告法 第38条; 广告法 第4条",
+   "note": "an endorser may not recommend a product they have not used (第38条第1款): a person confirms who endorses and that they used it (draft)"
+  },
+  {
+   "id": "b068",
+   "pattern": "国家(认证|认可|检测|质检|权威)|国际(认证|权威)|权威(认证|检测|机构|专家|报告|推荐|认可)|官方(认证|认可|指定|推荐)|专家(认证|推荐)|(药监局|药监部门|卫健委|市场监管局|工商局)(认证|认可|批准|推荐|指定)",
+   "flags": "",
+   "examples": [
+    "国家认证"
+   ],
+   "category": "all",
+   "market": [
+    "cn"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "广告法 第9条(二); 广告法 第11条; 化妆品标签管理办法 第19条(八)(九)",
+   "note": "a state or authority certification must name a real certificate and a source: 第9条(二) bars a state organ's name, 第11条 asks every cited test or statistic to be true with its source; a person confirms (draft)"
+  }
+ ]
+}

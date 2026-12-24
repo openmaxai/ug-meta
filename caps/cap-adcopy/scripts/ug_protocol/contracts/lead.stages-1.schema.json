@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.8.39: for process 1 (p1_A9) of the role inbound, before any code; draft. v0.9.7: the lead store writes it (scripts/leads.py:59 verb stages, scripts/leadstore.py:687) and metaleads reads it back (scripts/flow_9_lead_handover/intake.py:154), so their `:planned` is gone.",
+  "$id": "lead.stages-1.schema.json",
+  "title": "lead.stages/1",
+  "description": "Where each lead handed over by a source has got to, handed back to that source: one row per change.",
+  "x-contract": "lead.stages/1",
+  "x-label": "线索走到哪一步",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "pseudonymous",
+  "x-personal-fields": [
+    "stages[].inquiry_id"
+  ],
+  "x-producer": [
+    "leads"
+  ],
+  "x-consumers": [
+    "metaleads"
+  ],
+  "x-rules": [
+    "One file is one hand-over, in its own directory: partitioned by `batch`. A reader reads every batch. It keeps each (`inquiry_id`, `stage`, `at`) once.",
+    "`inquiry_id` is the one the source gave in inquiries/1; it means nothing outside the installation.",
+    "A lead's first row says it has a salesperson; a later row is written for each change of stage.",
+    "The lead store writes the file when the role has it run; the role gives the stage's name and whether it counts.",
+    "`stage` is the client's own name for it, `assigned` when the client has none; `qualified` is the client's word on whether this stage counts as a qualified lead.",
+    "No person's name, email address or telephone number is in this file."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "batch",
+    "stages"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "batch": {
+      "description": "This hand-over's id, new for each file.",
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "stages": {
+      "description": "The changes.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "inquiry_id",
+          "stage",
+          "qualified",
+          "at"
+        ],
+        "properties": {
+          "inquiry_id": {
+            "description": "The inquiry's id as in inquiries/1.",
+            "type": "string",
+            "minLength": 1
+          },
+          "stage": {
+            "description": "The stage's name.",
+            "type": "string",
+            "minLength": 1
+          },
+          "qualified": {
+            "description": "Whether a lead at this stage counts as qualified.",
+            "type": "boolean"
+          },
+          "at": {
+            "description": "When the lead reached the stage (RFC 3339, UTC, ending in Z).",
+            "type": "string",
+            "minLength": 1,
+            "format": "date-time",
+            "pattern": "Z$"
+          }
+        }
+      },
+      "minItems": 1
+    }
+  }
+}

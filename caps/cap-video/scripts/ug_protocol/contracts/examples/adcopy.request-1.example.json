@@ -1,0 +1,41 @@
+# adcopy.request/1
+{
+ "accept": ["clean"],
+ "asks": [
+  {
+   "ad": "DEMO-V001",
+   "avoid": [
+    {
+     "field": "primary_text",
+     "findings": [{"check": "propose_claim_unproven", "message": "the text says \"the best lamp\" (superlative); no confirmed claim holds it", "severity": "warn"}],
+     "id": "DEMO-V001:shop:demo-lamp:primary_text",
+     "status": "to_decide",
+     "text": "The best lamp for late work, now on sale"
+    }
+   ],
+   "channel": "meta_feed",
+   "fields": ["primary_text", "headline"],
+   "item": ["demo-lamp"],
+   "within": ["miracle", "best ever"]
+  },
+  {
+   "ad": "DEMO-C002",
+   "channel": "meta_feed",
+   "fields": ["headline"],
+   "item": []
+  },
+  {
+   "ad": "DEMO-I003",
+   "channel": "meta_feed",
+   "fields": ["on_media:badge", "on_media:deadline"],
+   "item": ["demo-tee"],
+   "lang": "en-US",
+   "moment": "sale_event"
+  }
+ ],
+ "lang": "en",
+ "market": "US-en",
+ "produced_at": "2026-12-01T09:00:00+08:00",
+ "producer": "meta",
+ "request_id": "demo-copy-request-2026-12-01"
+}

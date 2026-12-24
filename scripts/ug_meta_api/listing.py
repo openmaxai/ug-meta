@@ -116,6 +116,16 @@ def product_set(meta, catalog, name):
     return next((x["id"] for x in meta.all(f"{catalog}/product_sets", fields="id,name") if x["name"] == name), None)
 
 
+def refused(meta, catalog):
+    """The products of the catalog that Meta refused in review: {"id", "retailer_id", "name", "reasons"}; `reasons` are Meta's own codes.
+    Reading needs catalog_management. A MetaError of any code here, fatal ones (10, 200) too, means "the catalog cannot be read": the caller
+    goes on with its round and must not stop it for that."""
+    return [{"id": str(p["id"]), "retailer_id": p.get("retailer_id") or "", "name": p.get("name") or "",
+             "reasons": list(p.get("review_rejection_reasons") or [])}
+            for p in meta.all(f"{catalog}/products", fields="id,retailer_id,name,review_status,review_rejection_reasons")
+            if str(p.get("review_status") or "").lower() == "rejected"]
+
+
 def thumbnails(meta, ad_ids, size):
     """{ad number: the address of a square picture of it, `size` pixels, or None} for the ads of these numbers that Meta still lists."""
     rows = meta.all(meta.account + "/ads", fields=f"id,creative.thumbnail_width({size}).thumbnail_height({size}){{thumbnail_url}}",

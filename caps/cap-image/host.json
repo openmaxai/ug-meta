@@ -1,0 +1,47 @@
+{
+  "format": "agent-flow.host/1",
+  "install_name": "cap-image",
+  "short": "image",
+  "kind": "capability",
+  "version": "0.10.3",
+  "engine": "0.10.0",
+  "cli": {
+    "bin": "openmax-image",
+    "entry": "scripts/image.py",
+    "doctor": ["doctor", "--json"]
+  },
+  "data": {"env": "IMAGE_DATA_DIR", "exchange": "UG_HUB_DIR"},
+  "connections": [
+    {"env": "VIDEO_GATEWAY_URL", "kind": "setting", "means": "视频网关的地址（https）：定妆照和静帧是它出的短片里的一帧；不设就没有 cws-h3-frame 这个供应商", "required": false},
+    {"env": "VIDEO_GATEWAY_KEY", "kind": "secret", "means": "视频网关给这个客户的钥匙（和视频能力用同一把）", "required": false},
+    {"env": "VIDEO_GATEWAY_ACCESS_ID", "kind": "setting", "means": "网关外网门禁（Cloudflare Access）的 Client ID；网关前面没有门禁就不设，设就和下一项一起设", "required": false},
+    {"env": "VIDEO_GATEWAY_ACCESS_SECRET", "kind": "secret", "means": "网关外网门禁的 Client Secret", "required": false},
+    {"env": "ARK_API_KEY", "kind": "secret", "means": "火山方舟的 API Key：照着参考图（产品图、人物图）画开头画面用它；不设就没有 ark-seedream-5-5 这个供应商", "required": false},
+    {"env": "AUTODL_TOKEN", "kind": "secret", "means": "autodl.art 的模型令牌（不是租机器的那把）：只用文字画没有人的空场景用它；不设就没有 autodl-seedream-5-0-flash 这个供应商", "required": false}
+  ],
+  "migrations": {
+    "database": {"file": "image.db", "migrate": ["db", "migrate", "--json"]}
+  },
+  "card": {
+    "needs": [
+      "出图（定妆照、静帧）之前，要有一张还没收回、没过期、够付的花钱授权（`spend.grant/1`），没有授权就不付钱、不出图",
+      "放成品图上素材架之前，要先有素材架目录和已经做好的图（`--picture`），本包不负责做图",
+      "从别家广告学版式之前，要先导入广告库的公开广告（`ads.library/1`）",
+      "排名次之前，要先导入投放成绩（`ads.results/2`）"
+    ],
+    "not": [
+      "不改已有的图（抠底、换底、补尺寸、放产品、从 PDF 页取图、量像素）：这类活归能力 `image-edit`，单上有就拒收，码 `job_not_done_here`",
+      "不投放、不写任何广告平台：它只读合约文件、读写自己的库和素材架，对外只交合约文件",
+      "不替真人出镜：要真人的图只交回本人照片，不用 AI 画真人",
+      "单价没人确认过的付费通道一次也不调"
+    ]
+  },
+  "verbs": [
+    {"name": "import", "means": "收一份合约文件，核对后记下", "writes": false,
+     "contracts": ["ads.demand/1", "ads.library/1", "ads.results/2", "channels/1", "creative.learnings/1", "image.edit_order/1", "spend.grant/1"]},
+    {"name": "export", "means": "交出版式配方；把做好的图放上素材架、拿编号、带上图上的字；按单画定妆照和静帧（只花授权给的钱）并交结果、报价", "writes": false,
+     "contracts": ["image.edit_result/1", "image.recipe/1", "shelf.delivery/1", "spend.quote/1"]},
+    {"name": "pull", "means": "读成品目录里哪个创意用了哪个版式（pull shelf，只读）", "writes": false},
+    {"name": "doctor", "means": "自检", "writes": false}
+  ]
+}

@@ -1,0 +1,25 @@
+# handoff.ideas/1
+{
+ "contract": "handoff.ideas/1",
+ "producer": "asset",
+ "produced_at": "2026-12-07T09:00:00+00:00",
+ "ideas": [
+  {
+   "idea": "beach-morning",
+   "received": "2026-12-01",
+   "words": "DEMO: the top on a quiet beach at sunrise",
+   "items": [
+    "demo-top"
+   ],
+   "status": "new",
+   "refs": [
+    {
+     "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "origin_ref": "n-42",
+     "width": 1080,
+     "height": 1350
+    }
+   ]
+  }
+ ]
+}

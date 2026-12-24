@@ -1,0 +1,112 @@
+{
+ "$schema": "../protocol/schemas/pattern-list-1.schema.json",
+ "description": "Rankings, superlatives and awards a person has to judge: read by scripts/adcopy_lib/wording.py. From adcopy-skill-pack@239cf9fe:ssot/superlative_patterns.tsv.",
+ "fields": {
+  "kind": "What sort of wording the row catches."
+ },
+ "patterns": [
+  {
+   "id": "rank_number_one_en",
+   "pattern": "(?:#|\\bno\\.?\\s?)1\\b|\\bnumber\\s+(?:one|1)\\b",
+   "flags": "i",
+   "examples": [
+    "Our #1 bestseller"
+   ],
+   "kind": "ranking",
+   "note": "a ranking: number one, #1"
+  },
+  {
+   "id": "sales_rank_en",
+   "pattern": "\\b(?:best|top)[- ]?sell(?:er|ers|ing)\\b",
+   "flags": "i",
+   "examples": [
+    "Our bestseller"
+   ],
+   "kind": "ranking",
+   "note": "a sales ranking: bestseller, best-selling, top-selling"
+  },
+  {
+   "id": "popularity_en",
+   "pattern": "\\b(?:most|top)[- ](?:popular|loved|rated|wanted|trusted|reviewed|bought)\\b|\\bfan[- ]favou?rite\\b|\\bcustomer[- ]favou?rite\\b",
+   "flags": "i",
+   "examples": [
+    "Our most popular shirt"
+   ],
+   "kind": "ranking",
+   "note": "a popularity claim"
+  },
+  {
+   "id": "best_en",
+   "pattern": "\\bbest\\b(?![- ]sell)|\\bworld'?s\\s+(?:finest|softest|best)\\b|\\bbest[- ]in[- ]class\\b",
+   "flags": "i",
+   "examples": [
+    "The best linen shirt"
+   ],
+   "non_examples": [
+    "Our bestseller"
+   ],
+   "kind": "superlative",
+   "note": "best, a superlative that is a judgment, not a fact"
+  },
+  {
+   "id": "award_en",
+   "pattern": "\\baward[- ]winning\\b|\\bprize[- ]winning\\b|\\bwinner of\\b|\\bvoted\\b",
+   "flags": "i",
+   "examples": [
+    "An award-winning cut"
+   ],
+   "kind": "award",
+   "note": "an award, a vote or a prize"
+  },
+  {
+   "id": "peerless_en",
+   "pattern": "\\bunbeat(?:able|en)\\b|\\bunrivall?ed\\b|\\bunmatched\\b|\\bunparalleled\\b|\\bsecond to none\\b|\\b(?:finest|ultimate)\\b",
+   "flags": "i",
+   "examples": [
+    "Unmatched softness"
+   ],
+   "kind": "superlative",
+   "note": "a claim that nothing compares"
+  },
+  {
+   "id": "rank_zh",
+   "pattern": "第一|榜首|销量冠军|銷量冠軍|冠军|冠軍|销冠|銷冠|之王",
+   "flags": "i",
+   "examples": [
+    "销量第一的亚麻衬衫"
+   ],
+   "kind": "ranking",
+   "note": "a ranking: first, champion, king of"
+  },
+  {
+   "id": "sales_zh",
+   "pattern": "畅销|暢銷|爆款|热销|熱銷|卖爆|賣爆|人气款|人氣款",
+   "flags": "i",
+   "examples": [
+    "我们的爆款"
+   ],
+   "kind": "ranking",
+   "note": "a sales claim: bestseller, hot seller"
+  },
+  {
+   "id": "best_zh",
+   "pattern": "最佳|最好|最受欢迎|最受歡迎|全网最|全網最|史上最|顶级|頂級|无与伦比|無與倫比|无可比拟|無可比擬",
+   "flags": "i",
+   "examples": [
+    "最受欢迎的一件"
+   ],
+   "kind": "superlative",
+   "note": "best, most popular, top-tier, peerless"
+  },
+  {
+   "id": "award_zh",
+   "pattern": "获奖|獲獎|荣获|榮獲|金奖|金獎|大奖|大獎",
+   "flags": "i",
+   "examples": [
+    "荣获设计大奖"
+   ],
+   "kind": "award",
+   "note": "an award"
+  }
+ ]
+}

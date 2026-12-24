@@ -1,0 +1,302 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "social.post_comments-1.schema.json",
+  "title": "social.post_comments/1",
+  "description": "The comments under chosen posts, one platform-neutral file: per post the platform's own count, how many comments are here, the coverage, the order they were read in, the span of their days and the comments themselves, with commenters only as anonymous per-post ordinals.",
+  "$comment": "A platform-neutral collection of comments for public research or for support on the client’s own posts. Support’s deprecated identifiers are retained by version 1. The file gives counts, coverage and the comments as read; it does not say whether a sample is enough.",
+  "type": "object",
+  "x-contract": "social.post_comments/1",
+  "x-label": "帖子下的评论",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "pseudonymous",
+  "x-personal-fields": [
+    "posts[].comments[].person"
+  ],
+  "x-producer": [
+    "social-comments"
+  ],
+  "x-consumers": [
+    "meta:planned",
+    "support:planned",
+    "video:planned"
+  ],
+  "x-evidence": [
+    "social-comments@1f4debf2:scripts/socialcomments/export.py:14-39 builds {schema, read_on, posts} with per-post counts, coverage and comments",
+    "social-comments@1f4debf2:scripts/socialcomments/export.py:42-49 calls exchange.write. social-comments@1f4debf2:scripts/socialcomments/exchange.py:15-26 writes the mark line followed by one JSON document",
+    "competitor-research@6755d880:CHANGELOG.md:11 records removal of the export. competitor-research@6755d880:skill-pack.toml:9 no longer lists it",
+    "meta@69ecc8b4:skill-pack.toml:16, video@8283091a:skill-pack.toml:10 and video-recipes@c2571ca1:skill-pack.toml:16 do not declare this input",
+    "customer-service-skill-pack:scripts/_lib/cs_contract.py:102 comments_problems() read another shape (one entry at the top of the document, not `posts[]`). That repository is archived, and support's own repository has no code yet"
+  ],
+  "x-rules": [
+    "No handle, id or picture of a commenter on another account's post: a commenter is only `person`, an ordinal that is stable within one post; `comment_ref`, `reply_to` and `author_ref` appear only on a read of the client's own account's posts for answering them (support), and `author_ref` is then an opaque platform id, never a name.",
+    "`person` is a pseudonym made per post: the producer numbers the commenters of one post p1, p2, ... in the order they first appear (competitor-research@0933bc3b:scripts/_lib/social_comments.py:152, scripts/_lib/comment_page.py:205), and a pooled baseline entry puts the post's place in front (`2.p1`, :210). The same ordinal is the same commenter only within that entry: never across posts or files, and so never across installations either.",
+    "A count the source did not give is null and listed in `not_given`, never 0; `coverage` is null exactly when `total` is null.",
+    "`n` is unique within an entry; `reply_to`, when present, names a `comment_ref` of the same entry.",
+    "`author_ref` and `comment_ref` are deprecated: `author_ref` is the platform's own id of a person, which protocol 12.2 keeps out of every contract, but dropping a key is a breaking change, so v1 keeps both unchanged and social.post_comments/2 removes them; `reply_to`, which names a `comment_ref`, is settled with them in v2.",
+    "A pooled baseline entry (the ordinary posts of a pick's account, pooled) has post id `<pick id>-usual`, `usual_of`, `posts` and `per_post`, no url, no posting day and `span` null.",
+    "Framing: social-comments exports the mark line `# social.post_comments/1` followed by one JSON document whose `schema` is `social.post_comments/1`. Competitor-research removed this export. Consumption by meta and video is planned. Their current main branches have no identified reader for this contract, so the format they would accept is unverified.",
+    "No pack reads this contract yet. support, once built, reads `posts[]` of this shape."
+  ],
+  "required": [
+    "schema",
+    "read_on",
+    "posts"
+  ],
+  "properties": {
+    "schema": {
+      "const": "social.post_comments/1",
+      "description": "The contract name inside the document, kept because readers of the bare form check it."
+    },
+    "read_on": {
+      "type": "string",
+      "description": "The day the comments were read (YYYY-MM-DD).",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "posts": {
+      "type": "array",
+      "description": "One entry per post, each post once.",
+      "items": {
+        "type": "object",
+        "required": [
+          "post",
+          "total",
+          "fetched",
+          "coverage",
+          "order",
+          "span",
+          "comments"
+        ],
+        "properties": {
+          "post": {
+            "type": "object",
+            "description": "The post the comments are under.",
+            "required": [
+              "platform",
+              "id",
+              "url",
+              "posted_at"
+            ],
+            "properties": {
+              "platform": {
+                "enum": [
+                  "instagram",
+                  "facebook",
+                  "tiktok",
+                  "youtube"
+                ],
+                "description": "The platform the post is on.",
+                "x-vocabulary": [
+                  "instagram",
+                  "facebook",
+                  "tiktok",
+                  "youtube"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "description": "The post's id on the platform (an Instagram shortcode, a TikTok video id, a Facebook post id); a pooled baseline entry is `<pick id>-usual`."
+              },
+              "url": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The post's public address; null when unknown or for a pooled baseline entry."
+              },
+              "posted_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The day (or ISO 8601 time) the post went up; null when unknown."
+              },
+              "handle": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The posting account's own public handle (an account, never a commenter); null when unknown."
+              },
+              "usual_of": {
+                "type": "string",
+                "description": "Only on a pooled baseline entry: the id of the pick whose account's ordinary posts are pooled here."
+              },
+              "posts": {
+                "type": "integer",
+                "description": "Only on a pooled baseline entry: how many ordinary posts are pooled in it.",
+                "minimum": 0
+              },
+              "per_post": {
+                "type": "integer",
+                "description": "Only on a pooled baseline entry: the most comments one ordinary post contributed.",
+                "minimum": 0
+              }
+            }
+          },
+          "total": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The platform's own comment count for the post; null when unknown.",
+            "minimum": 0
+          },
+          "fetched": {
+            "type": "integer",
+            "description": "How many comments are in this entry.",
+            "minimum": 0
+          },
+          "coverage": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "fetched / total, at most 1; null when the total is unknown.",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "order": {
+            "enum": [
+              "top",
+              "newest",
+              "relevance",
+              "page",
+              "unknown"
+            ],
+            "description": "The order the source read the comments in; `unknown` when it did not say."
+          },
+          "span": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The first and last comment day of the entry; null when no comment is dated.",
+            "properties": {
+              "first": {
+                "type": "string",
+                "description": "The earliest comment day."
+              },
+              "last": {
+                "type": "string",
+                "description": "The latest comment day."
+              }
+            }
+          },
+          "source": {
+            "enum": [
+              "dataset",
+              "page",
+              "post_record"
+            ],
+            "description": "Where the comments came from: a dataset vendor's comments read, a saved comment page, or the sample the post record itself carried."
+          },
+          "not_given": {
+            "type": "array",
+            "description": "The comment fields this source did not give (every value null), so a reader never takes a missing count for 0.",
+            "items": {
+              "enum": [
+                "likes",
+                "replies",
+                "posted_at",
+                "author_is_post_owner"
+              ]
+            }
+          },
+          "unread_ages": {
+            "type": "integer",
+            "description": "Only on an entry read from a saved page: how many comments showed an age the parser could not turn into a day.",
+            "minimum": 0
+          },
+          "comments": {
+            "type": "array",
+            "description": "The comments read, each once.",
+            "items": {
+              "type": "object",
+              "required": [
+                "n",
+                "text",
+                "likes",
+                "posted_at",
+                "replies",
+                "is_reply"
+              ],
+              "properties": {
+                "n": {
+                  "type": "integer",
+                  "description": "The comment's ordinal in this entry, from 1, in the order the source gave the comments.",
+                  "minimum": 1
+                },
+                "text": {
+                  "type": "string",
+                  "description": "The comment's words as published, cut at the producer's length limit and never rewritten or translated; an image-only comment is `[image]`."
+                },
+                "likes": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "The comment's like count; null when the source did not give it, never 0 for a missing count.",
+                  "minimum": 0
+                },
+                "posted_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "When the comment was posted, a day (YYYY-MM-DD) or an ISO 8601 time; null when the source did not give it."
+                },
+                "replies": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "The comment's reply count; null when the source did not give it.",
+                  "minimum": 0
+                },
+                "is_reply": {
+                  "type": "boolean",
+                  "description": "True when the comment answers another comment rather than the post."
+                },
+                "person": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "An anonymous ordinal (p1, p2, ...) that is the same for the same commenter within one post, so people can be counted; not a handle or an id and not traceable."
+                },
+                "tags": {
+                  "type": "integer",
+                  "description": "How many accounts the comment tags; no handle is kept.",
+                  "minimum": 0
+                },
+                "author_is_post_owner": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "True when the post's own account wrote the comment (a brand answer); null when unknown (support's draft named this `by_brand`)."
+                },
+                "comment_ref": {
+                  "type": "string",
+                  "description": "Deprecated (kept in v1, removed in social.post_comments/2): the comment's own id on the platform, only on a read of the client's own posts for answering (support's extension); never on another account's post.",
+                  "minLength": 1
+                },
+                "reply_to": {
+                  "type": "string",
+                  "description": "The `comment_ref` of the comment this one answers, in the same entry; only beside `comment_ref`.",
+                  "minLength": 1
+                },
+                "author_ref": {
+                  "type": "string",
+                  "description": "Deprecated (kept in v1, removed in social.post_comments/2): an opaque, stable platform id of the commenter, only on a read of the client's own posts for answering (support's extension), never a name and never on another account's post.",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

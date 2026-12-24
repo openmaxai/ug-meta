@@ -1,0 +1,27 @@
+# 能力包 adcopy（广告文案与宣称检查）：协议第 12 节的包声明和收/交清单。
+# provides / accepts 取自协议仓库 contracts/*.schema.json 的 x-producer / x-consumers，只留岗位流程里有 ug:capability 步骤调到的；改清单先改底座的 schema（P4、P5）。
+# 检查：见 README「检查」（协议的 contract_check.py --pack-root .）。
+
+[contracts]
+kind = "capability"
+short = "adcopy"
+provides = ["adcopy.findings/1", "adcopy.proposals/1", "kb.writes/1"]
+accepts = ["adcopy.check/1", "adcopy.request/1", "ads.results/2", "channels/1", "handoff.batch/1"]
+
+# 发版：vX.Y.Z 标签的流水线把这一版发到 GitHub 的 zylos-ug/cap-adcopy（engine 的 engines.release；protocol#91）。
+# token_var 是组 CI 变量的名字，不是值。
+[publish]
+github = true
+org = "zylos-ug"
+token_var = "ZYLOS_UG_PUBLISH_TOKEN"
+
+# 本包的 GitHub 发布地址。这份文件随包发到客户主机，不写内网地址。
+[feedback]
+repo = "https://github.com/zylos-ug/cap-adcopy"
+
+# `pull storefront`：店铺公开的 products.json，只读，不要凭据。
+[pull.storefront]
+env = []
+
+[release]
+ship = ["params/", "schemas/", "ssot/"]

@@ -1,0 +1,79 @@
+{
+ "$schema": "../protocol/schemas/pattern-list-1.schema.json",
+ "description": "Wording no ad text may carry, whatever the facts: read by scripts/adcopy_lib/wording.py. From adcopy-skill-pack@239cf9fe:ssot/never_rules.tsv.",
+ "fields": {
+  "kind": "What sort of wording the row catches."
+ },
+ "patterns": [
+  {
+   "id": "nr.absolute.guarantee",
+   "pattern": "\\bguarantee[sd]?\\b|\\brisk[- ]free\\b|\\b100\\s?%\\s*(?:satisf|guarant|safe|secure|natural|effective|authentic|genuine|proof|certain|sure|accurate|success|result)\\w*|保证|百分之百|零风险|100%\\s?(?:满意|有效|正品)",
+   "flags": "i",
+   "examples": [
+    "Guaranteed to fit"
+   ],
+   "kind": "absolute_claim",
+   "note": "a guarantee or a perfect certainty the shop cannot back"
+  },
+  {
+   "id": "nr.absolute.never",
+   "pattern": "\\bnever (?:fades?|wrinkles?|shrinks?|fails?|pills?|rips?|tears?|stains?)\\b|\\b(?:perfect|flawless)(?:ly)?\\b|\\bforever\\b|永不|永远|完美|绝对",
+   "flags": "i",
+   "examples": [
+    "Never wrinkles, perfect every time"
+   ],
+   "kind": "absolute_claim",
+   "note": "never, forever, perfect: an absolute no garment keeps"
+  },
+  {
+   "id": "nr.absolute.everyone",
+   "pattern": "\\b(?:fits?|suits?|flatters?|works? for) (?:everyone|every body|all bodies|any body|every woman|every man)\\b|\\bfor everyone\\b|所有人都|人人都|适合所有|万能",
+   "flags": "i",
+   "examples": [
+    "Flatters every body"
+   ],
+   "kind": "absolute_claim",
+   "note": "a claim for everyone, which no segment-specific text can hold"
+  },
+  {
+   "id": "nr.urgency.pressure",
+   "pattern": "\\b(?:last chance|hurry|act now|today only|only [0-9０-９]+ left|selling fast|almost gone|running out|don'?t miss out|while (?:stocks?|supplies) last)\\b|最后机会|马上抢|手慢无|仅剩|售完即止|即将售罄|抢购|错过不再",
+   "flags": "i",
+   "examples": [
+    "Last chance, only 3 left"
+   ],
+   "kind": "fake_urgency",
+   "note": "pressure to hurry; a real, confirmed sale is the promotion check's, worded as a fact"
+  },
+  {
+   "id": "nr.medical.cure",
+   "pattern": "\\b(?:cures?|heals?|healing|therapeutic|clinically proven|medical[- ]grade|anti[- ]?inflammatory|anti[- ]?bacterial|antimicrobial|detox\\w*)\\b|治疗|治愈|疗效|消炎|抗菌|杀菌|除螨|排毒|理疗|医用|药用|止痛",
+   "flags": "i",
+   "examples": [
+    "Clinically proven to relieve pain"
+   ],
+   "kind": "medical_claim",
+   "note": "a medical claim: cure, treat, relieve, detox"
+  },
+  {
+   "id": "nr.function.body",
+   "pattern": "\\b(?:weight[- ]loss|fat[- ]burning|burns? fat|slimming effect|posture[- ](?:correct\\w*|fix\\w*)|orthop(?:a)?edic|spine[- ]correct\\w*|reduces? (?:cellulite|swelling|inflammation))\\b|减肥|瘦身|燃脂|矫正|祛斑|美白|抗衰",
+   "flags": "i",
+   "examples": [
+    "Posture correcting fabric"
+   ],
+   "kind": "medical_claim",
+   "note": "a body-function claim: lose weight, burn fat, correct posture"
+  },
+  {
+   "id": "nr.body.hide",
+   "pattern": "\\b(?:hide|hides|cover|covers|conceal|conceals|disguise|disguises|camouflage|camouflages) (?:your |those |that |any |all )?(?:flaws?|belly|tummy|arms|thighs|fat|bulges?|curves|imperfections?|problem areas?)\\b|\\b(?:muffin top|love handles|flabby|saggy)\\b|遮肉|藏肉|赘肉|拜拜肉|大象腿|粗腿|小肚子|显瘦",
+   "flags": "i",
+   "examples": [
+    "Hides your tummy"
+   ],
+   "kind": "negative_body",
+   "note": "wording that treats a body as a flaw to hide"
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+{
+ "$schema": "../protocol/schemas/pattern-list-1.schema.json",
+ "description": "How adcopy_lib/draft.py tells that a hit of a long draft sits in a question (a title's 哪个最好？): such a hit is only listed for a person, whatever its row. From geo-skill-pack@066d886f:scripts/compute_verify.py.",
+ "fields": {"where": "sentence: looked for in the sentence that holds the hit; before: in the text of that sentence before the hit."},
+ "patterns": [
+  {"id": "asks", "pattern": "？|吗|\\?(?![A-Za-z0-9_=&%])", "flags": "", "examples": ["哪个最好？", "是广告吗"], "where": "sentence"},
+  {"id": "which", "pattern": "(哪个|哪家|哪款|哪种|哪一|哪些|谁)[^，。；！!,;]{0,16}$", "flags": "", "examples": ["哪个 AI Agent "], "where": "before"}
+ ]
+}

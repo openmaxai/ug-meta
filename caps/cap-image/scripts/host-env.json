@@ -1,0 +1,17 @@
+{
+  "made_by": "engines/release from uv.lock (python3 -m engines.release): do not edit",
+  "install": "uv pip install --require-hashes --no-deps --no-build -r scripts/host-requirements.txt",
+  "in_scripts": [
+    "agent-flow-engine",
+    "agent-flow-kit",
+    "image",
+    "ug-protocol"
+  ],
+  "checked": {
+    "python": "3.12",
+    "platforms": [
+      "x86_64-manylinux_2_28",
+      "aarch64-manylinux_2_28"
+    ]
+  }
+}

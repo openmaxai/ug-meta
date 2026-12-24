@@ -1,0 +1,308 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "A role orders specific image-edit, image, or print-resolution work. The capability handles only the jobs it owns. Since v0.9.9 new orders omit lease.",
+  "$id": "image.edit_order-1.schema.json",
+  "title": "image.edit_order/1",
+  "description": "What a role asks the image capability for: for each item one job, either done to a picture it already has (cut out the background, cut a picture from an old catalogue page, check the print resolution, make the backgrounds one, swap the maker mark, put the product in a scene) or a new picture to draw (a character's portrait, a still a video starts from).",
+  "x-contract": "image.edit_order/1",
+  "x-label": "改图要货单",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "pseudonymous",
+  "x-producer": [
+    "catalog",
+    "image-creative:planned",
+    "video-creative"
+  ],
+  "x-consumers": [
+    "image",
+    "image-edit"
+  ],
+  "x-rules": [
+    "The capability does only the job named. An editing job works on the picture in `source` and draws nothing it does not already show, except `composite_scene`. A `portrait` or `still` job draws a new picture from `prompt` and the pictures in `references`; a reference the capability cannot read refuses the item, and no other picture is used in its place.",
+    "`replace_brand_mark` and `composite_scene` need `client_consent` true: the client said yes to that change for that picture. Without it the capability refuses the item.",
+    "A `portrait` or `still` with `person` real needs `consent`, that person's authorization record, and the person's own photo among `references`; the capability refuses such an item without them, after consent.valid_until, or when `consent` stands on an item that is not real. Saying who is in the picture is the ordering role's job: it marks `person` real whenever a reference shows a real person or the picture is to look like one; the capability goes by `person` and `consent` and does not recognise faces.",
+    "The same order, item and `take` is paid for once: asked again, the capability hands back what it has.",
+    "A drawing job is paid: the capability pays only under a spend.grant/1 grant in force whose scope.request_id is the item's request.request_id and which request.producer wrote, and nothing when there is none. `provider` is an id in the capability's newest spend.quote/1 with a unit_amount (or on_lease, then `lease` names a ready gpu.order/1 machine); the capability never switches provider on its own.",
+    "`person_ref` is a pseudonym, the same one handoff.originals/1 carries: `cr-` and eight hex digits drawn at random by the role when it first records the person; it holds within one installation and means nothing in another, and the record that ties it to a person stays on the client's host.",
+    "Which capability does a job: `cutout`, `unify_background`, `crop_from_page` and `print_resolution_check` are done by `image-edit`, `portrait` and `still` by `image`. `replace_brand_mark` and `composite_scene` are done by `image-edit`. A capability refuses, item by item, a job it does not own; a role sends each job to the capability that owns it.",
+    "The answer is image.edit_result/1.",
+    "The files `references` names lie beside the order document in its exchange folder, under any name; the capability finds each by its sha256. The writer puts them there before it writes the document.",
+    "One document asks one order and is partitioned by it (protocol 3.5): exchange/image.edit_order/1/<producer>.<key>/<day>.json, the key being the order id when it is lower-case letters, digits and underscores only, else the first 12 hex digits of the order id's sha256 (the rule of image.edit_result/1). The files the document names lie in that folder.",
+    "The first line of the file is `# image.edit_order/1`."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "order",
+    "items"
+  ],
+  "properties": {
+    "contract": {"description": "The contract's own mark, image.edit_order/1, repeated inside the document.", "const": "image.edit_order/1"},
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "order": {
+      "description": "This order's id.",
+      "type": "string",
+      "minLength": 1
+    },
+    "items": {
+      "description": "One entry per job.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "item",
+          "job"
+        ],
+        "properties": {
+          "item": {
+            "description": "This job's id inside the order.",
+            "type": "string",
+            "minLength": 1
+          },
+          "job": {
+            "description": "What to do.",
+            "type": "string",
+            "enum": [
+              "cutout",
+              "crop_from_page",
+              "print_resolution_check",
+              "unify_background",
+              "replace_brand_mark",
+              "composite_scene",
+              "portrait",
+              "still"
+            ]
+          },
+          "source": {
+            "description": "The picture an editing job starts from; a drawing job has none.",
+            "type": "object",
+            "required": [
+              "file"
+            ],
+            "properties": {
+              "box": {"description": "For crop_from_page: the part of the page to cut, [left, top, right, bottom] as fractions of the page from its top left corner, 0 to 1. Absent: the capability cuts only a page that holds one picture of its own.", "type": "array", "minItems": 4, "maxItems": 4, "items": {"description": "One edge.", "type": "number", "minimum": 0, "maximum": 1}},
+              "file": {
+                "description": "Its sha256 (hex) or its path under the client's hub.",
+                "type": "string",
+                "minLength": 1
+              },
+              "page": {
+                "description": "For `crop_from_page`: the page of the file, counted from 1.",
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "client_consent": {
+            "description": "True when the client agreed to this change of this picture (required for replace_brand_mark and composite_scene).",
+            "type": "boolean"
+          },
+          "prompt": {
+            "description": "A drawing job: what the picture shows, in words.",
+            "type": "string",
+            "minLength": 1
+          },
+          "references": {
+            "description": "A drawing job: the pictures to draw from (the person's photo, the product), each by its sha256.",
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/sha256"
+            }
+          },
+          "size": {
+            "description": "A drawing job: the picture wanted, in pixels.",
+            "type": "object",
+            "required": [
+              "width",
+              "height"
+            ],
+            "properties": {
+              "width": {
+                "description": "Width in pixels.",
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "description": "Height in pixels.",
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "request": {
+            "description": "A drawing job: the request it is paid for.",
+            "type": "object",
+            "required": [
+              "producer",
+              "request_id"
+            ],
+            "properties": {
+              "producer": {
+                "description": "The role whose request it is.",
+                "type": "string",
+                "minLength": 1
+              },
+              "request_id": {
+                "description": "That request's id.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "provider": {
+            "description": "A drawing job: which provider and model draws it (spend.quote/1 providers[].id).",
+            "type": "string",
+            "minLength": 1
+          },
+          "lease": {
+            "description": "Not used since v0.9.9 (no machine is rented any more, gpu.order/1 is retired); a new order leaves it out. Was: a drawing job on an on_lease provider: the gpu.order/1 order whose machine it runs on.",
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_]*$"
+          },
+          "consent": {
+            "description": "A drawing job showing a real person: that person's authorization record (x-rules).",
+            "type": "object",
+            "required": [
+              "record",
+              "person_ref"
+            ],
+            "properties": {
+              "record": {
+                "description": "The id of the authorization record the ordering role holds for this person; never the person's name.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "^\\S+$"
+              },
+              "person_ref": {
+                "description": "The person's pseudonym (x-rules).",
+                "type": "string",
+                "pattern": "^cr-[0-9a-f]{8}$"
+              },
+              "valid_until": {
+                "description": "When the authorization ends; at or after it the capability refuses the work. Absent: the record names no end.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+              }
+            }
+          },
+          "person": {
+            "description": "A drawing job: who is in the picture: ai (a generated person), real (a real person's own face) or none.",
+            "type": "string",
+            "enum": [
+              "ai",
+              "real",
+              "none"
+            ]
+          },
+          "negative_prompt": {
+            "description": "A drawing job: what the picture must not show, in words.",
+            "type": "string",
+            "minLength": 1
+          },
+          "take": {
+            "description": "A drawing job: which take of this item, from 1; absent means 1.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "text_zone": {
+            "description": "A drawing job: the one area where text may appear, [left, top, right, bottom] in pixels; absent means the picture carries no text.",
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "description": "One edge, in pixels.",
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "quote": {
+            "description": "A drawing job: the spend.quote/1 `quote` the price was taken from.",
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "job": {
+                  "description": "A drawing job.",
+                  "enum": [
+                    "portrait",
+                    "still"
+                  ]
+                }
+              },
+              "required": [
+                "job"
+              ]
+            },
+            "then": {
+              "required": [
+                "prompt",
+                "size",
+                "request",
+                "provider",
+                "person"
+              ]
+            },
+            "else": {
+              "required": [
+                "source"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "person": {
+                  "description": "A real person's face.",
+                  "const": "real"
+                }
+              },
+              "required": [
+                "person"
+              ]
+            },
+            "then": {
+              "required": [
+                "consent",
+                "references"
+              ],
+              "properties": {
+                "references": {
+                  "description": "At least the person's own photo.",
+                  "minItems": 1
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "x-personal-fields": [
+    "items[].consent.person_ref"
+  ],
+  "$defs": {
+    "sha256": {
+      "description": "One file's SHA-256, 64 lower-case hex digits.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

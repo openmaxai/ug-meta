@@ -1,0 +1,391 @@
+{
+ "$schema": "../schemas/adcopy.category_profiles-1.schema.json",
+ "description": "What each category adds to the angles of formulas.json: the top level of Shopify's Standard Product Taxonomy (Uncategorized is no category). Read by scripts/adcopy_lib/verticals.py.",
+ "taxonomy": "v2026-08",
+ "profiles": [
+  {
+   "id": "ap",
+   "name": "Animals & Pet Supplies",
+   "label_zh": "宠物用品",
+   "selling_point_zh": "材质、配方或原料、适用体型",
+   "defaults": [
+    "selling_point",
+    "function",
+    "occasion",
+    "problem",
+    "reassurance"
+   ],
+   "excluded": [],
+   "note_zh": "宠物食品和用品不说治病、防病；兽医推荐、无谷一类要有依据。活体和濒危动物制品不做广告。"
+  },
+  {
+   "id": "aa",
+   "name": "Apparel & Accessories",
+   "label_zh": "服装配饰",
+   "selling_point_zh": "面料、成分、版型和做工",
+   "defaults": [
+    "selling_point",
+    "function",
+    "detail",
+    "occasion",
+    "problem"
+   ],
+   "excluded": [],
+   "note_zh": "成分、防水、环保认证一类要有依据；不指着顾客说身材。"
+  },
+  {
+   "id": "ae",
+   "name": "Arts & Entertainment",
+   "label_zh": "艺术与娱乐",
+   "selling_point_zh": "用料、工艺、版本或尺寸",
+   "defaults": [
+    "selling_point",
+    "detail",
+    "occasion",
+    "function"
+   ],
+   "excluded": [],
+   "note_zh": "限量、手作、正版授权一类要有依据。"
+  },
+  {
+   "id": "bt",
+   "name": "Baby & Toddler",
+   "label_zh": "母婴",
+   "selling_point_zh": "材质、适用月龄、安全结构",
+   "defaults": [
+    "selling_point",
+    "function",
+    "detail",
+    "occasion",
+    "reassurance"
+   ],
+   "excluded": [],
+   "note_zh": "无毒、不含 BPA、检测和认证要有凭证；不写 CPSC 认可；不说防窒息、防猝死，不说替代母乳。"
+  },
+  {
+   "id": "bu",
+   "name": "Bundles",
+   "label_zh": "组合装",
+   "selling_point_zh": "里面有哪几件、各是什么",
+   "defaults": [
+    "selling_point",
+    "function",
+    "occasion",
+    "reassurance"
+   ],
+   "excluded": [],
+   "note_zh": "只写组合里实有的东西；省多少钱算优惠，走优惠角度。按组合里商品的类目守规矩。"
+  },
+  {
+   "id": "bi",
+   "name": "Business & Industrial",
+   "label_zh": "工商业用品",
+   "selling_point_zh": "参数、材质、执行标准",
+   "defaults": [
+    "selling_point",
+    "function",
+    "problem",
+    "reassurance"
+   ],
+   "excluded": [],
+   "note_zh": "认证、标准、承重一类要有依据；武器弹药不做广告。"
+  },
+  {
+   "id": "co",
+   "name": "Cameras & Optics",
+   "label_zh": "相机与光学",
+   "selling_point_zh": "传感器、镜片、参数",
+   "defaults": [
+    "selling_point",
+    "function",
+    "detail",
+    "occasion",
+    "reassurance"
+   ],
+   "excluded": [],
+   "note_zh": "防水等级、兼容、认证要有依据。"
+  },
+  {
+   "id": "el",
+   "name": "Electronics",
+   "label_zh": "电子产品",
+   "selling_point_zh": "芯片、参数、续航、接口",
+   "defaults": [
+    "selling_point",
+    "function",
+    "detail",
+    "problem",
+    "reassurance"
+   ],
+   "excluded": [],
+   "note_zh": "续航和性能数字、兼容、防水、认证要有依据。"
+  },
+  {
+   "id": "fb",
+   "name": "Food, Beverages & Tobacco",
+   "label_zh": "食品饮料",
+   "selling_point_zh": "原料、产地、做法",
+   "defaults": [
+    "selling_point",
+    "function",
+    "occasion"
+   ],
+   "excluded": [],
+   "note_zh": "不说保健功效、治病、减肥；有机、无糖、清真、单一产地要有依据。烟草、电子烟不能做广告；酒按当地法律，投放限 18 岁以上。",
+   "law_category": "food"
+  },
+  {
+   "id": "fr",
+   "name": "Furniture",
+   "label_zh": "家具",
+   "selling_point_zh": "木料、面料、结构、尺寸",
+   "defaults": [
+    "selling_point",
+    "function",
+    "detail",
+    "occasion",
+    "reassurance"
+   ],
+   "excluded": [],
+   "note_zh": "实木、真皮、环保认证要有依据。",
+   "law_category": "home_goods"
+  },
+  {
+   "id": "gc",
+   "name": "Gift Cards",
+   "label_zh": "礼品卡",
+   "selling_point_zh": "面额和能用在哪里",
+   "defaults": [
+    "occasion",
+    "function",
+    "reassurance"
+   ],
+   "excluded": [
+    {
+     "angle": "selling_point",
+     "why_zh": "礼品卡没有材质和规格可卖"
+    },
+    {
+     "angle": "detail",
+     "why_zh": "礼品卡没有可看的设计细节"
+    }
+   ],
+   "note_zh": "只写能用在哪里、有没有有效期，照客户的条款。"
+  },
+  {
+   "id": "ha",
+   "name": "Hardware",
+   "label_zh": "五金",
+   "selling_point_zh": "材质、规格、承重",
+   "defaults": [
+    "selling_point",
+    "function",
+    "detail",
+    "problem",
+    "reassurance"
+   ],
+   "excluded": [],
+   "note_zh": "承重、标准、认证要有依据。"
+  },
+  {
+   "id": "hb",
+   "name": "Health & Beauty",
+   "label_zh": "健康与美妆",
+   "selling_point_zh": "成分、含量、质地",
+   "defaults": [
+    "selling_point",
+    "function",
+    "occasion",
+    "reassurance"
+   ],
+   "excluded": [],
+   "note_zh": "不说治疗、生发、去痘、淡斑、促胶原等改变身体的话；不指着顾客说皮肤或健康问题；临床测试、低敏、有机、前后对比要有依据。保健品另要按当地规定附声明。",
+   "law_category": "cosmetics"
+  },
+  {
+   "id": "hg",
+   "name": "Home & Garden",
+   "label_zh": "家居园艺",
+   "selling_point_zh": "材质、工艺、尺寸",
+   "defaults": [
+    "selling_point",
+    "function",
+    "detail",
+    "occasion",
+    "problem"
+   ],
+   "excluded": [],
+   "note_zh": "环保、实木、防水一类要有依据。",
+   "law_category": "home_goods"
+  },
+  {
+   "id": "lb",
+   "name": "Luggage & Bags",
+   "label_zh": "箱包",
+   "selling_point_zh": "面料或皮料、容量、五金",
+   "defaults": [
+    "selling_point",
+    "function",
+    "detail",
+    "occasion",
+    "problem"
+   ],
+   "excluded": [],
+   "note_zh": "真皮、防水、认证要有依据。"
+  },
+  {
+   "id": "ma",
+   "name": "Mature",
+   "label_zh": "成人用品",
+   "selling_point_zh": "材质、尺寸、清洁方式",
+   "defaults": [
+    "selling_point",
+    "function",
+    "detail"
+   ],
+   "excluded": [
+    {
+     "angle": "problem",
+     "why_zh": "写麻烦会指向读者的身体或性生活"
+    },
+    {
+     "angle": "review",
+     "why_zh": "评价多半在讲性体验，广告里不能写"
+    }
+   ],
+   "note_zh": "不写性体验和快感；情趣用品多数不能在 Meta 做广告，性健康用品限 18 岁以上、只从健康角度写。"
+  },
+  {
+   "id": "me",
+   "name": "Media",
+   "label_zh": "书籍影音",
+   "selling_point_zh": "版本、装帧、作者或内容范围",
+   "defaults": [
+    "selling_point",
+    "detail",
+    "occasion"
+   ],
+   "excluded": [],
+   "note_zh": "销量、获奖、推荐语要有依据。"
+  },
+  {
+   "id": "os",
+   "name": "Office Supplies",
+   "label_zh": "办公文具",
+   "selling_point_zh": "纸张、材质、规格",
+   "defaults": [
+    "selling_point",
+    "function",
+    "detail",
+    "occasion"
+   ],
+   "excluded": [],
+   "note_zh": "环保、认证要有依据。"
+  },
+  {
+   "id": "rc",
+   "name": "Religious & Ceremonial",
+   "label_zh": "宗教与礼仪用品",
+   "selling_point_zh": "材质、工艺、来历",
+   "defaults": [
+    "selling_point",
+    "detail",
+    "occasion"
+   ],
+   "excluded": [],
+   "note_zh": "不暗示读者的宗教身份；不许诺灵验、招财、保平安。"
+  },
+  {
+   "id": "so",
+   "name": "Software",
+   "label_zh": "软件",
+   "selling_point_zh": "功能范围、支持的系统、授权方式",
+   "defaults": [
+    "selling_point",
+    "function",
+    "problem",
+    "reassurance"
+   ],
+   "excluded": [],
+   "note_zh": "支持的系统、安全认证、效果数字要有依据。"
+  },
+  {
+   "id": "sg",
+   "name": "Sporting Goods",
+   "label_zh": "运动用品",
+   "selling_point_zh": "材质、结构、参数",
+   "defaults": [
+    "selling_point",
+    "function",
+    "detail",
+    "occasion",
+    "problem"
+   ],
+   "excluded": [],
+   "note_zh": "防水、认证、护具保护等级要有依据；不许诺减重和成绩；武器弹药不做广告。"
+  },
+  {
+   "id": "tg",
+   "name": "Toys & Games",
+   "label_zh": "玩具游戏",
+   "selling_point_zh": "材质、件数、适用年龄",
+   "defaults": [
+    "selling_point",
+    "function",
+    "detail",
+    "occasion",
+    "reassurance"
+   ],
+   "excluded": [],
+   "note_zh": "无毒、检测和安全认证要有凭证；不写 CPSC 认可。"
+  },
+  {
+   "id": "vp",
+   "name": "Vehicles & Parts",
+   "label_zh": "车辆与配件",
+   "selling_point_zh": "材质、规格、适配车型",
+   "defaults": [
+    "selling_point",
+    "function",
+    "detail",
+    "problem",
+    "reassurance"
+   ],
+   "excluded": [],
+   "note_zh": "适配车型、原厂、认证要有依据。"
+  },
+  {
+   "id": "pa",
+   "name": "Product Add-Ons",
+   "label_zh": "附加服务与配件",
+   "selling_point_zh": "加上的是什么",
+   "defaults": [
+    "selling_point",
+    "function",
+    "reassurance"
+   ],
+   "excluded": [],
+   "note_zh": "只写实有的内容；保修、刻字等条件照客户的话。"
+  },
+  {
+   "id": "se",
+   "name": "Services",
+   "label_zh": "服务",
+   "selling_point_zh": "服务内容、做法、资质",
+   "defaults": [
+    "selling_point",
+    "function",
+    "occasion",
+    "problem",
+    "reassurance"
+   ],
+   "excluded": [
+    {
+     "angle": "detail",
+     "why_zh": "服务没有看得见的实物细节"
+    }
+   ],
+   "note_zh": "资质要有依据；不许诺结果；贷款、投资回报一类不写。"
+  }
+ ]
+}

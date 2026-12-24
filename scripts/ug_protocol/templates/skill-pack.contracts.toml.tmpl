@@ -12,11 +12,10 @@ short = "asset"
 provides = []
 accepts = []
 
-# 运行中的 Agent 往哪报问题和发现：inbox 是所有包共用的收件项目；repo 是本仓库的 https 地址，写不进收件项目时退回发这里。
-# 归引擎管、不画进流程；kit 0.180.0 删了原来的 `feedback` 动词，暂由人或 Agent 照议题模板手开，见 agent-flow/engine#96。v0.6.0 起协议不再检查这一段（P18 删了，见 CHANGELOG 0.6.0）。
+# 运行中的 Agent 往回报问题和发现：repo 写本包的 GitHub 发布地址。这份文件随包发到客户主机，不写内网地址；引擎不再读 inbox，不用写。
+# 归引擎管、不画进流程；kit 0.180.0 删了原来的 `feedback` 动词，暂由人或 Agent 照议题模板手开，自动上报见 agent-flow/engine#184。v0.6.0 起协议不再检查这一段。
 [feedback]
-inbox = "https://git.coco.xyz/ug/capabilities/shared/feedback/inbox"
-repo = "https://git.coco.xyz/ug/capabilities/asset"
+repo = "https://github.com/zylos-ug/cap-asset"
 
 # 用另一个能力的库（协议 12.7，v0.5.0；P11）：不用就不写这一段。包里每个带 VENDORED 文件的目录都要在这里声明；
 # 键是 packs.yaml 里那个能力的短名（不是本包）；dir 是拷贝在本包里的目录（相对包根）；commit 是来源提交（40 位十六进制，和 VENDORED 的 commit: 行一致）。

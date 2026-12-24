@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Base: skill-pack-playbook@a7e14606:contracts/ads.results-2.schema.json (agreed for the main skill <-> channel pack contract v1.2, #402, 2026-11-24): the second version of ads.results, the money columns without `_cny` and a currency per row (ISO 4217); everything else is ads.results/1 unchanged. Changed vs that source: pack names mapped (meta-ads -> meta; video-creatives, which reads results to choose the next batch, -> creative; video-recipes -> video; image-creatives and image-recipes -> image; ads-hub -> shared; creator-program -> partnerships); copy added as a consumer (adcopy reads it in code today, which the source's list missed); the $defs count/ratio/flag/day are written inline in each column (same keywords, same meaning) because the base checker reads a TSV column's own `type` and does not follow a $ref; no column, order or rule changed. The stage, verdict and fission columns carry the ad side's own judgment: the producer is a role (meta and the other channel roles), so this is not a capability carrying a business decision (D4). qianchuan-ads and tencent-ads are kept as producers from the playbook's agreed table; their repos were not in the checked set. v0.5.0 (protocol#18 note 479248, item 1): the role `creative` is renamed `video-creative` (GitLab project 441, now ug/roles/content/video-creative) and the role part of image-creatives is the new role `image-creative` (project 460); no alias is kept. The consumer `creative` became `video-creative` (video-creatives' vidc/contracts.py read_results, cited below) and `image-creative` (image-creatives-skill-pack@6a40c8b7 scripts/pull_results.py:44 keeps every ads.results/2 file of the hub, checked at scripts/_lib/loop_io.py:172). `image` and `video` stay until the image and video splits decide whether the capabilities' own code still reads it.",
+  "$comment": "Base: skill-pack-playbook@a7e14606:contracts/ads.results-2.schema.json (agreed for the main skill <-> channel pack contract v1.2, 2026-11-24): the second version of ads.results, the money columns without `_cny` and a currency per row (ISO 4217); everything else is ads.results/1 unchanged. Changed vs that source: pack names mapped (meta-ads -> meta; video-creatives, which reads results to choose the next batch, -> creative; video-recipes -> video; image-creatives and image-recipes -> image; ads-hub -> shared; creator-program -> partnerships); copy added as a consumer (adcopy reads it in code today, which the source's list missed); the $defs count/ratio/flag/day are written inline in each column (same keywords, same meaning) because the base checker reads a TSV column's own `type` and does not follow a $ref; no column, order or rule changed. The stage, verdict and fission columns carry the ad side's own judgment: the producer is a role (meta and the other channel roles), so this is not a capability carrying a business decision (D4). qianchuan-ads and tencent-ads are kept as producers from the playbook's agreed table; their repos were not in the checked set. v0.5.0: the role `creative` is renamed `video-creative` (GitLab project 441, now ug/roles/content/video-creative) and the role part of image-creatives is the new role `image-creative` (project 460); no alias is kept. The consumer `creative` became `video-creative` (video-creatives' vidc/contracts.py read_results, cited below) and `image-creative` (image-creatives-skill-pack@6a40c8b7 scripts/pull_results.py:44 keeps every ads.results/2 file of the hub, checked at scripts/_lib/loop_io.py:172). `image` and `video` stay until the image and video splits decide whether the capabilities' own code still reads it. v0.9.7: the lead-ad role metaleads is a writer, planned (its process 3 hands the ads it made to the creative strategist's review); for it `conversions` is the number of leads. v0.9.8: the optional column `qualified`, the leads the sales side counted as qualified, so the review can compare ways of making ads by what each qualified lead cost; the lead-ad writer knows which ad each lead came from (inquiries/1 does not carry it) and reads lead.stages/1 back.",
   "$id": "ads.results-2.schema.json",
   "title": "ads.results/2",
   "description": "An ad platform's results: one row per creative, date range, plan and placement, the facts as the platform gave them, with whether the days are complete and settled. An operator writes one file a day (the whole picture as of that moment: every creative still running; a creative missing from it is unknown, not 0); makers and measurement read it.",
@@ -13,12 +13,13 @@
     "amazon:planned",
     "google:planned",
     "meta",
+    "metaleads",
     "qianchuan",
     "tencent"
   ],
   "x-consumers": [
     "adcopy",
-    "creative-strategist:planned",
+    "creative-strategist",
     "image",
     "image-creative:planned",
     "measurement:planned",
@@ -225,7 +226,7 @@
       "minimum": 0
     },
     "conversions": {
-      "description": "Conversions of the goal the operator's agent chose, whatever it is.",
+      "description": "Conversions of the goal the operator's agent chose, whatever it is; for a lead ad (writer metaleads) the number of leads.",
       "type": "number",
       "minimum": 0
     },
@@ -290,6 +291,11 @@
     "stage_reason": {
       "description": "Optional, last. Why the row's stage is what it is, one of x-vocabulary.stage_reason (low_reach: the platform never showed it, change the concept or the opening; no_conversion: shown, nobody bought, change the offer or the page).",
       "type": "string"
+    },
+    "qualified": {
+      "description": "Optional, last; written by a lead-ad writer (metaleads). Of the row's leads (`conversions`), how many the client's sales side has counted as qualified so far: a lead whose latest lead.stages/1 row says `qualified` true, as of `exported_at`. It grows while the leads are worked, so a later file may carry a larger number for the same row. Blank is unknown, never 0: a writer that cannot match its leads to their stages leaves it blank.",
+      "type": "number",
+      "minimum": 0
     }
   },
   "x-evidence": [

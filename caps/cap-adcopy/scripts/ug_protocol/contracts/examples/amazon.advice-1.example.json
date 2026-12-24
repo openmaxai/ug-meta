@@ -1,0 +1,54 @@
+# amazon.advice/1
+{
+  "producer": "amazon-consult",
+  "produced_at": "2026-12-03T02:00:00Z",
+  "market": "AA",
+  "currency": "XTS",
+  "date": "2026-12-03",
+  "lines": [
+    {
+      "number": 1,
+      "said": "活动「demo lamp」里投放「demo lamp repair kit」的出价 0.60 XTS → 0.54 XTS。31 次点击、1 单",
+      "reason": "loses_money",
+      "change": {
+        "kind": "set_bid",
+        "campaign_id": "1001",
+        "ad_group_id": "2001",
+        "target_id": "4001",
+        "target_kind": "keyword",
+        "before": 0.6,
+        "after": 0.54
+      }
+    },
+    {
+      "number": 2,
+      "said": "活动「demo lamp」里不再投「demo lamp repair」。24 次点击、0 单",
+      "reason": "no_orders",
+      "change": {
+        "kind": "add_negative",
+        "campaign_id": "1001",
+        "ad_group_id": "2001",
+        "match": "exact",
+        "text": "demo lamp repair",
+        "before": null,
+        "after": "enabled"
+      }
+    },
+    {
+      "number": 3,
+      "said": "重新打开活动「demo shade」。又能买了",
+      "reason": "stock_back",
+      "change": {
+        "kind": "enable_campaign",
+        "campaign_id": "1002",
+        "before": "paused",
+        "after": "enabled"
+      }
+    },
+    {
+      "number": 4,
+      "said": "活动「demo lamp」在搜索结果顶部的加价 0% → 20%",
+      "reason": "other"
+    }
+  ]
+}

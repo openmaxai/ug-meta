@@ -1,0 +1,172 @@
+{
+ "$schema": "../protocol/schemas/pattern-list-1.schema.json",
+ "description": "A discount or a deadline a text claims; the pack holds no confirmed offer fact, so such a text is not proposed: read by scripts/adcopy_lib/wording.py. From adcopy-skill-pack@239cf9fe:ssot/promo_patterns.tsv.",
+ "fields": {
+  "kind": "discount or deadline."
+ },
+ "patterns": [
+  {
+   "id": "discount_pct_off_en",
+   "pattern": "[0-9０-９]{1,3}(?:\\.[0-9０-９]+)?\\s*%\\s*(?:off|discount)",
+   "flags": "i",
+   "examples": [
+    "Take 20% off linen"
+   ],
+   "kind": "discount",
+   "note": "a percentage off, in English"
+  },
+  {
+   "id": "discount_up_to_en",
+   "pattern": "\\bup\\s+to\\s+[0-9０-９]{1,3}\\s*%",
+   "flags": "i",
+   "examples": [
+    "Up to 30% on shirts"
+   ],
+   "kind": "discount",
+   "note": "a percentage ceiling, in English"
+  },
+  {
+   "id": "discount_save_en",
+   "pattern": "\\bsave\\s+[$€£]?\\s?[0-9０-９]+(?:\\.[0-9０-９]+)?\\s*%?",
+   "flags": "i",
+   "examples": [
+    "Save $30 today"
+   ],
+   "kind": "discount",
+   "note": "an amount saved, in English"
+  },
+  {
+   "id": "discount_bogo_en",
+   "pattern": "\\bbuy\\s+[0-9０-９]+\\s*,?\\s*get\\s+[0-9０-９]+",
+   "flags": "i",
+   "examples": [
+    "Buy 2 get 1 free"
+   ],
+   "kind": "discount",
+   "note": "buy-and-get offers, in English"
+  },
+  {
+   "id": "discount_sale_en",
+   "pattern": "\\b(?:sale|clearance|markdown|discounts?|half[\\s-]price)\\b",
+   "flags": "i",
+   "examples": [
+    "The spring sale is on"
+   ],
+   "non_examples": [
+    "Wholesale linen"
+   ],
+   "kind": "discount",
+   "note": "a sale or discount named without a figure; the fact must exist"
+  },
+  {
+   "id": "discount_zhe_zh",
+   "pattern": "[0-9０-９]+(?:\\.[0-9０-９]+)?\\s*折",
+   "flags": "i",
+   "examples": [
+    "全場8折"
+   ],
+   "kind": "discount",
+   "note": "折 figures (8折 = 20% off); a person decides if the fact says it another way"
+  },
+  {
+   "id": "discount_amount_zh",
+   "pattern": "(?:立減|立减|折抵|現折|现折|直降|滿|满)\\s*[$¥￥]?\\s*[0-9０-９]+(?:\\.[0-9０-９]+)?",
+   "flags": "i",
+   "examples": [
+    "滿1000現折100"
+   ],
+   "kind": "discount",
+   "note": "an amount off or a spend threshold, in Chinese"
+  },
+  {
+   "id": "discount_word_zh",
+   "pattern": "特價|特价|優惠|优惠|促銷|促销|買一送一|买一送一|清倉|清仓|大促|折扣",
+   "flags": "i",
+   "examples": [
+    "春季特價開跑"
+   ],
+   "kind": "discount",
+   "note": "a promotion named without a figure; the fact must exist"
+  },
+  {
+   "id": "deadline_day_month_en",
+   "pattern": "\\b(?:ends?|ending|until|through|expires?|last\\s+day(?:\\s+is)?)\\s+(?:on\\s+)?(?<d>[0-9０-９]{1,2})(?:st|nd|rd|th)?\\s+(?<m>jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*",
+   "flags": "i",
+   "examples": [
+    "Sale ends 11 Nov"
+   ],
+   "kind": "deadline",
+   "note": "a closing date, day then month name"
+  },
+  {
+   "id": "deadline_month_day_en",
+   "pattern": "\\b(?:ends?|ending|until|through|expires?|last\\s+day(?:\\s+is)?)\\s+(?:on\\s+)?(?<m>jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?\\s+(?<d>[0-9０-９]{1,2})(?:st|nd|rd|th)?",
+   "flags": "i",
+   "examples": [
+    "Offer until Nov 11"
+   ],
+   "kind": "deadline",
+   "note": "a closing date, month name then day"
+  },
+  {
+   "id": "deadline_numeric_en",
+   "pattern": "\\b(?:ends?|ending|until|through|expires?|last\\s+day(?:\\s+is)?)\\s+(?:on\\s+)?(?<a>[0-9０-９]{1,2})[/.-](?<b>[0-9０-９]{1,2})\\b",
+   "flags": "i",
+   "examples": [
+    "Ends 11/11"
+   ],
+   "kind": "deadline",
+   "note": "a closing date in digits; month and day are taken in either order"
+  },
+  {
+   "id": "deadline_relative_en",
+   "pattern": "\\b(?:ends?|ending|expires?)\\s+(?:today|tonight|tomorrow|soon|this\\s+(?:week|weekend|friday|saturday|sunday|monday))\\b|\\b(?:today|tonight)\\s+only\\b|\\blast\\s+(?:chance|days?)\\b|\\blimited[\\s-]time\\b|\\b[0-9０-９]+\\s+(?:hours?|days?)\\s+left\\b",
+   "flags": "i",
+   "examples": [
+    "Ends tonight"
+   ],
+   "kind": "deadline",
+   "note": "a deadline without a date; the fact must exist"
+  },
+  {
+   "id": "deadline_date_before_zh",
+   "pattern": "(?<m>[0-9０-９]{1,2})\\s*月\\s*(?<d>[0-9０-９]{1,2})\\s*[日號号]?\\s*(?:截止|結束|结束|前|止|為止|为止)",
+   "flags": "i",
+   "examples": [
+    "11月11日截止"
+   ],
+   "kind": "deadline",
+   "note": "month and day first, then the closing word"
+  },
+  {
+   "id": "deadline_date_after_zh",
+   "pattern": "(?:截止|結束|结束|至|止)\\s*(?:於|于)?\\s*(?<m>[0-9０-９]{1,2})\\s*月\\s*(?<d>[0-9０-９]{1,2})",
+   "flags": "i",
+   "examples": [
+    "活動至11月11日"
+   ],
+   "kind": "deadline",
+   "note": "the closing word first, then month and day"
+  },
+  {
+   "id": "deadline_numeric_zh",
+   "pattern": "(?:截止|結束|结束|至)\\s*(?:於|于)?\\s*(?<a>[0-9０-９]{1,2})\\s*[/.-]\\s*(?<b>[0-9０-９]{1,2})",
+   "flags": "i",
+   "examples": [
+    "優惠至11/11"
+   ],
+   "kind": "deadline",
+   "note": "a closing date in digits; month and day are taken in either order"
+  },
+  {
+   "id": "deadline_relative_zh",
+   "pattern": "限時|限时|最後一天|最后一天|最後機會|最后机会|倒數|倒数|只到今天|僅限今天|仅限今天|今日限定|今天截止",
+   "flags": "i",
+   "examples": [
+    "限時三天"
+   ],
+   "kind": "deadline",
+   "note": "a deadline without a date; the fact must exist"
+  }
+ ]
+}

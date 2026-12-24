@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.8.42: for process 8 (p8_A5) of the role inbound, before any code; draft. v0.9.3: a reply to a contact form is written with `form_send_id` instead of `mail_id`; no key was removed, so still /1.",
+  "$id": "mail.replies-1.schema.json",
+  "title": "mail.replies/1",
+  "description": "What came back to the mails sent: each answer, bounce or automatic reply, by the id of the mail it answers. The letter stays in a message file on the install.",
+  "x-contract": "mail.replies/1",
+  "x-label": "收到的回信",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "pseudonymous",
+  "x-personal-fields": [
+    "replies[].subject_id"
+  ],
+  "x-producer": [
+    "mail:planned"
+  ],
+  "x-consumers": [
+    "inbound:planned",
+    "outbound:planned"
+  ],
+  "x-rules": [
+    "One file is one hand-over, in its own directory: partitioned by `batch`. A reader reads every batch and keeps each reply `id` once.",
+    "A reply `id` is the capability's own, never the letter's Message-ID, which carries the sender's domain; `record`'s file name does not carry it either.",
+    "`mail_id` is the `id` of the change in mail.sends/1 that the reply answers; `form_send_id` is the `id` of the change in form.sends/1 that it answers (a contact form on the company's own site, the answer coming into the same mailbox). A reply has exactly one of them. That no reply came is not written: the reader tells it from the time.",
+    "The capability reads only the letters that belong to a contact it made: one it can tie to a mail it sent or to a form it sent, by its own means (the letter's reference to the mail, what the form asked the answer to be sent to). A letter it cannot tie to either is not read, and nothing of it is written into any file here, nor in `record`.",
+    "`stop` true: the person asked for no more mail. The reader never plans another mail to them, whatever `kind` the reply is.",
+    "`record` is the absolute path of a message file on this install, outside the exchange folder; the subject, the text and the address are there and nowhere in this file.",
+    "`subject_id` is the one the mail was sent with, the writer's pseudonym on this installation.",
+    "No person's name, email address or telephone number is in this file."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "batch",
+    "replies"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "batch": {
+      "description": "This hand-over's id, new for each file.",
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "replies": {
+      "description": "What came back.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "kind",
+          "stop",
+          "record"
+        ],
+        "properties": {
+          "id": {
+            "description": "This reply's id, the same each time the same message is read.",
+            "type": "string",
+            "minLength": 1
+          },
+          "mail_id": {
+            "description": "The `id` of the mail it answers; exactly one of `mail_id` and `form_send_id` is given.",
+            "type": "string",
+            "minLength": 1
+          },
+          "form_send_id": {
+            "description": "The `id` of the change in form.sends/1 that it answers: a reply to a contact form that was filled in and sent, which has no mail. Exactly one of `mail_id` and `form_send_id` is given.",
+            "type": "string",
+            "minLength": 1
+          },
+          "at": {
+            "description": "When it was received (RFC 3339, UTC, ending in Z).",
+            "type": "string",
+            "minLength": 1,
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "kind": {
+            "description": "`answer`: a person wrote; `bounce`: the mail was not delivered; `auto`: an automatic reply.",
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "answer",
+              "bounce",
+              "auto"
+            ]
+          },
+          "stop": {
+            "description": "The person asked for no more mail.",
+            "type": "boolean"
+          },
+          "record": {
+            "description": "The message file.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^/"
+          },
+          "subject_id": {
+            "description": "The `subject_id` of the mail answered.",
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "oneOf": [
+          {
+            "description": "It answers a mail.",
+            "required": [
+              "mail_id"
+            ]
+          },
+          {
+            "description": "It answers a contact form.",
+            "required": [
+              "form_send_id"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

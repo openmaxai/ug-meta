@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "social.accounts-1.schema.json",
   "title": "social.accounts/1",
-  "description": "A market's local competitor accounts on Instagram, Facebook and TikTok, each with its role (a person's confirmed verdict or the producer's computed proposal), how it was found and its videos worth learning from, and optionally the market's Meta Ad Library ads with the days they ran.",
+  "description": "A market's local competitor accounts on Instagram, Facebook, TikTok, LinkedIn (company pages) and YouTube (channels), each with its role (a person's confirmed verdict or the producer's computed proposal), how it was found and its videos worth learning from, and optionally the market's Meta Ad Library ads with the days they ran.",
   "$comment": "Base version from competitor-research@0933bc3b:contracts/social.accounts-1.schema.json, the only copy (meta reads it without vendoring). Changed vs the source: $schema kept (2020-12); added the x- keys the first import lost (producer competitor-research; consumer meta, whose scripts/_lib/competitor_ads.py reads demand_ads; no other pack reads this file in code: ad-library and social-library read competitors.list/1, not this); a one-sentence description on every property; typed what the source left as bare objects (handles map, relevance, counts, ranking.baseline, why[].term and seed, which the writer writes); description no longer restates the mark line. x-status draft -> agreed: writer and meta's reader were checked field by field for demand_ads; the account rows have no reader in code yet. D4: `demand_ads.min_days` and its split into `qualifying` (run_days >= min_days) and `watching` (still running, fewer days, with enters_on) apply a business threshold, the client's confirmed `report_long_run_days` (what counts as a long-running, i.e. winning, ad), inside the capability. The facts (run_days, start_day, end_day, active, read_at) stay on every row; the split is kept unchanged because meta reads it today, and x-rules say it is a view the role may recompute against its own threshold. Moving the threshold to meta (meta holds report_long_run_days and passes it, or the producer lists every dated running/recent ad unsplit) is a follow-up; meta's competitor_ads.py:5 currently says it holds no number of its own, which D4 reverses.",
   "type": "object",
   "x-contract": "social.accounts/1",
@@ -14,7 +14,7 @@
     "competitor-research"
   ],
   "x-consumers": [
-    "competitor:planned",
+    "competitive-analyst:planned",
     "meta:planned"
   ],
   "x-evidence": [
@@ -27,7 +27,8 @@
     "An account's `keys` are unique across `accounts` and `dropped`; a demand_ad's `account` names an account of the file.",
     "No commenter or private person is listed; captions are cut at 120 characters and never rewritten; demand_ads carries no ad text.",
     "`demand_ads.qualifying` rows have run_days >= min_days; `watching` rows are active with run_days < min_days and carry enters_on and days_to_enter; `undated` counts ads with no start day.",
-    "D4: min_days is a business threshold (the client's report_long_run_days); the qualifying/watching split is a convenience view of the facts on each row, and a role may re-split qualifying plus watching by its own threshold over run_days, start_day and active."
+    "D4: min_days is a business threshold (the client's report_long_run_days); the qualifying/watching split is a convenience view of the facts on each row, and a role may re-split qualifying plus watching by its own threshold over run_days, start_day and active.",
+    "`li` is a company's page, never a person's profile. What an account posted is not here but in posts.library/1: its `medium` and `account` are the platform and the handle of a key here (medium linkedin, account demo-lift-works is `li:demo-lift-works`)."
   ],
   "required": [
     "producer",
@@ -204,16 +205,16 @@
         },
         "keys": {
           "type": "array",
-          "description": "The account's platform keys, `ig:`, `fb:` or `tt:` then the lower-case handle.",
+          "description": "The account's platform keys, `ig:`, `fb:`, `tt:`, `li:` (a LinkedIn company page's name) or `yt:` (a YouTube channel's handle, without @), then the lower-case handle.",
           "minItems": 1,
           "items": {
             "type": "string",
-            "pattern": "^(ig|fb|tt):[a-z0-9._]+$"
+            "pattern": "^((ig|fb|tt):[a-z0-9._]+|(li|yt):[a-z0-9][a-z0-9._-]*)$"
           }
         },
         "handles": {
           "type": "object",
-          "description": "Per platform (ig, fb, tt): the handle, its followers, where it was found and when it was read.",
+          "description": "Per platform (ig, fb, tt, li, yt): the handle, its followers, where it was found and when it was read.",
           "additionalProperties": {
             "type": "object",
             "properties": {

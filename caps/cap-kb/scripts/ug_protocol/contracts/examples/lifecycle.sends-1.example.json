@@ -1,0 +1,62 @@
+# lifecycle.sends/1
+{
+  "messages": [
+    {
+      "audience": [
+        "DEMO all subscribers"
+      ],
+      "buyers_after": 19,
+      "buyers_after_repeat": 15,
+      "channel": "email",
+      "clicked_unique": 168,
+      "delivered": 4150,
+      "final": true,
+      "kind": "campaign",
+      "message_id": "DEMO-M1",
+      "name": "DEMO new arrivals",
+      "net_after": 8120,
+      "orders_after": 20,
+      "parent_id": "DEMO-C1",
+      "parent_name": "DEMO new arrivals",
+      "recipients": 4200,
+      "reported_orders": 11,
+      "reported_value": 7620,
+      "send_day": "2026-11-10",
+      "unsubscribed": 9
+    },
+    {
+      "audience": [
+        "added to cart, did not pay"
+      ],
+      "buyers_after": 3,
+      "buyers_after_repeat": 1,
+      "channel": "email",
+      "clicked_unique": 8,
+      "final": true,
+      "kind": "flow",
+      "message_id": "DEMO-M2",
+      "name": "DEMO cart reminder 1",
+      "net_after": 1240,
+      "orders_after": 3,
+      "parent_id": "DEMO-F1",
+      "parent_name": "DEMO cart reminder",
+      "recipients": 44,
+      "reported_orders": 2,
+      "reported_value": 1310,
+      "send_day": "2026-11-10"
+    }
+  ],
+  "meta": {
+    "after_days": 7,
+    "currency": "XTS",
+    "from": "2026-11-10",
+    "reported_window": "5 days after an email open or click",
+    "reported_window_assumed": true,
+    "shop_orders_to": "2026-11-17",
+    "timezone": "Asia/Demo",
+    "to": "2026-11-10",
+    "tool": "klaviyo"
+  },
+  "produced_at": "2026-11-18T07:00:00+08:00",
+  "producer": "measurement"
+}

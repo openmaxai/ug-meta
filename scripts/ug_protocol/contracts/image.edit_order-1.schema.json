@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in v0.5.46 (#69, registered on the coordinator's go of 2026-12-09 for the three places the catalog role lacked, as the issue suggested). Names and first fields only: the repos settle the fields together when the code is written, as prospect.request/1 (#57). v0.5.71 (ug/base/protocol#121, the owner 2026-12-10): the same order also draws new pictures, for video-creative: a character's portrait (定妆照, p6_F3 and casting before p8) and the stills a video starts from; reference behaviour: the old video pack's vidc/cast.py, autostill.py, stillcheck.py (Qwen-Image). Extended rather than a new image.draw_order/1: `source` is now required by the editing jobs only (draft, no code reads it yet).",
+  "$comment": "A role orders specific image-edit, image, or print-resolution work. The capability handles only the jobs it owns. Since v0.9.9 new orders omit lease.",
   "$id": "image.edit_order-1.schema.json",
   "title": "image.edit_order/1",
   "description": "What a role asks the image capability for: for each item one job, either done to a picture it already has (cut out the background, cut a picture from an old catalogue page, check the print resolution, make the backgrounds one, swap the maker mark, put the product in a scene) or a new picture to draw (a character's portrait, a still a video starts from).",
@@ -11,11 +11,12 @@
   "x-personal-data": "pseudonymous",
   "x-producer": [
     "catalog",
-    "video-creative",
-    "white-board:planned"
+    "image-creative:planned",
+    "video-creative"
   ],
   "x-consumers": [
-    "image"
+    "image",
+    "image-edit"
   ],
   "x-rules": [
     "The capability does only the job named. An editing job works on the picture in `source` and draws nothing it does not already show, except `composite_scene`. A `portrait` or `still` job draws a new picture from `prompt` and the pictures in `references`; a reference the capability cannot read refuses the item, and no other picture is used in its place.",
@@ -24,6 +25,7 @@
     "The same order, item and `take` is paid for once: asked again, the capability hands back what it has.",
     "A drawing job is paid: the capability pays only under a spend.grant/1 grant in force whose scope.request_id is the item's request.request_id and which request.producer wrote, and nothing when there is none. `provider` is an id in the capability's newest spend.quote/1 with a unit_amount (or on_lease, then `lease` names a ready gpu.order/1 machine); the capability never switches provider on its own.",
     "`person_ref` is a pseudonym, the same one handoff.originals/1 carries: `cr-` and eight hex digits drawn at random by the role when it first records the person; it holds within one installation and means nothing in another, and the record that ties it to a person stays on the client's host.",
+    "Which capability does a job: `cutout`, `unify_background`, `crop_from_page` and `print_resolution_check` are done by `image-edit`, `portrait` and `still` by `image`. `replace_brand_mark` and `composite_scene` are done by `image-edit`. A capability refuses, item by item, a job it does not own; a role sends each job to the capability that owns it.",
     "The answer is image.edit_result/1.",
     "The files `references` names lie beside the order document in its exchange folder, under any name; the capability finds each by its sha256. The writer puts them there before it writes the document.",
     "One document asks one order and is partitioned by it (protocol 3.5): exchange/image.edit_order/1/<producer>.<key>/<day>.json, the key being the order id when it is lower-case letters, digits and underscores only, else the first 12 hex digits of the order id's sha256 (the rule of image.edit_result/1). The files the document names lie in that folder.",
@@ -166,7 +168,7 @@
             "minLength": 1
           },
           "lease": {
-            "description": "A drawing job on an on_lease provider: the gpu.order/1 order whose machine it runs on.",
+            "description": "Not used since v0.9.9 (no machine is rented any more, gpu.order/1 is retired); a new order leaves it out. Was: a drawing job on an on_lease provider: the gpu.order/1 order whose machine it runs on.",
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9_]*$"
           },

@@ -1,0 +1,14 @@
+{
+ "ok": true,
+ "verb": "pull",
+ "pack": "shopify",
+ "source": "shop",
+ "as_of": "2026-12-07T08:00:00Z",
+ "fetched": [
+  {
+   "path": "/srv/demo/data/shopify/raw/orders-2026-12-07.json",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "bytes": 40960
+  }
+ ]
+}

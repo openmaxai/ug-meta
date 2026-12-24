@@ -1,0 +1,204 @@
+# social.comment_digest/1
+{
+ "schema": "social.comment_digest/1",
+ "post": {
+  "platform": "instagram",
+  "id": "DEMOreel01",
+  "url": "https://social.demo.test/reel/DEMOreel01",
+  "posted_at": "2026-10-20"
+ },
+ "coverage": {
+  "total": 1884,
+  "fetched": 5,
+  "coverage": 0.0027,
+  "order": "top",
+  "span": {
+   "first": "2026-11-19",
+   "last": "2026-11-22"
+  },
+  "source": "dataset",
+  "labels": [
+   "thin_sample",
+   "early_missing"
+  ],
+  "periods": {
+   "early_days": 14,
+   "early": {
+    "comments": 0,
+    "people": 0
+   },
+   "later": {
+    "comments": 5,
+    "people": 5
+   },
+   "undated": {
+    "comments": 0,
+    "people": 0
+   },
+   "early_covered": false
+  },
+  "ready": false
+ },
+ "comments": 5,
+ "people": 5,
+ "state": "complete",
+ "unassigned": [],
+ "groups": [
+  {
+   "group": "own_story",
+   "intent": "own_experience",
+   "label_en": "Own story",
+   "label_zh": "亲身经历",
+   "comments": 1,
+   "people": 1,
+   "share": 0.2,
+   "quotes": [
+    "minha filha quase caiu"
+   ],
+   "periods": {
+    "early": {
+     "people": 0,
+     "share": 0.0
+    },
+    "later": {
+     "people": 1,
+     "share": 0.2
+    }
+   }
+  },
+  {
+   "group": "purchase_intent",
+   "intent": "purchase_intent",
+   "label_en": "Purchase intent",
+   "label_zh": "购买意向",
+   "comments": 1,
+   "people": 1,
+   "share": 0.2,
+   "quotes": [
+    "quanto custa esse modelo?"
+   ],
+   "kinds": {
+    "price": 1
+   },
+   "periods": {
+    "early": {
+     "people": 0,
+     "share": 0.0
+    },
+    "later": {
+     "people": 1,
+     "share": 0.2
+    }
+   }
+  },
+  {
+   "group": "pre_purchase_question",
+   "intent": "pre_purchase_question",
+   "label_en": "Pre-purchase question",
+   "label_zh": "购前疑问",
+   "comments": 1,
+   "people": 1,
+   "share": 0.2,
+   "quotes": [
+    "tem link?"
+   ],
+   "periods": {
+    "early": {
+     "people": 0,
+     "share": 0.0
+    },
+    "later": {
+     "people": 1,
+     "share": 0.2
+    }
+   }
+  },
+  {
+   "group": "tag_friend",
+   "intent": "tag_friend",
+   "label_en": "Tags a friend",
+   "label_zh": "@朋友",
+   "comments": 1,
+   "people": 1,
+   "share": 0.2,
+   "quotes": [
+    "@amiga olha isso"
+   ],
+   "periods": {
+    "early": {
+     "people": 0,
+     "share": 0.0
+    },
+    "later": {
+     "people": 1,
+     "share": 0.2
+    }
+   }
+  },
+  {
+   "group": "other",
+   "intent": "other",
+   "label_en": "Other",
+   "label_zh": "其他",
+   "comments": 1,
+   "people": 1,
+   "share": 0.2,
+   "quotes": [
+    "😂😂"
+   ],
+   "periods": {
+    "early": {
+     "people": 0,
+     "share": 0.0
+    },
+    "later": {
+     "people": 1,
+     "share": 0.2
+    }
+   }
+  }
+ ],
+ "worries": [
+  {
+   "line": "a child can fall",
+   "groups": [
+    "own_story"
+   ],
+   "people": 1,
+   "quotes": [
+    "minha filha quase caiu"
+   ]
+  }
+ ],
+ "aspirations": [],
+ "topics": [
+  {
+   "topic": "children falling",
+   "side": "worry",
+   "seed": "safety",
+   "comments": 1,
+   "people": 1,
+   "share": 0.2,
+   "intents": {
+    "own_experience": 1
+   },
+   "groups": [
+    "own_story"
+   ],
+   "quotes": [
+    "minha filha quase caiu"
+   ],
+   "line": "a child can fall",
+   "periods": {
+    "early": {
+     "people": 0,
+     "share": 0.0
+    },
+    "later": {
+     "people": 1,
+     "share": 0.2
+    }
+   }
+  }
+ ]
+}

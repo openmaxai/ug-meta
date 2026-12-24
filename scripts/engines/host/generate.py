@@ -11,7 +11,7 @@
   scripts/host.py      the host verbs (engines/host/cli.py), what the hooks and the scheduler's prompts call.
   hooks/<hook>.js      configure, post-install, post-upgrade, pre-upgrade, pre-uninstall: zylos runs a hook as `node <file>`
                        from the pack's folder; each one only runs `python3 scripts/host.py <verb>` with the same stdin and exit
-                       status, the verb the hook's name except pre-upgrade's, `snapshot` (VERBS).
+                       status. The two post hooks install bundled components before the pack verb. The verb the hook's name except pre-upgrade's, `snapshot` (VERBS).
                        zylos aborts the upgrade when it exits non-zero, and runs it before it touches the installed tree.
                        Which release's hook runs depends on zylos-core (checked on its tags): 1.1.0 on, the
                        release being installed (its staged copy), so the first upgrade to a release with it snapshots;
@@ -33,7 +33,6 @@ from __future__ import annotations
 
 import json
 import re
-from pathlib import Path
 
 from .install import AGENT, TO
 from .manifest import Manifest
@@ -78,9 +77,117 @@ process.exit(r.status === null ? 1 : r.status);
 '''
 
 
+# The release assembles runner/ and caps/ after generate.write, so discover the
+# component directories at hook time. Keep the other lifecycle hooks unchanged.
+BUNDLED_HOOK = r'''// @MARK@
+const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '..');
+
+function versionOf(source) {
+  // The release writes a top-level version into every bundled SKILL.md.
+  const skill = fs.readFileSync(path.join(source, 'SKILL.md'), 'utf8');
+  const front = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(skill);
+  const version = front && /^version:[ \t]*["']?(v?\d+\.\d+\.\d+(?:[-+][\w.+-]+)?)["']?[ \t]*(?:#.*)?$/m.exec(front[1]);
+  if (!version) throw new Error('缺少可识别的 SKILL.md version');
+  return version[1].replace(/^v/, '');
+}
+
+function checked(result, detail) {
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error(detail || result.stderr?.trim() || result.stdout?.trim() ||
+      (result.signal ? `signal ${result.signal}` : `exit ${result.status}`));
+  }
+}
+
+function install(name, source) {
+  const version = versionOf(source);
+  const info = spawnSync('zylos', ['info', name, '--json'], { encoding: 'utf8' });
+  if (info.status === 1 && info.stderr.trim() === `Error: Component "${name}" is not installed.`) {
+    checked(spawnSync('zylos', ['add', source, '--yes'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }));
+    console.log(`${name} ${version}：已安装`);
+    return;
+  }
+  checked(info);
+  const installed = JSON.parse(info.stdout);
+  if (installed.name !== name || typeof installed.version !== 'string' || !installed.version.trim()) {
+    throw new Error('zylos info 未返回组件版本');
+  }
+  const current = installed.version.trim();
+  if (current.replace(/^v/, '') === version) {
+    console.log(`${name}：已是 ${current}，跳过`);
+    return;
+  }
+
+  const upgrade = spawnSync('zylos', ['upgrade', source, '--yes', '--skip-eval', '--json'], { encoding: 'utf8' });
+  let receipt;
+  try {
+    receipt = JSON.parse(upgrade.stdout);
+  } catch (error) {
+    checked(upgrade);
+    throw new Error('zylos upgrade 未返回有效 JSON');
+  }
+  if (upgrade.status === 1 && receipt?.error === 'downgrade_refused') {
+    console.log(`${name}：主机上是更高版本 ${current}，跳过`);
+    return;
+  }
+  checked(upgrade, receipt?.message || receipt?.error);
+  if (receipt?.success !== true || receipt.pending || receipt.cancelled) {
+    throw new Error(receipt?.message || receipt?.error || 'zylos upgrade 未完成');
+  }
+  console.log(receipt.hasUpdate === false ? `${name}：已是 ${receipt.current || version}，跳过` : `${name} ${version}：已升级`);
+}
+
+let component = 'agent-flow';
+function directory(folder) {
+  try {
+    return fs.lstatSync(folder).isDirectory();
+  } catch (error) {
+    if (error.code === 'ENOENT') return false;
+    throw error;
+  }
+}
+try {
+  const runner = path.join(root, 'runner');
+  const hasRunner = directory(runner);
+  const caps = path.join(root, 'caps');
+  const names = directory(caps) ? fs.readdirSync(caps, { withFileTypes: true })
+    .filter(entry => entry.isDirectory()).map(entry => entry.name).sort() : [];
+  if (hasRunner || names.length) {
+    const core = spawnSync('zylos', ['--version'], { encoding: 'utf8' });
+    checked(core);
+    const version = /^v?(\d+)\.(\d+)\.(\d+)(-[\w.-]+)?(?:\+[\w.-]+)?$/.exec(core.stdout.trim());
+    if (!version) throw new Error('无法识别 zylos-core 版本');
+    if (Number(version[1]) === 0 || (version[1] === '1' && version[2] === '0' && version[3] === '0' && version[4])) {
+      console.error('安装未生效：zylos-core 需 ≥1.0.0，先跑 zylos upgrade --self');
+      process.exit(1);
+    }
+  }
+  if (hasRunner) install(component, runner);
+  for (const name of names) {
+    component = name;
+    install(name, path.join(caps, name));
+  }
+} catch (error) {
+  const detail = error.message.replace(/\s+/g, ' ').trim();
+  console.error(`安装未生效：${component}，${detail}；修好后在 ${root} 跑 node hooks/post-install.js`);
+  process.exit(1);
+}
+
+const r = spawnSync('python3', [path.join(root, 'scripts', 'host.py'), '@HOOK@'], { stdio: 'inherit' });
+process.exit(r.status === null ? 1 : r.status);
+'''
+
+
 def files(m: Manifest) -> dict[str, str]:
     out = {m.launcher: BIN, "scripts/host.py": HOST_PY}
-    out.update({f"hooks/{h}.js": HOOK.format(mark=MARK, hook=VERBS.get(h, h)) for h in HOOKS})
+    for hook in HOOKS:
+        verb = VERBS.get(hook, hook)
+        body = (BUNDLED_HOOK.replace("@MARK@", MARK).replace("@HOOK@", verb)
+                if hook in {"post-install", "post-upgrade"} else HOOK.format(mark=MARK, hook=verb))
+        out[f"hooks/{hook}.js"] = body
     return out
 
 
@@ -90,9 +197,9 @@ def front(m: Manifest) -> dict[str, object]:
     to = [{"name": f"{TO}{r['word'].upper()}", "description": f"where {r['word']} ({r['means']}) is told on this host: "
            "CHANNEL ENDPOINT, e.g. lark oc_xxx"} for r in m.recipients
           if r["word"] != AGENT]                         # this agent: told by a scheduler prompt, no chat
-    steps = (f"If zylos ran no hook (an install from a conversation): in the pack's folder run `node hooks/configure.js` "
-             f"with the config values as one JSON object on stdin, then `node hooks/post-install.js`. Then `python3 "
-             f"scripts/host.py status` lists what is still missing (connections, recipients, held tasks).")
+    steps = ("If zylos ran no hook (an install from a conversation): in the pack's folder run `node hooks/configure.js` "
+             "with the config values as one JSON object on stdin, then `node hooks/post-install.js`. Then `python3 "
+             "scripts/host.py status` lists what is still missing (connections, recipients, held tasks).")
     return {"name": m.install_name, "version": m.version, "bin": {m.bin: m.launcher},
             "lifecycle": {"hooks": {h: f"hooks/{h}.js" for h in HOOKS}},
             "config": {"required": [c for c, d in zip(conn, m.connections) if d["required"]] + to,

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in 0.8.18 (ug/roles/sales/catalog#15, ruling R30). The catalog role's own code for checking, laying out, printing and matching a brochure moves into the capability `brochure`; this is what the role asks of it. Names and the envelope only: the documents inside `inputs` are the capability's own formats (its `schemas/brochure.<name>-1.schema.json`, closed, printed by `openmax-brochure schema <name>`), because a contract may not be closed (rule 2) and a typo in a record must not quietly change what blocks a clean copy. Same shape as image.edit_order/1 and image.edit_result/1.",
+  "$comment": "New in 0.8.18. The catalog role's own code for checking, laying out, printing and matching a brochure moves into the capability `brochure`; this is what the role asks of it. Names and the envelope only: the documents inside `inputs` are the capability's own formats (its `schemas/brochure.<name>-1.schema.json`, closed, printed by `openmax-brochure schema <name>`), because a contract may not be closed (rule 2) and a typo in a record must not quietly change what blocks a clean copy. Same shape as image.edit_order/1 and image.edit_result/1.",
   "$id": "brochure.order-1.schema.json",
   "title": "brochure.order/1",
   "description": "What a role asks the brochure capability for: one job on one catalog, with everything the job reads inside the document. The capability keeps nothing between two orders.",

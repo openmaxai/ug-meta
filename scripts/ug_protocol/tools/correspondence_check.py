@@ -330,15 +330,14 @@ def contradictions(flows: list[Workflow], m: Machine) -> list[dict]:
 def render(pack: pathlib.Path, flows: list[Workflow], m: Machine, rs: Rulings) -> str:
     loose = unplaced(flows, rs, pack)
     clash, left = contradictions(flows, m), uncovered(flows, m)
-    link = lambda w: f"[{w.title}]({w.file})"  # noqa: E731
+    link = lambda w: f"[{w.title}](../../processes/{w.stem}.bpmn)"  # noqa: E731
     box = lambda w, sid: w.steps[sid].what  # noqa: E731
     out = [f"{GEN_MARK}：processes/*.bpmn、machine/*.scxml、decisions/*.dmn、docs/decisions/ 是它的源。 -->",
            "# 业务流程：负责人看和改的这一层", "",
            f"每条流程只有一份手写的模型：`processes/<n>-<slug>.bpmn`；本页是 `{VENDOR_DIR}/tools/correspondence_check.py` 从 BPMN、SCXML、DMN 和裁决文件生成的，不手改。"
-           "各流程页（`<n>-<slug>.md`）和流程地图是 0.6.0 之前生成的快照，现在没有生成器、也没有检查比对它们，没有的就是已删。"
            "负责人要改流程，直接说（或改 BPMN），改完重新生成。",
            "每一步的「依据」写管它的现行决定：只写编号，链到 docs/decisions/ 里那条决定的文件，原话和出处只在那个文件里；"
-           "还没找到的写「待定」；被取代的决定折在各页最底下。", "",
+           "还没找到的写「待定」；被取代的决定不列。", "",
            f"**矛盾 {len(clash)} 处 · 机器上有、流程里没有的节点 {len(left)} 个（共 {len(m.nodes)} 个） · "
            f"待定的步骤 {sum(len(pending(w)) for w in flows)} 个 · 没归页的决定 {len(loose)} 条**", "",
            "## 矛盾（两条流程对同一步之后做什么说法不一）", ""]
@@ -365,7 +364,7 @@ def render(pack: pathlib.Path, flows: list[Workflow], m: Machine, rs: Rulings) -
     for kind in KINDS:
         out += [f"| {kind} | {m.nodes[i].zh.replace('|', '/')} `{i}` |" for i in left if m.nodes[i].kind == kind]
     out += ["", "</details>", "", "## 怎么算的", "", "| 名称 | 规则 |", "| --- | --- |",
-            "| 步骤 | BPMN 里的一个 task、网关或等待（流程页步骤表的一行） |",
+            "| 步骤 | BPMN 里的一个 task、网关或等待 |",
             "| 节点 | 机器上的区状态、生命状态、判断节点（`<ug:question>`）、决策表（`decisions/<键>`）、闸（`gates/<闸>`） |",
             "| 未覆盖 | 机器上的节点，没有任何一步落在它上面 |",
             "| 待定 | 带 `ug:pending` 的步骤：还没有找到管它的现行决定，或者一个未了结的 issue 还没定它 |",

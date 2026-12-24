@@ -1,0 +1,10 @@
+{
+ "ok": true,
+ "verb": "import",
+ "pack": "asset",
+ "contract": "handoff.needs/1",
+ "file": {
+  "path": "/srv/demo/hub/exchange/handoff.needs/1/kb/2026-12-07.json",
+  "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+ }
+}

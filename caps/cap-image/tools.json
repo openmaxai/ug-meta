@@ -1,0 +1,1393 @@
+{
+ "$schema": "server-tools-1.schema.json",
+ "description": "The image capability's core (protocol 12.22): how a picture is classed, which reference ads are taken apart, how pictures group into forms, and how the forms rank in the account's own ads, and which editing jobs are done and whether their result may be used.",
+ "tools": [
+  {
+   "name": "reader_classify",
+   "title": "Ratio and layout class",
+   "description": "Gives each picture's ratio class and layout class from what the image reader measured on it (size, colours, text blocks). The classes decide which pictures share a form.",
+   "inputSchema": {
+    "description": "The pictures to classify.",
+    "type": "object",
+    "properties": {
+     "pictures": {
+      "description": "{key: the reader's measures of one picture}; the key comes back unchanged (the picture's sha256).",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+       "description": "What the reader measured on one picture.",
+       "type": "object",
+       "properties": {
+        "size": {
+         "description": "The picture's size in pixels.",
+         "type": "object",
+         "properties": {
+          "w": {
+           "description": "Width.",
+           "type": "integer",
+           "minimum": 1
+          },
+          "h": {
+           "description": "Height.",
+           "type": "integer",
+           "minimum": 1
+          }
+         },
+         "required": [
+          "w",
+          "h"
+         ]
+        },
+        "colours": {
+         "description": "The picture's colours.",
+         "type": "object",
+         "properties": {
+          "dominant": {
+           "description": "How many colours hold a share worth counting.",
+           "type": "integer",
+           "minimum": 0
+          },
+          "largest_share": {
+           "description": "The largest colour's share of the pixels.",
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          }
+         },
+         "required": [
+          "dominant",
+          "largest_share"
+         ]
+        },
+        "text": {
+         "description": "The picture's text, measured; never its words.",
+         "type": "object",
+         "properties": {
+          "area_share": {
+           "description": "The share of the picture the text covers.",
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "blocks": {
+           "description": "The text blocks in reading order.",
+           "type": "array",
+           "items": {
+            "description": "One text block the reader found, in reading order.",
+            "type": "object",
+            "properties": {
+             "box": {
+              "description": "x, y, width, height as fractions of the picture (y from the top).",
+              "type": "array",
+              "items": {
+               "type": "number"
+              },
+              "minItems": 4,
+              "maxItems": 4
+             },
+             "lines": {
+              "description": "How many text lines the block holds.",
+              "type": "integer",
+              "minimum": 1
+             },
+             "cell": {
+              "description": "The block's cell of the 3 by 3 grid, r<row>c<column>.",
+              "type": "string",
+              "pattern": "^r[0-2]c[0-2]$"
+             },
+             "kind": {
+              "description": "What the block says, by the reader's patterns.",
+              "type": "string",
+              "enum": [
+               "claim",
+               "price",
+               "cta",
+               "social_proof"
+              ]
+             },
+             "chip": {
+              "description": "The opaque chip the block stands on, or null.",
+              "type": [
+               "object",
+               "null"
+              ]
+             }
+            },
+            "required": [
+             "box",
+             "cell",
+             "chip"
+            ]
+           }
+          }
+         },
+         "required": [
+          "area_share",
+          "blocks"
+         ]
+        }
+       },
+       "required": [
+        "size",
+        "colours",
+        "text"
+       ]
+      }
+     }
+    },
+    "required": [
+     "pictures"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "description": "Each picture's classes.",
+    "type": "object",
+    "properties": {
+     "classes": {
+      "description": "{key: classes}, one per picture given.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+       "description": "One picture's classes.",
+       "type": "object",
+       "properties": {
+        "ratio": {
+         "description": "The ratio class.",
+         "type": "string",
+         "enum": [
+          "1x1",
+          "4x5",
+          "9x16",
+          "16x9",
+          "1.91x1",
+          "other"
+         ]
+        },
+        "layout": {
+         "description": "The layout class.",
+         "type": "string",
+         "enum": [
+          "no_text",
+          "photo_labels",
+          "photo_headline",
+          "grid_cards",
+          "text_poster",
+          "photo_caption"
+         ]
+        }
+       },
+       "required": [
+        "ratio",
+        "layout"
+       ]
+      }
+     }
+    },
+    "required": [
+     "classes"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "entry": "server/reader_classify.py"
+  },
+  {
+   "name": "library_take",
+   "title": "Which reference ads are taken apart",
+   "description": "From the client's verdicts on the advertisers' ads in the library (ads.library/1 reference; null when nobody confirmed one), the verdicts whose ads may be taken apart to learn their layouts, as the role's setting or the default says.",
+   "inputSchema": {
+    "description": "The verdicts present in the library.",
+    "type": "object",
+    "properties": {
+     "references": {
+      "description": "Each distinct verdict once (learn_from, not_for_us, unclear, or null).",
+      "type": "array",
+      "items": {
+       "type": [
+        "string",
+        "null"
+       ]
+      }
+     },
+     "overrides": {
+      "description": "The role's own values (its params/image.yaml, checked against params/image.params-1.schema.json where it is read), as given; a parameter the role does not give takes the core's default.",
+      "type": "object",
+      "properties": {
+       "references_taken": {
+        "description": "Which ads are taken apart (params/image.params-1.schema.json).",
+        "type": "string",
+        "enum": [
+         "picked",
+         "all_not_declined"
+        ]
+       }
+      }
+     }
+    },
+    "required": [
+     "references"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "description": "The verdicts taken.",
+    "type": "object",
+    "properties": {
+     "taken": {
+      "description": "The verdicts, of those given, whose ads are taken apart.",
+      "type": "array",
+      "items": {
+       "type": [
+        "string",
+        "null"
+       ]
+      }
+     },
+     "references_taken": {
+      "description": "The setting that chose them, named in a refusal when nothing is taken.",
+      "type": "string",
+      "enum": [
+       "picked",
+       "all_not_declined"
+      ]
+     }
+    },
+    "required": [
+     "taken",
+     "references_taken"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "entry": "server/library_take.py"
+  },
+  {
+   "name": "image_recipe",
+   "title": "Forms of an image recipe",
+   "description": "Groups the analysed library pictures into the forms of an image.recipe/1 (slots, rules, evidence, coverage) and says which of the contract's cross-field rules the document breaks. Structure only: never a source's words, faces, logos or pictures.",
+   "inputSchema": {
+    "description": "The analyses and what the recipe is for.",
+    "type": "object",
+    "properties": {
+     "analyses": {
+      "description": "{picture sha256: its analysis}: the reader's measures with the classes reader_classify gave.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+       "description": "One picture's analysis.",
+       "type": "object",
+       "properties": {
+        "ratio": {
+         "description": "The ratio class.",
+         "type": "string",
+         "enum": [
+          "1x1",
+          "4x5",
+          "9x16",
+          "16x9",
+          "1.91x1",
+          "other"
+         ]
+        },
+        "layout": {
+         "description": "The layout class.",
+         "type": "string",
+         "enum": [
+          "no_text",
+          "photo_labels",
+          "photo_headline",
+          "grid_cards",
+          "text_poster",
+          "photo_caption"
+         ]
+        },
+        "colours": {
+         "description": "The picture's colours.",
+         "type": "object",
+         "properties": {
+          "dominant": {
+           "description": "How many colours hold a share worth counting.",
+           "type": "integer",
+           "minimum": 0
+          },
+          "largest_share": {
+           "description": "The largest colour's share of the pixels.",
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          }
+         },
+         "required": [
+          "dominant",
+          "largest_share"
+         ]
+        },
+        "text": {
+         "description": "The picture's text, measured; never its words.",
+         "type": "object",
+         "properties": {
+          "area_share": {
+           "description": "The share of the picture the text covers.",
+           "type": "number",
+           "minimum": 0,
+           "maximum": 1
+          },
+          "blocks": {
+           "description": "The text blocks in reading order.",
+           "type": "array",
+           "items": {
+            "description": "One text block the reader found, in reading order.",
+            "type": "object",
+            "properties": {
+             "box": {
+              "description": "x, y, width, height as fractions of the picture (y from the top).",
+              "type": "array",
+              "items": {
+               "type": "number"
+              },
+              "minItems": 4,
+              "maxItems": 4
+             },
+             "lines": {
+              "description": "How many text lines the block holds.",
+              "type": "integer",
+              "minimum": 1
+             },
+             "cell": {
+              "description": "The block's cell of the 3 by 3 grid, r<row>c<column>.",
+              "type": "string",
+              "pattern": "^r[0-2]c[0-2]$"
+             },
+             "kind": {
+              "description": "What the block says, by the reader's patterns.",
+              "type": "string",
+              "enum": [
+               "claim",
+               "price",
+               "cta",
+               "social_proof"
+              ]
+             },
+             "chip": {
+              "description": "The opaque chip the block stands on, or null.",
+              "type": [
+               "object",
+               "null"
+              ]
+             }
+            },
+            "required": [
+             "box",
+             "cell",
+             "chip"
+            ]
+           }
+          }
+         },
+         "required": [
+          "area_share",
+          "blocks"
+         ]
+        }
+       },
+       "required": [
+        "ratio",
+        "layout",
+        "colours",
+        "text"
+       ]
+      }
+     },
+     "library": {
+      "description": "{picture sha256: the library ad it came from}, one per picture analysed.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+       "description": "The ad's row in the pack's library.",
+       "type": "object",
+       "properties": {
+        "link": {
+         "description": "The ad's public link, or null.",
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "advertiser": {
+         "description": "Who ran it; only counted.",
+         "type": "string"
+        },
+        "medium": {
+         "description": "Where it ran.",
+         "type": "string"
+        },
+        "first_seen": {
+         "description": "The first day it was seen.",
+         "type": "string"
+        },
+        "last_seen": {
+         "description": "The last day it was seen.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "link",
+        "advertiser",
+        "medium",
+        "first_seen",
+        "last_seen"
+       ]
+      }
+     },
+     "niche": {
+      "description": "Which niche the forms are for.",
+      "type": "string"
+     },
+     "zones": {
+      "description": "The safe zone of each size, from channels/1.",
+      "type": "object",
+      "properties": {
+       "4x5": {
+        "description": "One size's safe zone as fractions of the picture: what the channel's interface covers on each side.",
+        "type": "object",
+        "properties": {
+         "side": {
+          "description": "Left and right margin.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "top": {
+          "description": "Top margin.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "bottom": {
+          "description": "Bottom margin.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         }
+        },
+        "required": [
+         "side",
+         "top",
+         "bottom"
+        ]
+       },
+       "9x16": {
+        "description": "One size's safe zone as fractions of the picture: what the channel's interface covers on each side.",
+        "type": "object",
+        "properties": {
+         "side": {
+          "description": "Left and right margin.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "top": {
+          "description": "Top margin.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "bottom": {
+          "description": "Bottom margin.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         }
+        },
+        "required": [
+         "side",
+         "top",
+         "bottom"
+        ]
+       }
+      },
+      "required": [
+       "4x5",
+       "9x16"
+      ]
+     },
+     "unread": {
+      "description": "How many pictures the reader could not read.",
+      "type": "integer",
+      "minimum": 0
+     },
+     "produced_at": {
+      "description": "When the document is made, an ISO 8601 time.",
+      "type": "string"
+     },
+     "overrides": {
+      "description": "The role's own values (its params/image.yaml, checked against params/image.params-1.schema.json where it is read), as given; a parameter the role does not give takes the core's default.",
+      "type": "object",
+      "properties": {
+       "form_min_images": {
+        "description": "How many pictures share a layout before it is written as a form (params/image.params-1.schema.json).",
+        "type": "integer",
+        "minimum": 2
+       }
+      }
+     }
+    },
+    "required": [
+     "analyses",
+     "library",
+     "niche",
+     "zones",
+     "unread",
+     "produced_at"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "description": "The recipe and its problems.",
+    "type": "object",
+    "properties": {
+     "recipe": {
+      "description": "The body of the image.recipe/1 document, forms biggest first; the contract's schema checks it when it is written.",
+      "type": "object"
+     },
+     "problems": {
+      "description": "The contract's cross-field rules the document breaks; empty when it keeps them all.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "recipe",
+     "problems"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "entry": "server/image_recipe.py"
+  },
+  {
+   "name": "form_rank",
+   "title": "How the forms did",
+   "description": "From the operator's scores and outcomes of the account's creatives and which form each was made from, gives each form's state (ranked, collecting, unknown) with its counts, and the recipe's forms in the order the account's own ads did best with.",
+   "inputSchema": {
+    "description": "The account's results and the recipe's forms.",
+    "type": "object",
+    "properties": {
+     "uses": {
+      "description": "{creative code: the form it was made from}.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "results": {
+      "description": "The operator's score rows (ads.results/2), oldest first.",
+      "type": "array",
+      "items": {
+       "description": "One score row.",
+       "type": "object",
+       "properties": {
+        "creative_code": {
+         "description": "The creative.",
+         "type": "string"
+        },
+        "settled": {
+         "description": "1 when the day is settled.",
+         "type": [
+          "integer",
+          "boolean"
+         ]
+        },
+        "fission": {
+         "description": "The operator's score, 0.5 the account's median creative; null is no conclusion.",
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "scored_at": {
+         "description": "When the operator scored it.",
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "date_to": {
+         "description": "The last day the score covers.",
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       },
+       "required": [
+        "creative_code",
+        "settled",
+        "fission",
+        "scored_at",
+        "date_to"
+       ]
+      }
+     },
+     "outcomes": {
+      "description": "{creative code: the operator's won or lost} (creative.learnings/1).",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+       "type": "string"
+      }
+     },
+     "forms": {
+      "description": "The recipe's forms to put in order.",
+      "type": "array",
+      "items": {
+       "description": "One form.",
+       "type": "object",
+       "properties": {
+        "id": {
+         "description": "The form id.",
+         "type": "string"
+        },
+        "images": {
+         "description": "How many library pictures show it.",
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "id",
+        "images"
+       ]
+      }
+     },
+     "overrides": {
+      "description": "The role's own values (its params/image.yaml, checked against params/image.params-1.schema.json where it is read), as given; a parameter the role does not give takes the core's default.",
+      "type": "object",
+      "properties": {
+       "rank_shrink_k": {
+        "description": "How far a form with few concluded creatives is pulled to the median (params/image.params-1.schema.json).",
+        "type": "number",
+        "minimum": 0
+       },
+       "rank_min_creatives": {
+        "description": "How many concluded creatives a form needs for a place (params/image.params-1.schema.json).",
+        "type": "integer",
+        "minimum": 1
+       }
+      }
+     }
+    },
+    "required": [
+     "uses",
+     "results",
+     "outcomes"
+    ],
+    "additionalProperties": false
+   },
+   "outputSchema": {
+    "description": "The forms' standing.",
+    "type": "object",
+    "properties": {
+     "scores": {
+      "description": "One row per form with a creative, best first.",
+      "type": "array",
+      "items": {
+       "description": "One form's standing.",
+       "type": "object",
+       "properties": {
+        "form": {
+         "description": "The form id.",
+         "type": "string"
+        },
+        "creatives": {
+         "description": "Creatives made from it.",
+         "type": "integer",
+         "minimum": 0
+        },
+        "concluded": {
+         "description": "Of them, with a settled score.",
+         "type": "integer",
+         "minimum": 0
+        },
+        "estimate": {
+         "description": "Its estimate against the account's median; null with no conclusion.",
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "state": {
+         "description": "ranked, collecting (too few conclusions) or unknown (none).",
+         "type": "string",
+         "enum": [
+          "ranked",
+          "collecting",
+          "unknown"
+         ]
+        },
+        "won": {
+         "description": "Creatives the operator called won.",
+         "type": "integer",
+         "minimum": 0
+        },
+        "lost": {
+         "description": "Creatives the operator called lost.",
+         "type": "integer",
+         "minimum": 0
+        }
+       },
+       "required": [
+        "form",
+        "creatives",
+        "concluded",
+        "estimate",
+        "state",
+        "won",
+        "lost"
+       ]
+      }
+     },
+     "order": {
+      "description": "The ids of the forms given, in the recipe's order.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "scores",
+     "order"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "entry": "server/form_rank.py"
+  },
+  {
+   "name": "draw_plan",
+   "title": "What of an order is drawn",
+   "description": "Of each ordered picture: refused (no authorization record for a real person, no words), taken from the real person's own photo, or generated, with the words to send.",
+   "inputSchema": {
+    "description": "The ordered pictures.",
+    "type": "object",
+    "properties": {
+     "items": {
+      "description": "The items.",
+      "type": "array",
+      "items": {
+       "description": "One ordered picture, as the order gives it.",
+       "type": "object",
+       "properties": {
+        "item": {
+         "description": "The item's id in the order.",
+         "type": "string"
+        },
+        "take": {
+         "description": "Which picture of the same words; each is paid once.",
+         "type": "integer",
+         "minimum": 1
+        },
+        "person": {
+         "description": "Whose picture: ai (an invented person), real, or none.",
+         "type": "string"
+        },
+        "prompt": {
+         "description": "Who or what to draw.",
+         "type": "string"
+        },
+        "negative_prompt": {
+         "description": "What not to draw.",
+         "type": "string"
+        },
+        "size": {
+         "description": "The size wanted.",
+         "type": "object",
+         "properties": {
+          "width": {
+           "description": "Width in pixels.",
+           "type": "integer",
+           "minimum": 1
+          },
+          "height": {
+           "description": "Height in pixels.",
+           "type": "integer",
+           "minimum": 1
+          }
+         },
+         "required": [
+          "width",
+          "height"
+         ]
+        },
+        "consent": {
+         "description": "The real person's authorization record.",
+         "type": "object",
+         "properties": {
+          "record": {
+           "description": "The record's id.",
+           "type": "string"
+          },
+          "person_ref": {
+           "description": "The person's pseudonym.",
+           "type": "string"
+          },
+          "valid_until": {
+           "description": "When the authorization ends.",
+           "type": "string"
+          }
+         }
+        },
+        "job": {
+         "description": "What to do (image.edit_order/1).",
+         "type": "string"
+        },
+        "references": {
+         "description": "The pictures to draw from, by sha256.",
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "from_picture": {
+         "description": "The clip starts as a picture: the words are one small movement of it.",
+         "type": "boolean"
+        },
+        "lease": {
+         "description": "The rented machine it is made on, when it is: the words are then a short clip's.",
+         "type": "string"
+        },
+        "text_zone": {
+         "description": "Where text may appear, in pixels.",
+         "type": "array",
+         "items": {
+          "type": "integer"
+         }
+        }
+       },
+       "required": [
+        "item",
+        "job"
+       ]
+      }
+     },
+     "now": {
+      "description": "The time now, RFC 3339.",
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "items",
+     "now"
+    ]
+   },
+   "outputSchema": {
+    "description": "One row per item.",
+    "type": "object",
+    "properties": {
+     "items": {
+      "description": "In the order's order.",
+      "type": "array",
+      "items": {
+       "description": "What happens to one item.",
+       "type": "object",
+       "properties": {
+        "item": {
+         "description": "The item's id.",
+         "type": "string"
+        },
+        "take": {
+         "description": "The take.",
+         "type": "integer"
+        },
+        "action": {
+         "description": "What is done.",
+         "type": "string",
+         "enum": [
+          "refuse",
+          "own_photo",
+          "generate"
+         ]
+        },
+        "code": {
+         "description": "Why refused, a short code.",
+         "type": "string"
+        },
+        "why": {
+         "description": "Why refused.",
+         "type": "string"
+        },
+        "source": {
+         "description": "own_photo: the photo's sha256.",
+         "type": "string"
+        },
+        "prompt": {
+         "description": "generate: the words sent.",
+         "type": "string"
+        },
+        "negative_prompt": {
+         "description": "generate: what not to draw.",
+         "type": "string"
+        },
+        "size": {
+         "description": "generate: the size asked for.",
+         "type": "object",
+         "properties": {
+          "width": {
+           "description": "Width in pixels.",
+           "type": "integer",
+           "minimum": 1
+          },
+          "height": {
+           "description": "Height in pixels.",
+           "type": "integer",
+           "minimum": 1
+          }
+         },
+         "required": [
+          "width",
+          "height"
+         ]
+        }
+       },
+       "required": [
+        "item",
+        "take",
+        "action"
+       ]
+      }
+     }
+    },
+    "required": [
+     "items"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "entry": "server/draw_plan.py"
+  },
+  {
+   "name": "grant_pick",
+   "title": "The grant that covers a paid call",
+   "description": "The spend.grant/1 grant one paid call is made under, or why none covers it. No grant, no payment.",
+   "inputSchema": {
+    "description": "One call to pay.",
+    "type": "object",
+    "properties": {
+     "grants": {
+      "description": "The grants of the role that wrote the order's request, as spend.grant/1 lists them.",
+      "type": "array",
+      "items": {
+       "description": "One grant.",
+       "type": "object",
+       "properties": {
+        "id": {
+         "description": "Its id.",
+         "type": "string"
+        },
+        "scope": {
+         "description": "What it pays for.",
+         "type": "object",
+         "properties": {
+          "request_id": {
+           "description": "The request.",
+           "type": "string"
+          }
+         },
+         "required": [
+          "request_id"
+         ]
+        },
+        "cap": {
+         "description": "The most.",
+         "type": "object",
+         "properties": {
+          "amount": {
+           "description": "In all.",
+           "type": "number"
+          },
+          "unit_amount": {
+           "description": "Per call.",
+           "type": "number"
+          },
+          "currency": {
+           "description": "ISO 4217.",
+           "type": "string"
+          }
+         },
+         "required": [
+          "amount",
+          "currency"
+         ]
+        },
+        "validity": {
+         "description": "When.",
+         "type": "object",
+         "properties": {
+          "start": {
+           "description": "From.",
+           "type": "string"
+          },
+          "end": {
+           "description": "Up to, not including.",
+           "type": "string"
+          }
+         },
+         "required": [
+          "start",
+          "end"
+         ]
+        }
+       },
+       "required": [
+        "id",
+        "scope",
+        "cap",
+        "validity"
+       ]
+      }
+     },
+     "request_id": {
+      "description": "The order's request.",
+      "type": "string"
+     },
+     "amount": {
+      "description": "This call's price.",
+      "type": "number"
+     },
+     "currency": {
+      "description": "The price's currency.",
+      "type": "string"
+     },
+     "spent": {
+      "description": "{grant id: what the pack's own record counts under it}.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+       "description": "The amount.",
+       "type": "number"
+      }
+     },
+     "now": {
+      "description": "The time now, RFC 3339.",
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "grants",
+     "request_id",
+     "amount",
+     "currency",
+     "spent",
+     "now"
+    ]
+   },
+   "outputSchema": {
+    "description": "Under which grant a call is paid.",
+    "type": "object",
+    "properties": {
+     "grant": {
+      "description": "The grant's id, null when none covers it.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "code": {
+      "description": "Why none covers it, a short code.",
+      "type": "string"
+     },
+     "why": {
+      "description": "Why none covers it.",
+      "type": "string"
+     }
+    },
+    "required": [
+     "grant"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "entry": "server/grant_pick.py"
+  },
+  {
+   "name": "still_check",
+   "title": "Whether a still may be used",
+   "description": "Judges one still from what was measured of it: file, 9:16 size, not blank, no painted text, and for a person the face and open eyes where a detector read them.",
+   "inputSchema": {
+    "description": "The measures of one picture.",
+    "type": "object",
+    "properties": {
+     "measures": {
+      "description": "What was measured; null where nothing read it.",
+      "type": "object",
+      "properties": {
+       "bytes": {
+        "description": "The file's size.",
+        "type": "integer",
+        "minimum": 0
+       },
+       "size": {
+        "description": "The picture's size, null when it does not read.",
+        "type": [
+         "object",
+         "null"
+        ]
+       },
+       "flat_share": {
+        "description": "The share of pixels near the dominant colour.",
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "lines": {
+        "description": "The text lines OCR read.",
+        "type": [
+         "array",
+         "null"
+        ],
+        "items": {
+         "description": "One line.",
+         "type": "object",
+         "properties": {
+          "text": {
+           "description": "Its words.",
+           "type": "string"
+          },
+          "conf": {
+           "description": "The reader's confidence.",
+           "type": [
+            "number",
+            "null"
+           ]
+          },
+          "box": {
+           "description": "x, y, width, height as fractions of the picture (y from the top).",
+           "type": "array",
+           "items": {
+            "type": "number"
+           },
+           "minItems": 4,
+           "maxItems": 4
+          }
+         },
+         "required": [
+          "text",
+          "box"
+         ]
+        }
+       },
+       "faces": {
+        "description": "The faces a detector found.",
+        "type": [
+         "array",
+         "null"
+        ],
+        "items": {
+         "description": "One face.",
+         "type": "object",
+         "properties": {
+          "box": {
+           "description": "x, y, width, height as fractions of the picture (y from the top).",
+           "type": "array",
+           "items": {
+            "type": "number"
+           },
+           "minItems": 4,
+           "maxItems": 4
+          }
+         },
+         "required": [
+          "box"
+         ]
+        }
+       },
+       "eyes": {
+        "description": "Open eyes found in a frontal face.",
+        "type": [
+         "integer",
+         "null"
+        ]
+       }
+      },
+      "required": [
+       "bytes"
+      ]
+     },
+     "person": {
+      "description": "Whether a person is shown.",
+      "type": "boolean"
+     },
+     "text_zone": {
+      "description": "Where text is allowed: left, top, right, bottom in pixels.",
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 4,
+      "maxItems": 4
+     },
+     "want": {
+      "description": "The size ordered: its shape is checked.",
+      "type": "object",
+      "properties": {
+       "width": {
+        "description": "Width in pixels.",
+        "type": "integer",
+        "minimum": 1
+       },
+       "height": {
+        "description": "Height in pixels.",
+        "type": "integer",
+        "minimum": 1
+       }
+      },
+      "required": [
+       "width",
+       "height"
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "measures",
+     "person",
+     "want"
+    ]
+   },
+   "outputSchema": {
+    "description": "The verdict.",
+    "type": "object",
+    "properties": {
+     "verdict": {
+      "description": "Whether it may be used.",
+      "type": "string",
+      "enum": [
+       "passed",
+       "failed",
+       "unchecked"
+      ]
+     },
+     "checked": {
+      "description": "Checks.",
+      "type": "array",
+      "items": {
+       "description": "One check.",
+       "type": "object",
+       "properties": {
+        "check": {
+         "description": "Its name.",
+         "type": "string"
+        },
+        "detail": {
+         "description": "What was seen.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "check",
+        "detail"
+       ]
+      }
+     },
+     "failed": {
+      "description": "Checks.",
+      "type": "array",
+      "items": {
+       "description": "One check.",
+       "type": "object",
+       "properties": {
+        "check": {
+         "description": "Its name.",
+         "type": "string"
+        },
+        "detail": {
+         "description": "What was seen.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "check",
+        "detail"
+       ]
+      }
+     },
+     "not_run": {
+      "description": "Checks.",
+      "type": "array",
+      "items": {
+       "description": "One check.",
+       "type": "object",
+       "properties": {
+        "check": {
+         "description": "Its name.",
+         "type": "string"
+        },
+        "detail": {
+         "description": "What was seen.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "check",
+        "detail"
+       ]
+      }
+     },
+     "not_evaluated": {
+      "description": "What no check here looks at.",
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "verdict",
+     "checked",
+     "failed",
+     "not_run",
+     "not_evaluated"
+    ]
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "entry": "server/still_check.py"
+  }
+ ]
+}

@@ -1,0 +1,291 @@
+# ads.library/1
+{
+  "ads": [
+    {
+      "ad_id": "DEMO-AD-1001",
+      "advertiser": "DEMO Mattress House",
+      "advertiser_id": "DEMO-ADV-001",
+      "creative_group": "grp-DEMO-1",
+      "cta": "Shop now",
+      "first_seen": "2026-10-26",
+      "format": "single_image",
+      "headline": "DEMO 床墊週年慶 買一送一",
+      "landing_url": "https://shop.demo-mattress.test/anniversary",
+      "language": "zh",
+      "last_seen": "2026-11-09",
+      "market": "TW",
+      "media": [
+        {
+          "bytes": 18,
+          "kind": "image",
+          "path": "/srv/demo-pack/media/65d1f4ecc90d6e9bc8ad1d22c64d5df2c0cba71ab9e8f4c7f4e49246b9ec0fc1.png",
+          "sha256": "65d1f4ecc90d6e9bc8ad1d22c64d5df2c0cba71ab9e8f4c7f4e49246b9ec0fc1"
+        }
+      ],
+      "medium": "demo_medium_a",
+      "metrics": [
+        {
+          "lower": 20000,
+          "name": "impressions",
+          "published_as": "20000-25000",
+          "read_on": "2026-11-09",
+          "unit": "count",
+          "upper": 25000
+        }
+      ],
+      "primary_text": "睡得好,每天都有精神。DEMO 床墊,一百晚免費試睡。",
+      "role": "competitor",
+      "run_days": 29,
+      "run_days_as_of": "2026-11-09",
+      "source": "demo_ad_registry",
+      "source_start": "2026-10-12",
+      "source_url": "https://registry.demo-medium-a.test/ad/DEMO-AD-1001",
+      "times_seen": 3
+    },
+    {
+      "ad_id": "DEMO-AD-1002",
+      "advertiser": "DEMO Mattress House",
+      "advertiser_id": "DEMO-ADV-001",
+      "cta": "Learn more",
+      "first_seen": "2026-10-26",
+      "format": "video",
+      "headline": "DEMO 床墊 香港門市體驗",
+      "landing_url": "https://shop.demo-mattress.test/hk-stores",
+      "language": "zh",
+      "last_seen": "2026-11-02",
+      "market": "HK",
+      "media": [
+        {
+          "bytes": 18,
+          "kind": "video",
+          "sha256": "da260e8eda0afa80125c5ed6ec9b3c05ed1e81f6100658ff6d04783c81be4ca8"
+        }
+      ],
+      "medium": "demo_medium_a",
+      "primary_text": "三間門市,即日試睡。",
+      "role": "competitor",
+      "source": "demo_ad_registry",
+      "source_start": "2026-10-20",
+      "source_url": "https://registry.demo-medium-a.test/ad/DEMO-AD-1002",
+      "times_seen": 2
+    },
+    {
+      "ad_id": "DEMO-AD-1003",
+      "advertiser": "DEMO Pillow Works",
+      "advertiser_id": "DEMO-ADV-003",
+      "cta": "Shop now",
+      "first_seen": "2026-10-26",
+      "format": "carousel",
+      "headline": "DEMO 枕頭 十月特價",
+      "landing_url": "https://demo-pillow.test/oct",
+      "language": "zh",
+      "last_seen": "2026-10-26",
+      "market": "TW",
+      "medium": "demo_medium_a",
+      "metrics": [
+        {
+          "lower": 1000,
+          "name": "impressions",
+          "published_as": "1000-5000",
+          "read_on": "2026-10-26",
+          "unit": "count",
+          "upper": 5000
+        }
+      ],
+      "primary_text": "人體工學設計,頸椎友善。",
+      "role": "competitor",
+      "same_as": [
+        "demo_creative_center/CC-78"
+      ],
+      "source": "demo_ad_registry",
+      "source_end": "2026-10-24",
+      "source_start": "2026-10-01",
+      "source_url": "https://registry.demo-medium-a.test/ad/DEMO-AD-1003",
+      "times_seen": 1
+    },
+    {
+      "ad_id": "DEMO-AD-1006",
+      "advertiser": "DEMO Sleep Lab",
+      "advertiser_id": "DEMO-ADV-002",
+      "cta": "Sign up",
+      "first_seen": "2026-11-02",
+      "format": "single_image",
+      "headline": "DEMO Sleep Lab: the 14-night trial",
+      "landing_url": "https://demo-sleep.test/trial",
+      "language": "en",
+      "last_seen": "2026-11-09",
+      "market": "HK",
+      "media": [
+        {
+          "bytes": 18,
+          "kind": "image",
+          "sha256": "a81bd4adc16ba9e658fa8c173eb3bf1758b95d2d5e64a1898a024d1df28d17a0"
+        }
+      ],
+      "medium": "demo_medium_a",
+      "primary_text": "Try it at home for 14 nights. Free returns, and a text that the source cut short before the end of the sen",
+      "role": "benchmark",
+      "same_as": [
+        "demo_creative_center/CC-77"
+      ],
+      "source": "demo_ad_registry",
+      "source_start": "2026-11-01",
+      "source_url": "https://registry.demo-medium-a.test/ad/DEMO-AD-1006",
+      "text_truncated": true,
+      "times_seen": 2
+    },
+    {
+      "ad_id": "CC-77",
+      "advertiser": "DEMO Sleep Lab",
+      "first_seen": "2026-11-02",
+      "format": "video",
+      "headline": "DEMO Sleep Lab: the 14-night trial",
+      "landing_url": "https://demo-sleep.test/trial",
+      "last_seen": "2026-11-09",
+      "market": "HK",
+      "medium": "demo_medium_b",
+      "metrics": [
+        {
+          "name": "likes_rank_label",
+          "published_as": "Top 10%",
+          "read_on": "2026-11-09"
+        }
+      ],
+      "role": "benchmark",
+      "same_as": [
+        "demo_ad_registry/DEMO-AD-1006"
+      ],
+      "source": "demo_creative_center",
+      "source_url": "https://creative.demo-medium-b.test/ad/CC-77",
+      "times_seen": 2
+    },
+    {
+      "ad_id": "CC-78",
+      "advertiser": "DEMO Pillow Works",
+      "first_seen": "2026-11-02",
+      "format": "single_image",
+      "headline": "DEMO 枕頭 十月特價",
+      "landing_url": "https://demo-pillow.test/oct",
+      "last_seen": "2026-11-02",
+      "market": "TW",
+      "medium": "demo_medium_b",
+      "metrics": [
+        {
+          "name": "likes_rank_label",
+          "published_as": "Top 50%",
+          "read_on": "2026-11-02"
+        }
+      ],
+      "role": "competitor",
+      "same_as": [
+        "demo_ad_registry/DEMO-AD-1003"
+      ],
+      "source": "demo_creative_center",
+      "source_url": "https://creative.demo-medium-b.test/ad/CC-78",
+      "times_seen": 1
+    },
+    {
+      "ad_id": "PD-5",
+      "advertiser": "DEMO Pillow Works",
+      "first_seen": "2026-11-08",
+      "format": "other",
+      "landing_url": "https://demo-pillow.test/1111",
+      "last_seen": "2026-11-08",
+      "market": "TW",
+      "medium": "demo_medium_c",
+      "primary_text": "DEMO 枕頭 雙十一預告",
+      "role": "competitor",
+      "source": "demo_person_drop",
+      "source_url": "https://library.demo-medium-c.test/ad/PD-5",
+      "times_seen": 1
+    }
+  ],
+  "coverage": [
+    {
+      "ads_kept": 1,
+      "advertisers_looked": 2,
+      "market": "HK",
+      "not_covered": "Only what the source's file lists for the confirmed advertisers; an ad type or a market the file leaves out is not seen, and silence is not absence.",
+      "read_on": "2026-10-26",
+      "source": "demo_ad_registry"
+    },
+    {
+      "ads_kept": 2,
+      "advertisers_looked": 2,
+      "market": "HK",
+      "not_covered": "Only what the source's file lists for the confirmed advertisers; an ad type or a market the file leaves out is not seen, and silence is not absence.",
+      "read_on": "2026-11-02",
+      "source": "demo_ad_registry"
+    },
+    {
+      "ads_kept": 1,
+      "advertisers_looked": 2,
+      "market": "HK",
+      "not_covered": "Only what the source's file lists for the confirmed advertisers; an ad type or a market the file leaves out is not seen, and silence is not absence.",
+      "read_on": "2026-11-09",
+      "source": "demo_ad_registry"
+    },
+    {
+      "ads_kept": 2,
+      "advertisers_looked": 2,
+      "dropped": {
+        "not_on_list": 1,
+        "private_person": 1
+      },
+      "market": "TW",
+      "not_covered": "Only what the source's file lists for the confirmed advertisers; an ad type or a market the file leaves out is not seen, and silence is not absence.",
+      "read_on": "2026-10-26",
+      "source": "demo_ad_registry"
+    },
+    {
+      "ads_kept": 1,
+      "advertisers_looked": 2,
+      "market": "TW",
+      "not_covered": "Only what the source's file lists for the confirmed advertisers; an ad type or a market the file leaves out is not seen, and silence is not absence.",
+      "read_on": "2026-11-02",
+      "source": "demo_ad_registry"
+    },
+    {
+      "ads_kept": 1,
+      "advertisers_looked": 2,
+      "market": "TW",
+      "not_covered": "Only what the source's file lists for the confirmed advertisers; an ad type or a market the file leaves out is not seen, and silence is not absence.",
+      "read_on": "2026-11-09",
+      "source": "demo_ad_registry"
+    },
+    {
+      "ads_kept": 1,
+      "advertisers_looked": 2,
+      "market": "HK",
+      "not_covered": "Only the ads the page shows without a login; the page is a selection by the medium, not every ad.",
+      "read_on": "2026-11-02",
+      "source": "demo_creative_center"
+    },
+    {
+      "ads_kept": 1,
+      "advertisers_looked": 2,
+      "market": "HK",
+      "not_covered": "Only the ads the page shows without a login; the page is a selection by the medium, not every ad.",
+      "read_on": "2026-11-09",
+      "source": "demo_creative_center"
+    },
+    {
+      "ads_kept": 1,
+      "advertisers_looked": 2,
+      "market": "TW",
+      "not_covered": "Only the ads the page shows without a login; the page is a selection by the medium, not every ad.",
+      "read_on": "2026-11-02",
+      "source": "demo_creative_center"
+    },
+    {
+      "ads_kept": 1,
+      "advertisers_looked": 1,
+      "market": "TW",
+      "not_covered": "Only what a person saved on the day they looked; nothing is read by the pack itself.",
+      "read_on": "2026-11-08",
+      "source": "demo_person_drop"
+    }
+  ],
+  "produced_at": "2026-11-13T08:00:00+00:00",
+  "producer": "adlib"
+}

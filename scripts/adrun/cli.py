@@ -10,7 +10,9 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import creative_order
+import promotion
 import ug_console
+from promotion import orders as promo
 from ug_meta_api import edit
 from ug_meta_api.graph import Meta, MetaError, OutOfTime, Unknown, mute
 
@@ -22,17 +24,15 @@ SHORT, CLI = "meta", "openmax-meta"
 ROUND_SECONDS = 40 * 60                 # a round ends itself before the next one is due
 CONSOLE_SECONDS = 900
 ORDERS = ("start", "stop", "resume", "budget", "keep", "exclude", "include", "autoopen", "sync")
-VERBS = ("round", "report", *ORDERS, "edit", "setup", "adopt", "texts", "check", "status", "doctor", "export", "import", "pull", "creative")
+VERBS = ("round", "report", *ORDERS, "edit", "setup", "adopt", "texts", "check", "status", "doctor", "export", "import", "pull", "creative", "promo")
 HELP = {"round": "one hourly round; --dry lists what it would change", "report": "update the console and send the morning message with its link", "start": "begin, once the client agrees",
         "stop": "CC ... | all", "resume": "CC ... | all", "budget": "CC AMOUNT a month", "keep": "CC: the daily budget somebody set by hand stays", "exclude": "PRODUCT [CC ...]", "include": "PRODUCT [CC ...]: advertise it again, also after its ad set was deleted", "autoopen": "on | off: new ads run at once, or wait for a person",
-        "edit": "AD ... --set status=PAUSED|ACTIVE / pixel=N / link=URL / url_tags=TEXT / website_only=true [--dry]",
+        "edit": "AD ... --set status=PAUSED|ACTIVE / pixel=N / link=URL / url_tags=TEXT / website_only=true / tall=true (the accepted 9:16) / feed=true (the accepted 4:5, for an ad of one 9:16) / texts=true (those a new ad of its product gets now) [--dry]",
         "sync": "[CC ...]: bring the catalog ads up to date now, from the shop's last read",
         "setup": "--file FILE: check and keep the settings", "adopt": "--from FOLDER --file FILE: take over what ads-launch runs",
-        "texts": "the ad texts kept, by product",
-        "check": "FILE ...: whether a picture or video can be advertised, and where it will not show",
-        "status": "what runs, what waits, what is wrong", "creative": "on [AMOUNT CURRENCY] | off | order PRODUCT COUNT DATE [CC] [--note TEXT] | cancel ID | status: pictures from the image role",
-        "doctor": "self-check; --live asks Meta too", "export": "ads.results/2 [--out FILE], or channels/1 for adcopy",
-        "import": "adcopy.proposals/1 FILE ID ... | all: keep the ad texts the client said yes to"}
+        "texts": "the ad texts the client keeps, as adcopy read them from the knowledge base last", "import": "nothing: the shop, the creatives and the texts are read by the round itself",
+        "check": "FILE ...: whether a picture or video can be advertised, and where it will not show", "status": "what runs, what waits, what is wrong", "creative": "on [AMOUNT CURRENCY] | off | order PRODUCT COUNT DATE [CC] [--note TEXT] | cancel ID | status: pictures from the image role", "promo": "plan CC START END [TOTAL] | set CC START END TOTAL within|extra [CREATIVE ...] --note NAME --set roas=N or cost=N --set stop=yes|no | fixed CC | add ID CREATIVE ... | no ID | end ID | past CC START END --note NAME | check | status: a sale the client agreed to",
+        "doctor": "self-check; --live asks Meta too", "export": "ads.results/2 [--out FILE], or channels/1 for adcopy"}
 
 
 class App:
@@ -60,30 +60,20 @@ class App:
         return self.maker(token, account, deadline=time.time() + seconds if seconds else None)
 
     # --- the two tasks ---
-    def _agreed(self):
-        """The settings once the client has said yes; None before."""
-        try:
-            s = self.store.settings()
-        except Refusal as e:
-            if e.code == "not_set_up":
-                return None
-            raise
-        return s if s["started"] else None
-
-    def round(self, a):
+    def round(self, a, **more):
         store = self.store
-        if a.dry:
+        if a.dry and not more:
             return self._rehearse(store.settings())
-        s = self._agreed()
-        if not s:
+        s = orders.kept(store)
+        if not s.get("started"):
             return {"idle": "客户还没有点头，没有跑"}
         held = adopt.alone(store)
-        with store.lock(), held or contextlib.nullcontext():
+        with store.lock(wait=orders.CHANGE if more else 0, ask=bool(more)), held or contextlib.nullcontext():
             state = store.open(self.now)
-            r, begun = Round(store, self.meta(s["account"], ROUND_SECONDS), s, self.now, self.hub), time.time()
+            r, begun = Round(store, self.meta(s["account"], ROUND_SECONDS), s, self.now, self.hub, **more), time.time()
             whole = r.run()
-            state["rounds"].append({"at": self.now.isoformat(), "ok": whole, "made": r.made, "seconds": int(time.time() - begun)})
-            why = "；".join(filter(None, (say.new_problems(state), say.questions(state)))) or None
+            state["rounds"] += [] if more else [{"at": self.now.isoformat(), "ok": whole, "made": r.made, "seconds": int(time.time() - begun)}]
+            why = "；".join(filter(None, (say.new_problems(state) if not more or promotion.awake(r.here) else None, say.questions(state), promotion.tell(state, r.here)))) or None
             store.save()
         if why:
             raise Refusal("not_told", f"有新的问题，但没能告诉装包的人：{why}", f"{CLI} status")
@@ -104,8 +94,8 @@ class App:
         """Every morning: read yesterday's numbers, draw the console, and send one short message with its link. Numbers that could not be read leave
         the console as it was, and the message says so."""
         store = self.store
-        s = self._agreed()
-        if not s:
+        s = orders.kept(store)
+        if not s.get("started"):
             return {"idle": "客户还没有点头，没有更新控制台"}
         with store.lock(wait=ROUND_SECONDS, ask=True):
             state, notes = store.open(self.now), []
@@ -144,13 +134,14 @@ class App:
             if html and not a.dry:                  # one copy of it, too, for the client's knowledge base
                 tried("控制台的最新版没有交给知识库", lambda: report.shelve(self.hub, html, self.now))
             news, told = tried("创意单的进展没有读到", lambda: creative_order.news(self)) or ("", None)
-            text = report.message(doc, asks, s.get("console_url"), "；".join(notes), self.now.astimezone(ZoneInfo(s["zone"])).date()) + news
+            sale, noted = tried("大促的提醒没有读到", lambda: promo.news(self, store, s)) or ("", None)
+            text = report.message(doc, asks, s.get("console_url"), "；".join(notes), self.now.astimezone(ZoneInfo(s["zone"])).date()) + news + sale
             if a.dry:
                 return {"text": text, "console": doc}
             failed = say.tell(["client", "operator"], text)
             if not failed:
                 state["reported"] = self.now.isoformat()
-                told and told()
+                [f() for f in (told, noted) if f]
             store.save()
         if failed:
             raise Refusal("not_told", f"消息写好了，但没有送到：{failed}", f"{CLI} report")
@@ -162,9 +153,8 @@ class App:
     def order(self, a):
         store = self.store
         s = store.settings()
-        if a.verb == "start" and not store.texts():
-            raise Refusal("no_texts", "还没有广告文案，先按公式写好给客户看", texts.WRITE)
         if a.verb == "start":
+            texts.agreed(self.hub)                  # nothing is begun without a word to advertise with
             self.held = adopt.alone(store, begin=True)
         lands = orders.order(store, a.verb, a.rest, self.hub, self.now)
         if a.verb == "autoopen":
@@ -191,10 +181,8 @@ class App:
             return {"countries": {cc: {"products": (state["count"].get(cc) or {}).get("sells"), "catalog_ad": (state["catalog"].get(cc) or {}).get("state")} for cc in lands},
                     "changed": [f"{j['country']} {j['text']}" for j in state["journal"] if j["at"] == self.now.isoformat()], **careful}
         if wrong:
-            if a.verb == "include":             # only this command brings a deleted ad set back: no round does it later
-                again = " ".join((CLI, a.verb, *a.rest))
-                raise Refusal("not_in_effect", "记下了，但还没有全部生效：" + "；".join(wrong) + f"。过几分钟再跑一次 {again}", again)
-            raise Refusal("not_in_effect", "记下了，但 Meta 上还没有生效：" + "；".join(wrong) + "。每小时那一轮会接着改", f"{CLI} status")
+            again = " ".join((CLI, a.verb, *a.rest)) if a.verb == "include" else ""             # only this command brings a deleted ad set back: no round does it later
+            raise Refusal("not_in_effect", "记下了，但 Meta 上还没有全部生效：" + "；".join(wrong) + (f"。过几分钟再跑一次 {again}" if again else "。每小时那一轮会接着改"), again or f"{CLI} status")
         return {"on_meta": got, **careful}
 
     def edit(self, a):
@@ -202,10 +190,10 @@ class App:
         if not a.rest or not all(x.isdigit() for x in a.rest) or not a.set:
             raise Refusal("bad_order", "写广告编号，再用 --set 写改什么", f"{CLI} edit 120000000000 --set status=PAUSED --dry")
         try:
-            want = edit.wants(a.set)
+            want = {a.set[0][:-5]: True} if a.set in (["tall=true"], ["feed=true"], ["texts=true"]) else edit.wants(a.set)
         except ValueError as e:
             raise Refusal("bad_order", str(e), f"{CLI} edit AD --set status=PAUSED --dry") from None
-        return orders.named(self.store, self.meta(self.store.settings()["account"]), a.rest, want, self.now, a.dry)
+        return orders.named(self.store, self.meta(self.store.settings()["account"]), a.rest, want, self.now, a.dry, self.hub)
 
     def setup(self, a):
         return orders.setup(self.store, self.meta, self._file(a), self.now)
@@ -214,18 +202,8 @@ class App:
         return adopt.adopt(self.store, self.meta, Path(a.old or "").expanduser().absolute(), self._file(a), self.hub, self.now)
 
     def texts(self, a):
-        return {"texts": self.store.texts()}
-
-    def take(self, a):
-        if a.rest[:1] != ["adcopy.proposals/1"] or len(a.rest) < 3:
-            raise Refusal("no_contract", "只收 adcopy.proposals/1，后面写文件和客户同意的文案编号；店铺和素材的数据每小时那一轮自己读", texts.WRITE)
-        try:
-            doc = json.loads(Path(a.rest[1]).expanduser().read_text("utf-8").removeprefix("# adcopy.proposals/1\n"))
-            decks = texts.take(self.store.texts(), doc, a.rest[2:])
-        except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
-            raise Refusal("no_file", f"文件读不了（{type(e).__name__}）", texts.WRITE) from None
-        self.store.save_texts(decks)
-        return {"texts": {i: {k: len(v) for k, v in d.items()} for i, d in decks.items()}, "then": "只用在以后新建的广告上"}
+        doc = texts.agreed(self.hub)
+        return {"read": doc["produced_at"], "own_only": doc.get("own_only") or [], "texts": [{k: p[k] for k in ("item", "field", "text", "origin", "angle", "countries", "until", "status") if p.get(k)} for p in doc["proposals"]]}
 
     def _file(self, a):
         try:
@@ -242,7 +220,7 @@ class App:
         rows = [(c, fit.judge(c)) for c in seen.look(paths)]
         if not rows and not seen.problems:
             raise Refusal("no_file", "没说看哪个文件，或者里面没有图片和视频", f"{CLI} check FILE|FOLDER ...")
-        return {"files": [{"file": c["path"], "tall": (c.get("tall") or {}).get("path"), "decided": c["sizes"], **{k: v for k, v in got.items() if k not in ("absent", "full")}} for c, got in rows],
+        return {"files": [{"file": c["path"], "tall": (c.get("tall") or {}).get("path"), "decided": c["sizes"], "ads": [*shelf.showing(self.store.peek()["made"], c)], **{k: v for k, v in got.items() if k not in ("absent", "full")}} for c, got in rows],
                 "make_sizes": orders.kept(self.store).get("make_sizes", False), "problems": [*seen.problems.values()]}
 
     # --- looking ---
@@ -258,7 +236,6 @@ class App:
     def _week(self, s, rec):
         def show(n):
             return None if n is None else money.shown(n, s["currency"])
-
         day = self.now.astimezone(ZoneInfo(s["zone"])).date()
         return {"why": rec.get("why"), "step": rec.get("step", 0), "why_step": rec.get("said"), "changed_by_hand": show(rec.get("hand")),
                 "days": [{"date": r["date"].isoformat(), "budget": show(r["plan"]), "spent": show(r["spent"])} for r in week.table(rec, day)]}
@@ -276,28 +253,23 @@ class App:
 
         s = {}
         check("settings", lambda: s.update(self.store.settings()))
-        check("texts", lambda: None if self.store.texts() else _no("no_texts", "还没有广告文案", texts.WRITE))
-        check("shop", lambda: self._shop())
+        check("texts", lambda: f"{len(texts.agreed(self.hub)['proposals'])} 条")
+        check("shop", lambda: f"{len(orders.shop(self.hub, self.now))} 款商品")
         check("core", lambda: week.core(None, None) if not a.live else week.spread({"spent": 0, "went": {}, "weights": week.EVEN}, self.now.date(), 310000, 100, "USD") and None)
+        if a.live:              # a service older than this pack answers the one and not the other
+            check("verdicts", lambda: week.core("meta_judge_console_items", {"windowDays": 28, "account": {"purchases": 0, **dict.fromkeys(("spend", "purchaseValue"), week.cash(0, "USD"))}, "countries": []}) and None)
         if s:
             check("creatives", lambda: None if Path(s["creatives"]).expanduser().is_dir() else _no("no_creatives", "素材文件夹不存在", f"{CLI} setup --file FILE"))
-            if s.get("library"):
-                check("library", lambda: self._library(s["library"]))
+            check("library", lambda: self._library(s.get("library")))
         if a.live and s and check("token", lambda: self._account(s)):
             m = self.meta(s["account"])
             check("page", lambda: m.get(s["page_id"], fields="name").get("name"))
             check("pixel", lambda: self._pixel(m, s))
         return {"checks": checks, "ready": bool(s) and all(c["ok"] for c in checks)}
 
-    def _shop(self):
-        try:
-            return f"{len(shelf.catalog(self.hub, self.now))} 款商品"
-        except shelf.Unclear as e:
-            _no("no_shop", str(e), "装好店铺数据包，让它先交一次商品数据")
-
     def _library(self, top):
-        if not Path(top).expanduser().is_dir():
-            _no("no_library", "素材库的文件夹不存在", f"{CLI} setup --file FILE")
+        if not top or not Path(top).expanduser().is_dir():
+            _no("no_library", "素材库没有接好（投放设置里的 library " + ("指的文件夹不存在" if top else "没写") + "），放进素材库的图和视频不会变成广告", f"{CLI} setup --file FILE")
         if not list((Path(self.hub) / "exchange" / "handoff.batch" / "1").glob("asset*/*.json")):
             _no("no_batch", "asset 还没有交过成品清单", "openmax-asset pull shelf --export handoff.batch/1 --json")
 
@@ -314,12 +286,12 @@ class App:
         return f"最近一次收到数据：{last}" if last else _no("pixel_silent", "像素从来没有收到过数据", "检查店铺里的像素有没有装好")
 
     def export(self, a):
-        if a.rest == ["channels/1"]:
-            to = Path(a.out).expanduser() if a.out else self.hub / "exchange" / "channels" / "1" / "meta" / f"{self.now:%Y-%m-%d}.json"
+        if a.verb == "export" and a.rest == ["channels/1"]:
+            to = Path(a.out).expanduser() if a.out else self.hub / "exchange" / "channels" / "1" / "meta" / f"{self.now.astimezone():%Y-%m-%d}.json"
             put(to, "# channels/1\n" + json.dumps({**texts.CHANNELS, "produced_at": f"{self.now:%Y-%m-%dT%H:%M:%SZ}"}, ensure_ascii=False) + "\n")
             return {"path": str(to)}
-        if a.rest != ["ads.results/2"]:
-            raise Refusal("no_contract", "只交 ads.results/2 和 channels/1", f"{CLI} export ads.results/2")
+        if a.verb != "export" or a.rest != ["ads.results/2"]:
+            raise Refusal("no_contract", "只交 ads.results/2 和 channels/1；店铺、素材和文案的数据每小时那一轮自己读，不用收", f"{CLI} export ads.results/2")
         store = self.store
         s = store.settings()
         with store.lock(wait=orders.CHANGE, ask=True):
@@ -340,14 +312,14 @@ def main(argv=None, app=None):
     p.add_argument("--file")
     p.add_argument("--note")
     p.add_argument("--out")
-    p.add_argument("--set", action="append", help="edit: KEY=VALUE, what to change on the named ads")
+    p.add_argument("--set", action="append", help="edit: KEY=VALUE, what to change on the named ads; promo set: roas=N or cost=N, stop=yes or no")
     p.add_argument("--from", dest="old", help="adopt: the data folder of ads-launch")
     p.add_argument("--live", action="store_true", help="doctor: ask Meta too")
     p.add_argument("--dry", action="store_true", help="report, round, edit: show it; nothing is sent or changed")
     p.add_argument("--json", action="store_true", help="print one JSON document on stdout")
     a = p.parse_intermixed_args(argv)
     app = app or App()
-    do = app.order if a.verb in ORDERS else {"import": app.take, "pull": app.take, "creative": lambda a: creative_order.run(app, a)}.get(a.verb) or getattr(app, a.verb)
+    do = app.order if a.verb in ORDERS else {"import": app.export, "pull": app.export, "creative": lambda a: creative_order.run(app, a), "promo": lambda a: promo.run(app, a)}.get(a.verb) or getattr(app, a.verb)
     out, code = {"ok": True, "verb": a.verb, "pack": SHORT}, 0
     try:
         out.update(do(a))

@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The voice capability receives an order to create a voice from reference audio. New orders omit lease since v0.9.9.",
+  "$id": "voice.clone_order-1.schema.json",
+  "title": "voice.clone_order/1",
+  "description": "What a role orders from the voice capability: from one recording of a real person, a cloned voice at one provider, with the person's authorization record.",
+  "x-contract": "voice.clone_order/1",
+  "x-label": "克隆声音要货单",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "pseudonymous",
+  "x-personal-fields": [
+    "orders[].consent.person_ref"
+  ],
+  "x-producer": [
+    "video-creative"
+  ],
+  "x-consumers": [
+    "voice"
+  ],
+  "x-rules": [
+    "An order carries no money: the capability pays only under a spend.grant/1 grant in force whose scope.request_id is this order's request.request_id and which request.producer wrote, and nothing when there is none.",
+    "An order id names one order once and for all: every document that lists it lists the same content, and no document has it twice. An order the newest document of a producer no longer lists is withdrawn; what was already made stays made.",
+    "Every clone is of a real person and needs consent, the person's authorization record: an order without it is refused. The capability keeps consent.person_ref with the clone and refuses any later order that uses the clone under another person_ref.",
+    "The sample is the only recording the clone is made from; a sample the capability cannot read, or that is too short or too noisy for the provider, is refused with why, and no other recording is used in its place.",
+    "`provider` is an id the capability lists in its newest spend.quote/1; an id it does not list, or lists with no unit_amount (and not on_lease), is refused, and the capability never switches to another provider on its own.",
+    "`person_ref` is a pseudonym, the same one handoff.originals/1 carries: `cr-` and eight hex digits drawn at random by the role when it first records the person, never derived from a name or a platform id; it holds within one installation and means nothing in another, and the record that ties it to a person stays on the client's host.",
+    "The answer is voice.clone_result/1, one document per order.",
+    "The first line of the file is `# voice.clone_order/1`; each producer writes into exchange/voice.clone_order/1/<producer>/ (protocol 3.5)."
+  ],
+  "$defs": {
+    "time": {
+      "description": "A moment, RFC 3339 date-time with its offset (Z or +hh:mm).",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "sha256": {
+      "description": "One file's SHA-256, 64 lower-case hex digits.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "request": {
+      "description": "The request the order is made for: the scope a spend.grant/1 grant pays for (x-rules).",
+      "type": "object",
+      "required": [
+        "producer",
+        "request_id"
+      ],
+      "properties": {
+        "producer": {
+          "description": "The role whose request it is (for work no other role asked for, the role that orders it).",
+          "type": "string",
+          "minLength": 1
+        },
+        "request_id": {
+          "description": "That request's id.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "consent": {
+      "description": "The authorization record of the real person whose voice or likeness is used (x-rules).",
+      "type": "object",
+      "required": [
+        "record",
+        "person_ref"
+      ],
+      "properties": {
+        "record": {
+          "description": "The id of the authorization record the ordering role holds for this person; never the person's name and never the record itself.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^\\S+$",
+          "maxLength": 200
+        },
+        "person_ref": {
+          "description": "The person's pseudonym, as handoff.originals/1 person_ref makes it: cr- and eight random hex digits.",
+          "type": "string",
+          "pattern": "^cr-[0-9a-f]{8}$"
+        },
+        "valid_until": {
+          "description": "When the authorization ends; at or after it the capability refuses the work. Absent: the record names no end.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "orders"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's own mark, voice.clone_order/1, repeated inside the document.",
+      "const": "voice.clone_order/1"
+    },
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written.",
+      "$ref": "#/$defs/time"
+    },
+    "orders": {
+      "description": "The orders in force; empty when there are none.",
+      "type": "array",
+      "items": {
+        "description": "One clone to make.",
+        "type": "object",
+        "required": [
+          "order",
+          "request",
+          "provider",
+          "consent",
+          "sample",
+          "language"
+        ],
+        "properties": {
+          "order": {
+            "description": "The order's id as the role names it; also the partition key of its voice.clone_result/1.",
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_]*$",
+            "maxLength": 120
+          },
+          "request": {
+            "description": "The request the clone is paid for.",
+            "$ref": "#/$defs/request"
+          },
+          "provider": {
+            "description": "Which provider and model clones it: a providers[].id of the capability's newest spend.quote/1.",
+            "type": "string",
+            "minLength": 1
+          },
+          "consent": {
+            "description": "The authorization record of the person recorded.",
+            "$ref": "#/$defs/consent"
+          },
+          "sample": {
+            "description": "The recording to clone from, by its sha256.",
+            "$ref": "#/$defs/sha256"
+          },
+          "language": {
+            "description": "The language of the recording, a BCP 47 tag.",
+            "type": "string",
+            "minLength": 2
+          },
+          "lease": {
+            "description": "Not used since v0.9.9 (no machine is rented any more, gpu.order/1 is retired); a new order leaves it out. Was: the gpu.order/1 order whose machine this work runs on; for an on_lease provider only.",
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_]*$",
+            "maxLength": 120
+          },
+          "quote": {
+            "description": "The spend.quote/1 `quote` the price was taken from.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

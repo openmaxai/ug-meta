@@ -64,7 +64,7 @@ def send_test(meta, form, answers=None):
 
 
 def tests(meta, form):
-    """The form's test leads."""
+    """The form's test leads. A test lead stands among the real ones too (<form>/leads); one sent with `answers` looks like a real one there."""
     return [read(x) for x in meta.all(f"{form}/test_leads", fields=FIELDS)]
 
 

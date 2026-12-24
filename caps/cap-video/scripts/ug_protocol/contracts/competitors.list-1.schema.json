@@ -1,0 +1,277 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "competitors.list-1.schema.json",
+  "title": "competitors.list/1",
+  "description": "The brands a person confirmed, in one market, as direct competitors, adjacent brands or not competitors, each with the ad-library advertiser id, role and kind the verdict means. A reader ignores keys it does not know.",
+  "$comment": "Draft since v0.5.4. No ug:capability marker in the processes of ug/roles/paid-media/meta or ug/roles/organic/seo calls it, so its capability sides are planned and no side has code that reads or writes it (R4); the fields stand as they were agreed, and the first role flow that calls it raises it back to agreed with x-evidence. Base version from competitor-research@0933bc3b:contracts/competitors.list-1.schema.json, the only copy (ad-library and social-library read it without vendoring the schema). Changed vs the source: $schema kept (2020-12); added the x- keys the first import lost (x-producer competitor-research, which writes it in code; x-consumers from the readers in code: ad-library (ad-library-skill-pack scripts/_lib/competitors_list.py, and social-library-skill-pack scripts/_lib/accounts.py, both now ad-library) and social-video (scripts/studio/trace.py); seo:planned because seo-skill-pack scripts/_lib/peers.py:484 says the client-category comparison moves to this file and seo will read it, but no seo code reads it yet; meta is NOT a consumer: meta-ads-skill-pack docs/design/meta-ads-machine.md:673 says it neither reads nor writes it, and no meta code does); a one-sentence description on every property; minimum 0 on counts; the description no longer restates the mark line (rule 1 of the base). x-status draft -> agreed: the writer and the ad-library reader were checked field by field. D4: the class/role verdict is a person's confirmed decision recorded as a fact, never a threshold applied by the capability. Meta hands the list out, no longer competitor-research: in meta's second version the monthly update of the list is meta's own step; competitor-research and ad-library take it in. Shape, fields and status unchanged; no code writes it from meta yet, so every side is :planned. v0.6.9: partitioned by market, so `market` takes only what a folder name can be made from; the sides stay :planned (12.2: a capability side loses it when a role flow calls it, and no flow marks competitors.list yet). v0.8.11: the capability competitor-research writes it again, at the direction of the role competitor (its find-competitors flow); the role does the confirming, the capability writes the file. meta no longer hands it out and competitor-research no longer reads it.",
+  "type": "object",
+  "x-contract": "competitors.list/1",
+  "x-label": "人确认过的竞品品牌",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "competitor-research"
+  ],
+  "x-consumers": [
+    "ad-lib-meta:planned",
+    "creative-strategist",
+    "geo:planned",
+    "outbound:planned",
+    "seo:planned"
+  ],
+  "x-evidence": [
+    "competitor-research:scripts/_lib/list_contract.py:31 document() writes producer, produced_at, market, brands[] (name, key, class, role, decided_on, decided_by, reason, domains, handles, categories, line_ids, ad_library{id, role, kind}), counts, batches[]{role, ids}",
+    "competitor-research:scripts/export_list.py:90 writes the mark line then the document into <hub>/exchange/competitors.list/1/competitor-research/<day>.json",
+    "ad-library-skill-pack:scripts/_lib/competitors_list.py:45 reads brands[].ad_library.id/role/kind, role, name, decided_on, decided_by",
+    "social-library-skill-pack:scripts/_lib/accounts.py:59 reads the brands' handles, role and kind from inbox/competitors.list.json",
+    "social-video-skill-pack:scripts/studio/trace.py:144 reads brands[].name, key, handles, class, reason, decided_on, decided_by, ad_library.role/id",
+    "ug/roles/paid-media/meta processes/13: p13_a is the monthly update of the competitor list (kind blocked, no code yet)"
+  ],
+  "x-rules": [
+    "ad_library.id is unique in the file and is `MARKET:name` of the brand; a brand is exported at most once.",
+    "class direct means ad_library.role competitor, adjacent benchmark, not retired; a brand whose `role` is peer or aspirational has ad_library.role benchmark whatever its class.",
+    "Only confirmed verdicts are in the file: a proposal a person has not confirmed is never exported.",
+    "`role` is optional and added with the competitor report; absent means competitor.",
+    "`counts` and `batches` restate `brands` and agree with it.",
+    "A brand with `partner: true` has class adjacent (a partner of the client sells almost the same goods under its own name). A reader of the ads reads the row as any other; a reader that digs out the brand's dealers skips it; `counts` and `batches` follow `class` as before.",
+    "One document is the whole list of one market, partitioned by it (protocol 3.5): exchange/competitors.list/1/<producer>.<market in lower case>/<day>.json, so the lists of two markets written on one day do not replace each other.",
+    "A brand whose official site was found has it in `domains`; a reader that works by domain (seo) can match no brand without one, and an empty list says none was found.",
+    "How seo reads a verdict, the first that fits: `partner: true` is no competitor; `role` peer or aspirational says nothing about search, and seo judges by its own rules; `class` direct is a business competitor, a person's confirmed word that is not judged again; `class` adjacent or not is at most a site that takes search traffic, never a business competitor. What the client told seo itself stands against `decided_on`: the later day wins. A client without this list loses nothing: seo judges as before."
+  ],
+  "required": [
+    "producer",
+    "produced_at",
+    "market",
+    "brands"
+  ],
+  "properties": {
+    "producer": {
+      "type": "string",
+      "description": "The pack that wrote the file (`competitor-research`)."
+    },
+    "produced_at": {
+      "type": "string",
+      "description": "When the file was written, an ISO 8601 time."
+    },
+    "market": {
+      "type": "string",
+      "minLength": 2,
+      "pattern": "^[A-Za-z0-9_]+$",
+      "description": "The market the list is for, the market code of the producer's market registry (SG, BR, ...)."
+    },
+    "brands": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/brand"
+      },
+      "description": "One row per brand a person gave a verdict on, each brand once."
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "direct": {
+          "type": "integer",
+          "description": "Brands confirmed as direct competitors.",
+          "minimum": 0
+        },
+        "adjacent": {
+          "type": "integer",
+          "description": "Brands confirmed as adjacent (same space, not a direct rival).",
+          "minimum": 0
+        },
+        "not": {
+          "type": "integer",
+          "description": "Brands confirmed as not competitors.",
+          "minimum": 0
+        }
+      },
+      "description": "How many brands of each class the file holds."
+    },
+    "batches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "role",
+          "ids"
+        ],
+        "properties": {
+          "role": {
+            "enum": [
+              "competitor",
+              "benchmark",
+              "retired"
+            ],
+            "description": "The ad-library role of every id in the batch."
+          },
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The `ad_library.id` of each brand of that role."
+          }
+        }
+      },
+      "description": "The ad-library ids grouped by the role ad-library gives them, one batch per role that has any, ready to hand to the ad library as they are."
+    }
+  },
+  "$defs": {
+    "brand": {
+      "type": "object",
+      "required": [
+        "name",
+        "class",
+        "decided_on",
+        "decided_by",
+        "ad_library"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The brand's name as the person confirmed it."
+        },
+        "key": {
+          "type": "string",
+          "description": "The brand's normalised identity key, used to tell the same brand apart across spellings."
+        },
+        "class": {
+          "enum": [
+            "direct",
+            "adjacent",
+            "not"
+          ],
+          "description": "The confirmed verdict: a direct competitor, an adjacent brand, or not a competitor."
+        },
+        "decided_on": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "The day a person confirmed the verdict (YYYY-MM-DD)."
+        },
+        "decided_by": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Who confirmed the verdict (the client, the owner, a named person)."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why, in one line, as the verdict was recorded (shared products, price band)."
+        },
+        "domains": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The brand's own web domains as the producer identified them, each a host name alone (no scheme, no path, no `www.`); empty when none is known."
+        },
+        "handles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The brand's own public social handles (accounts, never people); empty when none is known."
+        },
+        "ad_library": {
+          "$ref": "#/$defs/ad_library",
+          "description": "What the ad library is to do with the brand."
+        },
+        "categories": {
+          "description": "The category codes read from the brand's catalogue or site when the client's offering/1 was in use, each with where the code came from; absent means the brand was judged without an offering.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "system",
+              "code",
+              "source"
+            ],
+            "properties": {
+              "system": {
+                "enum": [
+                  "google_product_taxonomy",
+                  "unspsc",
+                  "hs",
+                  "naics"
+                ],
+                "description": "The category system the code belongs to."
+              },
+              "code": {
+                "type": "string",
+                "description": "The code in that system."
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Where the code was read (a page, a feed, a file)."
+              }
+            }
+          }
+        },
+        "line_ids": {
+          "description": "The ids of the client's offering/1 lines whose category the brand overlaps (a shared code, or a parent one level apart).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "partner": {
+          "type": "boolean",
+          "description": "True when the brand is a partner of the client that sells almost the same goods under its own name; its class is then adjacent. Absent means not a partner."
+        },
+        "seen_from": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Where the brand was seen (a page, a search, an ad library, a dealer's site), one entry per place."
+        },
+        "seen_on": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "The day the brand was seen (YYYY-MM-DD)."
+        },
+        "role": {
+          "description": "What the client confirmed the account to be: a competitor (compared on price, offers, ads and angle), a peer (how it shoots and speaks, never price) or an aspirational brand (tone only); absent means a competitor.",
+          "enum": [
+            "competitor",
+            "peer",
+            "aspirational"
+          ]
+        }
+      }
+    },
+    "ad_library": {
+      "type": "object",
+      "required": [
+        "id",
+        "role",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z]{2,}:.+",
+          "description": "The ad-library advertiser id, `MARKET:name`, unique in the file."
+        },
+        "role": {
+          "enum": [
+            "competitor",
+            "benchmark",
+            "retired"
+          ],
+          "description": "The role ad-library gives the advertiser: competitor (direct), benchmark (adjacent, or a peer or aspirational account), retired (not a competitor)."
+        },
+        "kind": {
+          "enum": [
+            "business"
+          ],
+          "description": "The kind of advertiser; always `business` (a person is never listed)."
+        }
+      }
+    }
+  }
+}

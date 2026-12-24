@@ -1,0 +1,20 @@
+{
+  "$schema": "../message_codes-1.schema.json",
+  "codes": {
+    "heartbeat_bad_task": {
+      "params": ["task"],
+      "meaning_en": "{task} is not a task name (a-z, 0-9, -)",
+      "meaning_zh": "{task} 不是合法的任务名（只能用 a-z、0-9 和 -）"
+    },
+    "heartbeat_bad_expect": {
+      "params": ["task", "value"],
+      "meaning_en": "The expected age of a watched task must be TASK=SECONDS, whole seconds from 60 to a year ({task}: {value})",
+      "meaning_zh": "被监控任务的预期间隔必须写成 任务名=秒数（60 秒到一年的整数）（{task}：{value}）"
+    },
+    "heartbeat_unreadable": {
+      "params": ["path", "detail"],
+      "meaning_en": "{path} cannot be read ({detail}), so no one can say whether a task ran. Nothing was changed",
+      "meaning_zh": "{path} 读不出来（{detail}），无法判断任务是否运行过。未改动任何内容"
+    }
+  }
+}

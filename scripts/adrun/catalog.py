@@ -5,10 +5,11 @@ ad."""
 
 import re
 
+from promotion import kept
 from ug_meta_api import creative, listing
 from ug_meta_api.graph import MetaError, Unknown
 
-from . import Refusal, ads, texts
+from . import Refusal, ads, shelf, texts
 from .ads import ACTIVE, PAUSED
 
 NAMED = re.compile("catalog|目录|dpa", re.I)
@@ -71,6 +72,7 @@ def keep(r, cc, wanted, products):
     if rec.get("synced") != mark and set_of(r, cc) and ids:          # an empty set is not taken by Meta
         _refresh(r, cc, rec, ids)
         rec["synced"] = mark                        # only once it went through: what failed is tried again within the hour
+        rec["refused"] = kept(lambda: [[x["name"], x["reasons"]] for x in listing.refused(r.meta, catalog_id(r))])          # None: not to be read
     if rec.get("seen"):
         mine = [a for a in there if a["name"] == title(cc)]
         rec["state"] = "deleted" if not (there or other) else "waiting" if mine and mine[0]["status"] == PAUSED and not rec["opened"] else "there"
@@ -112,10 +114,10 @@ def _find_set(r, cc, rec, ids):
 def _make(r, cc, rec, sid, home, product):
     brand = r.s.get("brand") or "the collection"
     try:
-        deck, said = texts.deck(r.store.texts(), {"handle": "catalog"}, brand, r.s.get("brand", ""), r.day)
+        deck, said = texts.deck(r.words, ("catalog",), cc, brand, r.s.get("brand", ""), r.day)
         body = deck["bodies"][0]
     except Refusal as e:
-        r.bad("creatives", "texts", e.text)
+        r.bad("creatives", "texts:" + shelf.short(e.text), e.text)
         return
     host = product["url"].partition("://")[2].partition("/")[0]
     path = (r.s["countries"][cc].get("path") or "").strip("/")

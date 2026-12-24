@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in v0.8.9 (ug/base/protocol#186 B and its note 562470): the plan of `apply site` (protocol 12.9). The fields come from the capability's own schemas/site.changes-1.schema.json, with `producer` and `produced_at` as every exchanged document has them; that file gives way to this one. Writing is not open in the capability yet.",
+  "$comment": "New in v0.8.9: the plan of `apply site` (protocol 12.9). The fields come from the capability's own schemas/site.changes-1.schema.json, with `producer` and `produced_at` as every exchanged document has them; that file gives way to this one. Writing is not open in the capability yet.",
   "$id": "site.changes-1.schema.json",
   "title": "site.changes/1",
   "description": "A change plan for the client's site: whole files, each from what it is now to what it shall be. One plan is one commit, one build and one deploy. Publishing, hiding, rewriting and taking back are all this.",
@@ -10,10 +10,10 @@
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
-    "website:planned"
+    "website"
   ],
   "x-consumers": [
-    "website-astro:planned"
+    "website-astro"
   ],
   "x-rules": [
     "Whole or not at all, because the plan is one commit: when one change is `stale` or cannot be written, none is, and the others are `skipped`. This is 12.9's stop at the first change not written, taken before the write.",

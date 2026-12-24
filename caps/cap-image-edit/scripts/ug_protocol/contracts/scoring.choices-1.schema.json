@@ -1,0 +1,236 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The inbound role asks the client to choose between pairs of example companies. The lead store keeps the answers, and the core uses them to infer scoring preferences.",
+  "$id": "scoring.choices-1.schema.json",
+  "title": "scoring.choices/1",
+  "description": "The client's answers to \"which of these two companies would you contact first\": for each question the two made-up companies as conditions and values, what was picked, who answered and when.",
+  "x-contract": "scoring.choices/1",
+  "x-label": "客户的选择",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "pseudonymous",
+  "x-personal-fields": [
+    "choices[].by"
+  ],
+  "x-producer": [
+    "inbound:planned",
+    "leads:planned"
+  ],
+  "x-consumers": [
+    "inbound:planned",
+    "leads:planned"
+  ],
+  "x-rules": [
+    "One file is one hand-over, in its own directory: partitioned by `batch`. A reader reads every batch and keeps each (`choice_id`, `by`) once; a row is never deleted or changed.",
+    "A change of mind is a new row with `replaces` naming the `choice_id` of the earlier row of the same `by` and `product`; the earlier row stays and no longer counts. A row never replaces itself.",
+    "`first` and `second` list the same condition ids, each once, and only those in which the two companies differ; the conditions they share are in `same`, none of which is in `first` or `second`.",
+    "`condition_id` and `value` are the scoring conditions' own words: no industry is written into this contract, and `value` is an option, the name of a band, a country code or the name of a downstream tier.",
+    "No real company, no person's name, email address or telephone number is in this file, in `first_shown`, `second_shown` or `words`; the checker refuses an address or a telephone number, a name is the writer's to cut.",
+    "No score, weight or threshold is in this file: how much a condition weighs is worked out by the server from the answers (protocol 12.22), never written here. A reader that meets a key it does not know ignores it and does not pass it on.",
+    "`by` is the salesperson's key in the role's own roster and means nothing outside the installation. The server is given the conditions, `choice`, `decisive`, `check_only` and `replaces` only; the shown words, `by`, the day, the version and `words` stay on this installation.",
+    "The first line of the file is `# scoring.choices/1`."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "batch",
+    "choices"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "batch": {
+      "description": "This hand-over's id, new for each file.",
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "choices": {
+      "description": "The answers, one row each.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "description": "One answer to one question.",
+        "type": "object",
+        "required": [
+          "choice_id",
+          "product",
+          "intent",
+          "first",
+          "second",
+          "first_shown",
+          "second_shown",
+          "choice",
+          "by",
+          "answered_on",
+          "standard_version"
+        ],
+        "properties": {
+          "choice_id": {
+            "description": "The question's number; once in a file for one `by`.",
+            "type": "string",
+            "minLength": 1
+          },
+          "product": {
+            "description": "The product's key.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "intent": {
+            "description": "The intent the question is about, as scoring.rules/1 names intents.",
+            "type": "string",
+            "enum": [
+              "distribute",
+              "own_use",
+              "partner",
+              "selling",
+              "unrelated"
+            ]
+          },
+          "first": {
+            "description": "The conditions in which the first company differs from the second, each once.",
+            "type": "array",
+            "items": {
+              "description": "One condition and its value.",
+              "type": "object",
+              "required": [
+                "condition_id",
+                "value"
+              ],
+              "properties": {
+                "condition_id": {
+                  "description": "The condition's id, as the product's scoring conditions name it; never a word of one industry.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[a-z0-9_]+$"
+                },
+                "value": {
+                  "description": "Its value for this company: an option, a band's name, a country code or the name of a downstream tier.",
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "minItems": 1
+          },
+          "second": {
+            "description": "The same conditions for the second company: exactly the condition ids of `first`.",
+            "type": "array",
+            "items": {
+              "description": "One condition and its value.",
+              "type": "object",
+              "required": [
+                "condition_id",
+                "value"
+              ],
+              "properties": {
+                "condition_id": {
+                  "description": "The condition's id, as the product's scoring conditions name it; never a word of one industry.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[a-z0-9_]+$"
+                },
+                "value": {
+                  "description": "Its value for this company: an option, a band's name, a country code or the name of a downstream tier.",
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "minItems": 1
+          },
+          "same": {
+            "description": "The conditions the two companies share, each once, none of them in `first`. [] or absent: none.",
+            "type": "array",
+            "items": {
+              "description": "One condition and its value.",
+              "type": "object",
+              "required": [
+                "condition_id",
+                "value"
+              ],
+              "properties": {
+                "condition_id": {
+                  "description": "The condition's id, as the product's scoring conditions name it; never a word of one industry.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[a-z0-9_]+$"
+                },
+                "value": {
+                  "description": "Its value for this company: an option, a band's name, a country code or the name of a downstream tier.",
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "first_shown": {
+            "description": "What the client was shown of the first company, as shown: made-up, naming no real company or person.",
+            "type": "string",
+            "minLength": 1
+          },
+          "second_shown": {
+            "description": "What the client was shown of the second company, as shown.",
+            "type": "string",
+            "minLength": 1
+          },
+          "choice": {
+            "description": "`first` or `second`: the one to contact first; `neither`: contact neither; `unsure`: cannot tell.",
+            "type": "string",
+            "enum": [
+              "first",
+              "second",
+              "neither",
+              "unsure"
+            ]
+          },
+          "words": {
+            "description": "What the client said besides, as said, with any name, email address or telephone number cut out. Absent: nothing.",
+            "type": "string",
+            "minLength": 1
+          },
+          "by": {
+            "description": "The key of the answering person in the role's own sales roster, never a name.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "decisive": {
+            "description": "Whether the person answering is the one who decides. Absent: true. Only the answers of a decisive person are inferred from; the others are kept and listed beside.",
+            "type": "boolean"
+          },
+          "answered_on": {
+            "description": "The day it was answered.",
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "standard_version": {
+            "description": "The `version` of the product's scoring.rules/1 in force when it was asked.",
+            "type": "string",
+            "minLength": 1
+          },
+          "check_only": {
+            "description": "Whether the question only checks an earlier answer and is not inferred from. Absent: false.",
+            "type": "boolean"
+          },
+          "replaces": {
+            "description": "The `choice_id` of an earlier answer of the same `by` that this one replaces after a change of mind. That row is kept and no longer counts.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

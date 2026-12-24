@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "server-tools-1.schema.json",
+  "$comment": "Protocol 12.22 (v0.5.62): a pack's tools.json at the pack root, the public face of its core (server/). The shape of an MCP Tool (name, title, description, inputSchema, outputSchema, annotations; the shape of an MCP Tool in tools/list, unchanged from 2025-06-18 through 2026-07-28, the version tools/server_call.py speaks) plus `entry`, the file under server/ that runs it. Read by tools/server_call.py (every call: the tool exists, its arguments and its result validate) (tools/server_check.py, S3, was removed in protocol 0.6.0). Keywords within the 12.2 subset.",
+  "title": "核心工具清单",
+  "description": "The tools of one pack's server/: what each takes and gives back. The same file serves the local mode (in-process) and the remote mode (an MCP server), so a call that passes locally passes remotely.",
+  "type": "object",
+  "required": ["$schema", "tools"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "Ends with server-tools-1.schema.json: the vendored copy's protocol/schemas/server-tools-1.schema.json.",
+      "type": "string",
+      "pattern": "server-tools-1\\.schema\\.json$"
+    },
+    "description": {
+      "description": "One sentence: what the pack's core decides.",
+      "type": "string"
+    },
+    "tools": {
+      "description": "One entry per tool, coarse-grained: one decision, budget or score is one tool, never one threshold.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/tool"}
+    }
+  },
+  "$defs": {
+    "tool": {
+      "description": "One tool.",
+      "type": "object",
+      "required": ["name", "description", "inputSchema", "outputSchema", "annotations", "entry"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "The tool's name, unique in the file; callers write it in core.call(\"<name>\", args).",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "title": {
+          "description": "A short human name.",
+          "type": "string"
+        },
+        "description": {
+          "description": "What it decides, for the agent and the reviewer. Names no threshold, weight or rule (they are the secret).",
+          "type": "string",
+          "minLength": 1
+        },
+        "inputSchema": {
+          "description": "JSON Schema 2020-12 of the arguments, root type object, in the 12.2 keywords; additionalProperties false is allowed here.",
+          "$ref": "#/$defs/objectSchema"
+        },
+        "outputSchema": {
+          "description": "JSON Schema 2020-12 of the result (MCP structuredContent), root type object, in the 12.2 keywords. SHOULD give decisions and tiers, not exact scores or the thresholds used.",
+          "$ref": "#/$defs/objectSchema"
+        },
+        "annotations": {
+          "description": "MCP tool annotations, all four written out. A core tool computes and returns: read-only, not destructive, idempotent, closed world.",
+          "type": "object",
+          "required": ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"],
+          "additionalProperties": false,
+          "properties": {
+            "readOnlyHint": {"description": "true: the tool changes nothing.", "const": true},
+            "destructiveHint": {"description": "false: nothing is deleted or overwritten.", "const": false},
+            "idempotentHint": {"description": "true: the same arguments give the same result.", "const": true},
+            "openWorldHint": {"description": "false: the tool reaches nothing outside its own arguments and server/.", "const": false}
+          }
+        },
+        "entry": {
+          "description": "The module under server/ whose top-level run(args: dict) -> dict does the work, relative to the pack root.",
+          "type": "string",
+          "pattern": "^server/([A-Za-z_][A-Za-z0-9_]*/)*[A-Za-z_][A-Za-z0-9_]*\\.py$"
+        }
+      }
+    },
+    "objectSchema": {
+      "description": "A JSON Schema whose root is an object.",
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {"description": "object: arguments and results are JSON objects (MCP).", "const": "object"}
+      }
+    }
+  }
+}

@@ -46,6 +46,14 @@
       "format": "markdown",
       "body_sha256": "0000000000000000000000000000000000000000000000000000000000000003",
       "on_conflict": "overwrite"
+    },
+    {
+      "op": "6",
+      "kind": "page",
+      "page_id": "demo-page-7",
+      "base_revision_id": 7,
+      "format": "markdown",
+      "body_sha256": "0000000000000000000000000000000000000000000000000000000000000004"
     }
   ]
 }

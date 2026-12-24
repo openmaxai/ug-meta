@@ -1,0 +1,15 @@
+{
+  "$schema": "../message_codes-1.schema.json",
+  "codes": {
+    "registry_file_missing": {
+      "params": ["path"],
+      "meaning_en": "Registry file {path} is missing (or skill-pack.toml does not declare it)",
+      "meaning_zh": "缺少登记表文件 {path}（或 skill-pack.toml 没有声明它）"
+    },
+    "registry_file_invalid": {
+      "params": ["path", "problem"],
+      "meaning_en": "Registry file {path} is malformed: {problem}",
+      "meaning_zh": "登记表文件 {path} 格式有误：{problem}"
+    }
+  }
+}

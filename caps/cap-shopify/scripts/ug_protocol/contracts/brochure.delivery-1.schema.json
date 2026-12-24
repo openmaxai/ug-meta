@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.5.21. The catalog role hands the sales role the catalog it made. The name is not catalog/1, which is the shop's product list. The fields are the catalog role's (its p4_D7, p4_D9); the outbound role reads them at p3_C12.",
+  "$id": "brochure.delivery-1.schema.json",
+  "title": "brochure.delivery/1",
+  "description": "One product catalog (or datasheet) as delivered: which product, which version, the files with their hashes, and what was signed; sent again with status withdrawn when it no longer stands.",
+  "x-contract": "brochure.delivery/1",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "catalog"
+  ],
+  "x-consumers": [
+    "outbound:planned"
+  ],
+  "x-rules": [
+    "One catalog is one partition: `catalog` is its id and stays the same across versions.",
+    "A reader takes the newest document of a catalog; one with status withdrawn means no version of it is to be sent on.",
+    "A current document lists at least one file; a withdrawn one may list none.",
+    "A file's path is relative to the client's hub root; a reader checks sha256 before it uses the file.",
+    "`signed` names when and which content was signed, never who signed."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "catalog",
+    "version",
+    "status",
+    "product",
+    "language",
+    "files"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "format": "date-time",
+      "minLength": 1
+    },
+    "catalog": {
+      "description": "This catalog's id, the partition key.",
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "description": "The version of this catalog.",
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "description": "current, or withdrawn when it no longer stands.",
+      "type": "string",
+      "enum": [
+        "current",
+        "withdrawn"
+      ]
+    },
+    "product": {
+      "description": "The product the catalog is of.",
+      "type": "string",
+      "minLength": 1
+    },
+    "models": {
+      "description": "The models it covers.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "sales_line": {
+      "description": "The sales line it is for, when it is for one.",
+      "type": "string",
+      "minLength": 1
+    },
+    "language": {
+      "description": "The language it is written in (BCP 47).",
+      "type": "string",
+      "minLength": 2
+    },
+    "markets": {
+      "description": "The markets it is meant for.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "buyers": {
+      "description": "The kinds of buyer it is written for.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "files": {
+      "description": "The files delivered.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "path",
+          "sha256",
+          "pages"
+        ],
+        "properties": {
+          "kind": {
+            "description": "catalog or datasheet.",
+            "type": "string",
+            "enum": [
+              "catalog",
+              "datasheet"
+            ]
+          },
+          "path": {
+            "description": "Relative to the client's hub root.",
+            "type": "string",
+            "pattern": "^[^/]",
+            "minLength": 1
+          },
+          "sha256": {
+            "description": "The file's content hash.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "pages": {
+            "description": "How many pages.",
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "signed": {
+      "description": "The sign-off this version has; absent while it is a proof.",
+      "type": "object",
+      "required": [
+        "at",
+        "content_hash"
+      ],
+      "properties": {
+        "at": {
+          "description": "When it was signed (RFC 3339).",
+          "type": "string",
+          "format": "date-time",
+          "minLength": 1
+        },
+        "content_hash": {
+          "description": "The sha256 of the content that was signed.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

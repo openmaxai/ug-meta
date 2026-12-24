@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "classify/1",
+  "description": "The numbers of an image's ratio class and layout class (server/data/classify.json, read by server/_lib/classify.py; protocol 12.22). Method numbers, not business judgements: no role overrides them. Moved out of scripts/lib/reader.json (reader/1) in 0.1.3. From ug/shared/image-creatives-skill-pack@6a40c8b7:ssot/constants.tsv",
+  "type": "object",
+  "required": [
+    "ratio_tolerance",
+    "labels_min_chips",
+    "headline_min_width",
+    "headline_max_blocks",
+    "grid_min_blocks",
+    "poster_text_share",
+    "flat_largest_share",
+    "flat_max_colours"
+  ],
+  "properties": {
+    "ratio_tolerance": {
+      "description": "an image whose width over height is within this share of a named ratio (1x1, 4x5, 9x16, 16x9, 1.91x1) has that name, else other",
+      "type": "number",
+      "minimum": 0.005,
+      "maximum": 0.2
+    },
+    "labels_min_chips": {
+      "description": "a photograph with at least this many chips, most of its blocks on chips, is photo_labels",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12
+    },
+    "headline_min_width": {
+      "description": "a block this wide, in the top or bottom row, with few other blocks, is a headline",
+      "type": "number",
+      "minimum": 0.3,
+      "maximum": 1
+    },
+    "headline_max_blocks": {
+      "description": "a picture with a headline and more blocks than this is another class",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12
+    },
+    "grid_min_blocks": {
+      "description": "at least this many blocks in two or more rows and two or more columns is grid_cards",
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 20
+    },
+    "poster_text_share": {
+      "description": "a flat graphic whose text covers at least this share of the picture is a text poster",
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 0.9
+    },
+    "flat_largest_share": {
+      "description": "an image where one colour holds at least this share and few colours are dominant is a flat graphic, not a photograph",
+      "type": "number",
+      "minimum": 0.2,
+      "maximum": 1
+    },
+    "flat_max_colours": {
+      "description": "with `flat_largest_share`: a flat graphic has at most this many dominant colours",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12
+    }
+  }
+}

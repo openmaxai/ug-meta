@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Values one pack read during onboarding for a specific account or country, so another pack can use the result.",
+  "$id": "onboard.reads-1.schema.json",
+  "title": "onboard.reads/1",
+  "description": "The values one pack read for one scope of the client onboarding (the account, or one country): each with the param it answers, what read it and the evidence (a window, a count). The round that merges every pack's reads is confirmed by a person; a read alone is never a confirmed value.",
+  "x-contract": "onboard.reads/1",
+  "x-label": "上手时读到的值",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "shopify"
+  ],
+  "x-consumers": [
+    "meta:planned",
+    "shared:planned"
+  ],
+  "x-evidence": [
+    "shopify-skill-pack:scripts/onboard_read.py:164 and :231 build the account and the country document with kit onboard.reads_doc (scripts/kit/onboard.py:521: producer, scope, as_of, reads[] {param, value, what, evidence, as_of}, checked by load_reads)",
+    "shopify-skill-pack:scripts/onboard_read.py:157-159 and :184-220 read shop_currency, shop_timezone, prices_include_tax, avg_order_value, avg_order_total, tax_share, cost_coverage, cogs_share, return_rate; scripts/_lib/shop_offering.py:145 offering_candidates as one JSON text",
+    "meta-ads-skill-pack:scripts/onboard.py:62-75 takes --reads FILE (a bare document, or the whole `shop onboard read --json` and its `document` / `account_document`) and checks each with kit onboard.load_reads",
+    "meta-ads-skill-pack:scripts/_lib/onboard_round.py:136-150 reads scope, reads[].param and value per scope, the country's first, then the account's",
+    "ads-hub-skill-pack:scripts/_lib/fact_mismatch.py:88 parses exchange/onboard.reads/1/<producer>/<day>.json with kit contracts.parse (mark checked); :92-93 reads scope, reads[].param, reads[].value"
+  ],
+  "x-rules": [
+    "`param` is a name of the onboarding inventory (each pack's ssot/onboard.tsv); a reader ignores a param no installed pack declares.",
+    "A value is what was read, in the unit the declaring row states (a share from 0 to 1, an amount in the currency it names); never a judgement and never confirmed by being read.",
+    "One document per producer, scope and day, in the exchange folder; `scope` is the partition key (protocol 3.5): exchange/onboard.reads/1/<producer>.<scope>/<day>.json, the scope in lower case (shopify.account, shopify.sg), <producer> the packs.yaml short name (during the transition also a system-1 CLI word such as `shop`); a param appears once. A folder with no key (<producer> alone), as written before v0.5.30, is read as the account scope.",
+    "Transport today (open point): the shopify writer prints the document inside `shop onboard read --json` (keys `document` and `account_document`), with no mark line and no exchange file; meta reads it from a file passed as `--reads`, whole or bare, without a mark. The base rule is a file whose first line is `# onboard.reads/1` in exchange/onboard.reads/1/<producer>.<scope>/<day>.json (before v0.5.30 <producer>/), which is what the shared (ads-hub) reader already parses; until the writer writes that file, a reader that takes a file given by hand accepts a bare JSON document without the mark as well.",
+    "A value read from several sources of one scope is the producer's; when two producers read the same param, a reader takes the producer whose newest day is latest (a tie to the name that sorts first)."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "scope",
+    "as_of",
+    "reads"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that read the values (its name).",
+      "type": "string",
+      "minLength": 1
+    },
+    "scope": {
+      "description": "account, or the two-letter code of the country the values are for.",
+      "type": "string",
+      "pattern": "^(account|[A-Z]{2})$"
+    },
+    "as_of": {
+      "description": "The day the values were read, YYYY-MM-DD.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "reads": {
+      "description": "One entry per param read.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "param",
+          "value",
+          "what"
+        ],
+        "properties": {
+          "param": {
+            "description": "The param of the onboarding inventory this value answers.",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,48}$"
+          },
+          "value": {
+            "description": "The value as read: a number, a text (a structured value is one JSON text, as shopify's offering_candidates) or a yes/no.",
+            "type": [
+              "number",
+              "string",
+              "boolean"
+            ]
+          },
+          "what": {
+            "description": "What read it: the pack's reader (for example shop.returns).",
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence": {
+            "description": "What the value stands on: the window, the count, the rows compared; the shopify writer always writes it, possibly empty.",
+            "type": "string"
+          },
+          "as_of": {
+            "description": "The day this value was read; the shopify writer always writes it, the document's day when nothing else.",
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          }
+        }
+      }
+    }
+  }
+}

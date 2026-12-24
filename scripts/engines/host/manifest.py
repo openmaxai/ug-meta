@@ -15,12 +15,12 @@ promises of the schema are kept here, before anything is installed or run:
                        data folder (relative, no `..`), `migrate` is the verb's words, `keep` 1-50 copies (default KEEP).
 
 Fields another package owns. A top-level field this layer does not own is known when a first-party
-package of the pack's uv.lock (engines/host/runtime.first_party: not from a package index) ships the file
+package (listed in the build lock, scripts/first-party.json in new releases, or uv.lock in legacy releases) ships the file
 `schemas/host-<field>-<N>.schema.json` in its installed folder (`<import name>/schemas/`, the import name the distribution's
 lower-cased, each run of `-`, `_` and `.` made `_`); of one package's files for a field, the highest N is read. <field> is
 [a-z][a-z0-9_]* and N a whole number from 1 with no leading zero (CLAIM): any other file there (host-my-field-1,
 host-Card-1, host-card-01) claims nothing, and is not reported. Its value is checked against that shape with
-engines/flow/facts.py (`check_shape`, `problems`: protocol 12.2's keywords, no network, nothing fetched). The engine names no such package: the pack's lock says which there are, at the version the pack pins. A problem
+engines/flow/facts.py (`check_shape`, `problems`: protocol 12.2's keywords, no network, nothing fetched). The engine names no such package: the build lock or release metadata identifies them, at the version the pack pins. A problem
 is a line naming the file: a shape that is not JSON, not an object or uses a keyword outside that subset, a claim on a
 field of agent-flow.host/1 itself (KNOWN), a field two packages claim, each only when host.json writes that field (one broken
 file does not fail every pack that locks its package); a lock that does not read fails the whole check, whatever host.json
@@ -125,7 +125,7 @@ class Manifest:
 
     def fields(self) -> tuple[list[str], list[str]]:
         """(the fields no one owns, as dotted paths; the problems of the fields packages own), read from the release's
-        uv.lock and the packages in its scripts/: warned about by the doctor, never refused."""
+        first-party metadata (or legacy uv.lock) and the packages in its scripts/: warned about by the doctor, never refused."""
         return fields(self.doc, self.root, [self.root / RELEASED])
 
     @property
@@ -229,14 +229,20 @@ def claims(lock: str, roots: Iterable[Path] | None = None,
     Raises ValueError when the lock does not read."""
     from engines.host.runtime import first_party
     try:
-        names = [(name, re.sub(r"[-_.]+", "_", name).lower()) for name in first_party(lock)]
+        names = first_party(lock)
     except (ValueError, TypeError, AttributeError, KeyError, RecursionError) as e:     # not TOML, nested too deep, not uv.lock's tables, or a name not text
         raise ValueError(f"{e.__class__.__name__}: {e}") from None
+    return _claims(names, roots, written)
+
+
+def _claims(names: Iterable[str], roots: Iterable[Path] | None,
+            written: Iterable[str] | None) -> tuple[dict[str, Claim], list[tuple[str | None, str]]]:
     roots = None if roots is None else list(roots)
     written = None if written is None else set(written)
     found: dict[str, list[Claim]] = {}
     out: list[tuple[str | None, str]] = []
-    for name, imp in names:
+    for name in names:
+        imp = re.sub(r"[-_.]+", "_", name).lower()
         try:
             folders = _folders(imp, roots)
         except Exception as e:                       # a name this Python cannot look up: say so, read the rest
@@ -294,20 +300,18 @@ def _shape(f: Path, field: str) -> tuple[dict | None, str]:
 
 
 def fields(doc: dict, root: str | Path, roots: Iterable[Path] | None = None) -> tuple[list[str], list[str]]:
-    """(the fields of host.json no one owns, as dotted paths; problems): the packages of `root`'s uv.lock that claim a field
-    (`claims`; no uv.lock, none), the claimed fields' values checked against their shapes, each line naming the file. A
+    """(the fields of host.json no one owns, as dotted paths; problems): the first-party packages of `root` that claim a field
+    (the generated list or legacy uv.lock), the claimed fields' values checked against their shapes, each line naming the file. A
     claim's own problem counts only when `doc` writes its field (so `claims` needs engines/flow/facts.py, kit, only then:
     field schemas); kit genuinely needed and not importable here is reported as a problem, never a traceback."""
+    from engines.host.runtime import FIRST_PARTY, release_first_party
+
+    root = Path(root)
+    source = FIRST_PARTY if (root / FIRST_PARTY).is_file() else LOCK
     try:
-        text = (Path(root) / LOCK).read_text(encoding="utf-8")
-    except FileNotFoundError:
-        text = ""
-    except (OSError, UnicodeDecodeError) as e:
-        return unknown(doc), [f"{LOCK}: cannot be read ({e.__class__.__name__}: {e}): no package's fields are known"]
-    try:
-        owned, found = claims(text, roots, written=set(doc))
-    except ValueError as e:
-        return unknown(doc), [f"{LOCK}: cannot be read ({e}): no package's fields are known"]
+        owned, found = _claims(release_first_party(root), roots, written=set(doc))
+    except (OSError, ValueError, TypeError, AttributeError, KeyError, RecursionError) as e:
+        return unknown(doc), [f"{source}: cannot be read ({e.__class__.__name__}: {e}): no package's fields are known"]
     except (ModuleNotFoundError, ImportError) as e:
         return unknown(doc), [f"a claimed field's shape needs engines.flow.facts, not importable here ({e}): "
                               "no package's fields are checked"]

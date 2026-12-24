@@ -1,21 +1,24 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in protocol v0.6.9 (#165, asked by ug/capabilities/kb#23; the layout and the owner's consent to write the client's default knowledge base: meta ruling R459, 2026-12-11). A contract of its own, not a wider source.files/1: that hands files to be kept, this writes into the client's own knowledge base, with renaming, moving, pages and receipts. The fields are those the code of kb!20-!22 reads and writes (not merged, never run against a real knowledge base). Status draft.",
+  "$comment": "A role orders an approved change to the client's knowledge base. Includes writes, moves, renames, and page operations. The result is kb.receipts/1.",
   "$id": "kb.writes-1.schema.json",
   "title": "kb.writes/1",
-  "description": "One order of writes into the client's knowledge base, from a role to the capability that writes it: make folders, put finished files, move and rename files that are already there, make or update pages.",
+  "description": "One order of writes into the client's knowledge base, from a role or a capability to the capability that writes it: make folders, put finished files, move and rename files that are already there, make or update pages.",
   "x-contract": "kb.writes/1",
   "x-label": "知识库写入单",
   "x-status": "draft",
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
+    "adcopy:planned",
     "image-creative:planned",
     "meta:planned",
-    "seo:planned"
+    "metaleads:planned",
+    "seo",
+    "video-creative"
   ],
   "x-consumers": [
-    "kb:planned"
+    "kb"
   ],
   "x-rules": [
     "One document is one order, partitioned by its request (protocol 3.5): exchange/kb.writes/1/<producer>.<key>/<day>.json, the key being the request when it is lower-case letters, digits and underscores only, else the first 12 hex digits of the request's sha256. The first line of the file is `# kb.writes/1`.",
@@ -23,8 +26,11 @@
     "A reader checks the whole order and every file beside it before it does anything, and does nothing of an order that has a problem. Each `op` is once in the order; the steps are done in the order written, except that a sources.json goes first.",
     "`root` is the alias of a folder a person registered at installation; every path is relative to it and nothing is written outside it.",
     "Nothing is deleted: with `on_same_name` archive_old the old file is moved to archive/<day>/.",
+    "A page step names its page in one of two ways. With `path`, `key` and `title`: a page of the layout, made when it is not there. With `page_id` and `base_revision_id`: a page that is there already, wherever it lies below the root and whatever its folder is called; it is only updated, never made, moved or renamed, and never written over when it changed since it was read. A step does not mix the two, and the second takes no `on_conflict`.",
+    "A step by `page_id` is held with `gone` when the page is not there, `outside_root` when it does not lie below the root, and `page_edited` when its revision is another than `base_revision_id`.",
     "A picture or a video put under products/<product>/ads/<creative>/ needs sources.json in that folder, from this order or already there; without it the step is held.",
-    "`path` under creators/ names a creator by their public business account, and nothing else about a person."
+    "`path` under creators/ names a creator by their public business account, and nothing else about a person.",
+    "A page step with `base_revision_id`: the page is updated when its revision now is the same one, whoever wrote that revision (a page a person made first can be taken over without `on_conflict`); a different revision means a person changed it since, and the step is held with the code `page_edited`, unless `on_conflict` is overwrite. A reader compares the revisions as it does in kb.receipts/1 and never computes with them. Absent: the page is checked against the revision this producer last wrote, as before."
   ],
   "type": "object",
   "required": [
@@ -165,6 +171,18 @@
             "enum": [
               "overwrite"
             ]
+          },
+          "base_revision_id": {
+            "description": "page: the revision of the page as the writer read it, as the knowledge base states it (kb.receipts/1 `revision_id`, kb.changes/1 `revision_id`); absent: the step is checked as before.",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "page_id": {
+            "description": "page: the id of a page that is there already, as kb.changes/1 or kb.receipts/1 states it; it stands instead of path, key and title.",
+            "type": "string",
+            "minLength": 1
           }
         },
         "allOf": [
@@ -243,12 +261,26 @@
             },
             "then": {
               "required": [
-                "path",
-                "key",
-                "title",
                 "format",
                 "body_sha256"
-              ]
+              ],
+              "if": {
+                "required": [
+                  "page_id"
+                ]
+              },
+              "then": {
+                "required": [
+                  "base_revision_id"
+                ]
+              },
+              "else": {
+                "required": [
+                  "path",
+                  "key",
+                  "title"
+                ]
+              }
             }
           }
         ]

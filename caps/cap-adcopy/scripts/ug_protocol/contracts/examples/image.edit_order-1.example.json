@@ -1,0 +1,55 @@
+# image.edit_order/1
+{
+  "contract": "image.edit_order/1",
+  "producer": "catalog",
+  "produced_at": "2026-12-09T09:00:00Z",
+  "order": "DEMO-O1",
+  "items": [
+    {
+      "item": "j1",
+      "job": "cutout",
+      "source": {
+        "file": "demo/box.jpg"
+      }
+    },
+    {
+      "item": "j2",
+      "job": "crop_from_page",
+      "source": {
+        "file": "demo/old-catalogue.pdf",
+        "page": 14
+      }
+    },
+    {
+      "item": "j3",
+      "job": "replace_brand_mark",
+      "source": {
+        "file": "demo/machine.jpg"
+      },
+      "client_consent": true
+    },
+    {
+      "item": "j4",
+      "job": "portrait",
+      "prompt": "A presenter facing the camera, medium shot, plain office, mouth closed, no text.",
+      "references": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "size": {
+        "width": 928,
+        "height": 1664
+      },
+      "request": {
+        "producer": "catalog",
+        "request_id": "demo-order-1"
+      },
+      "provider": "qwen-image-2.0",
+      "consent": {
+        "record": "consent-demo-0001",
+        "person_ref": "cr-0a1b2c3d"
+      },
+      "person": "real",
+      "take": 1
+    }
+  ]
+}

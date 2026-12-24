@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New (ug/base/protocol#202): the one recipe library, kept by creative-strategist, so video-creative compares what it takes apart with it before it makes a recipe of its own; no earlier schema, no code writes or reads it yet.",
+  "$comment": "New: the one recipe library, kept by creative-strategist, so video-creative compares what it takes apart with it before it makes a recipe of its own; no earlier schema, no code writes or reads it yet.",
   "$id": "recipe.library-1.schema.json",
   "title": "recipe.library/1",
   "description": "The whole recipe library: each recipe is one way to make people want to buy, with how to make it and how many accounts were seen doing it.",
@@ -9,10 +9,10 @@
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
-    "creative-strategist:planned"
+    "creative-strategist"
   ],
   "x-consumers": [
-    "video-creative:planned"
+    "video-creative"
   ],
   "x-rules": [
     "One file holds the whole library of the day; a reader reads the newest one, and a recipe that is not in it is withdrawn.",

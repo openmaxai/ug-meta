@@ -21,6 +21,7 @@
       "window_days": 7
     },
     {
+      "market": "DE",
       "audience": "distributor",
       "audience_note": "DEMO lighting shops that could resell the lamp.",
       "count": 2,

@@ -1,0 +1,420 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$comment": "Base version from asset-skill-pack@3c0559c2:ssot/contracts/handoff.orders-1.schema.json (asset-skill-pack docs/design/raw-footage.md section 5), kept in the old asset pack and hand-copied into image-creatives-skill-pack@6a40c8b7:contracts/. v0.5.0: two other packs' code reads it, so it lives here, draft. Changes: $schema; x-producer and x-consumers as packs.yaml short names (the old asset-handoff-skill-pack and the makers adcut, still-image, video-creatives in prose): asset writes it (the old pack's export_orders, the shelf half after the split), image reads the image orders (image-creatives, now image) and video the video, ai_video and remake orders (video-creatives' order runner, now video); a description on every property; x-evidence. No field, type, required list or rule changed; the maker enum keeps the old pack names as values (a value, not a pack name). Retired in v0.5.55: a maker is ordered only through a creative role's request (ads.demand/1 to the role, creative.order/1 to the capability); the asset shelf orders nothing. The new asset capability never carried the export: ug/capabilities/asset@eefe72f has none, and no new-line pack lists the contract.",
+ "$id": "handoff.orders-1.schema.json",
+ "title": "handoff.orders/1",
+ "description": "For each product of the client's knowledge base that has raw footage and no finished creative of a kind, one order: the kind (video or image), the maker who is to make it, and the raw files it is made from (named by sha256, path and knowledge-base node id). A video source says how it is cut (fix) and to what (target: a row of the destinations registry). asset-handoff computes it with no person step (`compute raw-coverage`) and writes it (`export orders`); makers (adcut for a video, still-image for a picture) read it.",
+ "x-contract": "handoff.orders/1",
+ "x-status": "retired",
+ "x-format": "json",
+ "x-personal-data": "none",
+ "x-producer": [],
+ "x-consumers": [],
+ "x-evidence": [
+  "asset-skill-pack@3c0559c2:scripts/export_orders.py:6,82-90 `asset export orders` writes it (raw_coverage.render) into <hub>/exchange/handoff.orders/1/<producer>/<day>.json",
+  "image-creatives-skill-pack@6a40c8b7:scripts/_lib/orders.py:42-97 reads the newest handoff.orders/1 of the hub (or --orders FILE), sets aside an order that does not fit; scripts/compute_orders.py",
+  "video-creatives-skill-pack@ee2bb571:tools/video_orders.py:44,87-94 reads it (skips the first line), makes each open video order on its route; vidc/cli/deliver.py:51,113 the `orders` verb"
+ ],
+ "$defs": {
+  "time": {
+   "type": "string",
+   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+  },
+  "target": {
+   "type": "object",
+   "required": [
+    "destination",
+    "size",
+    "ratio"
+   ],
+   "properties": {
+    "destination": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The destination row of the destinations registry the cut is made to."
+    },
+    "size": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The row's size (for example 1080x1920)."
+    },
+    "ratio": {
+     "type": "string",
+     "pattern": "^[0-9]+:[0-9]+$",
+     "description": "The row's aspect ratio, w:h."
+    },
+    "min_seconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "minimum": 0,
+     "description": "The row's shortest length in seconds; null is no limit."
+    },
+    "max_seconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "minimum": 0,
+     "description": "The row's longest length in seconds; null is no limit."
+    }
+   }
+  },
+  "source": {
+   "type": "object",
+   "required": [
+    "sha256",
+    "path"
+   ],
+   "properties": {
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$",
+     "description": "The file's sha256: its identity."
+    },
+    "path": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The file's path in the client's knowledge base."
+    },
+    "node_id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The knowledge base's node id of the file, what a maker fetches it by."
+    },
+    "class": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The look class of the file (the shelf's registry), when known."
+    },
+    "width": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Width in pixels."
+    },
+    "height": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Height in pixels."
+    },
+    "duration_s": {
+     "type": "number",
+     "minimum": 0,
+     "description": "A video's length in seconds."
+    },
+    "fix": {
+     "type": "string",
+     "enum": [
+      "crop",
+      "trim",
+      "crop_trim"
+     ],
+     "description": "How a video source is cut: crop (another shape), trim (too long), crop_trim (both)."
+    },
+    "target": {
+     "$ref": "#/$defs/target"
+    },
+    "consent": {
+     "type": "string",
+     "enum": [
+      "not_needed",
+      "pending",
+      "given"
+     ],
+     "description": "Whether a creator's clip has the creator's written consent: not_needed, pending (until a person confirms) or given."
+    }
+   }
+  },
+  "shop_source": {
+   "type": "object",
+   "required": [
+    "id",
+    "origin",
+    "locator"
+   ],
+   "description": "A photo of the shop's own product page (an image order with origin shop): the original as handoff.originals/1 lists it. Its bytes are not in the file; sha256 and bytes are there only when a pull fetched it.",
+   "properties": {
+    "id": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The original's id as handoff.originals/1 lists it."
+    },
+    "origin": {
+     "type": "string",
+     "const": "shop",
+     "description": "Always shop: a photo of the shop's own product page."
+    },
+    "origin_ref": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Where the shop holds it (as handoff.originals/1 says)."
+    },
+    "position": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The photo's place on the product page, from 0."
+    },
+    "width": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Width in pixels, when known."
+    },
+    "height": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Height in pixels, when known."
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$",
+     "description": "The bytes' sha256, only when a pull fetched them."
+    },
+    "bytes": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "The size in bytes, only when a pull fetched them."
+    },
+    "locator": {
+     "type": "object",
+     "required": [
+      "kind",
+      "value"
+     ],
+     "properties": {
+      "kind": {
+       "type": "string",
+       "minLength": 1,
+       "description": "The kind of locator (for example url)."
+      },
+      "value": {
+       "type": "string",
+       "minLength": 1,
+       "description": "The locator itself."
+      }
+     },
+     "description": "How a maker fetches the photo: a kind and a value (as handoff.originals/1)."
+    }
+   }
+  }
+ },
+ "x-rules": [
+  "An order id is ORD-<product id>-<video|image>, the same every time; one product has at most one order of a kind. The kind decides the maker: video to adcut, image to still-image.",
+  "A video source carries fix (crop: another shape, cut to the target's shape; trim: the shape is right and the video is too long; crop_trim: both) and the target row it is cut to; the numbers are the destinations registry's, never the maker's. A video that already meets a row, and one that cannot be used, are in no order.",
+  "A source is a place on the client's own footage, named by sha256 (its identity), path and node id (what a maker fetches it by); the bytes are never in the file. A maker declares the sha256 of each source it used in the creative's sources.json, so the pack knows the order is made.",
+  "consent says whether a video of a creator's class has the creator's written consent: pending until a person confirms it (decisions set source SHA256 rights owned|licensed). The order is written either way; a creative made from a clip whose consent is pending stays held from every destination until then.",
+  "An absent optional key means unknown, never null and never an empty string, except a target's min_seconds and max_seconds, where null is no limit. Written once: the same state is the same document.",
+  "An image order with origin shop (the knowledge base holds no photo of the product, and the shop's own photos are enough and not withdrawn: what `compute photos` and `export originals` take from the shop) names those shop photos as its sources, each as handoff.originals/1 lists it (id, locator, size). A maker fetches them by locator. An absent origin means the client's knowledge base.",
+  "An ai_video order (id ORD-<product id>-ai-video, maker video-creatives, route ai_from_real_photos) is for an item with real photos, no video of any kind and no remake order: its sources are the item's real photos (sha256, path, class, size), and review says the client looks at each AI take before it is used. One item has at most one, on its first product.",
+  "The file is `# handoff.orders/1` on its first line, then one JSON document (the same mark the contract key repeats). A reader skips the first line, then parses the rest as JSON; a plain JSON parser on the whole file refuses it.",
+  "item_id names the item the order belongs to. A maker writes the finished creative under `products/<item_id>[/<colour>]/finished/<image|video>/<creative>/` (a colour folder only when the item has more than one colour; the item's own `finished/` serves every colour) with a sources.json beside the files. The client's shelf binding decides the layer and folder names (`layers`, `media`, `item_folder`): the layout above is the one the binding of a client on the item-top layout gives, and a maker takes it as a setting.",
+  "One take is one creative folder. What a creative says about itself (its attrs, its sources, its order) is kept per creative folder, not per file: two takes that differ in a tag (motion, audience lens) are two creative folders, or the tag is one value for both.",
+  "A creative that fulfils an order names it: `order` in its sources.json is the order's id. The order is closed when the item has a finished creative of its kind; a creative that names the order says which order it closes."
+ ],
+ "type": "object",
+ "required": [
+  "producer",
+  "produced_at",
+  "orders"
+ ],
+ "properties": {
+  "contract": {
+   "description": "The contract's own mark, handoff.orders/1, repeated in the first line of the file.",
+   "type": "string",
+   "const": "handoff.orders/1"
+  },
+  "producer": {
+   "type": "string",
+   "minLength": 1,
+   "description": "The pack that wrote the document."
+  },
+  "produced_at": {
+   "$ref": "#/$defs/time",
+   "description": "When the document was written, ISO 8601 with its zone."
+  },
+  "destinations": {
+   "type": "object",
+   "description": "Whose video rows the cuts were judged against: confirmed (the destinations a person confirmed), registry (none confirmed: every documented video row) or empty.",
+   "required": [
+    "state",
+    "ids"
+   ],
+   "properties": {
+    "state": {
+     "type": "string",
+     "enum": [
+      "confirmed",
+      "registry",
+      "empty"
+     ],
+     "description": "confirmed (destinations a person confirmed), registry (none confirmed: every documented video row) or empty."
+    },
+    "ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "The destination ids the cuts were judged against."
+    }
+   }
+  },
+  "orders": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "order",
+     "kind",
+     "maker",
+     "product_id"
+    ],
+    "properties": {
+     "order": {
+      "type": "string",
+      "pattern": "^ORD-.+-(video|image|ai-video|remake-ln-[0-9a-f]+)$",
+      "description": "The order id: ORD-<product id>-<video|image|ai-video|remake-ln-…>, the same every time."
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "video",
+       "image",
+       "ai_video",
+       "remake"
+      ],
+      "description": "video, image, ai_video or remake; the kind decides the maker."
+     },
+     "maker": {
+      "type": "string",
+      "enum": [
+       "adcut",
+       "still-image",
+       "video-creatives",
+       "recipe-remake"
+      ],
+      "description": "The maker that is to make it, by the old pack's name (adcut and video-creatives are video's, still-image is image's, recipe-remake is video's remake route)."
+     },
+     "route": {
+      "type": "string",
+      "const": "ai_from_real_photos",
+      "description": "Present on an ai_video order: the video is an AI take made from the client's real photos (the sources), never from a competitor's footage."
+     },
+     "review": {
+      "type": "object",
+      "description": "Present on an ai_video order: the client looks at each take (per: take) before any ad uses it (before: use); the maker records the client's verdict as the take review of the video-recipes pack.",
+      "required": [
+       "by",
+       "before",
+       "per"
+      ],
+      "properties": {
+       "by": {
+        "const": "client",
+        "description": "Always client."
+       },
+       "before": {
+        "const": "use",
+        "description": "Always use: before any ad uses the take."
+       },
+       "per": {
+        "const": "take",
+        "description": "Always take: each take is looked at."
+       }
+      }
+     },
+     "product_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The client's product the order is for."
+     },
+     "handle": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The product's shop handle, when it has one."
+     },
+     "sources": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+       "anyOf": [
+        {
+         "$ref": "#/$defs/source"
+        },
+        {
+         "$ref": "#/$defs/shop_source"
+        }
+       ]
+      },
+      "description": "The files the maker works from. Every kind but remake names at least one; a remake order has none (it is made from the card and the item's own stills, named in fill)."
+     },
+     "origin": {
+      "type": "string",
+      "enum": [
+       "shop"
+      ],
+      "description": "Present on an image order whose sources are the shop's photos; absent when they are files of the client's knowledge base."
+     },
+     "item_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The client's item (the shelf's own id for the one thing sold, products/<item_id>/ in the knowledge base) the order belongs to. The folder a maker writes the finished creative into is named by it. Present whenever the product belongs to an item; absent means unknown. One item can have orders on several products: the key is the same."
+     },
+     "lineage_id": {
+      "type": "string",
+      "pattern": "^ln-[0-9a-f]+$",
+      "description": "Present on a remake order: the replication card's lineage id."
+     },
+     "card": {
+      "type": "object",
+      "description": "Present on a remake order: what the card says about the hit it copies (cause, level, niche, outlier_multiple)."
+     },
+     "demand": {
+      "type": "object",
+      "description": "Present on a remake order: the operator's demand it answers ({request_id})."
+     },
+     "fit": {
+      "type": "object",
+      "description": "Present on a remake order: the item's scenes the card's shots land on (settings)."
+     },
+     "rights": {
+      "type": "object",
+      "description": "Present on a remake order: what a 1:1 remake never takes from the original (never_taken: footage, face, voice, music) and the sound route."
+     },
+     "fill": {
+      "type": "array",
+      "description": "Present on a remake order: what the card still needs from this item, one entry per need (stills, creator): beats, have, state (missing, to_film), and consent release_required for a creator, whose written release a person must hold before the beat is made.",
+      "items": {
+       "type": "object"
+      }
+     }
+    },
+    "allOf": [
+     {
+      "if": {
+       "properties": {
+        "kind": {
+         "const": "remake",
+         "description": "A remake order."
+        }
+       },
+       "required": [
+        "kind"
+       ]
+      },
+      "then": {
+       "required": [
+        "lineage_id"
+       ]
+      },
+      "else": {
+       "required": [
+        "sources"
+       ]
+      }
+     }
+    ]
+   },
+   "description": "The orders; one product has at most one order of a kind."
+  }
+ }
+}

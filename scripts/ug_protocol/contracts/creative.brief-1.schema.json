@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New (ug/base/protocol#187): what the creative-strategist role hands the two creative roles (its flow 3); no earlier schema, no code writes or reads it yet.",
+  "$comment": "New: what the creative-strategist role hands the two creative roles (its flow 3); no earlier schema, no code writes or reads it yet.",
   "$id": "creative.brief-1.schema.json",
   "title": "creative.brief/1",
   "description": "What to make and why: for one product, who it speaks to, which claim, how it opens, what it learns from, the one thing it tries and what counts as a win.",
@@ -9,11 +9,13 @@
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
-    "creative-strategist:planned"
+    "creative-strategist"
   ],
   "x-consumers": [
     "image-creative:planned",
-    "video-creative:planned"
+    "image-edit:planned",
+    "metaleads:planned",
+    "video-creative"
   ],
   "x-rules": [
     "A brief is for one maker only (`maker`). brief_id is never reused by the producer; a reader refuses a file that repeats one within the file.",
@@ -24,7 +26,10 @@
     "`recipe`, when the brief is built on a recipe form, names the contract (`recipe/2` or `image.recipe/1`) and the form's `forms[].id` in it, copied unchanged; the maker finds the form by that id. Absent means no recipe was used.",
     "A file holds every brief that still stands on the day it is written: the new ones and the earlier ones whose request is still open in ads.demand/1. A reader takes the newest file; a brief that is no longer in it is closed.",
     "`shots` is a starting point taken from the recipe, in the strategist's own words: never a line, a face or footage of the references. How it is made stays with the maker, which may change, add or leave out shots.",
-    "`look` holds only what the brief wants a certain way, in the words of vocab/creative-attrs.jsonld (and, for framing, of vocab/scene-words.jsonld). It is for a still picture: image-creative reads it, and a brief for another maker leaves it out. `head` and `framing` ask for a person in the picture: one made with nobody in it has not done what the brief asks. The maker does it or says why it cannot (`not_made` of shelf.delivery/1), never something near it, and writes what it made into `attrs` of shelf.delivery/1 under the same names. `ground_colour` goes with `ground` plain, and only with it. That the picture does what `look` says, nothing here can check: whoever makes it looks.",
+    "`look` holds only what the brief wants a certain way, in the words of vocab/creative-attrs.jsonld (and, for framing, of vocab/scene-words.jsonld). It is for a still picture: image-creative reads it, and a brief for another maker leaves it out. `head` and `framing` ask for a person in the picture: one made with nobody in it has not done what the brief asks. The maker does it or says why it cannot (`not_made` of shelf.delivery/1), never something near it, and writes what it made into `attrs` of shelf.delivery/1 under the same names. `ground_colour` goes with `ground` plain, and only with it. `packaging` asks for one way of dressing the picture, one word of the 24 (text laid on a photo, a callout, a sticky note, a screenshot and so on); the maker writes what it made as `attrs.packaging` of shelf.delivery/1, and a picture it cannot dress that way is not made and `not_made` says why. The words that stand on it are `words`, no other: for a word that imitates something real (a review, a clipping, a chat or message, a figure, a case) the brief carries `words` taken from the client's confirmed `claims`, and tools/contract_rules.py names a brief that does not. That the picture does what `look` says, nothing here can check: whoever makes it looks.",
+    "`text_position`, `text_backing` and `text_tone` of `look` are the exception to the rule above: they say what words laid on a photo start from, not what must be made. Where the photo does not suit them the maker chooses otherwise, still delivers, and writes what it made into `attrs` of shelf.delivery/1. No colour is written: that is each photo's own matter. Absent means the maker decides.",
+    "`selling_point` is the strategist's id, so the same selling point can be compared across markets, languages and pictures; the maker copies it unchanged onto shelf.delivery/1. One creative leads with one selling point. It is an id, not the wording handoff.inputs/1 tells selling points apart by. The ad role that made the request reads it to see which selling points still have no picture; it takes nothing else from a brief.",
+    "`words` is for a still picture; a brief for another maker leaves it out. Every statement in it is one of `claims`: the words may say it shorter, never more. The maker sets them as written, never translates, shortens or adds to them; when they do not fit it says so (`not_made` of shelf.delivery/1), and it writes what stands on the picture into `files[].text_on_image` of shelf.delivery/1 with the same language. Whether the words say more than the claims, nothing here can check: whoever writes the brief looks.",
     "The first line of the file is `# creative.brief/1`."
   ],
   "type": "object",
@@ -221,6 +226,66 @@
                 "description": "The colour of a plain ground, as #RRGGBB in capitals; with `ground` plain only, and needed there.",
                 "type": "string",
                 "pattern": "^#[0-9A-F]{6}$"
+              },
+              "packaging": {
+                "description": "The one way the picture is to be dressed (a word of vocab/creative-attrs.jsonld#packaging, for example text_overlay, feature_callout, post_it); the words that stand on it are `words`. A word that imitates something real (review_card, press, ai_chat, text_message, notes_app, comment_reply, statistic, case_study) needs `words`, and they are claims the client confirmed.",
+                "type": "string",
+                "enum": [
+                  "billboard",
+                  "case_study",
+                  "ai_chat",
+                  "feature_callout",
+                  "letter",
+                  "text_overlay",
+                  "notes_app",
+                  "press",
+                  "review_card",
+                  "selfie",
+                  "statistic",
+                  "text_message",
+                  "ai_slop",
+                  "before_after",
+                  "comment_reply",
+                  "grid_swap",
+                  "listicle",
+                  "meme",
+                  "nostalgia",
+                  "pattern_interrupt",
+                  "post_it",
+                  "sign",
+                  "odd_text",
+                  "us_vs_them"
+                ],
+                "x-vocabulary": "vocab/creative-attrs.jsonld#packaging"
+              },
+              "text_position": {
+                "description": "Where the words laid on a photo stand: top, bottom or side (beside the subject). A starting point: the maker looks at each photo and may choose otherwise.",
+                "type": "string",
+                "enum": [
+                  "top",
+                  "bottom",
+                  "side"
+                ],
+                "x-vocabulary": "vocab/creative-attrs.jsonld#text_position"
+              },
+              "text_backing": {
+                "description": "What is under the words laid on a photo: none, gradient or block (a block of colour). A starting point: the maker looks at each photo and may choose otherwise.",
+                "type": "string",
+                "enum": [
+                  "none",
+                  "gradient",
+                  "block"
+                ],
+                "x-vocabulary": "vocab/creative-attrs.jsonld#text_backing"
+              },
+              "text_tone": {
+                "description": "Whether the words laid on a photo are dark or light against what is under them. A starting point: the maker looks at each photo and may choose otherwise.",
+                "type": "string",
+                "enum": [
+                  "dark",
+                  "light"
+                ],
+                "x-vocabulary": "vocab/creative-attrs.jsonld#text_tone"
               }
             }
           },
@@ -286,6 +351,39 @@
             "description": "The idea it was written from, in the strategist's own words; absent when none.",
             "type": "string",
             "minLength": 1
+          },
+          "selling_point": {
+            "description": "The one selling point this creative leads with: its id in the strategist's own table, never reused, the same in every market and language. Absent when the brief leads with none.",
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "maxLength": 64
+          },
+          "words": {
+            "description": "The words to set on a still picture, in the language of the ad; absent means the picture carries none and the maker adds none.",
+            "type": "object",
+            "required": [
+              "title",
+              "language"
+            ],
+            "properties": {
+              "title": {
+                "description": "The headline, as it is to stand on the picture.",
+                "type": "string",
+                "pattern": "\\S",
+                "maxLength": 200
+              },
+              "line": {
+                "description": "The one line under the headline; absent when there is none.",
+                "type": "string",
+                "pattern": "\\S",
+                "maxLength": 300
+              },
+              "language": {
+                "description": "The language of the words, a BCP 47 tag (for example de or fr).",
+                "type": "string",
+                "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+              }
+            }
           }
         }
       }

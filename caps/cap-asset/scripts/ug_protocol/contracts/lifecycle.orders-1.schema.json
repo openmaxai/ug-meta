@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Base version from skill-pack-playbook@a7e14606:contracts/lifecycle.orders-1.schema.json, identical to kit/contracts.d/ there and to the vendored kit copies, except the older copies in sdr-skill-pack and social-library-skill-pack scripts/kit/contracts.d/, which differ only in writing x-producer and x-consumers as sentences ('lifecycle'; 'measurement (repeat orders and payback), meta-ads (later)'); the merge takes the list form. Fields unchanged. The writer is `meas export orders`, measurement-skill-pack@8a69fb09 scripts/export_orders.py:39-49 and scripts/_lib/email_rows.py:269-293 (lifecycle-skill-pack@a6a27187 carries the same code, scripts/export_orders.py and scripts/_lib/life_rows.py, differing only in its CLI word; in the new layout lifecycle is merged into measurement), which writes through kit.contracts.write, so the mark line and a check against this very schema come before any byte. New-layout consumers: measurement was listed as `measurement:planned`, but measurement is now the producer and a pack never consumes its own contract (its own use of the rows is internal), so it is dropped; no system-1 code reads the file (nothing outside the two writers names it in code; meta-ads names it only in ssot/principles.tsv:74-75 as 'later'), so the one consumer is `meta:planned` (seeing email's contribution to repeat purchase) and the status stays draft. Changed in v0.5.0: the planned use was 'exclusions and audiences', which would take people off the client's host and belongs on the client's host (R1); the x-rules sentence on where the writer puts the file today is dropped (protocol 3.5 says where a contract file goes) and `producer` is the packs.yaml short name, not the CLI word.",
+  "$id": "lifecycle.orders-1.schema.json",
+  "title": "lifecycle.orders/1",
+  "description": "One row per shop order the email tool recorded: which message the tool credits it to, and which message the buyer last received before it and how long before; keyed by the shop's order id, no person.",
+  "x-contract": "lifecycle.orders/1",
+  "x-label": "邮件短信带来的订单归因",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "measurement:planned"
+  ],
+  "x-consumers": [
+    "meta:planned"
+  ],
+  "x-file": "window",
+  "x-row-key": [
+    "orders[].order_id"
+  ],
+  "x-rules": [
+    "`order_id` is the shop's order id as text, the same as `order_id` in shop.orders/1; an order appears once.",
+    "A window file (protocol 3.5, `x-file: window`): the file of a day is that day's standing window, `meta.from` to `meta.to`; the row key is `order_id`; a reader that needs more history reads several days' files and keeps, for each row key, the row of the newest file.",
+    "`reported_message_id` is the tool's own attribution (its window, last touch by default): reported, never caused; absent when the tool credits no message.",
+    "`last_received_message_id` and `hours_since_received` are the last message the buyer received before the order and how long before, counted by the pack from the tool's receipts within meta.lookback_days; absent when none.",
+    "No email address, phone number, name or person id is in the document.",
+    "An absent optional key means unknown, never null and never an empty string.",
+    "The first line is `# lifecycle.orders/1` (kit.contracts.write puts it there); the document has no `contract` key."
+  ],
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    }
+  },
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "meta",
+    "orders"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document (its packs.yaml short name).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written: ISO 8601 with its zone.",
+      "$ref": "#/$defs/time"
+    },
+    "meta": {
+      "description": "What the document covers.",
+      "type": "object",
+      "required": [
+        "tool",
+        "timezone",
+        "from",
+        "to",
+        "lookback_days"
+      ],
+      "properties": {
+        "tool": {
+          "description": "The email tool the orders were read from, lower case (klaviyo first).",
+          "type": "string",
+          "minLength": 1
+        },
+        "timezone": {
+          "description": "The tool account's IANA time zone, in which every day is cut.",
+          "type": "string",
+          "minLength": 1
+        },
+        "from": {
+          "description": "The first day of the orders, YYYY-MM-DD.",
+          "$ref": "#/$defs/date"
+        },
+        "to": {
+          "description": "The last day of the orders, YYYY-MM-DD.",
+          "$ref": "#/$defs/date"
+        },
+        "lookback_days": {
+          "description": "How far back before an order the pack looked for a received message.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "reported_window": {
+          "description": "The tool's own attribution window in words.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "orders": {
+      "description": "The orders of the days from meta.from to meta.to; empty when there are none.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "order_id",
+          "placed_at",
+          "received_30d"
+        ],
+        "properties": {
+          "order_id": {
+            "description": "The shop's id of the order, as text.",
+            "type": "string",
+            "minLength": 1
+          },
+          "placed_at": {
+            "description": "When the tool recorded the order, with its offset.",
+            "$ref": "#/$defs/time"
+          },
+          "reported_message_id": {
+            "description": "The message the tool credits the order to.",
+            "type": "string",
+            "minLength": 1
+          },
+          "reported_channel": {
+            "description": "That message's channel.",
+            "type": "string",
+            "enum": [
+              "email",
+              "sms",
+              "push",
+              "other"
+            ]
+          },
+          "last_received_message_id": {
+            "description": "The last message the buyer received before the order.",
+            "type": "string",
+            "minLength": 1
+          },
+          "last_received_channel": {
+            "description": "That message's channel.",
+            "type": "string",
+            "enum": [
+              "email",
+              "sms",
+              "push",
+              "other"
+            ]
+          },
+          "hours_since_received": {
+            "description": "Hours between receiving that message and the order.",
+            "type": "number",
+            "minimum": 0
+          },
+          "received_30d": {
+            "description": "How many messages the buyer received in the 30 days before the order.",
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

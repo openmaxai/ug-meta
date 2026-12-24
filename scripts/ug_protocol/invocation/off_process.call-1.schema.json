@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://git.coco.xyz/ug/base/protocol/invocation/off_process.call-1.schema.json",
+  "$id": "off_process.call-1.schema.json",
   "title": "off_process.call/1",
   "description": "One call, or attempted call, of a capability verb outside a flow step (protocol 12.19). The engine records it; a refused or unapproved one too.",
   "type": "object",

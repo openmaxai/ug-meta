@@ -73,6 +73,7 @@ import ast
 import datetime as _dt
 import email.utils
 import hashlib
+import http.client
 import importlib
 import importlib.machinery
 import importlib.util
@@ -468,6 +469,14 @@ def _sse_data(body: str) -> list[str]:
     return out
 
 
+# How a transport error names the other end: never its address, a pack may show the message to its client. The address in use is
+# `core.endpoint`.
+_REMOTE = "the remote core"
+# OpenSSL's verify codes for a certificate of another host (62) or IP address (64): the two whose text in CPython's ssl names the
+# host, as the URL writes it or in its IDNA form.
+_CERTIFICATE_NAMES_HOST = (62, 64)
+
+
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     """No redirect is ever followed (hosting.md 5.1): urllib's default would send every header, Authorization too, to wherever
     Location points (another host, https -> http). The 3xx stays an HTTPError, answered as transport / HTTP_3xx."""
@@ -580,13 +589,13 @@ class RemoteTransport:
                     if got is not None:  # engine#99: a JSON-RPC error under another status is read by its own layer
                         return got, cid
                 # the reason phrase only: never Location, never a header of the request
-                raise CoreError("transport", f"{self.endpoint}: HTTP {e.code} {e.reason}", f"HTTP_{e.code}", cid) from None
+                raise CoreError("transport", f"{_REMOTE}: HTTP {e.code} {e.reason}", f"HTTP_{e.code}", cid) from None
             except urllib.error.URLError as e:
                 if not last and _never_reached(e):
                     self.sleep(1.0 + self.jitter())
                     continue
                 raise self._unreachable(e) from None
-            except (OSError, ValueError) as e:
+            except (OSError, ValueError, http.client.HTTPException) as e:
                 raise self._unreachable(e) from None
         try:
             if kind == "text/event-stream":
@@ -596,14 +605,19 @@ class RemoteTransport:
             else:
                 got = json.loads(body)
         except ValueError as e:
-            raise CoreError("transport", f"{self.endpoint}: {e}", None, cid) from None
+            raise CoreError("transport", f"{_REMOTE}: {e}", None, cid) from None
         if not isinstance(got, dict) or got.get("id") != rid:
-            raise CoreError("transport", f"{self.endpoint}: the answer is not the response to the request", None, cid)
+            raise CoreError("transport", f"{_REMOTE}: the answer is not the response to the request", None, cid)
         return got, cid
 
     def _unreachable(self, e: Exception) -> CoreError:
         reason = getattr(e, "reason", e)
-        err = CoreError("transport", f"{self.endpoint}: {type(reason).__name__}: {reason}")
+        said = f": {reason}"
+        if isinstance(reason, ssl.SSLCertVerificationError) and getattr(reason, "verify_code", None) in _CERTIFICATE_NAMES_HOST:
+            said = ": the certificate is not valid for the host"
+        elif isinstance(reason, http.client.HTTPException) and not isinstance(reason, OSError):
+            said = ""  # InvalidURL quotes the path, BadStatusLine the answer: the type alone
+        err = CoreError("transport", f"{_REMOTE}: {type(reason).__name__}{said}")
         err.outcome = "UNREACHABLE"  # no answer at all: unreachable, refused, timed out
         return err
 
@@ -1174,18 +1188,18 @@ def connect(
 
 # ------------------------------------------------------------------------------------------------------------------ check-pack
 
-REPOSITORY = "git.coco.xyz/ug/base/mcp-server"  # where this repository's distributions come from (a pack's uv.lock git source)
+REPOSITORY = "/ug/base/mcp-server"  # its path in a pack's uv.lock git source; this file ships to clients' hosts, so no internal host here
 _NOT_PACK_CODE = ("__pycache__", "node_modules", "site-packages")  # directories that are never the pack's own code
 _IMPORTERS = ("import_module", "__import__")
 
 
 def _from_this_repository(source: object) -> bool:
-    """A uv.lock `source` that is a git dependency on this repository (any spelling: with or without .git, any case of the host)."""
+    """A uv.lock `source` that is a git dependency on this repository (its path, with or without .git; any host)."""
     git = source.get("git") if isinstance(source, dict) else None
     if not isinstance(git, str):
         return False
     url = urllib.parse.urlsplit(git.split("#", 1)[0])
-    return f"{(url.hostname or '').lower()}{url.path.removesuffix('/').removesuffix('.git')}" == REPOSITORY
+    return url.path.removesuffix("/").removesuffix(".git") == REPOSITORY
 
 
 def _listed_modules(pack: pathlib.Path) -> list[str] | None:

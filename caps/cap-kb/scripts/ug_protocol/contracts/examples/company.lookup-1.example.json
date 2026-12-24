@@ -1,0 +1,24 @@
+# company.lookup/1
+{
+  "producer": "inbound",
+  "produced_at": "2026-12-19T09:00:00Z",
+  "lookups": [
+    {
+      "request": "DEMO-Q1",
+      "name": "Demo Distribution",
+      "domain": "example.test",
+      "country": "DE",
+      "region": "Bavaria",
+      "business": "we sell cleaning machines"
+    },
+    {
+      "request": "DEMO-Q2",
+      "name": "Demo Service"
+    }
+  ],
+  "batch": "demo_1",
+  "spend_cap": {
+    "amount": 0.5,
+    "currency": "USD"
+  }
+}

@@ -1,0 +1,80 @@
+# recipe.library/1
+{
+  "producer": "creative-strategist",
+  "produced_at": "2026-12-21T09:00:00+08:00",
+  "recipes": [
+    {
+      "recipe_id": "v-0a1b2c3d4e5f",
+      "kind": "video",
+      "title": "Before and after",
+      "one": "The same counter, crowded and then cleared.",
+      "why": "The viewer sees the change without being told.",
+      "rule": [
+        "The same place is shown twice, without and with the product"
+      ],
+      "differs": [
+        "With or without a voice"
+      ],
+      "shots": [
+        {
+          "name": "Before",
+          "sees": "A crowded counter",
+          "when": "0-3 s"
+        },
+        {
+          "name": "After",
+          "sees": "The same counter, cleared",
+          "when": "3-9 s",
+          "text": "how little room it takes"
+        }
+      ],
+      "beats": [
+        {
+          "label": "The problem",
+          "size": 3
+        },
+        {
+          "label": "The change",
+          "size": 6
+        }
+      ],
+      "do": [
+        "Keep the camera in the same place"
+      ],
+      "dont": [
+        "Do not change the light between the two"
+      ],
+      "channels": [
+        "tiktok"
+      ],
+      "accounts": 4,
+      "forms": [
+        "form-1a2b3c4d"
+      ]
+    },
+    {
+      "recipe_id": "i-9f8e7d6c5b4a",
+      "kind": "image",
+      "title": "The number first",
+      "one": "One measured fact fills the picture.",
+      "why": "A number is read before a sentence.",
+      "rule": [
+        "One number is the largest thing in the picture"
+      ],
+      "shots": [
+        {
+          "name": "The number",
+          "sees": "The number above the product"
+        }
+      ],
+      "do": [
+        "Use a number the client confirmed"
+      ],
+      "dont": [
+        "Do not show two numbers"
+      ],
+      "channels": [],
+      "accounts": 3
+    }
+  ]
+}

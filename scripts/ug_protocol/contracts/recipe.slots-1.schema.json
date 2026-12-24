@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in v0.5.57 (#101, R24 and R28 of the video creative role). From the old video recipe pack's side file asset_needs/1 (ug/shared/video-recipes-skill-pack@22de98f:scripts/_lib/asset_needs.py) and its make routes (ssot/make_routes.tsv, 9 rows, the route words here). Changed: one document holds every recipe's rows; each beat says its route; required and standin are written out, since the reader has no copy of the old registry; the registry's kinds and values stay the video capability's.",
+  "$comment": "Each beat of a recipe records its route and the material slots required to make it. One document holds the rows for the recipe.",
   "$id": "recipe.slots-1.schema.json",
   "title": "recipe.slots/1",
   "description": "What each recipe asks to be filled, beat by beat: how the beat is made (its route) and the material it needs, which the creative role fills slot by slot from what the client gave before anything is generated.",

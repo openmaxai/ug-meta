@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in protocol v0.5.78: video-creative's p3_C3 checks a whole batch for reused shots by calling the video capability's core tool shot_reuse, because no contract carried it. This pair takes that tool's own input and output (ug/capabilities/aigc/video@68a7a03:tools.json) and adds what a file between two packs needs: the mark, who wrote it, when, and a check id the answer repeats. Draft: neither side has the code yet.",
+  "$id": "video.reuse_result-1.schema.json",
+  "title": "video.reuse_result/1",
+  "description": "The video capability's answer to one video.reuse_order/1: whether the batch is over the cap, the share of reused shots, and which shots of each film another film also has.",
+  "x-contract": "video.reuse_result/1",
+  "x-label": "重复镜头检查结果",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "video"
+  ],
+  "x-consumers": [
+    "video-creative"
+  ],
+  "x-rules": [
+    "A shot of a batch film is reused when another film, of the batch or of the delivered ones, has it too; two batch films that share it both count it.",
+    "`films` holds one row per film of the batch, its channel versions together, in the order the films first appear. `shots` and `reused` are the sums over those rows, and `share` is `reused` over `shots`.",
+    "`over` is true exactly when `share` is above `shot_reuse_max_share`, the cap of the order repeated here; exactly the cap passes.",
+    "The first line of the file is `# video.reuse_result/1`. One document answers one check, partitioned by it (protocol 3.5): exchange/video.reuse_result/1/video.<check>/<day>.json."
+  ],
+  "$defs": {
+    "time": {"description": "A moment, RFC 3339 date-time with its offset (Z or +hh:mm).", "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"}
+  },
+  "type": "object",
+  "required": ["contract", "producer", "produced_at", "check", "shot_reuse_max_share", "over", "share", "shots", "reused", "films"],
+  "properties": {
+    "contract": {"description": "The contract's own mark, video.reuse_result/1, repeated inside the document.", "const": "video.reuse_result/1"},
+    "producer": {"description": "The capability that wrote the document: its packs.yaml short name.", "type": "string", "minLength": 1},
+    "produced_at": {"description": "When the document was written.", "$ref": "#/$defs/time"},
+    "check": {"description": "The `check` of the order this answers.", "type": "string", "pattern": "^[^/\\s]+$", "maxLength": 200},
+    "shot_reuse_max_share": {"description": "The cap the batch was judged against: the order's.", "type": "number", "minimum": 0, "maximum": 1},
+    "over": {"description": "true: the batch reuses more than the cap.", "type": "boolean"},
+    "share": {"description": "Reused shots over all shots of the batch.", "type": "number", "minimum": 0, "maximum": 1},
+    "shots": {"description": "Shots in the batch, each film's counted once.", "type": "integer", "minimum": 1},
+    "reused": {"description": "How many of them another film also has.", "type": "integer", "minimum": 0},
+    "films": {"description": "Each film of the batch.", "type": "array", "minItems": 1, "items": {"description": "One film.", "type": "object", "required": ["film", "shots", "reused"], "properties": {"film": {"description": "The film's id.", "type": "string", "pattern": "^[^/\\s]+$", "maxLength": 200}, "shots": {"description": "How many shots it has, each once.", "type": "integer", "minimum": 1}, "reused": {"description": "The keys of its shots that another film also has.", "type": "array", "items": {"description": "The key of one shot.", "type": "string", "minLength": 1}}}}}
+  }
+}

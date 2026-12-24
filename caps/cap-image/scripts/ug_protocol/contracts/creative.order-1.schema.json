@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The creative role orders exactly what a making capability should produce. This contract is separate from spend.grant/1, which authorizes payment for orders[].batch. An order that names creatives directly can omit recipe. The lease field remains readable for older files. New orders omit it since v0.9.9.",
+  "$id": "creative.order-1.schema.json",
+  "title": "creative.order/1",
+  "description": "What a creative role orders from a making capability: for one demand row, how many creatives to make of one product for one market, after which recipe form (or, with `creatives`, as written video by video), from which source files.",
+  "x-contract": "creative.order/1",
+  "x-label": "做创意的要货单",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "image-creative:planned",
+    "video-creative"
+  ],
+  "x-consumers": [
+    "image:planned",
+    "video"
+  ],
+  "x-rules": [
+    "An order says what to make and carries no money: a capability pays only under a spend.grant/1 grant whose scope.request_id is this order's request.request_id and which request.producer wrote (and nothing when there is none).",
+    "A batch id names one order once and for all: every document that lists it lists the same content, and no document has it twice. An order the newest document of a producer no longer lists is withdrawn; what was already made stays made.",
+    "The capability makes at most `count` creatives and never pads to it with near copies; what it cannot make it says, with why.",
+    "recipe names the form the creative role picked: a recipe/1 or recipe/2 form for the video capability, or an image.recipe/1 form for the image capability (whiteboard.recipe/1 for the white-board capability is retired since v0.9.9; write no such order). An order without `creatives` carries `recipe`, and a capability that does not find the form of that producer refuses the order. With `creatives` the order itself says what each video is: the video capability does not need to hold the form (`recipe`, when given, is a record only), and `recipe` is left out where no form was written (a formula the client gave, a replica card). An order without `recipe` is for the video capability; image orders always name their form.",
+    "sources are the client's files the creatives are made from, each by the sha256 handoff.originals/1 or handoff.inputs/1 gives it; an empty list says no client file is used. A piece of music the video capability gave the role is listed here too. A capability that cannot read a listed file refuses the order and makes nothing from another file in its place.",
+    "`voiceovers` and `portraits` name audio and pictures the role already ordered (voice.result/1, image.edit_result/1), each by its order and sha256. The capability uses exactly those: it refuses the order when it cannot read one or the bytes differ, and with `voiceovers` or `portraits` present it makes and pays for no voice or portrait of its own.",
+    "Not used since v0.9.9 (gpu.order/1 is retired): an order leaves `lease` out. Was: `lease` names the gpu.order/1 order whose machine the making runs on. The machine is paid by gpu under that rental; a lease that is not ready (gpu.lease/1) leaves the order waiting, and a released, refused or failed one leaves it unmade, with why.",
+    "`action` may stand without `speaks`: the person moves as written and the sound is not theirs. `motion` and `proves` are optional; `proves` is checked on the finished piece.",
+    "A piece with `generate` is made by the video capability from `source` (and `pictures`, `last`): it has no `speaks` true and no `start_s`, and it is paid only under a spend.grant/1 grant of this order's request and a quote the capability gave (spend.quote/1 provider with `generates`); a capability that cannot make it says the video is not made, with why. `generate.continues` and `generate.redo` need an earlier piece: `continues` is not on the first piece, `redo.source` is one of `sources`, and the two are not written together.",
+    "`sounds` are laid over the video at `at_s` by their own `volume`; each `source` is one of `sources`. With `sounds` on a piece that has its own sound the creative says `scene_sound` false when that sound is not wanted: the one key of the creative that turns the pieces' own sounds off, so the click is not heard twice (no `scenes[].sound` is added). `level_sound` brings the pieces' own sounds to about one loudness first.",
+    "`ai_sources` lists the files of `sources` an AI made, each one of `sources`. A creative that uses one of them in a piece, `music` or `sounds` is delivered with `ai_generated` true in shelf.delivery/1, and the on-screen AI mark follows `ai_label`.",
+    "The first line of the file is `# creative.order/1`; each producer writes into exchange/creative.order/1/<producer>/ (protocol 3.5).",
+    "With `creatives`, the capability makes exactly those videos: `count` is the number of different creatives[].id, one (id, channel) appears once, every scenes[].source is one of `sources` or of `portraits` and every `voiceover` one of `voiceovers`. It cuts the pieces in order, draws `text` and `legal` word for word and the on-screen AI mark where `ai_label` is true, and chooses no source and writes no word of its own; what it cannot make as written it says, with why.",
+    "The white-board capability takes `creatives` too: each scene is one still, drawn by hand and held for its `seconds`; `start_s` is not used, and a scene whose source is a video is not made, with why.",
+  "A scene with `speaks` true is a person on screen saying the creative's `voiceover`: the voiceover's time line starts at the video's first piece, so the piece says the sound from the sum of the earlier pieces' `seconds` for its own `seconds`. Its `source` is a picture, so it has no `start_s`, and the creative names a `voiceover`. A capability that cannot move that mouth does not show the still in its place: it says the video is not made, with why.",
+    "`action`, `second`, `callouts`, `cta`, `music` and `scene_sound` are optional and say what the creative role decided; an order without them is made as before. A capability that knows the key and cannot do it says the video is not made, with why; it never leaves it out in silence. Seconds of `callouts` and `cta` are counted from the start of the video and lie inside it. No text of these is drawn over the legal bar or the AI mark."
+  ],
+  "$defs": {
+    "time": {"description": "A moment, RFC 3339 date-time with its offset (Z or +hh:mm).", "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"}
+  },
+  "type": "object",
+  "required": ["contract", "producer", "produced_at", "orders"],
+  "properties": {
+    "contract": {"description": "The contract's own mark, creative.order/1, repeated inside the document.", "const": "creative.order/1"},
+    "producer": {"description": "The creative role that wrote the document: its packs.yaml short name.", "type": "string", "minLength": 1},
+    "produced_at": {"description": "When the document was written.", "$ref": "#/$defs/time"},
+    "orders": {
+      "description": "The orders in force; empty when there are none.",
+      "type": "array",
+      "items": {
+        "description": "One thing to make.",
+        "type": "object",
+        "required": ["batch", "request", "product", "market", "count", "sources"],
+        "anyOf": [
+          {"description": "An order made after a recipe form.", "required": ["recipe"]},
+          {"description": "An order that says video by video what to make.", "required": ["creatives"]}
+        ],
+        "properties": {
+          "batch": {"description": "The order's id as the creative role names it, the batch spend.grant/1 scope.batch names; no slash, no whitespace.", "type": "string", "pattern": "^[^/\\s]+$", "maxLength": 200},
+          "request": {
+            "description": "The demand row the order answers.",
+            "type": "object",
+            "required": ["producer", "request_id"],
+            "properties": {
+              "producer": {"description": "The role whose ads.demand/1 holds the row; for an order the client placed itself, the creative role that took it, request_id then being its own id of that order.", "type": "string", "minLength": 1},
+              "request_id": {"description": "That document's requests[].request_id.", "type": "string", "minLength": 1}
+            }
+          },
+          "recipe": {
+            "description": "The recipe form to make after. Left out only with `creatives`, when no form was written for these videos.",
+            "type": "object",
+            "required": ["contract", "producer", "form_id"],
+            "properties": {
+              "contract": {"description": "Which recipe contract holds the form.", "enum": ["recipe/1", "recipe/2", "image.recipe/1", "whiteboard.recipe/1"]},
+              "producer": {"description": "That document's producer.", "type": "string", "minLength": 1},
+              "form_id": {"description": "That document's forms[].id.", "type": "string", "minLength": 1}
+            }
+          },
+          "product": {"description": "The product's key across packs: the item_id of catalog/1 and handoff.originals/1.", "type": "string", "minLength": 1},
+          "market": {"description": "The market the creatives are for, as the packs name markets.", "type": "string", "minLength": 1},
+          "count": {"description": "How many creatives are wanted.", "type": "integer", "minimum": 1},
+          "sources": {
+            "description": "The client's files to make from, each by its sha256.",
+            "type": "array",
+            "items": {"description": "One file's SHA-256, 64 lower-case hex digits.", "type": "string", "pattern": "^[0-9a-f]{64}$"}
+          },
+          "ai_sources": {"description": "The files of `sources` that an AI made (a clip the capability made before, a picture, a piece of music). The capability marks the creatives made from any of them as AI-made in shelf.delivery/1 (`ai_generated` true), also where no piece of the order is `generate`.", "type": "array", "items": {"description": "One file of `sources`, by its sha256.", "type": "string", "pattern": "^[0-9a-f]{64}$"}},
+          "voiceovers": {
+            "description": "The finished voiceovers to use.",
+            "type": "array",
+            "items": {
+              "description": "One voiceover.",
+              "type": "object",
+              "required": ["order", "sha256"],
+              "properties": {
+                "order": {"description": "The voice.order/1 order it answers (voice.result/1 order).", "type": "string", "pattern": "^[a-z0-9][a-z0-9_]*$"},
+                "sha256": {"description": "The audio file's SHA-256 (voice.result/1 audio.sha256).", "type": "string", "pattern": "^[0-9a-f]{64}$"}
+              }
+            }
+          },
+          "portraits": {
+            "description": "The finished portraits or stills to use.",
+            "type": "array",
+            "items": {
+              "description": "One picture.",
+              "type": "object",
+              "required": ["order", "item", "sha256"],
+              "properties": {
+                "order": {"description": "The image.edit_order/1 order it answers.", "type": "string", "minLength": 1},
+                "item": {"description": "The job in that order.", "type": "string", "minLength": 1},
+                "sha256": {"description": "The picture's SHA-256 (image.edit_result/1 results[].file).", "type": "string", "pattern": "^[0-9a-f]{64}$"}
+              }
+            }
+          },
+          "quote": {"description": "The spend.quote/1 `quote` the role estimated this order with.", "type": "string", "minLength": 1},
+          "creatives": {"description": "For a video or white-board capability: what each video is, as the creative role decided it, one entry per creative and channel. Absent: the order says it in no more than the keys above.", "type": "array", "minItems": 1, "items": {"description": "One video: one creative for one channel.", "type": "object", "required": ["id", "channel", "size", "ai_label", "scenes"], "properties": {
+            "id": {"description": "The creative as the role names it; the same id for two channels is one creative in two versions.", "type": "string", "pattern": "^[^/\\s]+$", "maxLength": 200},
+            "channel": {"description": "The channels/1 channel id this version is for.", "type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+            "size": {"description": "The frame the video is made in.", "enum": ["9x16", "4x5", "1x1", "16x9"]},
+            "ai_label": {"description": "Whether the capability draws the on-screen AI mark on this version.", "type": "boolean"},
+            "legal": {"description": "The legal bar shown for the whole video (ad approval number, warnings), word for word.", "type": "string", "minLength": 1},
+            "voiceover": {"description": "The sha256 of one of `voiceovers`: it is the video's sound.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+            "callouts": {"description": "Large words shown over the picture (花字), besides the subtitle.", "type": "array", "minItems": 1, "items": {"description": "One of them.", "type": "object", "required": ["text", "from_s", "to_s"], "properties": {
+              "text": {"description": "The words, word for word.", "type": "string", "minLength": 1},
+              "from_s": {"description": "When it appears, seconds from the start of the video.", "type": "number", "minimum": 0},
+              "to_s": {"description": "When it goes, after from_s and not after the video's end.", "type": "number", "exclusiveMinimum": 0}}}},
+            "cta": {"description": "The action button drawn at the end: it stays from from_s to the end of the video.", "type": "object", "required": ["text", "from_s"], "properties": {
+              "text": {"description": "The button's words, word for word.", "type": "string", "minLength": 1},
+              "from_s": {"description": "When it appears, seconds from the start of the video.", "type": "number", "minimum": 0}}},
+            "music": {"description": "The background music under the whole video: played from `start_s`, again from `start_s` when what is left of the file is shorter than the video, and cut at the video's end.", "type": "object", "required": ["source", "volume"], "properties": {
+              "source": {"description": "The audio file's sha256, one of `sources`.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+              "volume": {"description": "How loud: 1 is the file as it is, 0.2 a fifth of its amplitude.", "type": "number", "exclusiveMinimum": 0, "maximum": 1},
+              "start_s": {"description": "Where in the file the music starts, seconds. Absent: from the file's start.", "type": "number", "minimum": 0}}},
+            "scene_sound": {"description": "Whether the pieces' own sound is in the video. False: only the voiceover and the music are heard, and the music fades out over the last quarter of a second. Absent or true: a clip's own sound plays, except under a `voiceover`, which takes its place.", "type": "boolean"},
+            "sounds": {"description": "Short sounds put at chosen moments, over the rest of the sound (a click, a zip, a lid closing). Each is a piece of an audio file, or of the sound of a video file, of `sources`. One that lies past the end of the video, or whose file has no sound, is not made and the capability says why; it never moves it.", "type": "array", "minItems": 1, "items": {"description": "One sound.", "type": "object", "required": ["source", "seconds", "at_s"], "properties": {"source": {"description": "The sha256 of one of `sources`: an audio file, or a video with sound.", "type": "string", "pattern": "^[0-9a-f]{64}$"}, "start_s": {"description": "Where in that file the sound starts, seconds. Absent: from its start.", "type": "number", "minimum": 0}, "seconds": {"description": "How long the sound is.", "type": "number", "exclusiveMinimum": 0}, "at_s": {"description": "When it starts, seconds from the start of the video.", "type": "number", "minimum": 0}, "volume": {"description": "How loud, as `music.volume`; absent: 1.", "type": "number", "exclusiveMinimum": 0, "maximum": 1}}}},
+            "level_sound": {"description": "True: the pieces' own sounds are brought to about the same loudness before they are mixed with the voiceover, the music and `sounds`. Absent or false: as they are.", "type": "boolean"},
+            "scenes": {"description": "The pieces of the video, in the order they play.", "type": "array", "minItems": 1, "items": {"description": "One piece.", "type": "object", "required": ["source", "seconds"], "properties": {
+              "source": {"description": "The sha256 of one of `sources` or of `portraits`; with `generate`, the reference picture (picture 1).", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+              "start_s": {"description": "Where in a clip the piece starts.", "type": "number", "minimum": 0},
+              "seconds": {"description": "How long the piece lasts.", "type": "number", "minimum": 0.5},
+              "speaks": {"description": "The person in `source` (a picture) says on screen what the creative's `voiceover` says during this piece: the capability moves the mouth with that sound. Absent or false: the picture or clip is shown and the voiceover plays over it. Needs `voiceover`.", "type": "boolean"},
+              "action": {"description": "How the person moves and where they are during the piece, in plain words for the capability that makes them move. With `speaks` they say the voiceover while they do it (absent: they face the camera and talk); without `speaks` they only do it, and the sound is the voiceover or the piece's own, as for any piece.", "type": "string", "minLength": 1, "maxLength": 500},
+              "motion": {"description": "The id of a motion card, from the video capability's motion standard: the movement the piece shows is that card's. Together with `action` the card is the base and `action` adds to it.", "type": "string", "pattern": "^[^/\\s]+$", "maxLength": 200},
+              "proves": {"description": "What this piece is to prove about the product, in plain words (for example that the zip holds). The finished piece is checked against it.", "type": "string", "minLength": 1, "maxLength": 500},
+              "generate": {"description": "This piece is made by the video capability, not cut from a clip: `source` is its reference picture (picture 1). Not together with `speaks` true. Paid under a spend.grant/1 grant; the capability says it can do it by a provider row of its spend.quote/1 with `generates`.", "type": "object", "properties": {"prompt": {"description": "What the picture shows and does, in words for the model; \"picture 1\" is `source`. One of `prompt` and `shot`.", "type": "string", "minLength": 1}, "shot": {"description": "What to film, in the order's own terms: the capability writes the words for its model, the order is bound to no model. One of `prompt` and `shot`.", "type": "object", "required": ["who"], "properties": {"who": {"description": "Who, where, and how they wear or hold the product of picture 1.", "type": "string", "minLength": 1}, "steps": {"description": "What happens, in order, without overlap and not past the piece's `seconds`. One of `steps` and `motion`.", "type": "array", "minItems": 1, "items": {"description": "One step.", "type": "object", "required": ["from_s", "to_s", "does"], "properties": {"from_s": {"description": "When it starts, seconds from the piece's start.", "type": "number", "minimum": 0}, "to_s": {"description": "When it ends.", "type": "number", "exclusiveMinimum": 0}, "does": {"description": "What happens, in plain words.", "type": "string", "minLength": 1}}}}, "motion": {"description": "A motion card's id instead of `steps`. One of `steps` and `motion`.", "type": "string", "pattern": "^[^/\\s]+$", "maxLength": 200}, "camera": {"description": "How the camera is placed and moves. Needed when `steps` are written.", "type": "string", "minLength": 1}, "product": {"description": "What the product looks like and must keep looking like.", "type": "string", "minLength": 1}, "avoid": {"description": "What the picture must not show.", "type": "array", "items": {"description": "One thing to avoid.", "type": "string", "minLength": 1}}}, "oneOf": [{"description": "The shot is told in steps.", "required": ["steps"]}, {"description": "The shot is a motion card.", "required": ["motion"]}], "allOf": [{"description": "Steps need a camera.", "if": {"description": "Steps are written.", "required": ["steps"]}, "then": {"description": "The camera is told.", "required": ["camera"]}}]}, "media": {"description": "What `source` is to the model: `reference_image` (default) a picture it keeps the look of, `first_frame` the first frame of the piece, `first_last_frame` the first frame, with `last` the last one, `none` no picture is given.", "type": "string", "enum": ["reference_image", "first_frame", "first_last_frame", "none"]}, "last": {"description": "The last frame, the sha256 of one of `sources` or `portraits`; only with `media` first_last_frame.", "type": "string", "pattern": "^[0-9a-f]{64}$"}, "pictures": {"description": "More reference pictures, in order picture 2, picture 3 ...; only with `media` reference_image.", "type": "array", "minItems": 1, "items": {"description": "One picture.", "type": "object", "required": ["source", "shows"], "properties": {"source": {"description": "The sha256 of one of `sources` or `portraits`.", "type": "string", "pattern": "^[0-9a-f]{64}$"}, "shows": {"description": "What it shows, in plain words.", "type": "string", "minLength": 1}}}}, "audio": {"description": "Whether the model's own sound is wanted; absent: true.", "type": "boolean"}, "continues": {"description": "True: the piece starts from the last frame of the piece before it (the one just above it in `scenes`, made or cut), so the two join without a visible seam; the made piece says which seconds are the join. Not on the first piece. Not together with `redo`.", "type": "boolean"}, "redo": {"description": "Keep the first `keep_s` seconds of a piece made before and make the rest again from there; only the part made again is paid. Not together with `continues`.", "type": "object", "required": ["source", "keep_s"], "properties": {"source": {"description": "The sha256 of the earlier piece, one of `sources`.", "type": "string", "pattern": "^[0-9a-f]{64}$"}, "keep_s": {"description": "How many seconds from its start stay as they are.", "type": "number", "exclusiveMinimum": 0}}}}, "oneOf": [{"description": "The words are written as `prompt`.", "required": ["prompt"]}, {"description": "The shot is told as `shot`.", "required": ["shot"]}]},
+              "second": {"description": "A second picture in the same piece (split screen): it fills one half of the frame, `source` the other.", "type": "object", "required": ["source", "place"], "properties": {
+                "source": {"description": "The sha256 of one of `sources` or of `portraits`; it is shown without its own sound.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
+                "place": {"description": "The half it fills.", "enum": ["top", "bottom"]},
+                "start_s": {"description": "Where in a clip it starts.", "type": "number", "minimum": 0}}},
+              "text": {"description": "The subtitle shown during the piece, word for word.", "type": "string", "minLength": 1}},
+                "allOf": [{"description": "A generated piece is not a speaking one.", "if": {"description": "The piece is generated.", "required": ["generate"]}, "then": {"description": "It does not speak.", "properties": {"speaks": {"description": "Absent or false.", "const": false}}}}]}}}}},
+          "lease": {"description": "Not used since v0.9.9 (no machine is rented any more, gpu.order/1 is retired); a new order leaves it out. Was: the gpu.order/1 order whose machine this is made on.", "type": "string", "pattern": "^[a-z0-9][a-z0-9_]*$"}
+        }
+      }
+    }
+  }
+}

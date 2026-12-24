@@ -1,0 +1,4389 @@
+{
+  "$schema": "ug-mcp-tools-1.schema.json",
+  "namespace": "image",
+  "pack": "image",
+  "ruleSet": "image-1",
+  "contracts": {
+    "protocol": "0.6.0",
+    "sha256": {
+      "ads.results/2": "151d0cce0d638723b9820b1a8ad6a31a2ea2fbb4d2ec24467d69d4fd1de8159a",
+      "image.recipe/1": "ead8b5980ad5d17d8618e34e7ec8ab63f84262ad4cd85341b15303f85c2238a0"
+    }
+  },
+  "tools": [
+    {
+      "name": "image_judge_cutout",
+      "title": "Judge a cutout",
+      "description": "Judges one picture whose background was taken out (a cutout, or a picture whose background was made one colour), from two measures of it: done, needs a better source picture, or check failed. A refusal is a verdict with a reason, not an error.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "plainShare",
+          "subjectShare"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/$defs/RequestId"
+          },
+          "plainShare": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "The share of the picture's edge that is one plain background colour, from 0 to 1."
+          },
+          "subjectShare": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "The share of the picture kept as the subject once the background is taken out, from 0 to 1."
+          }
+        },
+        "$defs": {
+          "RequestId": {
+            "type": "string",
+            "format": "uuid",
+            "maxLength": 36,
+            "description": "Idempotency key of this one call (a UUID the caller makes). Not an order's `scope.request_id`; that is `orderRequestId`."
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "verdict",
+          "failedChecks",
+          "ruleSet",
+          "paramsSha256",
+          "paramsSource"
+        ],
+        "properties": {
+          "verdict": {
+            "enum": [
+              "done",
+              "needs_better_source",
+              "check_failed"
+            ],
+            "description": "done: the cutout may be used. needs_better_source: the source picture cannot be cut well; use another. check_failed: the cutout came out wrong; a person should look."
+          },
+          "reason": {
+            "type": "object",
+            "description": "Why the verdict is not done; absent when it is done.",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "enum": [
+                  "BACKGROUND_NOT_PLAIN",
+                  "SUBJECT_LOST",
+                  "BACKGROUND_KEPT"
+                ],
+                "description": "BACKGROUND_NOT_PLAIN: the edge is not one plain colour, so the subject cannot be told from the background. SUBJECT_LOST: almost nothing is left once the background is taken out. BACKGROUND_KEPT: almost the whole picture was kept, so the background was hardly taken out."
+              },
+              "message": {
+                "type": "string",
+                "description": "The same, in one sentence."
+              }
+            }
+          },
+          "failedChecks": {
+            "type": "array",
+            "description": "The checks of the cutout that did not pass; empty when none failed.",
+            "items": {
+              "enum": [
+                "subject_share"
+              ],
+              "description": "subject_share: the share kept as the subject."
+            }
+          },
+          "ruleSet": {
+            "type": "string",
+            "description": "The rule-set version that produced this result."
+          },
+          "paramsSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 of the role parameters this call used (RFC 8785 canonical JSON)."
+          },
+          "paramsSource": {
+            "type": "object",
+            "description": "The role parameters this tool used that a role set: each name with its value and the role that set it.",
+            "additionalProperties": {
+              "type": "object",
+              "description": "One parameter's value and the role that set it.",
+              "required": [
+                "value",
+                "source"
+              ],
+              "properties": {
+                "value": {
+                  "description": "The value the role gave."
+                },
+                "source": {
+                  "type": "string",
+                  "description": "The role that gave the value."
+                }
+              }
+            }
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ug/category": "algorithm",
+        "ug/cost": "none",
+        "ug/creditGate": "fresh",
+        "ug/spendEffect": "none"
+      },
+      "entry": "judge_cutout"
+    },
+    {
+      "name": "image_plan_layouts",
+      "title": "Plan the layouts of one order",
+      "description": "Plans one product's order: which layouts the pictures are made in and which of its photos each takes, without using a photo or a layout twice. Says which layouts were not taken, which photos cannot be used, and why fewer pictures than asked are planned. It draws nothing.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "vertical",
+          "count",
+          "photos"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/$defs/RequestId"
+          },
+          "vertical": {
+            "enum": [
+              "apparel",
+              "e_bike"
+            ],
+            "description": "The product's line; it decides which layouts may be taken."
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "description": "How many pictures the order still asks for."
+          },
+          "lines": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "How many lines of text are given for each slot.",
+            "items": {
+              "type": "object",
+              "description": "One slot.",
+              "required": [
+                "slot",
+                "count"
+              ],
+              "properties": {
+                "slot": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "description": "The name of a slot of a layout."
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100,
+                  "description": "How many lines."
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "photos": {
+            "type": "array",
+            "maxItems": 1000,
+            "description": "The product's photos.",
+            "items": {
+              "type": "object",
+              "description": "One photo.",
+              "required": [
+                "photoId",
+                "widthPx",
+                "heightPx",
+                "byCreator"
+              ],
+              "properties": {
+                "photoId": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "The caller's id of the photo."
+                },
+                "widthPx": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100000,
+                  "description": "Width in pixels."
+                },
+                "heightPx": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100000,
+                  "description": "Height in pixels."
+                },
+                "byCreator": {
+                  "type": "boolean",
+                  "description": "True when a creator took it, not the brand."
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "otherPhotos": {
+            "type": "array",
+            "maxItems": 1000,
+            "description": "Photos of other products that a label may name.",
+            "items": {
+              "type": "object",
+              "description": "One photo.",
+              "required": [
+                "photoId",
+                "widthPx",
+                "heightPx",
+                "byCreator"
+              ],
+              "properties": {
+                "photoId": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "The caller's id of the photo."
+                },
+                "widthPx": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100000,
+                  "description": "Width in pixels."
+                },
+                "heightPx": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100000,
+                  "description": "Height in pixels."
+                },
+                "byCreator": {
+                  "type": "boolean",
+                  "description": "True when a creator took it, not the brand."
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "boundLines": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "The slots whose lines each name a photo.",
+            "items": {
+              "type": "object",
+              "description": "One slot.",
+              "required": [
+                "slot",
+                "photoIds"
+              ],
+              "properties": {
+                "slot": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "description": "The name of a slot of a layout."
+                },
+                "photoIds": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "description": "The photo of each line.",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "One id."
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "windowLines": {
+            "type": "array",
+            "maxItems": 100,
+            "description": "The slots whose lines each name a photo a part of which is to be enlarged.",
+            "items": {
+              "type": "object",
+              "description": "One slot.",
+              "required": [
+                "slot",
+                "photoIds"
+              ],
+              "properties": {
+                "slot": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "description": "The name of a slot of a layout."
+                },
+                "photoIds": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "description": "The photo of each line.",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "One id."
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "usedPhotoIds": {
+            "type": "array",
+            "maxItems": 1000,
+            "description": "Photos earlier pictures of this order already show.",
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "One id."
+            }
+          },
+          "usedLayoutIds": {
+            "type": "array",
+            "maxItems": 1000,
+            "description": "Layouts earlier pictures of this order already use.",
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "One id."
+            }
+          },
+          "onlyLayoutIds": {
+            "type": "array",
+            "maxItems": 200,
+            "description": "Take only these layouts.",
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "One id."
+            }
+          }
+        },
+        "$defs": {
+          "RequestId": {
+            "type": "string",
+            "format": "uuid",
+            "maxLength": 36,
+            "description": "Idempotency key of this one call (a UUID the caller makes). Not an order's `scope.request_id`; that is `orderRequestId`."
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "plan",
+          "unfit",
+          "unusable",
+          "ruleSet",
+          "paramsSha256",
+          "paramsSource"
+        ],
+        "properties": {
+          "plan": {
+            "type": "array",
+            "maxItems": 500,
+            "description": "One entry per picture, in the order to make them.",
+            "items": {
+              "type": "object",
+              "description": "One picture.",
+              "required": [
+                "layoutId",
+                "photoIds",
+                "squareFits",
+                "slots"
+              ],
+              "properties": {
+                "layoutId": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "The layout."
+                },
+                "photoIds": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "description": "Its photos, in the order the layout places them.",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "One id."
+                  }
+                },
+                "squareFits": {
+                  "type": "boolean",
+                  "description": "True when a square version keeps enough of every photo."
+                },
+                "slots": {
+                  "type": "array",
+                  "maxItems": 50,
+                  "description": "The layout's slots.",
+                  "items": {
+                    "type": "object",
+                    "description": "One slot.",
+                    "required": [
+                      "slot",
+                      "bound",
+                      "minLines",
+                      "maxLines"
+                    ],
+                    "properties": {
+                      "slot": {
+                        "type": "string",
+                        "maxLength": 40,
+                        "description": "The name of a slot of a layout."
+                      },
+                      "bound": {
+                        "enum": [
+                          "none",
+                          "photo",
+                          "window"
+                        ],
+                        "description": "none: lines of text. photo: each line names its photo. window: each line names a photo and the part of it to enlarge."
+                      },
+                      "minLines": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "description": "The fewest lines."
+                      },
+                      "maxLines": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100,
+                        "description": "The most lines."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "unfit": {
+            "type": "array",
+            "maxItems": 500,
+            "description": "Layouts not taken.",
+            "items": {
+              "type": "object",
+              "description": "One layout.",
+              "required": [
+                "layoutId",
+                "reason"
+              ],
+              "properties": {
+                "layoutId": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "The layout asked."
+                },
+                "reason": {
+                  "type": "object",
+                  "description": "Why.",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "NO_SUCH_LAYOUT",
+                        "BLOCKED",
+                        "WRONG_VERTICAL",
+                        "LINES_MISSING",
+                        "PHOTOS_MISSING"
+                      ],
+                      "description": "NO_SUCH_LAYOUT: no layout has this id. BLOCKED: it cannot be made yet. WRONG_VERTICAL: it is for another product line. LINES_MISSING: lines it needs were not given. PHOTOS_MISSING: the photos given cannot fill it."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "The same, in one sentence."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "unusable": {
+            "type": "array",
+            "maxItems": 2000,
+            "description": "Photos not used.",
+            "items": {
+              "type": "object",
+              "description": "One photo.",
+              "required": [
+                "photoId",
+                "reason"
+              ],
+              "properties": {
+                "photoId": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "The photo."
+                },
+                "reason": {
+                  "type": "object",
+                  "description": "Why.",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "PHOTO_TOO_SMALL"
+                      ],
+                      "description": "PHOTO_TOO_SMALL: the photo is too small for a layout."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "The same, in one sentence."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "shortfall": {
+            "type": "object",
+            "description": "Why fewer pictures than asked are planned; absent when all are.",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "enum": [
+                  "NO_PHOTO_LEFT",
+                  "NO_LAYOUT_LEFT"
+                ],
+                "description": "NO_PHOTO_LEFT: every usable photo is taken. NO_LAYOUT_LEFT: no remaining layout takes these photos and lines."
+              },
+              "message": {
+                "type": "string",
+                "description": "The same, in one sentence."
+              }
+            }
+          },
+          "ruleSet": {
+            "type": "string",
+            "description": "The rule-set version that produced this result."
+          },
+          "paramsSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 of the role parameters this call used (RFC 8785 canonical JSON)."
+          },
+          "paramsSource": {
+            "type": "object",
+            "description": "The role parameters this tool used that a role set: each name with its value and the role that set it.",
+            "additionalProperties": {
+              "type": "object",
+              "description": "One parameter's value and the role that set it.",
+              "required": [
+                "value",
+                "source"
+              ],
+              "properties": {
+                "value": {
+                  "description": "The value the role gave."
+                },
+                "source": {
+                  "type": "string",
+                  "description": "The role that gave the value."
+                }
+              }
+            }
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ug/category": "algorithm",
+        "ug/cost": "none",
+        "ug/creditGate": "fresh",
+        "ug/spendEffect": "none"
+      },
+      "entry": "plan_layouts"
+    },
+    {
+      "name": "image_classify_pictures",
+      "title": "Classify pictures",
+      "description": "Gives each picture's ratio category and layout category from what was measured on it: size, colours and text blocks. The two decide which pictures share a form.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "pictures"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/$defs/RequestId"
+          },
+          "pictures": {
+            "type": "array",
+            "maxItems": 1000,
+            "description": "The pictures, each once.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "What was measured on one picture.",
+              "required": [
+                "sha256",
+                "size",
+                "colours",
+                "text"
+              ],
+              "properties": {
+                "sha256": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "description": "The picture's sha256.",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "size": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "The picture's size.",
+                  "required": [
+                    "widthPx",
+                    "heightPx"
+                  ],
+                  "properties": {
+                    "widthPx": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000,
+                      "description": "Width in pixels."
+                    },
+                    "heightPx": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000,
+                      "description": "Height in pixels."
+                    }
+                  }
+                },
+                "colours": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "The picture's colours.",
+                  "required": [
+                    "dominantCount",
+                    "largestShare"
+                  ],
+                  "properties": {
+                    "dominantCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000000,
+                      "description": "How many colours hold a share worth counting."
+                    },
+                    "largestShare": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "description": "The largest colour's share of the pixels."
+                    }
+                  }
+                },
+                "text": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "The picture's text, measured; never its words.",
+                  "required": [
+                    "areaShare",
+                    "blocks"
+                  ],
+                  "properties": {
+                    "areaShare": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "description": "The share of the picture the text covers."
+                    },
+                    "blocks": {
+                      "type": "array",
+                      "maxItems": 200,
+                      "description": "The text blocks in reading order.",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "description": "One text block, in reading order.",
+                        "required": [
+                          "box",
+                          "cell",
+                          "chip"
+                        ],
+                        "properties": {
+                          "box": {
+                            "type": "array",
+                            "maxItems": 4,
+                            "description": "x, y, width, height as fractions of the picture, y from the top.",
+                            "items": {
+                              "type": "number",
+                              "minimum": -1,
+                              "maximum": 2,
+                              "description": "One of the four."
+                            },
+                            "minItems": 4
+                          },
+                          "cell": {
+                            "type": "string",
+                            "maxLength": 4,
+                            "description": "The block's cell of the 3 by 3 grid, r<row>c<column>.",
+                            "pattern": "^r[0-2]c[0-2]$"
+                          },
+                          "chip": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "additionalProperties": false,
+                            "description": "The opaque chip the block stands on; null when it stands on none.",
+                            "required": [
+                              "style"
+                            ],
+                            "properties": {
+                              "style": {
+                                "enum": [
+                                  "dark",
+                                  "light"
+                                ],
+                                "description": "The chip's tone."
+                              }
+                            }
+                          },
+                          "kind": {
+                            "enum": [
+                              "claim",
+                              "price",
+                              "cta",
+                              "social_proof"
+                            ],
+                            "description": "What the block says, by the reader's patterns."
+                          },
+                          "lines": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 1000,
+                            "description": "How many text lines the block holds."
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "$defs": {
+          "RequestId": {
+            "type": "string",
+            "format": "uuid",
+            "maxLength": 36,
+            "description": "Idempotency key of this one call (a UUID the caller makes). Not an order's `scope.request_id`; that is `orderRequestId`."
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "pictures",
+          "ruleSet",
+          "paramsSha256",
+          "paramsSource"
+        ],
+        "properties": {
+          "pictures": {
+            "type": "array",
+            "maxItems": 1000,
+            "description": "One per picture given, in the order given.",
+            "items": {
+              "type": "object",
+              "description": "One picture's categories.",
+              "required": [
+                "sha256",
+                "ratio",
+                "layout"
+              ],
+              "properties": {
+                "sha256": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "description": "The picture's sha256.",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "ratio": {
+                  "enum": [
+                    "1x1",
+                    "4x5",
+                    "9x16",
+                    "16x9",
+                    "1.91x1",
+                    "other"
+                  ],
+                  "description": "The ratio category."
+                },
+                "layout": {
+                  "enum": [
+                    "no_text",
+                    "photo_labels",
+                    "photo_headline",
+                    "grid_cards",
+                    "text_poster",
+                    "photo_caption"
+                  ],
+                  "description": "The layout category."
+                }
+              }
+            }
+          },
+          "ruleSet": {
+            "type": "string",
+            "description": "The rule-set version that produced this result."
+          },
+          "paramsSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 of the role parameters this call used (RFC 8785 canonical JSON)."
+          },
+          "paramsSource": {
+            "type": "object",
+            "description": "The role parameters this tool used that a role set: each name with its value and the role that set it.",
+            "additionalProperties": {
+              "type": "object",
+              "description": "One parameter's value and the role that set it.",
+              "required": [
+                "value",
+                "source"
+              ],
+              "properties": {
+                "value": {
+                  "description": "The value the role gave."
+                },
+                "source": {
+                  "type": "string",
+                  "description": "The role that gave the value."
+                }
+              }
+            }
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ug/category": "algorithm",
+        "ug/cost": "none",
+        "ug/creditGate": "fresh",
+        "ug/spendEffect": "none"
+      },
+      "entry": "classify_pictures"
+    },
+    {
+      "name": "image_select_reference_ads",
+      "title": "Select the reference ads to take apart",
+      "description": "From the client's verdicts present on advertisers' ads in the library, the verdicts whose ads may be taken apart to learn their layouts. When none may, says why.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "verdicts"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/$defs/RequestId"
+          },
+          "verdicts": {
+            "type": "array",
+            "maxItems": 10,
+            "description": "Each verdict present, once: learn_from, not_for_us, unclear, or null where nobody confirmed one.",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 40,
+              "description": "One verdict (ads.library/1 reference)."
+            }
+          }
+        },
+        "$defs": {
+          "RequestId": {
+            "type": "string",
+            "format": "uuid",
+            "maxLength": 36,
+            "description": "Idempotency key of this one call (a UUID the caller makes). Not an order's `scope.request_id`; that is `orderRequestId`."
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "taken",
+          "reasons",
+          "ruleSet",
+          "paramsSha256",
+          "paramsSource"
+        ],
+        "properties": {
+          "taken": {
+            "type": "array",
+            "maxItems": 10,
+            "description": "The verdicts, of those given, whose ads are taken apart.",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "One verdict."
+            }
+          },
+          "reasons": {
+            "type": "array",
+            "maxItems": 1,
+            "description": "Why nothing is taken; empty when something is.",
+            "items": {
+              "type": "object",
+              "description": "Why.",
+              "required": [
+                "code",
+                "message"
+              ],
+              "properties": {
+                "code": {
+                  "enum": [
+                    "NONE_PICKED",
+                    "ALL_DECLINED"
+                  ],
+                  "description": "NONE_PICKED: no ad is marked to learn from, and only marked ads are taken. ALL_DECLINED: every verdict given declines the ad."
+                },
+                "message": {
+                  "type": "string",
+                  "description": "The same, in one sentence."
+                }
+              }
+            }
+          },
+          "ruleSet": {
+            "type": "string",
+            "description": "The rule-set version that produced this result."
+          },
+          "paramsSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 of the role parameters this call used (RFC 8785 canonical JSON)."
+          },
+          "paramsSource": {
+            "type": "object",
+            "description": "The role parameters this tool used that a role set: each name with its value and the role that set it.",
+            "additionalProperties": {
+              "type": "object",
+              "description": "One parameter's value and the role that set it.",
+              "required": [
+                "value",
+                "source"
+              ],
+              "properties": {
+                "value": {
+                  "description": "The value the role gave."
+                },
+                "source": {
+                  "type": "string",
+                  "description": "The role that gave the value."
+                }
+              }
+            }
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ug/category": "algorithm",
+        "ug/cost": "none",
+        "ug/creditGate": "fresh",
+        "ug/spendEffect": "none",
+        "ug/paramsUsed": [
+          "references_taken"
+        ]
+      },
+      "entry": "select_reference_ads"
+    },
+    {
+      "name": "image_group_recipe_forms",
+      "title": "Group analysed pictures into recipe forms",
+      "description": "Groups the analysed library pictures into the forms of an image.recipe/1 document (slots, rules, evidence, coverage) and says which of that contract's cross-field rules the document breaks. Structure only: never a source's words, faces or pictures.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "analyses",
+          "library",
+          "niche",
+          "zones",
+          "unread",
+          "producedTime"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/$defs/RequestId"
+          },
+          "analyses": {
+            "type": "array",
+            "maxItems": 1000,
+            "description": "The analysed pictures, each once: measures with the categories image_classify_pictures gave.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "One picture's analysis.",
+              "required": [
+                "sha256",
+                "ratio",
+                "layout",
+                "colours",
+                "text"
+              ],
+              "properties": {
+                "sha256": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "description": "The picture's sha256.",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "ratio": {
+                  "enum": [
+                    "1x1",
+                    "4x5",
+                    "9x16",
+                    "16x9",
+                    "1.91x1",
+                    "other"
+                  ],
+                  "description": "The ratio category."
+                },
+                "layout": {
+                  "enum": [
+                    "no_text",
+                    "photo_labels",
+                    "photo_headline",
+                    "grid_cards",
+                    "text_poster",
+                    "photo_caption"
+                  ],
+                  "description": "The layout category."
+                },
+                "colours": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "The picture's colours.",
+                  "required": [
+                    "dominantCount",
+                    "largestShare"
+                  ],
+                  "properties": {
+                    "dominantCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000000,
+                      "description": "How many colours hold a share worth counting."
+                    },
+                    "largestShare": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "description": "The largest colour's share of the pixels."
+                    }
+                  }
+                },
+                "text": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "The picture's text, measured; never its words.",
+                  "required": [
+                    "areaShare",
+                    "blocks"
+                  ],
+                  "properties": {
+                    "areaShare": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "description": "The share of the picture the text covers."
+                    },
+                    "blocks": {
+                      "type": "array",
+                      "maxItems": 200,
+                      "description": "The text blocks in reading order.",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "description": "One text block, in reading order.",
+                        "required": [
+                          "box",
+                          "cell",
+                          "chip",
+                          "kind",
+                          "lines"
+                        ],
+                        "properties": {
+                          "box": {
+                            "type": "array",
+                            "maxItems": 4,
+                            "description": "x, y, width, height as fractions of the picture, y from the top.",
+                            "items": {
+                              "type": "number",
+                              "minimum": -1,
+                              "maximum": 2,
+                              "description": "One of the four."
+                            },
+                            "minItems": 4
+                          },
+                          "cell": {
+                            "type": "string",
+                            "maxLength": 4,
+                            "description": "The block's cell of the 3 by 3 grid, r<row>c<column>.",
+                            "pattern": "^r[0-2]c[0-2]$"
+                          },
+                          "chip": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "additionalProperties": false,
+                            "description": "The opaque chip the block stands on; null when it stands on none.",
+                            "required": [
+                              "style"
+                            ],
+                            "properties": {
+                              "style": {
+                                "enum": [
+                                  "dark",
+                                  "light"
+                                ],
+                                "description": "The chip's tone."
+                              }
+                            }
+                          },
+                          "kind": {
+                            "enum": [
+                              "claim",
+                              "price",
+                              "cta",
+                              "social_proof"
+                            ],
+                            "description": "What the block says, by the reader's patterns."
+                          },
+                          "lines": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 1000,
+                            "description": "How many text lines the block holds."
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "library": {
+            "type": "array",
+            "maxItems": 1000,
+            "description": "The library ad each analysed picture came from, each picture once.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "One picture's ad.",
+              "required": [
+                "sha256",
+                "link",
+                "advertiser",
+                "medium",
+                "firstSeenDate",
+                "lastSeenDate"
+              ],
+              "properties": {
+                "sha256": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "description": "The picture's sha256.",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "link": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 2000,
+                  "description": "The ad's public link without query or fragment; null when it has none.",
+                  "pattern": "^https://[^?#\\s]+$"
+                },
+                "advertiser": {
+                  "type": "string",
+                  "maxLength": 500,
+                  "description": "Who ran it; only counted.",
+                  "minLength": 1
+                },
+                "medium": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "description": "Where it ran.",
+                  "minLength": 1
+                },
+                "firstSeenDate": {
+                  "type": "string",
+                  "format": "date",
+                  "maxLength": 10,
+                  "description": "The first day it was seen."
+                },
+                "lastSeenDate": {
+                  "type": "string",
+                  "format": "date",
+                  "maxLength": 10,
+                  "description": "The last day it was seen."
+                }
+              }
+            }
+          },
+          "niche": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Which niche the forms are for.",
+            "minLength": 1
+          },
+          "zones": {
+            "$ref": "#/$defs/image.recipe-1/properties/safe_zone",
+            "description": "The safe zone of each size, as channels/1 gives it."
+          },
+          "unread": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "How many pictures could not be read."
+          },
+          "producedTime": {
+            "type": "string",
+            "format": "date-time",
+            "maxLength": 40,
+            "description": "When the document is made."
+          }
+        },
+        "$defs": {
+          "RequestId": {
+            "type": "string",
+            "format": "uuid",
+            "maxLength": 36,
+            "description": "Idempotency key of this one call (a UUID the caller makes). Not an order's `scope.request_id`; that is `orderRequestId`."
+          },
+          "image.recipe-1": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$comment": "Base version from image-recipes-skill-pack@main:contracts/image.recipe-1.schema.json (the writer's copy; the playbook never held this contract). A second copy, image-creatives-skill-pack@6a40c8b7:contracts/image.recipe-1.schema.json, differs from it only in the pack named in $comment, description and x-producer (image-creatives vs image-recipes): the image-recipes pack was split out of image-creatives and both copies have the same keywords byte for byte, so no merge of fields was needed; the base takes the writer's copy. Changes vs that source: $schema kept (2020-12); x-producer and x-consumers were prose strings and are now pack short names (image-recipes writes, image-creatives reads: both are now the capability `image`; meta-ads reads it: `meta`; the source named ad-copy as a reader but no adcopy code reads it: `copy:planned`); a one-sentence description was added to every property that had none (zone sides, slot kinds/at, vary values/min/median/max, text_chips.kinds, lens fields, picks forms/declined, audience producer/produced_at/rules/rule/brief fields), with no keyword changed; the source's dated change notes (2026-11-16: form source/scene/scene_by/scene_agree/evidence.ideas, evidence.images 1 for a client_idea form; 2026-11-16 picks; 2026-11-18 audience and lens) are kept in the property descriptions. The example is the source's example with producer `irec` (the writer's CLI word; the image-creatives copy said `imgc`, which no code writes). v0.5.0 (protocol#18 note 479248, item 1): the role `creative` is renamed `video-creative` (GitLab project 441, now ug/roles/content/video-creative) and the role part of image-creatives is the new role `image-creative` (project 460); no alias is kept. `image` is no longer a consumer: image-creatives' readers (scripts/_lib/form_reader.py:73, scripts/_lib/layers.py:129) and image-recipes' writer are both the image capability, so that read is the capability using its own product, not a hand-over between packs; those two evidence lines are dropped, and the image capability's `accepts` drops this contract when it vendors v0.5.0.",
+            "x-id": "image.recipe-1.schema.json",
+            "title": "image.recipe/1",
+            "description": "The layouts a set of public image ads (or the client's own picked references) share: for each form the text blocks' places inside the safe zone of each size, their kind, whether they stand on chips, what varies, the counts that back it and the ads it was seen in, as links. The image capability's recipe step writes it; the image capability's maker (--recipe / --layers) and the Meta role's demand sheet read it.",
+            "x-contract": "image.recipe/1",
+            "x-status": "agreed",
+            "x-format": "json",
+            "x-personal-data": "none",
+            "x-producer": [
+              "image"
+            ],
+            "x-consumers": [
+              "adcopy:planned",
+              "image-creative:planned",
+              "meta"
+            ],
+            "x-evidence": [
+              "image-recipes-skill-pack:scripts/_lib/forms.py:185 writes producer 'irec', produced_at, niche, sizes, safe_zone, coverage, forms",
+              "image-recipes-skill-pack:scripts/_lib/forms.py:142 writes forms[].id, layout, ratio, slots, text_chips, evidence; :146 name; :158 posts",
+              "image-recipes-skill-pack:scripts/_lib/recipe_contract.py:61 problems() checks every document against contracts/image.recipe-1.schema.json (the keywords of this schema) plus the x-rules, and :149 render() refuses to write one that fails",
+              "image-recipes-skill-pack:scripts/_lib/recipe_hub.py:3 hands the file to <hub>/exchange/image.recipe/1/irec/<day>.json (verb export recipe)",
+              "meta-ads-skill-pack:scripts/_lib/competitor_ideas.py:80 image_recipes_of reads the mark, producer, forms[].id, forms[].name, forms[].posts",
+              "meta-ads-skill-pack:scripts/_lib/demand_recipes.py:57 reads the newest image.recipe/1 document per producer from the hub's exchange"
+            ],
+            "x-rules": [
+              "A generated person gives no opinion and shows no result, and is nobody's voice but the brand's: `talent` ai_person with a `content_kind` that states one (ug:says in vocab/creative-attrs.jsonld), or with a `voice` other than brand, is refused from a writer and named by a reader, which keeps both words.",
+              "A recipe carries structure only: never a source's words, faces, logos, pictures or a link to a picture; every text field is our own words and a block is named by its kind, never by what it said.",
+              "Every proportion is a share with both counts, n of `of`; a document never carries a rate or a percentage of images without them.",
+              "A form is a layout that two or more of the images share, so evidence.images is 2 or more; identical files count once.",
+              "A post is named by its public link only; a client, a product or a claim never appears (they belong to the maker's layers file).",
+              "A form's id is stable: the same layout keeps its id in every later document of the same niche.",
+              "Every slot's `at` and `width` lie inside the safe zone of each size (the numbers are in the document's safe_zone, working values from the production pack); a block that stood outside it in the source was moved in and a share says how often.",
+              "A slot never carries words: the words of a layer are the client's declared statements, chosen by the maker.",
+              "An absent optional key means unknown, never null and never an empty string.",
+              "`picks` is the client's call and only a person's confirmed one: its ids are forms of this same document, `forms` and `declined` share none, and the key is absent (never empty) until a person confirmed a form; a maker with no `picks` uses its own default, and one whose `forms` is empty while `declined` is not has been told every form is unwanted: it makes none and asks.",
+              "`audience` is what the buyers' lenses ask, by id: a rule names a lens id once, and a form's `lens.shows` and `held_by` are `lens.*` ids of it (a maker reads a rule it does not know as `prefer`, never as `must`); neither carries a word, a person, a face or a picture.",
+              "A form's `attrs` is a block of the creative attributes: every key an attribute and every value a word of it (the check is tools/contract_rules.py); an absent key is unknown, and its `audience_lens` is the form's own `lens.shows` or `none`.",
+              "`producer` is the writer's CLI word (`irec` today); the Meta role's reader (competitor_ideas.RECIPE_PACKS) takes a form only from a producer it knows as an image recipe pack and gives nothing for another, so a new writer's word is added there first.",
+              "The sizes and safe_zone a document carries are the working values the recipe was computed against, recorded as facts; under D5 the platform's own sizes and safe zones come from the channel role's channels/1, and the writer is to take them from there (today they are constants of the image pack)."
+            ],
+            "$defs": {
+              "time": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+              },
+              "date": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "share": {
+                "type": "object",
+                "required": [
+                  "what",
+                  "n",
+                  "of"
+                ],
+                "properties": {
+                  "what": {
+                    "description": "What the share counts, in our own words (a block stood outside the safe zone of 9x16 and was moved in).",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "n": {
+                    "description": "How many of the form's images have it.",
+                    "$ref": "#/$defs/image.recipe-1/$defs/count"
+                  },
+                  "of": {
+                    "description": "How many images it was counted over.",
+                    "$ref": "#/$defs/image.recipe-1/$defs/count"
+                  }
+                }
+              },
+              "zone": {
+                "type": "object",
+                "required": [
+                  "side",
+                  "top",
+                  "bottom"
+                ],
+                "properties": {
+                  "side": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 0.5,
+                    "description": "The share of the picture's width kept clear on each side."
+                  },
+                  "top": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 0.5,
+                    "description": "The share of the picture's height kept clear at the top."
+                  },
+                  "bottom": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 0.5,
+                    "description": "The share of the picture's height kept clear at the bottom."
+                  }
+                }
+              },
+              "slot": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "kind",
+                  "cell",
+                  "chip",
+                  "at",
+                  "width",
+                  "align"
+                ],
+                "properties": {
+                  "id": {
+                    "description": "The slot's id inside the form (s1, s2 …), in reading order.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "kind": {
+                    "description": "What the block says, as a kind and never as words: claim, price, cta (a call to action) or social_proof.",
+                    "type": "string",
+                    "enum": [
+                      "claim",
+                      "price",
+                      "cta",
+                      "social_proof"
+                    ]
+                  },
+                  "kinds": {
+                    "description": "Every kind this slot had across the form's images, with how many images had it.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "kind",
+                        "n"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "claim",
+                            "price",
+                            "cta",
+                            "social_proof"
+                          ],
+                          "description": "One kind the slot had: claim, price, cta or social_proof."
+                        },
+                        "n": {
+                          "$ref": "#/$defs/image.recipe-1/$defs/count"
+                        }
+                      }
+                    }
+                  },
+                  "cell": {
+                    "description": "Where the block's centre stood in the source, in a 3 by 3 grid (r0c0 top left … r2c2 bottom right).",
+                    "type": "string",
+                    "enum": [
+                      "r0c0",
+                      "r0c1",
+                      "r0c2",
+                      "r1c0",
+                      "r1c1",
+                      "r1c2",
+                      "r2c0",
+                      "r2c1",
+                      "r2c2"
+                    ]
+                  },
+                  "chip": {
+                    "description": "True when the block stood on an opaque chip in most of the form's images.",
+                    "type": "boolean"
+                  },
+                  "style": {
+                    "description": "The chip's colour, dark (light text on dark) or light; absent when the block is not on a chip.",
+                    "type": "string",
+                    "enum": [
+                      "dark",
+                      "light"
+                    ]
+                  },
+                  "at": {
+                    "description": "Where the block's top-left corner stands (its top-right when align is right) as fractions of the safe zone of each size: the `at` of a layer of the production pack's layers file, one pair per size, always inside the zone.",
+                    "type": "object",
+                    "required": [
+                      "4x5",
+                      "9x16"
+                    ],
+                    "properties": {
+                      "4x5": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "description": "The corner's place in the 4x5 safe zone as [x, y] fractions."
+                      },
+                      "9x16": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "description": "The corner's place in the 9x16 safe zone as [x, y] fractions."
+                      }
+                    }
+                  },
+                  "width": {
+                    "description": "The widest line's width as a share of the safe zone's width.",
+                    "type": "number",
+                    "minimum": 0.01,
+                    "maximum": 1
+                  },
+                  "align": {
+                    "description": "The edge the block is set to: left or right, whichever its centre was nearer in the source.",
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "right"
+                    ]
+                  },
+                  "lines": {
+                    "description": "How many lines the block had, the middle value over the form's images.",
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              },
+              "vary": {
+                "type": "object",
+                "required": [
+                  "what",
+                  "of"
+                ],
+                "properties": {
+                  "what": {
+                    "description": "What differs: chip_style, kinds, text_area_share or colours.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "of": {
+                    "description": "How many images it was counted over.",
+                    "$ref": "#/$defs/image.recipe-1/$defs/count"
+                  },
+                  "values": {
+                    "description": "For a kind of difference with named values: each value with how many images have it.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "n"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "One named value of the difference, in our own words."
+                        },
+                        "n": {
+                          "$ref": "#/$defs/image.recipe-1/$defs/count"
+                        }
+                      }
+                    }
+                  },
+                  "min": {
+                    "type": "number",
+                    "description": "For a measured difference: the smallest value over the form's images."
+                  },
+                  "median": {
+                    "type": "number",
+                    "description": "For a measured difference: the middle value over the form's images."
+                  },
+                  "max": {
+                    "type": "number",
+                    "description": "For a measured difference: the largest value over the form's images."
+                  }
+                }
+              },
+              "form": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "name",
+                  "layout",
+                  "ratio",
+                  "slots",
+                  "text_chips",
+                  "evidence"
+                ],
+                "properties": {
+                  "id": {
+                    "description": "The form's stable id: f- and ten hex digits of the hash of its signature, the same in every later document of the same niche.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "description": "The form's name in our own words.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "layout": {
+                    "description": "The layout class of ssot/layout_classes.tsv: no_text, photo_labels, photo_headline, grid_cards, text_poster or photo_caption.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "ratio": {
+                    "description": "The ratio class of the images: 1x1, 4x5, 9x16, 16x9, 1.91x1 or other.",
+                    "type": "string",
+                    "enum": [
+                      "1x1",
+                      "4x5",
+                      "9x16",
+                      "16x9",
+                      "1.91x1",
+                      "other"
+                    ]
+                  },
+                  "slots": {
+                    "description": "The text blocks, in reading order; empty for a picture with no text.",
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/image.recipe-1/$defs/slot"
+                    }
+                  },
+                  "text_chips": {
+                    "description": "The count of text blocks, how many are on opaque chips, and how many slots have each kind.",
+                    "type": "object",
+                    "required": [
+                      "blocks",
+                      "on_chips"
+                    ],
+                    "properties": {
+                      "blocks": {
+                        "$ref": "#/$defs/image.recipe-1/$defs/count"
+                      },
+                      "on_chips": {
+                        "$ref": "#/$defs/image.recipe-1/$defs/count"
+                      },
+                      "kinds": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "kind",
+                            "slots"
+                          ],
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "claim",
+                                "price",
+                                "cta",
+                                "social_proof"
+                              ],
+                              "description": "The kind: claim, price, cta or social_proof."
+                            },
+                            "slots": {
+                              "$ref": "#/$defs/image.recipe-1/$defs/count"
+                            }
+                          }
+                        },
+                        "description": "How many slots of the form have each kind."
+                      }
+                    }
+                  },
+                  "varies": {
+                    "description": "What changes from one image of the form to the next, each with its counts.",
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/image.recipe-1/$defs/vary"
+                    }
+                  },
+                  "rules": {
+                    "description": "The form's rules in our own words (never a source's text).",
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "evidence": {
+                    "description": "The counts that back the form.",
+                    "type": "object",
+                    "required": [
+                      "images"
+                    ],
+                    "properties": {
+                      "images": {
+                        "description": "Images taken apart that share the form (identical files count once). A form of competitors' ads needs two or more; a form with `source` `client_idea` may be one picture the client gave.",
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "linked": {
+                        "description": "Of them, how many carry a public link of the library file.",
+                        "$ref": "#/$defs/image.recipe-1/$defs/count"
+                      },
+                      "advertisers": {
+                        "description": "Advertisers of the linked images, each counted once; absent when no library file was given.",
+                        "$ref": "#/$defs/image.recipe-1/$defs/count"
+                      },
+                      "ideas": {
+                        "description": "For a form from the client's ideas: how many of the client's ideas it was seen in (a count, never a name).",
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  },
+                  "shares": {
+                    "description": "Proportions within the form, each with its counts.",
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/image.recipe-1/$defs/share"
+                    }
+                  },
+                  "posts": {
+                    "description": "Public links to the ads of the form (links only, no media).",
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^https://"
+                    }
+                  },
+                  "window": {
+                    "description": "The days the library saw the form's ads: first and last.",
+                    "type": "object",
+                    "properties": {
+                      "first_seen": {
+                        "$ref": "#/$defs/image.recipe-1/$defs/date"
+                      },
+                      "last_seen": {
+                        "$ref": "#/$defs/image.recipe-1/$defs/date"
+                      }
+                    }
+                  },
+                  "source": {
+                    "description": "Where the form came from: competitors (taken apart from public ads, the default when absent) or client_idea (a reference the client gave: one picture is evidence enough).",
+                    "type": "string",
+                    "enum": [
+                      "competitors",
+                      "client_idea"
+                    ]
+                  },
+                  "scene": {
+                    "description": "What the picture shows, in the closed scene words, never free text: setting, light, shot, person, pose, framing, product_focus, text (each one word of vocab/scene-words.jsonld). No look, face, age or name has a word. A client_idea form carries it; the fields the taggers agreed on only, when two looked.",
+                    "type": "object",
+                    "properties": {
+                      "setting": {
+                        "description": "The word of the field setting, one word of vocab/scene-words.jsonld.",
+                        "type": "string",
+                        "x-vocabulary": "vocab/scene-words.jsonld#setting",
+                        "minLength": 1
+                      },
+                      "light": {
+                        "description": "The word of the field light, one word of vocab/scene-words.jsonld.",
+                        "type": "string",
+                        "x-vocabulary": "vocab/scene-words.jsonld#light",
+                        "minLength": 1
+                      },
+                      "shot": {
+                        "description": "The word of the field shot, one word of vocab/scene-words.jsonld.",
+                        "type": "string",
+                        "x-vocabulary": "vocab/scene-words.jsonld#shot",
+                        "minLength": 1
+                      },
+                      "person": {
+                        "description": "The word of the field person, one word of vocab/scene-words.jsonld.",
+                        "type": "string",
+                        "x-vocabulary": "vocab/scene-words.jsonld#person",
+                        "minLength": 1
+                      },
+                      "pose": {
+                        "description": "The word of the field pose, one word of vocab/scene-words.jsonld.",
+                        "type": "string",
+                        "x-vocabulary": "vocab/scene-words.jsonld#pose",
+                        "minLength": 1
+                      },
+                      "framing": {
+                        "description": "The word of the field framing, one word of vocab/scene-words.jsonld.",
+                        "type": "string",
+                        "x-vocabulary": "vocab/scene-words.jsonld#framing",
+                        "minLength": 1
+                      },
+                      "product_focus": {
+                        "description": "The word of the field product_focus, one word of vocab/scene-words.jsonld.",
+                        "type": "string",
+                        "x-vocabulary": "vocab/scene-words.jsonld#product_focus",
+                        "minLength": 1
+                      },
+                      "text": {
+                        "description": "The word of the field text, one word of vocab/scene-words.jsonld.",
+                        "type": "string",
+                        "x-vocabulary": "vocab/scene-words.jsonld#text",
+                        "minLength": 1
+                      }
+                    }
+                  },
+                  "scene_by": {
+                    "description": "Who wrote the scene words: agent_vision (the client's agent looked at the picture), vision_model (a model on our server), or both.",
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "agent_vision",
+                        "vision_model"
+                      ]
+                    }
+                  },
+                  "scene_agree": {
+                    "description": "When two looked: how many of the eight fields they wrote with the same word.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 8
+                  },
+                  "lens": {
+                    "description": "Added 2026-11-18 (additive). What the audience lenses say of this form: `shows` the `lens.*` ids its scene words show (ssot/lens_reading.tsv), `verdict` `ok`, `held` (a confirmed lens that can be read from a form is shown by none of its scene: `held_by` names them) or `unread` (a form with no scene words, a competitors' layout: never held, never assumed clean), and `points` the guessed lenses it shows. A form of a recipe with no `audience` carries none.",
+                    "type": "object",
+                    "required": [
+                      "shows",
+                      "verdict",
+                      "points"
+                    ],
+                    "properties": {
+                      "shows": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^lens\\.[a-z0-9_]+$"
+                        },
+                        "description": "The lens.* ids the form's scene words show."
+                      },
+                      "verdict": {
+                        "type": "string",
+                        "enum": [
+                          "ok",
+                          "held",
+                          "unread"
+                        ],
+                        "description": "ok, held (a confirmed lens the form does not show) or unread (no scene words to read)."
+                      },
+                      "points": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "How many guessed lenses the form shows."
+                      },
+                      "held_by": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^lens\\.[a-z0-9_]+$"
+                        },
+                        "description": "The confirmed lens.* ids that hold the form; present only when verdict is held."
+                      }
+                    }
+                  },
+                  "attrs": {
+                    "description": "Added 2026-11-19 (additive). What a picture made by this form will show, in the closed creative attributes (vocab/creative-attrs.jsonld, playbook X237): `person`, `product_focus`, `shot`, `setting` from the form's scene words, `talent` `none` when the scene has no person, `audience_lens` the lens it stands for (`none` when the lenses were read and it shows none). A key that is absent is unknown (never null, never a default): the form says nothing of who will be in the picture, of motion, or of a gaze check. A maker passes it on to its delivery note unchanged where it made the picture so.",
+                    "type": "object"
+                  }
+                }
+              }
+            },
+            "type": "object",
+            "required": [
+              "producer",
+              "produced_at",
+              "niche",
+              "sizes",
+              "safe_zone",
+              "coverage",
+              "forms"
+            ],
+            "properties": {
+              "producer": {
+                "description": "The pack that wrote the document (its CLI word).",
+                "type": "string",
+                "minLength": 1
+              },
+              "produced_at": {
+                "description": "When the document was written: ISO 8601 with its zone.",
+                "$ref": "#/$defs/image.recipe-1/$defs/time"
+              },
+              "niche": {
+                "description": "The niche the forms were found in, an id the person chose.",
+                "type": "string",
+                "minLength": 1
+              },
+              "platforms": {
+                "description": "The media the ads were seen on, as the library file names them.",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "sizes": {
+                "description": "The sizes the slots' places are given for.",
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "4x5",
+                    "9x16"
+                  ]
+                }
+              },
+              "safe_zone": {
+                "description": "The safe zone used for each size, as shares of the picture kept clear.",
+                "type": "object",
+                "required": [
+                  "4x5",
+                  "9x16"
+                ],
+                "properties": {
+                  "4x5": {
+                    "$ref": "#/$defs/image.recipe-1/$defs/zone"
+                  },
+                  "9x16": {
+                    "$ref": "#/$defs/image.recipe-1/$defs/zone"
+                  }
+                }
+              },
+              "window": {
+                "description": "The days the library saw the ads: first and last.",
+                "type": "object",
+                "properties": {
+                  "first_seen": {
+                    "$ref": "#/$defs/image.recipe-1/$defs/date"
+                  },
+                  "last_seen": {
+                    "$ref": "#/$defs/image.recipe-1/$defs/date"
+                  }
+                }
+              },
+              "coverage": {
+                "description": "How much of what was looked at the forms explain.",
+                "type": "object",
+                "required": [
+                  "taken",
+                  "covered"
+                ],
+                "properties": {
+                  "taken": {
+                    "description": "Images taken apart (identical files once).",
+                    "$ref": "#/$defs/image.recipe-1/$defs/count"
+                  },
+                  "covered": {
+                    "description": "Images taken apart that fall in one of the forms.",
+                    "$ref": "#/$defs/image.recipe-1/$defs/count"
+                  },
+                  "singles": {
+                    "description": "Images whose layout no other image shares.",
+                    "$ref": "#/$defs/image.recipe-1/$defs/count"
+                  },
+                  "unread": {
+                    "description": "Saved images the reader could not read.",
+                    "$ref": "#/$defs/image.recipe-1/$defs/count"
+                  },
+                  "linked": {
+                    "description": "Images taken apart that carry a public link of the library file.",
+                    "$ref": "#/$defs/image.recipe-1/$defs/count"
+                  }
+                }
+              },
+              "forms": {
+                "description": "The forms found, each with its evidence.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/image.recipe-1/$defs/form"
+                }
+              },
+              "picks": {
+                "description": "Added in a later minor version of 1 (2026-11-16; additive, a reader that does not know it ignores it). The client's own pick of which forms are worth trying, as a person confirmed it through the pack's human gate: `forms` are the ids of forms the client wants made, `declined` the ids it does not. Absent until a person confirmed any form of this document: a maker then uses its own default form and never reads the absence as 'none wanted'. Ids are `forms[].id` of this same document.",
+                "type": "object",
+                "required": [
+                  "forms",
+                  "declined",
+                  "confirmed_at"
+                ],
+                "properties": {
+                  "forms": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "The ids of the forms the client wants made."
+                  },
+                  "declined": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "The ids of the forms the client does not want."
+                  },
+                  "confirmed_at": {
+                    "description": "When the latest of these confirmations was recorded.",
+                    "$ref": "#/$defs/image.recipe-1/$defs/time"
+                  }
+                }
+              },
+              "audience": {
+                "description": "Added 2026-11-18 (additive; a reader that does not know it ignores it). What the buyers' audience lenses ask of a maker, as user-insight's `audience.lenses/1` said at `produced_at`: one rule per lens or gaze id, by id only (the words of a prompt are the maker's own). `must`: a `lens.*` whose status is `confirmed` (by a person or by the ad results: user-insight enforces on status, never on trust), the maker shows it. `prefer`: a `lens.*` that is a `guess` or `inconclusive`, shown when the choice is free. `must_not`: a `gaze.*` whose status is `confirmed`, the maker never makes it. `avoid`: a `gaze.*` that is a `guess` or `inconclusive`. `off`: `refuted`, read and not applied. A status that was missing or not a word this pack knows is read as `guess`. Absent when no lenses were pulled: a maker then does what it did before, and never reads the absence as 'no lens'.",
+                "type": "object",
+                "required": [
+                  "producer",
+                  "produced_at",
+                  "rules"
+                ],
+                "properties": {
+                  "producer": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The pack that wrote the audience lenses the rules were read from (user-insight's CLI word)."
+                  },
+                  "produced_at": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "When that lenses document was written, as it said."
+                  },
+                  "rules": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "rule",
+                        "status"
+                      ],
+                      "properties": {
+                        "id": {
+                          "description": "lens.<name> or gaze.<name>, user-insight's closed ids.",
+                          "type": "string",
+                          "pattern": "^(lens|gaze)\\.[a-z0-9_]+$"
+                        },
+                        "rule": {
+                          "type": "string",
+                          "enum": [
+                            "must",
+                            "prefer",
+                            "must_not",
+                            "avoid",
+                            "off"
+                          ],
+                          "description": "What the maker does with the id: must, prefer, must_not, avoid or off."
+                        },
+                        "hypothesis_id": {
+                          "description": "The client's own hypothesis row the lens stands for, when user-insight named it.",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "brief": {
+                          "description": "A scene.brief/1 of that hypothesis: `use` (a plain word, e.g. test_arm_only) and whether the brief gave `person.production`; a maker must refuse to make a person while it is absent.",
+                          "type": "object",
+                          "required": [
+                            "use",
+                            "person_production"
+                          ],
+                          "properties": {
+                            "use": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+                              "description": "The brief's use, a plain lower-case word (for example test_arm_only)."
+                            },
+                            "person_production": {
+                              "type": "string",
+                              "enum": [
+                                "given",
+                                "absent"
+                              ],
+                              "description": "given when the brief gave person.production, absent when it did not (then a maker makes no person)."
+                            }
+                          }
+                        },
+                        "status": {
+                          "description": "The status word the rule was read with (user-insight's): confirmed, guess, inconclusive or refuted.",
+                          "type": "string",
+                          "enum": [
+                            "confirmed",
+                            "guess",
+                            "inconclusive",
+                            "refuted"
+                          ]
+                        },
+                        "basis": {
+                          "description": "Whose word the status is, when user-insight said: none, result (the ad results') or person (through the gate).",
+                          "type": "string",
+                          "enum": [
+                            "none",
+                            "result",
+                            "person"
+                          ]
+                        }
+                      }
+                    },
+                    "description": "One rule per lens or gaze id the lenses named."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "recipe",
+          "problems",
+          "ruleSet",
+          "paramsSha256",
+          "paramsSource"
+        ],
+        "properties": {
+          "recipe": {
+            "$ref": "#/$defs/image.recipe-1",
+            "description": "The image.recipe/1 document, forms with the most pictures first."
+          },
+          "problems": {
+            "type": "array",
+            "maxItems": 10000,
+            "description": "The contract's cross-field rules the document breaks; empty when it keeps them.",
+            "items": {
+              "type": "object",
+              "description": "Why.",
+              "required": [
+                "code",
+                "message"
+              ],
+              "properties": {
+                "code": {
+                  "enum": [
+                    "DUPLICATE_FORM_ID",
+                    "TOO_FEW_IMAGES",
+                    "SLOT_ORDER",
+                    "OUTSIDE_SAFE_ZONE",
+                    "SHARE_OVER_TOTAL",
+                    "LINK_HAS_QUERY",
+                    "COVERAGE_MISMATCH"
+                  ],
+                  "description": "DUPLICATE_FORM_ID: a form id is given twice. TOO_FEW_IMAGES: a form has too few pictures for the contract. SLOT_ORDER: the slots are not numbered in reading order. OUTSIDE_SAFE_ZONE: a slot reaches outside a safe zone. SHARE_OVER_TOTAL: a share counts more than its total. LINK_HAS_QUERY: a post link carries a query or a fragment. COVERAGE_MISMATCH: the covered count is not the sum of the forms' pictures."
+                },
+                "message": {
+                  "type": "string",
+                  "description": "The same, in one sentence."
+                }
+              }
+            }
+          },
+          "ruleSet": {
+            "type": "string",
+            "description": "The rule-set version that produced this result."
+          },
+          "paramsSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 of the role parameters this call used (RFC 8785 canonical JSON)."
+          },
+          "paramsSource": {
+            "type": "object",
+            "description": "The role parameters this tool used that a role set: each name with its value and the role that set it.",
+            "additionalProperties": {
+              "type": "object",
+              "description": "One parameter's value and the role that set it.",
+              "required": [
+                "value",
+                "source"
+              ],
+              "properties": {
+                "value": {
+                  "description": "The value the role gave."
+                },
+                "source": {
+                  "type": "string",
+                  "description": "The role that gave the value."
+                }
+              }
+            }
+          }
+        },
+        "$defs": {
+          "image.recipe-1": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$comment": "Base version from image-recipes-skill-pack@main:contracts/image.recipe-1.schema.json (the writer's copy; the playbook never held this contract). A second copy, image-creatives-skill-pack@6a40c8b7:contracts/image.recipe-1.schema.json, differs from it only in the pack named in $comment, description and x-producer (image-creatives vs image-recipes): the image-recipes pack was split out of image-creatives and both copies have the same keywords byte for byte, so no merge of fields was needed; the base takes the writer's copy. Changes vs that source: $schema kept (2020-12); x-producer and x-consumers were prose strings and are now pack short names (image-recipes writes, image-creatives reads: both are now the capability `image`; meta-ads reads it: `meta`; the source named ad-copy as a reader but no adcopy code reads it: `copy:planned`); a one-sentence description was added to every property that had none (zone sides, slot kinds/at, vary values/min/median/max, text_chips.kinds, lens fields, picks forms/declined, audience producer/produced_at/rules/rule/brief fields), with no keyword changed; the source's dated change notes (2026-11-16: form source/scene/scene_by/scene_agree/evidence.ideas, evidence.images 1 for a client_idea form; 2026-11-16 picks; 2026-11-18 audience and lens) are kept in the property descriptions. The example is the source's example with producer `irec` (the writer's CLI word; the image-creatives copy said `imgc`, which no code writes). v0.5.0 (protocol#18 note 479248, item 1): the role `creative` is renamed `video-creative` (GitLab project 441, now ug/roles/content/video-creative) and the role part of image-creatives is the new role `image-creative` (project 460); no alias is kept. `image` is no longer a consumer: image-creatives' readers (scripts/_lib/form_reader.py:73, scripts/_lib/layers.py:129) and image-recipes' writer are both the image capability, so that read is the capability using its own product, not a hand-over between packs; those two evidence lines are dropped, and the image capability's `accepts` drops this contract when it vendors v0.5.0.",
+            "x-id": "image.recipe-1.schema.json",
+            "title": "image.recipe/1",
+            "description": "The layouts a set of public image ads (or the client's own picked references) share: for each form the text blocks' places inside the safe zone of each size, their kind, whether they stand on chips, what varies, the counts that back it and the ads it was seen in, as links. The image capability's recipe step writes it; the image capability's maker (--recipe / --layers) and the Meta role's demand sheet read it.",
+            "x-contract": "image.recipe/1",
+            "x-status": "agreed",
+            "x-format": "json",
+            "x-personal-data": "none",
+            "x-producer": [
+              "image"
+            ],
+            "x-consumers": [
+              "adcopy:planned",
+              "image-creative:planned",
+              "meta"
+            ],
+            "x-evidence": [
+              "image-recipes-skill-pack:scripts/_lib/forms.py:185 writes producer 'irec', produced_at, niche, sizes, safe_zone, coverage, forms",
+              "image-recipes-skill-pack:scripts/_lib/forms.py:142 writes forms[].id, layout, ratio, slots, text_chips, evidence; :146 name; :158 posts",
+              "image-recipes-skill-pack:scripts/_lib/recipe_contract.py:61 problems() checks every document against contracts/image.recipe-1.schema.json (the keywords of this schema) plus the x-rules, and :149 render() refuses to write one that fails",
+              "image-recipes-skill-pack:scripts/_lib/recipe_hub.py:3 hands the file to <hub>/exchange/image.recipe/1/irec/<day>.json (verb export recipe)",
+              "meta-ads-skill-pack:scripts/_lib/competitor_ideas.py:80 image_recipes_of reads the mark, producer, forms[].id, forms[].name, forms[].posts",
+              "meta-ads-skill-pack:scripts/_lib/demand_recipes.py:57 reads the newest image.recipe/1 document per producer from the hub's exchange"
+            ],
+            "x-rules": [
+              "A generated person gives no opinion and shows no result, and is nobody's voice but the brand's: `talent` ai_person with a `content_kind` that states one (ug:says in vocab/creative-attrs.jsonld), or with a `voice` other than brand, is refused from a writer and named by a reader, which keeps both words.",
+              "A recipe carries structure only: never a source's words, faces, logos, pictures or a link to a picture; every text field is our own words and a block is named by its kind, never by what it said.",
+              "Every proportion is a share with both counts, n of `of`; a document never carries a rate or a percentage of images without them.",
+              "A form is a layout that two or more of the images share, so evidence.images is 2 or more; identical files count once.",
+              "A post is named by its public link only; a client, a product or a claim never appears (they belong to the maker's layers file).",
+              "A form's id is stable: the same layout keeps its id in every later document of the same niche.",
+              "Every slot's `at` and `width` lie inside the safe zone of each size (the numbers are in the document's safe_zone, working values from the production pack); a block that stood outside it in the source was moved in and a share says how often.",
+              "A slot never carries words: the words of a layer are the client's declared statements, chosen by the maker.",
+              "An absent optional key means unknown, never null and never an empty string.",
+              "`picks` is the client's call and only a person's confirmed one: its ids are forms of this same document, `forms` and `declined` share none, and the key is absent (never empty) until a person confirmed a form; a maker with no `picks` uses its own default, and one whose `forms` is empty while `declined` is not has been told every form is unwanted: it makes none and asks.",
+              "`audience` is what the buyers' lenses ask, by id: a rule names a lens id once, and a form's `lens.shows` and `held_by` are `lens.*` ids of it (a maker reads a rule it does not know as `prefer`, never as `must`); neither carries a word, a person, a face or a picture.",
+              "A form's `attrs` is a block of the creative attributes: every key an attribute and every value a word of it (the check is tools/contract_rules.py); an absent key is unknown, and its `audience_lens` is the form's own `lens.shows` or `none`.",
+              "`producer` is the writer's CLI word (`irec` today); the Meta role's reader (competitor_ideas.RECIPE_PACKS) takes a form only from a producer it knows as an image recipe pack and gives nothing for another, so a new writer's word is added there first.",
+              "The sizes and safe_zone a document carries are the working values the recipe was computed against, recorded as facts; under D5 the platform's own sizes and safe zones come from the channel role's channels/1, and the writer is to take them from there (today they are constants of the image pack)."
+            ],
+            "$defs": {
+              "time": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+              },
+              "date": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "share": {
+                "type": "object",
+                "required": [
+                  "what",
+                  "n",
+                  "of"
+                ],
+                "properties": {
+                  "what": {
+                    "description": "What the share counts, in our own words (a block stood outside the safe zone of 9x16 and was moved in).",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "n": {
+                    "description": "How many of the form's images have it.",
+                    "$ref": "#/$defs/image.recipe-1/$defs/count"
+                  },
+                  "of": {
+                    "description": "How many images it was counted over.",
+                    "$ref": "#/$defs/image.recipe-1/$defs/count"
+                  }
+                }
+              },
+              "zone": {
+                "type": "object",
+                "required": [
+                  "side",
+                  "top",
+                  "bottom"
+                ],
+                "properties": {
+                  "side": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 0.5,
+                    "description": "The share of the picture's width kept clear on each side."
+                  },
+                  "top": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 0.5,
+                    "description": "The share of the picture's height kept clear at the top."
+                  },
+                  "bottom": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 0.5,
+                    "description": "The share of the picture's height kept clear at the bottom."
+                  }
+                }
+              },
+              "slot": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "kind",
+                  "cell",
+                  "chip",
+                  "at",
+                  "width",
+                  "align"
+                ],
+                "properties": {
+                  "id": {
+                    "description": "The slot's id inside the form (s1, s2 …), in reading order.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "kind": {
+                    "description": "What the block says, as a kind and never as words: claim, price, cta (a call to action) or social_proof.",
+                    "type": "string",
+                    "enum": [
+                      "claim",
+                      "price",
+                      "cta",
+                      "social_proof"
+                    ]
+                  },
+                  "kinds": {
+                    "description": "Every kind this slot had across the form's images, with how many images had it.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "kind",
+                        "n"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "claim",
+                            "price",
+                            "cta",
+                            "social_proof"
+                          ],
+                          "description": "One kind the slot had: claim, price, cta or social_proof."
+                        },
+                        "n": {
+                          "$ref": "#/$defs/image.recipe-1/$defs/count"
+                        }
+                      }
+                    }
+                  },
+                  "cell": {
+                    "description": "Where the block's centre stood in the source, in a 3 by 3 grid (r0c0 top left … r2c2 bottom right).",
+                    "type": "string",
+                    "enum": [
+                      "r0c0",
+                      "r0c1",
+                      "r0c2",
+                      "r1c0",
+                      "r1c1",
+                      "r1c2",
+                      "r2c0",
+                      "r2c1",
+                      "r2c2"
+                    ]
+                  },
+                  "chip": {
+                    "description": "True when the block stood on an opaque chip in most of the form's images.",
+                    "type": "boolean"
+                  },
+                  "style": {
+                    "description": "The chip's colour, dark (light text on dark) or light; absent when the block is not on a chip.",
+                    "type": "string",
+                    "enum": [
+                      "dark",
+                      "light"
+                    ]
+                  },
+                  "at": {
+                    "description": "Where the block's top-left corner stands (its top-right when align is right) as fractions of the safe zone of each size: the `at` of a layer of the production pack's layers file, one pair per size, always inside the zone.",
+                    "type": "object",
+                    "required": [
+                      "4x5",
+                      "9x16"
+                    ],
+                    "properties": {
+                      "4x5": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "description": "The corner's place in the 4x5 safe zone as [x, y] fractions."
+                      },
+                      "9x16": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        },
+                        "description": "The corner's place in the 9x16 safe zone as [x, y] fractions."
+                      }
+                    }
+                  },
+                  "width": {
+                    "description": "The widest line's width as a share of the safe zone's width.",
+                    "type": "number",
+                    "minimum": 0.01,
+                    "maximum": 1
+                  },
+                  "align": {
+                    "description": "The edge the block is set to: left or right, whichever its centre was nearer in the source.",
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "right"
+                    ]
+                  },
+                  "lines": {
+                    "description": "How many lines the block had, the middle value over the form's images.",
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              },
+              "vary": {
+                "type": "object",
+                "required": [
+                  "what",
+                  "of"
+                ],
+                "properties": {
+                  "what": {
+                    "description": "What differs: chip_style, kinds, text_area_share or colours.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "of": {
+                    "description": "How many images it was counted over.",
+                    "$ref": "#/$defs/image.recipe-1/$defs/count"
+                  },
+                  "values": {
+                    "description": "For a kind of difference with named values: each value with how many images have it.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "value",
+                        "n"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "One named value of the difference, in our own words."
+                        },
+                        "n": {
+                          "$ref": "#/$defs/image.recipe-1/$defs/count"
+                        }
+                      }
+                    }
+                  },
+                  "min": {
+                    "type": "number",
+                    "description": "For a measured difference: the smallest value over the form's images."
+                  },
+                  "median": {
+                    "type": "number",
+                    "description": "For a measured difference: the middle value over the form's images."
+                  },
+                  "max": {
+                    "type": "number",
+                    "description": "For a measured difference: the largest value over the form's images."
+                  }
+                }
+              },
+              "form": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "name",
+                  "layout",
+                  "ratio",
+                  "slots",
+                  "text_chips",
+                  "evidence"
+                ],
+                "properties": {
+                  "id": {
+                    "description": "The form's stable id: f- and ten hex digits of the hash of its signature, the same in every later document of the same niche.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "description": "The form's name in our own words.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "layout": {
+                    "description": "The layout class of ssot/layout_classes.tsv: no_text, photo_labels, photo_headline, grid_cards, text_poster or photo_caption.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "ratio": {
+                    "description": "The ratio class of the images: 1x1, 4x5, 9x16, 16x9, 1.91x1 or other.",
+                    "type": "string",
+                    "enum": [
+                      "1x1",
+                      "4x5",
+                      "9x16",
+                      "16x9",
+                      "1.91x1",
+                      "other"
+                    ]
+                  },
+                  "slots": {
+                    "description": "The text blocks, in reading order; empty for a picture with no text.",
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/image.recipe-1/$defs/slot"
+                    }
+                  },
+                  "text_chips": {
+                    "description": "The count of text blocks, how many are on opaque chips, and how many slots have each kind.",
+                    "type": "object",
+                    "required": [
+                      "blocks",
+                      "on_chips"
+                    ],
+                    "properties": {
+                      "blocks": {
+                        "$ref": "#/$defs/image.recipe-1/$defs/count"
+                      },
+                      "on_chips": {
+                        "$ref": "#/$defs/image.recipe-1/$defs/count"
+                      },
+                      "kinds": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "kind",
+                            "slots"
+                          ],
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "claim",
+                                "price",
+                                "cta",
+                                "social_proof"
+                              ],
+                              "description": "The kind: claim, price, cta or social_proof."
+                            },
+                            "slots": {
+                              "$ref": "#/$defs/image.recipe-1/$defs/count"
+                            }
+                          }
+                        },
+                        "description": "How many slots of the form have each kind."
+                      }
+                    }
+                  },
+                  "varies": {
+                    "description": "What changes from one image of the form to the next, each with its counts.",
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/image.recipe-1/$defs/vary"
+                    }
+                  },
+                  "rules": {
+                    "description": "The form's rules in our own words (never a source's text).",
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "evidence": {
+                    "description": "The counts that back the form.",
+                    "type": "object",
+                    "required": [
+                      "images"
+                    ],
+                    "properties": {
+                      "images": {
+                        "description": "Images taken apart that share the form (identical files count once). A form of competitors' ads needs two or more; a form with `source` `client_idea` may be one picture the client gave.",
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "linked": {
+                        "description": "Of them, how many carry a public link of the library file.",
+                        "$ref": "#/$defs/image.recipe-1/$defs/count"
+                      },
+                      "advertisers": {
+                        "description": "Advertisers of the linked images, each counted once; absent when no library file was given.",
+                        "$ref": "#/$defs/image.recipe-1/$defs/count"
+                      },
+                      "ideas": {
+                        "description": "For a form from the client's ideas: how many of the client's ideas it was seen in (a count, never a name).",
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  },
+                  "shares": {
+                    "description": "Proportions within the form, each with its counts.",
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/image.recipe-1/$defs/share"
+                    }
+                  },
+                  "posts": {
+                    "description": "Public links to the ads of the form (links only, no media).",
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^https://"
+                    }
+                  },
+                  "window": {
+                    "description": "The days the library saw the form's ads: first and last.",
+                    "type": "object",
+                    "properties": {
+                      "first_seen": {
+                        "$ref": "#/$defs/image.recipe-1/$defs/date"
+                      },
+                      "last_seen": {
+                        "$ref": "#/$defs/image.recipe-1/$defs/date"
+                      }
+                    }
+                  },
+                  "source": {
+                    "description": "Where the form came from: competitors (taken apart from public ads, the default when absent) or client_idea (a reference the client gave: one picture is evidence enough).",
+                    "type": "string",
+                    "enum": [
+                      "competitors",
+                      "client_idea"
+                    ]
+                  },
+                  "scene": {
+                    "description": "What the picture shows, in the closed scene words, never free text: setting, light, shot, person, pose, framing, product_focus, text (each one word of vocab/scene-words.jsonld). No look, face, age or name has a word. A client_idea form carries it; the fields the taggers agreed on only, when two looked.",
+                    "type": "object",
+                    "properties": {
+                      "setting": {
+                        "description": "The word of the field setting, one word of vocab/scene-words.jsonld.",
+                        "type": "string",
+                        "x-vocabulary": "vocab/scene-words.jsonld#setting",
+                        "minLength": 1
+                      },
+                      "light": {
+                        "description": "The word of the field light, one word of vocab/scene-words.jsonld.",
+                        "type": "string",
+                        "x-vocabulary": "vocab/scene-words.jsonld#light",
+                        "minLength": 1
+                      },
+                      "shot": {
+                        "description": "The word of the field shot, one word of vocab/scene-words.jsonld.",
+                        "type": "string",
+                        "x-vocabulary": "vocab/scene-words.jsonld#shot",
+                        "minLength": 1
+                      },
+                      "person": {
+                        "description": "The word of the field person, one word of vocab/scene-words.jsonld.",
+                        "type": "string",
+                        "x-vocabulary": "vocab/scene-words.jsonld#person",
+                        "minLength": 1
+                      },
+                      "pose": {
+                        "description": "The word of the field pose, one word of vocab/scene-words.jsonld.",
+                        "type": "string",
+                        "x-vocabulary": "vocab/scene-words.jsonld#pose",
+                        "minLength": 1
+                      },
+                      "framing": {
+                        "description": "The word of the field framing, one word of vocab/scene-words.jsonld.",
+                        "type": "string",
+                        "x-vocabulary": "vocab/scene-words.jsonld#framing",
+                        "minLength": 1
+                      },
+                      "product_focus": {
+                        "description": "The word of the field product_focus, one word of vocab/scene-words.jsonld.",
+                        "type": "string",
+                        "x-vocabulary": "vocab/scene-words.jsonld#product_focus",
+                        "minLength": 1
+                      },
+                      "text": {
+                        "description": "The word of the field text, one word of vocab/scene-words.jsonld.",
+                        "type": "string",
+                        "x-vocabulary": "vocab/scene-words.jsonld#text",
+                        "minLength": 1
+                      }
+                    }
+                  },
+                  "scene_by": {
+                    "description": "Who wrote the scene words: agent_vision (the client's agent looked at the picture), vision_model (a model on our server), or both.",
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "agent_vision",
+                        "vision_model"
+                      ]
+                    }
+                  },
+                  "scene_agree": {
+                    "description": "When two looked: how many of the eight fields they wrote with the same word.",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 8
+                  },
+                  "lens": {
+                    "description": "Added 2026-11-18 (additive). What the audience lenses say of this form: `shows` the `lens.*` ids its scene words show (ssot/lens_reading.tsv), `verdict` `ok`, `held` (a confirmed lens that can be read from a form is shown by none of its scene: `held_by` names them) or `unread` (a form with no scene words, a competitors' layout: never held, never assumed clean), and `points` the guessed lenses it shows. A form of a recipe with no `audience` carries none.",
+                    "type": "object",
+                    "required": [
+                      "shows",
+                      "verdict",
+                      "points"
+                    ],
+                    "properties": {
+                      "shows": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^lens\\.[a-z0-9_]+$"
+                        },
+                        "description": "The lens.* ids the form's scene words show."
+                      },
+                      "verdict": {
+                        "type": "string",
+                        "enum": [
+                          "ok",
+                          "held",
+                          "unread"
+                        ],
+                        "description": "ok, held (a confirmed lens the form does not show) or unread (no scene words to read)."
+                      },
+                      "points": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "How many guessed lenses the form shows."
+                      },
+                      "held_by": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^lens\\.[a-z0-9_]+$"
+                        },
+                        "description": "The confirmed lens.* ids that hold the form; present only when verdict is held."
+                      }
+                    }
+                  },
+                  "attrs": {
+                    "description": "Added 2026-11-19 (additive). What a picture made by this form will show, in the closed creative attributes (vocab/creative-attrs.jsonld, playbook X237): `person`, `product_focus`, `shot`, `setting` from the form's scene words, `talent` `none` when the scene has no person, `audience_lens` the lens it stands for (`none` when the lenses were read and it shows none). A key that is absent is unknown (never null, never a default): the form says nothing of who will be in the picture, of motion, or of a gaze check. A maker passes it on to its delivery note unchanged where it made the picture so.",
+                    "type": "object"
+                  }
+                }
+              }
+            },
+            "type": "object",
+            "required": [
+              "producer",
+              "produced_at",
+              "niche",
+              "sizes",
+              "safe_zone",
+              "coverage",
+              "forms"
+            ],
+            "properties": {
+              "producer": {
+                "description": "The pack that wrote the document (its CLI word).",
+                "type": "string",
+                "minLength": 1
+              },
+              "produced_at": {
+                "description": "When the document was written: ISO 8601 with its zone.",
+                "$ref": "#/$defs/image.recipe-1/$defs/time"
+              },
+              "niche": {
+                "description": "The niche the forms were found in, an id the person chose.",
+                "type": "string",
+                "minLength": 1
+              },
+              "platforms": {
+                "description": "The media the ads were seen on, as the library file names them.",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "sizes": {
+                "description": "The sizes the slots' places are given for.",
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "4x5",
+                    "9x16"
+                  ]
+                }
+              },
+              "safe_zone": {
+                "description": "The safe zone used for each size, as shares of the picture kept clear.",
+                "type": "object",
+                "required": [
+                  "4x5",
+                  "9x16"
+                ],
+                "properties": {
+                  "4x5": {
+                    "$ref": "#/$defs/image.recipe-1/$defs/zone"
+                  },
+                  "9x16": {
+                    "$ref": "#/$defs/image.recipe-1/$defs/zone"
+                  }
+                }
+              },
+              "window": {
+                "description": "The days the library saw the ads: first and last.",
+                "type": "object",
+                "properties": {
+                  "first_seen": {
+                    "$ref": "#/$defs/image.recipe-1/$defs/date"
+                  },
+                  "last_seen": {
+                    "$ref": "#/$defs/image.recipe-1/$defs/date"
+                  }
+                }
+              },
+              "coverage": {
+                "description": "How much of what was looked at the forms explain.",
+                "type": "object",
+                "required": [
+                  "taken",
+                  "covered"
+                ],
+                "properties": {
+                  "taken": {
+                    "description": "Images taken apart (identical files once).",
+                    "$ref": "#/$defs/image.recipe-1/$defs/count"
+                  },
+                  "covered": {
+                    "description": "Images taken apart that fall in one of the forms.",
+                    "$ref": "#/$defs/image.recipe-1/$defs/count"
+                  },
+                  "singles": {
+                    "description": "Images whose layout no other image shares.",
+                    "$ref": "#/$defs/image.recipe-1/$defs/count"
+                  },
+                  "unread": {
+                    "description": "Saved images the reader could not read.",
+                    "$ref": "#/$defs/image.recipe-1/$defs/count"
+                  },
+                  "linked": {
+                    "description": "Images taken apart that carry a public link of the library file.",
+                    "$ref": "#/$defs/image.recipe-1/$defs/count"
+                  }
+                }
+              },
+              "forms": {
+                "description": "The forms found, each with its evidence.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/image.recipe-1/$defs/form"
+                }
+              },
+              "picks": {
+                "description": "Added in a later minor version of 1 (2026-11-16; additive, a reader that does not know it ignores it). The client's own pick of which forms are worth trying, as a person confirmed it through the pack's human gate: `forms` are the ids of forms the client wants made, `declined` the ids it does not. Absent until a person confirmed any form of this document: a maker then uses its own default form and never reads the absence as 'none wanted'. Ids are `forms[].id` of this same document.",
+                "type": "object",
+                "required": [
+                  "forms",
+                  "declined",
+                  "confirmed_at"
+                ],
+                "properties": {
+                  "forms": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "The ids of the forms the client wants made."
+                  },
+                  "declined": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "description": "The ids of the forms the client does not want."
+                  },
+                  "confirmed_at": {
+                    "description": "When the latest of these confirmations was recorded.",
+                    "$ref": "#/$defs/image.recipe-1/$defs/time"
+                  }
+                }
+              },
+              "audience": {
+                "description": "Added 2026-11-18 (additive; a reader that does not know it ignores it). What the buyers' audience lenses ask of a maker, as user-insight's `audience.lenses/1` said at `produced_at`: one rule per lens or gaze id, by id only (the words of a prompt are the maker's own). `must`: a `lens.*` whose status is `confirmed` (by a person or by the ad results: user-insight enforces on status, never on trust), the maker shows it. `prefer`: a `lens.*` that is a `guess` or `inconclusive`, shown when the choice is free. `must_not`: a `gaze.*` whose status is `confirmed`, the maker never makes it. `avoid`: a `gaze.*` that is a `guess` or `inconclusive`. `off`: `refuted`, read and not applied. A status that was missing or not a word this pack knows is read as `guess`. Absent when no lenses were pulled: a maker then does what it did before, and never reads the absence as 'no lens'.",
+                "type": "object",
+                "required": [
+                  "producer",
+                  "produced_at",
+                  "rules"
+                ],
+                "properties": {
+                  "producer": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The pack that wrote the audience lenses the rules were read from (user-insight's CLI word)."
+                  },
+                  "produced_at": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "When that lenses document was written, as it said."
+                  },
+                  "rules": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "rule",
+                        "status"
+                      ],
+                      "properties": {
+                        "id": {
+                          "description": "lens.<name> or gaze.<name>, user-insight's closed ids.",
+                          "type": "string",
+                          "pattern": "^(lens|gaze)\\.[a-z0-9_]+$"
+                        },
+                        "rule": {
+                          "type": "string",
+                          "enum": [
+                            "must",
+                            "prefer",
+                            "must_not",
+                            "avoid",
+                            "off"
+                          ],
+                          "description": "What the maker does with the id: must, prefer, must_not, avoid or off."
+                        },
+                        "hypothesis_id": {
+                          "description": "The client's own hypothesis row the lens stands for, when user-insight named it.",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "brief": {
+                          "description": "A scene.brief/1 of that hypothesis: `use` (a plain word, e.g. test_arm_only) and whether the brief gave `person.production`; a maker must refuse to make a person while it is absent.",
+                          "type": "object",
+                          "required": [
+                            "use",
+                            "person_production"
+                          ],
+                          "properties": {
+                            "use": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_]{0,31}$",
+                              "description": "The brief's use, a plain lower-case word (for example test_arm_only)."
+                            },
+                            "person_production": {
+                              "type": "string",
+                              "enum": [
+                                "given",
+                                "absent"
+                              ],
+                              "description": "given when the brief gave person.production, absent when it did not (then a maker makes no person)."
+                            }
+                          }
+                        },
+                        "status": {
+                          "description": "The status word the rule was read with (user-insight's): confirmed, guess, inconclusive or refuted.",
+                          "type": "string",
+                          "enum": [
+                            "confirmed",
+                            "guess",
+                            "inconclusive",
+                            "refuted"
+                          ]
+                        },
+                        "basis": {
+                          "description": "Whose word the status is, when user-insight said: none, result (the ad results') or person (through the gate).",
+                          "type": "string",
+                          "enum": [
+                            "none",
+                            "result",
+                            "person"
+                          ]
+                        }
+                      }
+                    },
+                    "description": "One rule per lens or gaze id the lenses named."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ug/category": "algorithm",
+        "ug/cost": "none",
+        "ug/creditGate": "fresh",
+        "ug/spendEffect": "none",
+        "ug/paramsUsed": [
+          "form_min_images"
+        ],
+        "ug/strict": false
+      },
+      "entry": "group_recipe_forms"
+    },
+    {
+      "name": "image_rank_forms",
+      "title": "Rank the forms by the account's ads",
+      "description": "From the account's ad results and which form each creative was made from: each form's state (ranked with its place, collecting, or unknown), and the recipe's forms in the order the account's own ads did best with.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "uses",
+          "results"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/$defs/RequestId"
+          },
+          "uses": {
+            "type": "array",
+            "maxItems": 1000,
+            "description": "Which form each creative was made from, each creative once.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "One creative.",
+              "required": [
+                "creativeCode",
+                "formId"
+              ],
+              "properties": {
+                "creativeCode": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "The creative's code, as in the results.",
+                  "minLength": 1
+                },
+                "formId": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "The form's id.",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "results": {
+            "type": "array",
+            "maxItems": 5000,
+            "description": "The ad results of those creatives, oldest first. Only settled rows with a `fission` count, and the latest `scoredTime` (then `endDate`) speaks for a creative; write every `scoredTime` in the same time zone; leave out a cell that is blank.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "The cells of one row that a ranking reads.",
+              "required": [
+                "creativeCode",
+                "settled"
+              ],
+              "properties": {
+                "creativeCode": {
+                  "$ref": "#/$defs/ads.results-2/properties/creative_code"
+                },
+                "settled": {
+                  "$ref": "#/$defs/ads.results-2/properties/settled"
+                },
+                "fission": {
+                  "$ref": "#/$defs/ads.results-2/properties/fission"
+                },
+                "scoredTime": {
+                  "$ref": "#/$defs/ads.results-2/properties/scored_at",
+                  "format": "date-time"
+                },
+                "endDate": {
+                  "type": "string",
+                  "format": "date",
+                  "maxLength": 10,
+                  "description": "The last day the row covers."
+                }
+              }
+            }
+          },
+          "forms": {
+            "type": "array",
+            "maxItems": 1000,
+            "description": "The recipe's forms to put in order.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "One form of the recipe.",
+              "required": [
+                "formId",
+                "imageCount"
+              ],
+              "properties": {
+                "formId": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "The form's id.",
+                  "minLength": 1
+                },
+                "imageCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000,
+                  "description": "How many library pictures show it."
+                }
+              }
+            }
+          }
+        },
+        "$defs": {
+          "RequestId": {
+            "type": "string",
+            "format": "uuid",
+            "maxLength": 36,
+            "description": "Idempotency key of this one call (a UUID the caller makes). Not an order's `scope.request_id`; that is `orderRequestId`."
+          },
+          "ads.results-2": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$comment": "Base: skill-pack-playbook@a7e14606:contracts/ads.results-2.schema.json (agreed for the main skill <-> channel pack contract v1.2, #402, 2026-11-24): the second version of ads.results, the money columns without `_cny` and a currency per row (ISO 4217); everything else is ads.results/1 unchanged. Changed vs that source: pack names mapped (meta-ads -> meta; video-creatives, which reads results to choose the next batch, -> creative; video-recipes -> video; image-creatives and image-recipes -> image; ads-hub -> shared; creator-program -> partnerships); copy added as a consumer (adcopy reads it in code today, which the source's list missed); the $defs count/ratio/flag/day are written inline in each column (same keywords, same meaning) because the base checker reads a TSV column's own `type` and does not follow a $ref; no column, order or rule changed. The stage, verdict and fission columns carry the ad side's own judgment: the producer is a role (meta and the other channel roles), so this is not a capability carrying a business decision (D4). qianchuan-ads and tencent-ads are kept as producers from the playbook's agreed table; their repos were not in the checked set. v0.5.0 (protocol#18 note 479248, item 1): the role `creative` is renamed `video-creative` (GitLab project 441, now ug/roles/content/video-creative) and the role part of image-creatives is the new role `image-creative` (project 460); no alias is kept. The consumer `creative` became `video-creative` (video-creatives' vidc/contracts.py read_results, cited below) and `image-creative` (image-creatives-skill-pack@6a40c8b7 scripts/pull_results.py:44 keeps every ads.results/2 file of the hub, checked at scripts/_lib/loop_io.py:172). `image` and `video` stay until the image and video splits decide whether the capabilities' own code still reads it.",
+            "x-id": "ads.results-2.schema.json",
+            "title": "ads.results/2",
+            "description": "An ad platform's results: one row per creative, date range, plan and placement, the facts as the platform gave them, with whether the days are complete and settled. An operator writes one file a day (the whole picture as of that moment: every creative still running; a creative missing from it is unknown, not 0); makers and measurement read it.",
+            "x-contract": "ads.results/2",
+            "x-status": "agreed",
+            "x-format": "tsv",
+            "x-personal-data": "none",
+            "x-producer": [
+              "amazon:planned",
+              "google:planned",
+              "meta",
+              "qianchuan",
+              "tencent"
+            ],
+            "x-consumers": [
+              "adcopy",
+              "image",
+              "measurement:planned",
+              "partnerships:planned",
+              "shared:planned",
+              "video",
+              "video-creative"
+            ],
+            "x-columns": [
+              "creative_code",
+              "platform",
+              "account",
+              "ref_kind",
+              "ref_value",
+              "unit_id",
+              "placement",
+              "date_from",
+              "date_to",
+              "nk",
+              "exported_at",
+              "complete",
+              "settled",
+              "restated",
+              "currency",
+              "spend",
+              "impressions",
+              "clicks",
+              "plays",
+              "plays_3s",
+              "plays_complete",
+              "conversions",
+              "gmv",
+              "net_conversions",
+              "net_gmv",
+              "ctr",
+              "play_3s_rate",
+              "completion_rate",
+              "cpa",
+              "roi",
+              "stage",
+              "verdict",
+              "verdict_reason"
+            ],
+            "x-rules": [
+              "The first line is '# ads.results/2'.",
+              "currency is an ISO 4217 code, three capitals (CNY, USD, HKD), and every money column of the row (spend, gmv, net_gmv, cpa) is in it; a file may hold rows of more than one currency.",
+              "ads.results/1 is the same file with the money columns named spend_cny, gmv_cny, net_gmv_cny and cpa_cny and no currency column; it holds CNY only. A producer writes both for one release (contracts/README.md, rule 3), then only /2.",
+              "date_from is not after date_to.",
+              "nk is unique in the file.",
+              "A fission needs its scored_at; a scored_at without a fission is read and kept out.",
+              "A row whose creative is still running is in every file; a creative missing from a file is unknown, not 0.",
+              "A word outside the stage and stage_reason vocabularies is read, kept and warned about, never refused: the vocabulary is the operator's to grow.",
+              "A later version only adds columns at the end."
+            ],
+            "x-vocabulary": {
+              "stage": [
+                "testing",
+                "learning",
+                "doubt",
+                "mature",
+                "declining",
+                "parked",
+                "ended"
+              ],
+              "stage_reason": [
+                "learned",
+                "worse",
+                "faded",
+                "weak_creative",
+                "low_reach",
+                "no_conversion",
+                "slow",
+                "stopped_unjudged",
+                "reach",
+                "converted",
+                "recovered",
+                "platform_learned",
+                "idle",
+                "override"
+              ]
+            },
+            "type": "object",
+            "required": [
+              "creative_code",
+              "platform",
+              "ref_kind",
+              "ref_value",
+              "date_from",
+              "date_to",
+              "nk",
+              "exported_at",
+              "complete",
+              "settled",
+              "restated",
+              "currency"
+            ],
+            "properties": {
+              "creative_code": {
+                "description": "The creative's code as the manifest gave it, check digit included.",
+                "type": "string",
+                "minLength": 1
+              },
+              "platform": {
+                "description": "The platform id, as in ads.creatives/1.",
+                "type": "string",
+                "minLength": 1
+              },
+              "account": {
+                "description": "The platform account the row belongs to.",
+                "type": "string"
+              },
+              "ref_kind": {
+                "description": "Which kind of id the platform filed the row under; ref_value is that id.",
+                "type": "string",
+                "minLength": 1
+              },
+              "ref_value": {
+                "description": "The id the row was filed under, as text.",
+                "type": "string",
+                "minLength": 1
+              },
+              "unit_id": {
+                "description": "The plan or ad unit in the row's key, when the platform has one.",
+                "type": "string"
+              },
+              "placement": {
+                "description": "Where the ad ran, when the platform splits by placement.",
+                "type": "string"
+              },
+              "date_from": {
+                "description": "First day the row covers, YYYY-MM-DD.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "date_to": {
+                "description": "Last day the row covers, YYYY-MM-DD; not before date_from.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "nk": {
+                "description": "The producer's hash of the row's natural key (platform, account, ref_kind, ref_value, plan, placement, period): a row id for the reader, nothing more.",
+                "type": "string",
+                "minLength": 1
+              },
+              "exported_at": {
+                "description": "When the file's row was exported: ISO 8601 with its zone.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+              },
+              "complete": {
+                "description": "1 when the platform has given every day the row covers.",
+                "enum": [
+                  "0",
+                  "1"
+                ]
+              },
+              "settled": {
+                "description": "1 when the numbers no longer move (千川's orders settle in 7 days); a reader never takes an unsettled day's orders for final.",
+                "enum": [
+                  "0",
+                  "1"
+                ]
+              },
+              "restated": {
+                "description": "1 when the platform changed numbers it had given for these days earlier.",
+                "enum": [
+                  "0",
+                  "1"
+                ]
+              },
+              "currency": {
+                "description": "The currency of the row's money columns (spend, gmv, net_gmv, cpa), ISO 4217: CNY, USD, HKD.",
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "spend": {
+                "description": "Spend in the row's currency, as exported.",
+                "type": "number",
+                "minimum": 0
+              },
+              "impressions": {
+                "description": "Impressions.",
+                "type": "number",
+                "minimum": 0
+              },
+              "clicks": {
+                "description": "Clicks.",
+                "type": "number",
+                "minimum": 0
+              },
+              "plays": {
+                "description": "Video plays.",
+                "type": "number",
+                "minimum": 0
+              },
+              "plays_3s": {
+                "description": "Plays that reached 3 seconds.",
+                "type": "number",
+                "minimum": 0
+              },
+              "plays_complete": {
+                "description": "Plays watched to the end.",
+                "type": "number",
+                "minimum": 0
+              },
+              "conversions": {
+                "description": "Conversions of the goal the operator's agent chose, whatever it is.",
+                "type": "number",
+                "minimum": 0
+              },
+              "gmv": {
+                "description": "Order value in the row's currency, as exported.",
+                "type": "number",
+                "minimum": 0
+              },
+              "net_conversions": {
+                "description": "Conversions net of refunds, where the platform gives them; carried, not read by video-creatives.",
+                "type": "number",
+                "minimum": 0
+              },
+              "net_gmv": {
+                "description": "Order value in the row's currency net of refunds, where the platform gives it; carried, not read by video-creatives.",
+                "type": "number",
+                "minimum": 0
+              },
+              "ctr": {
+                "description": "Click-through rate, as exported.",
+                "type": "number"
+              },
+              "play_3s_rate": {
+                "description": "Share of plays that reached 3 seconds, as exported.",
+                "type": "number"
+              },
+              "completion_rate": {
+                "description": "Share of plays watched to the end, as exported.",
+                "type": "number"
+              },
+              "cpa": {
+                "description": "Cost per conversion in the row's currency, as exported.",
+                "type": "number"
+              },
+              "roi": {
+                "description": "Return on spend, as exported.",
+                "type": "number"
+              },
+              "stage": {
+                "description": "The creative's lifecycle stage, one of x-vocabulary.stage; blank until the operator's lifecycle has judged it.",
+                "type": "string"
+              },
+              "verdict": {
+                "description": "A platform review's verdict on the material; blank until the operator reads it.",
+                "type": "string"
+              },
+              "verdict_reason": {
+                "description": "The reason that came with the verdict; blank with it.",
+                "type": "string"
+              },
+              "fission": {
+                "description": "Optional, last. The operator's one evaluation of the creative, 0.00 to 1.00: how much it wants to keep fissioning (its neighbours, one dimension swapped, cover more of the traffic). Not a conversion count. 0.5 is the account's median creative. Blank is unknown, never 0. A creative's score changes over time: a later file carries a new fission with a new scored_at.",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "scored_at": {
+                "description": "Optional, with fission. When the fission was computed: ISO 8601 with its zone.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+              },
+              "stage_reason": {
+                "description": "Optional, last. Why the row's stage is what it is, one of x-vocabulary.stage_reason (low_reach: the platform never showed it, change the concept or the opening; no_conversion: shown, nobody bought, change the offer or the page).",
+                "type": "string"
+              }
+            },
+            "x-evidence": [
+              "meta-ads-skill-pack:scripts/kit/export_results.py:45 COLUMNS = the 33 x-columns in this order; :46 OPTIONAL fission, scored_at, stage_reason; :47 REQUIRED = this schema's required (the builder meta-ads' own verb calls)",
+              "meta-ads-skill-pack:scripts/export_results.py:142 builds the rows with kit.export_results.compute and :152 writes them with kit.contracts.write (mark '# ads.results/2', checked against the schema)",
+              "video-creatives-skill-pack:vidc/contracts.py:235 read_results takes /2, maps spend, gmv, net_gmv, cpa to the _cny names (:89) and refuses a row whose currency is not CNY (:249); columns as RESULTS_COLUMNS (:94) plus fission, scored_at, stage_reason (:97)",
+              "video-recipes-skill-pack:scripts/_lib/recipe_rank.py:52 reads '# ads.results/2', needs creative_code, settled, fission; uses scored_at for the newest score",
+              "image-recipes-skill-pack:scripts/_lib/loop_io.py:181 parses ads.results/2 with kit.contracts; scripts/_lib/form_rank.py:46 reads creative_code, settled, fission, scored_at, date_to",
+              "adcopy-skill-pack:scripts/_lib/hub_results.py:46 parses the newest ads.results/2 of each producer with kit.contracts and reads creative_code, stage, date_to",
+              "image-creatives-skill-pack:scripts/pull_results.py:44 passes each hub file to loop_io.keep_results, which reads it as ads.results/2 with kit.contracts (scripts/_lib/loop_io.py:172) and keeps it under raw/ads.results/"
+            ]
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "forms",
+          "order",
+          "ruleSet",
+          "paramsSha256",
+          "paramsSource"
+        ],
+        "properties": {
+          "forms": {
+            "type": "array",
+            "maxItems": 1000,
+            "description": "Every form a creative was made from: ranked ones by place, then the others.",
+            "items": {
+              "type": "object",
+              "description": "One form's standing.",
+              "required": [
+                "formId",
+                "state"
+              ],
+              "properties": {
+                "formId": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "The form's id."
+                },
+                "state": {
+                  "enum": [
+                    "ranked",
+                    "collecting",
+                    "unknown"
+                  ],
+                  "description": "ranked: it has a place. collecting: too few concluded creatives. unknown: none concluded."
+                },
+                "place": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000000,
+                  "description": "Its place, 1 the best; only when ranked."
+                }
+              }
+            }
+          },
+          "order": {
+            "type": "array",
+            "maxItems": 1000,
+            "description": "The ids of the recipe's forms given, in the order to use them.",
+            "items": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "A form's id."
+            }
+          },
+          "ruleSet": {
+            "type": "string",
+            "description": "The rule-set version that produced this result."
+          },
+          "paramsSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 of the role parameters this call used (RFC 8785 canonical JSON)."
+          },
+          "paramsSource": {
+            "type": "object",
+            "description": "The role parameters this tool used that a role set: each name with its value and the role that set it.",
+            "additionalProperties": {
+              "type": "object",
+              "description": "One parameter's value and the role that set it.",
+              "required": [
+                "value",
+                "source"
+              ],
+              "properties": {
+                "value": {
+                  "description": "The value the role gave."
+                },
+                "source": {
+                  "type": "string",
+                  "description": "The role that gave the value."
+                }
+              }
+            }
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ug/category": "algorithm",
+        "ug/cost": "none",
+        "ug/creditGate": "fresh",
+        "ug/spendEffect": "none",
+        "ug/paramsUsed": [
+          "rank_shrink_k",
+          "rank_min_creatives"
+        ]
+      },
+      "entry": "rank_forms"
+    },
+    {
+      "name": "image_plan_draw_order",
+      "title": "Plan what of a picture order is drawn",
+      "description": "Of each ordered picture: refused with a reason, handed back as the real person's own photo, or generated, with the words to send to the provider. Nothing is drawn or paid here.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "asOfTime"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/$defs/RequestId"
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 500,
+            "description": "The ordered pictures.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "One ordered picture, as the order gives it.",
+              "required": [
+                "itemId",
+                "job"
+              ],
+              "properties": {
+                "itemId": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "The item's id in the order.",
+                  "minLength": 1
+                },
+                "job": {
+                  "type": "string",
+                  "maxLength": 60,
+                  "description": "What to do (image.edit_order/1)."
+                },
+                "take": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000000,
+                  "description": "Which picture of the same words."
+                },
+                "person": {
+                  "type": "string",
+                  "maxLength": 20,
+                  "description": "Whose picture: ai (an invented person), real, or none."
+                },
+                "prompt": {
+                  "type": "string",
+                  "maxLength": 4000,
+                  "description": "Who or what to draw."
+                },
+                "negativePrompt": {
+                  "type": "string",
+                  "maxLength": 4000,
+                  "description": "What not to draw."
+                },
+                "size": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "The size wanted.",
+                  "required": [
+                    "widthPx",
+                    "heightPx"
+                  ],
+                  "properties": {
+                    "widthPx": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000,
+                      "description": "Width in pixels."
+                    },
+                    "heightPx": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000,
+                      "description": "Height in pixels."
+                    }
+                  }
+                },
+                "consent": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "The real person's authorization record.",
+                  "required": [],
+                  "properties": {
+                    "record": {
+                      "type": "string",
+                      "maxLength": 200,
+                      "description": "The record's id."
+                    },
+                    "personRef": {
+                      "type": "string",
+                      "maxLength": 200,
+                      "description": "The person's pseudonym."
+                    },
+                    "validUntilTime": {
+                      "type": "string",
+                      "format": "date-time",
+                      "maxLength": 40,
+                      "description": "When the authorization ends."
+                    }
+                  }
+                },
+                "references": {
+                  "type": "array",
+                  "maxItems": 20,
+                  "description": "The pictures to draw from, by sha256.",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "description": "A sha256."
+                  }
+                },
+                "lease": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "The rented machine it is made on, when it is: the words are then a short clip's."
+                },
+                "fromPicture": {
+                  "type": "boolean",
+                  "description": "With lease: the clip starts from a picture the caller holds, and the words keep everything as that picture has it. Do not list that picture in references."
+                },
+                "textZonePx": {
+                  "type": "array",
+                  "maxItems": 4,
+                  "description": "Where text may appear: left, top, right, bottom in pixels.",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000,
+                    "description": "One of the four."
+                  }
+                }
+              }
+            }
+          },
+          "asOfTime": {
+            "type": "string",
+            "format": "date-time",
+            "maxLength": 40,
+            "description": "The time now, with its offset."
+          }
+        },
+        "$defs": {
+          "RequestId": {
+            "type": "string",
+            "format": "uuid",
+            "maxLength": 36,
+            "description": "Idempotency key of this one call (a UUID the caller makes). Not an order's `scope.request_id`; that is `orderRequestId`."
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "items",
+          "ruleSet",
+          "paramsSha256",
+          "paramsSource"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 500,
+            "description": "One per item, in the order given.",
+            "items": {
+              "type": "object",
+              "description": "What happens to one item.",
+              "required": [
+                "itemId",
+                "take",
+                "action"
+              ],
+              "properties": {
+                "itemId": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "The item's id."
+                },
+                "take": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000000,
+                  "description": "The take."
+                },
+                "action": {
+                  "enum": [
+                    "refuse",
+                    "own_photo",
+                    "generate"
+                  ],
+                  "description": "What is done."
+                },
+                "reason": {
+                  "type": "object",
+                  "description": "Why.",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "JOB_NOT_DONE_HERE",
+                        "PERSON_UNSTATED",
+                        "CONSENT_MISSING",
+                        "CONSENT_EXPIRED",
+                        "SOURCE_MISSING",
+                        "REFERENCES_UNCLEAR",
+                        "CONSENT_UNEXPECTED",
+                        "REFERENCES_UNSUPPORTED"
+                      ],
+                      "description": "JOB_NOT_DONE_HERE: this job is not drawn here. PERSON_UNSTATED: the order does not say whose picture it is. CONSENT_MISSING: a real person's picture has no authorization record. CONSENT_EXPIRED: the authorization has ended. SOURCE_MISSING: a real person's picture has no photo of theirs. REFERENCES_UNCLEAR: more than the person's own photo is given. CONSENT_UNEXPECTED: a record is given for a picture that is not of a real person. REFERENCES_UNSUPPORTED: no picture is drawn from another."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "The same, in one sentence."
+                    }
+                  }
+                },
+                "sourceSha256": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "own_photo: the photo's sha256."
+                },
+                "prompt": {
+                  "type": "string",
+                  "maxLength": 20000,
+                  "description": "generate: the words sent."
+                },
+                "negativePrompt": {
+                  "type": "string",
+                  "maxLength": 4000,
+                  "description": "generate: what not to draw."
+                },
+                "size": {
+                  "type": "object",
+                  "description": "generate: the size asked for.",
+                  "required": [
+                    "widthPx",
+                    "heightPx"
+                  ],
+                  "properties": {
+                    "widthPx": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000,
+                      "description": "Width in pixels."
+                    },
+                    "heightPx": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000,
+                      "description": "Height in pixels."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ruleSet": {
+            "type": "string",
+            "description": "The rule-set version that produced this result."
+          },
+          "paramsSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 of the role parameters this call used (RFC 8785 canonical JSON)."
+          },
+          "paramsSource": {
+            "type": "object",
+            "description": "The role parameters this tool used that a role set: each name with its value and the role that set it.",
+            "additionalProperties": {
+              "type": "object",
+              "description": "One parameter's value and the role that set it.",
+              "required": [
+                "value",
+                "source"
+              ],
+              "properties": {
+                "value": {
+                  "description": "The value the role gave."
+                },
+                "source": {
+                  "type": "string",
+                  "description": "The role that gave the value."
+                }
+              }
+            }
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ug/category": "algorithm",
+        "ug/cost": "none",
+        "ug/creditGate": "fresh",
+        "ug/spendEffect": "none"
+      },
+      "entry": "plan_draw_order"
+    },
+    {
+      "name": "image_judge_still",
+      "title": "Judge a still",
+      "description": "Judges one still from what was measured of it: the file, its size, that it is not blank, that no text is painted on it, and for a person the face and open eyes where a detector read them. A check that cannot run is unchecked, never passed.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "measures",
+          "person",
+          "want"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/$defs/RequestId"
+          },
+          "measures": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "What was measured; null or left out where nothing read it.",
+            "required": [
+              "sizeBytes"
+            ],
+            "properties": {
+              "sizeBytes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000,
+                "description": "The file's size in bytes."
+              },
+              "size": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "additionalProperties": false,
+                "description": "The picture's size; null when the file does not read.",
+                "required": [
+                  "widthPx",
+                  "heightPx"
+                ],
+                "properties": {
+                  "widthPx": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000,
+                    "description": "Width in pixels."
+                  },
+                  "heightPx": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000,
+                    "description": "Height in pixels."
+                  }
+                }
+              },
+              "flatShare": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1,
+                "description": "The share of pixels near the dominant colour."
+              },
+              "lines": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "maxItems": 500,
+                "description": "The text lines read on it.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "One line.",
+                  "required": [
+                    "text",
+                    "box"
+                  ],
+                  "properties": {
+                    "text": {
+                      "type": "string",
+                      "maxLength": 2000,
+                      "description": "Its words."
+                    },
+                    "confidence": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "minimum": 0,
+                      "maximum": 1,
+                      "description": "The reader's confidence."
+                    },
+                    "box": {
+                      "type": "array",
+                      "maxItems": 4,
+                      "description": "x, y, width, height as fractions of the picture, y from the top.",
+                      "items": {
+                        "type": "number",
+                        "minimum": -1,
+                        "maximum": 2,
+                        "description": "One of the four."
+                      },
+                      "minItems": 4
+                    }
+                  }
+                }
+              },
+              "faces": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "maxItems": 100,
+                "description": "The faces a detector found.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "description": "One face.",
+                  "required": [
+                    "box"
+                  ],
+                  "properties": {
+                    "box": {
+                      "type": "array",
+                      "maxItems": 4,
+                      "description": "x, y, width, height as fractions of the picture, y from the top.",
+                      "items": {
+                        "type": "number",
+                        "minimum": -1,
+                        "maximum": 2,
+                        "description": "One of the four."
+                      },
+                      "minItems": 4
+                    }
+                  }
+                }
+              },
+              "openEyes": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1000,
+                "description": "Open eyes found in a frontal face."
+              }
+            }
+          },
+          "person": {
+            "type": "boolean",
+            "description": "Whether a person is shown."
+          },
+          "textZonePx": {
+            "type": "array",
+            "maxItems": 4,
+            "description": "Where text is allowed: left, top, right, bottom in pixels.",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100000,
+              "description": "One of the four."
+            },
+            "minItems": 4
+          },
+          "want": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "The size ordered; its shape is checked.",
+            "required": [
+              "widthPx",
+              "heightPx"
+            ],
+            "properties": {
+              "widthPx": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000,
+                "description": "Width in pixels."
+              },
+              "heightPx": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100000,
+                "description": "Height in pixels."
+              }
+            }
+          }
+        },
+        "$defs": {
+          "RequestId": {
+            "type": "string",
+            "format": "uuid",
+            "maxLength": 36,
+            "description": "Idempotency key of this one call (a UUID the caller makes). Not an order's `scope.request_id`; that is `orderRequestId`."
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "verdict",
+          "checks",
+          "ruleSet",
+          "paramsSha256",
+          "paramsSource"
+        ],
+        "properties": {
+          "verdict": {
+            "enum": [
+              "passed",
+              "failed",
+              "unchecked"
+            ],
+            "description": "passed: it may be used. failed: a check did not pass. unchecked: a check could not run."
+          },
+          "checks": {
+            "type": "array",
+            "maxItems": 20,
+            "description": "Each check and how it ended.",
+            "items": {
+              "type": "object",
+              "description": "One check.",
+              "required": [
+                "check",
+                "state"
+              ],
+              "properties": {
+                "check": {
+                  "enum": [
+                    "file",
+                    "size",
+                    "blank",
+                    "text",
+                    "face",
+                    "face_area",
+                    "eyes",
+                    "hands",
+                    "microphones",
+                    "likeness",
+                    "marks"
+                  ],
+                  "description": "Which check."
+                },
+                "state": {
+                  "enum": [
+                    "passed",
+                    "failed",
+                    "unchecked",
+                    "not_evaluated"
+                  ],
+                  "description": "not_evaluated: nothing here looks at it."
+                },
+                "reason": {
+                  "type": "object",
+                  "description": "Why.",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "FILE_TOO_SMALL",
+                        "UNREADABLE",
+                        "WRONG_SHAPE",
+                        "TOO_NARROW",
+                        "NOT_MEASURED",
+                        "MOSTLY_ONE_COLOUR",
+                        "TEXT_NOT_READ",
+                        "TEXT_PAINTED",
+                        "CAPTION_PAINTED",
+                        "FACE_COUNT",
+                        "FACE_TOO_SMALL",
+                        "EYES_CLOSED"
+                      ],
+                      "description": "FILE_TOO_SMALL: the file is too small to be a picture. UNREADABLE: the file cannot be read as a picture. WRONG_SHAPE: not the shape asked for. TOO_NARROW: too few pixels across. NOT_MEASURED: it could not be measured. MOSTLY_ONE_COLOUR: almost the whole picture is one colour. TEXT_NOT_READ: text recognition did not run. TEXT_PAINTED: text is painted outside the zone allowed. CAPTION_PAINTED: text is painted outside the zone allowed, some of it where a caption sits. FACE_COUNT: exactly one face is expected. FACE_TOO_SMALL: the face is too small. EYES_CLOSED: the eyes are not open."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "The same, in one sentence."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ruleSet": {
+            "type": "string",
+            "description": "The rule-set version that produced this result."
+          },
+          "paramsSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 of the role parameters this call used (RFC 8785 canonical JSON)."
+          },
+          "paramsSource": {
+            "type": "object",
+            "description": "The role parameters this tool used that a role set: each name with its value and the role that set it.",
+            "additionalProperties": {
+              "type": "object",
+              "description": "One parameter's value and the role that set it.",
+              "required": [
+                "value",
+                "source"
+              ],
+              "properties": {
+                "value": {
+                  "description": "The value the role gave."
+                },
+                "source": {
+                  "type": "string",
+                  "description": "The role that gave the value."
+                }
+              }
+            }
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ug/category": "algorithm",
+        "ug/cost": "none",
+        "ug/creditGate": "fresh",
+        "ug/spendEffect": "none"
+      },
+      "entry": "judge_still"
+    },
+    {
+      "name": "image_plan_edit_jobs",
+      "title": "Plan what of the editing jobs is done",
+      "description": "Of each editing job: refused with a reason (a change that needs the client's consent or a paid model), or done, with the settings of the pixel work where it has any.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/$defs/RequestId"
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 1000,
+            "description": "The editing jobs.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "One editing job, as the order gives it.",
+              "required": [
+                "itemId",
+                "job"
+              ],
+              "properties": {
+                "itemId": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "The job's id in the order.",
+                  "minLength": 1
+                },
+                "job": {
+                  "type": "string",
+                  "maxLength": 60,
+                  "description": "What to do (image.edit_order/1)."
+                },
+                "clientConsent": {
+                  "type": "boolean",
+                  "description": "Whether the client agreed to this change."
+                }
+              }
+            }
+          }
+        },
+        "$defs": {
+          "RequestId": {
+            "type": "string",
+            "format": "uuid",
+            "maxLength": 36,
+            "description": "Idempotency key of this one call (a UUID the caller makes). Not an order's `scope.request_id`; that is `orderRequestId`."
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "items",
+          "ruleSet",
+          "paramsSha256",
+          "paramsSource"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 1000,
+            "description": "One per job, in the order given.",
+            "items": {
+              "type": "object",
+              "description": "What happens to one job.",
+              "required": [
+                "itemId",
+                "action"
+              ],
+              "properties": {
+                "itemId": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "The job's id."
+                },
+                "action": {
+                  "enum": [
+                    "refuse",
+                    "edit"
+                  ],
+                  "description": "What is done."
+                },
+                "reason": {
+                  "type": "object",
+                  "description": "Why.",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "CLIENT_CONSENT_MISSING",
+                        "JOB_NOT_DONE_HERE"
+                      ],
+                      "description": "CLIENT_CONSENT_MISSING: the change needs the client's agreement. JOB_NOT_DONE_HERE: this job is not done here."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "The same, in one sentence."
+                    }
+                  }
+                },
+                "settings": {
+                  "type": "object",
+                  "description": "How the pixel work is to be done.",
+                  "required": [
+                    "ringShare",
+                    "tolerance",
+                    "alphaClear"
+                  ],
+                  "properties": {
+                    "ringShare": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "description": "The width of the edge ring read as background, as a share of the picture."
+                    },
+                    "tolerance": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 765,
+                      "description": "How far a pixel's colour may sit from the background and still be it."
+                    },
+                    "alphaClear": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 255,
+                      "description": "The alpha at or under which a pixel counts as cleared."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ruleSet": {
+            "type": "string",
+            "description": "The rule-set version that produced this result."
+          },
+          "paramsSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 of the role parameters this call used (RFC 8785 canonical JSON)."
+          },
+          "paramsSource": {
+            "type": "object",
+            "description": "The role parameters this tool used that a role set: each name with its value and the role that set it.",
+            "additionalProperties": {
+              "type": "object",
+              "description": "One parameter's value and the role that set it.",
+              "required": [
+                "value",
+                "source"
+              ],
+              "properties": {
+                "value": {
+                  "description": "The value the role gave."
+                },
+                "source": {
+                  "type": "string",
+                  "description": "The role that gave the value."
+                }
+              }
+            }
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ug/category": "algorithm",
+        "ug/cost": "none",
+        "ug/creditGate": "fresh",
+        "ug/spendEffect": "none"
+      },
+      "entry": "plan_edit_jobs"
+    }
+  ]
+}

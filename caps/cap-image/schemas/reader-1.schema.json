@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "reader/1",
+  "description": "The method numbers of the image reader (scripts/lib/reader.json): how a block and a chip are measured. Not business judgements: no role overrides them. The numbers of the ratio and layout classes moved to the core in 0.1.3 (server/data/classify.json, protocol 12.22). From ug/shared/image-creatives-skill-pack@6a40c8b7:ssot/constants.tsv",
+  "type": "object",
+  "required": [
+    "analyse_max_side",
+    "ocr_min_conf",
+    "block_merge_gap",
+    "chip_tol",
+    "chip_bg_share",
+    "chip_ring_gap",
+    "chip_ring_delta",
+    "colour_min_share"
+  ],
+  "properties": {
+    "analyse_max_side": {
+      "description": "an image longer than this is shrunk before it is read; positions are fractions, so they do not change",
+      "type": "integer",
+      "minimum": 256,
+      "maximum": 4096
+    },
+    "ocr_min_conf": {
+      "description": "a text line the reader is less sure of is left out of the blocks",
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 0.99
+    },
+    "block_merge_gap": {
+      "description": "lines that overlap sideways and stand closer than this many line heights are one block (a chip's line never merges)",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 3
+    },
+    "chip_tol": {
+      "description": "a pixel within this many levels (every channel) of the commonest colour inside a text line's box is the chip's",
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 80
+    },
+    "chip_bg_share": {
+      "description": "a line whose box is at least this much one colour is on a chip or on a flat ground",
+      "type": "number",
+      "minimum": 0.2,
+      "maximum": 0.95
+    },
+    "chip_ring_gap": {
+      "description": "the wider ring of pixels is read this many line heights beyond a text line's box, to tell a chip from a flat ground",
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 2
+    },
+    "chip_ring_delta": {
+      "description": "a flat ring that differs from the wider ring around it by at least this is a chip; one that does not is text on a flat ground",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 120
+    },
+    "colour_min_share": {
+      "description": "a colour (8 levels a channel) holding at least this share of the pixels is counted",
+      "type": "number",
+      "minimum": 0.005,
+      "maximum": 0.5
+    }
+  }
+}

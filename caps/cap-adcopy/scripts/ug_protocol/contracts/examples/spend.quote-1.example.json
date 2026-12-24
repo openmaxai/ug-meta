@@ -1,0 +1,54 @@
+# spend.quote/1
+{
+ "contract": "spend.quote/1",
+ "producer": "voice",
+ "produced_at": "2026-12-10T09:00:00+08:00",
+ "quote": "voice-20261210-1",
+ "valid_until": "2026-12-17T00:00:00+08:00",
+ "providers": [
+  {
+   "id": "minimax-speech-2.8-turbo",
+   "work": "tts",
+   "unit": "10k_chars",
+   "unit_amount": 2.0,
+   "currency": "CNY",
+   "counting": "chars_cjk_double",
+   "price_source": "https://example.com/price-page",
+   "checked_at": "2026-12-10T08:30:00+08:00",
+   "billed_on_failure": false,
+   "traits": [
+    "stock_voices_en",
+    "stock_voices_zh",
+    "voice_clone"
+   ]
+  },
+  {
+   "id": "cosyvoice-v3-flash",
+   "work": "tts",
+   "unit": "10k_chars",
+   "unit_amount": 1.0,
+   "currency": "CNY",
+   "counting": "chars_cjk_double",
+   "price_source": "https://example.com/price-page",
+   "checked_at": "2026-12-10T08:30:00+08:00",
+   "billed_on_failure": false
+  },
+  {
+   "id": "demo-unpriced-tts",
+   "work": "tts",
+   "unit": "10k_chars",
+   "currency": "CNY",
+   "billed_on_failure": false
+  }
+ ],
+ "estimates": [
+  {
+   "order": "demo_vo_0002",
+   "request_id": "demo-order-2026-12-10-1",
+   "provider": "minimax-speech-2.8-turbo",
+   "units": 0.0056,
+   "amount": 0.0112,
+   "currency": "CNY"
+  }
+ ]
+}

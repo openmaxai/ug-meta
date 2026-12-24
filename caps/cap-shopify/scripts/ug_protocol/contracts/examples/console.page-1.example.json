@@ -1,0 +1,104 @@
+# console.page/1
+{
+  "contract": "console.page/1",
+  "module": "meta",
+  "page": "reports",
+  "title": {
+    "en": "Reports",
+    "zh": "报告"
+  },
+  "lang": "en",
+  "data_as_of": "2026-01-05",
+  "problems": [
+    "The owner's day report did not come: the newest one is old or missing."
+  ],
+  "html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Reports</title></head><body><p>Demo account: spend 120.50 USD on 2026-01-05.</p></body></html>",
+  "refreshed_at": "2026-01-06T00:20:00+08:00",
+  "timezone": "Asia/Hong_Kong",
+  "cards": [
+    {
+      "id": "0.0",
+      "question": "Which ads were stopped today, and why?",
+      "state": "watch",
+      "conclusion": "One ad was stopped today.",
+      "kpis": [
+        {
+          "label": "Ads stopped",
+          "value": 1,
+          "source": "computed"
+        }
+      ],
+      "missing": "No chart: a list.",
+      "next": {
+        "by": "person",
+        "text": "Reply 开回 A-17 to turn it back on."
+      },
+      "stopped": [
+        {
+          "ad": "A-17",
+          "reason": "Spent 3x the day's pace with no add to cart.",
+          "resume_word": "开回 A-17"
+        }
+      ]
+    },
+    {
+      "id": "1.1",
+      "question": "How did yesterday go?",
+      "state": "good",
+      "conclusion": "Return on ad spend held above the break-even line.",
+      "kpis": [
+        {
+          "label": "Spend",
+          "value": 120.5,
+          "source": "read",
+          "unit": "USD"
+        },
+        {
+          "label": "Return on ad spend",
+          "value": 3.2,
+          "source": "computed"
+        }
+      ],
+      "chart": {
+        "kind": "line",
+        "series": [
+          {
+            "label": "Spend",
+            "points": [
+              {
+                "x": "2026-01-04",
+                "y": 98.0
+              },
+              {
+                "x": "2026-01-05",
+                "y": 120.5
+              }
+            ]
+          }
+        ]
+      },
+      "next": {
+        "by": "agent",
+        "text": "Keep the budget as it is."
+      },
+      "drill": [
+        {
+          "label": "By market",
+          "detail": "HK 80.2, TW 40.3"
+        }
+      ]
+    },
+    {
+      "id": "2.1",
+      "question": "Is the stock enough for what is running?",
+      "state": "none",
+      "conclusion": "No stock reading yet.",
+      "kpis": [],
+      "missing": "The shop's stock has not been read today.",
+      "next": {
+        "by": "agent",
+        "text": "Read the stock again at the next run."
+      }
+    }
+  ]
+}

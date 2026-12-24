@@ -197,8 +197,8 @@ from engines.flow.executor import Outcome, RunKey, StepResult
 from engines.flow.refusal import Refused
 from engines.flow.runner import UNKNOWN_WAIT, Approval, Runner
 
-from . import cards, checks, install, zylos
-from .manifest import LOCK as manifest_lock, Manifest, load
+from . import cards, checks, errors, install, runtime, zylos
+from .manifest import LOCK as manifest_lock, Manifest, ManifestError, load
 from .zylos import Host
 
 
@@ -955,11 +955,27 @@ def main(argv: list[str], root: str | Path, steps: Callable[[Path], Mapping], *,
          env: Mapping[str, str] | None = None, now: str | None = None,
          on_facts_changed: Callable[[list, str], object] | None = None, max_moves: int | None = None,
          title: Callable[[Mapping], str | None] | None = None) -> int:
-    a = _parser().parse_args(argv)
-    t = datetime.fromisoformat(now) if now else datetime.now(timezone.utc)
+    verb = "role"
+    m = None
+    try:
+        a = _parser().parse_args(argv)
+        verb = a.verb
+        t = datetime.fromisoformat(now) if now else datetime.now(timezone.utc)
+        try:
+            m = load(root)
+        except ManifestError as e:
+            print(f"role: {e}", file=sys.stderr)
+            return 1
+        host = host or Host.here()
+        return _run(a, m, host, t, steps, gates, authorized, render, answers, env, on_facts_changed, max_moves, title)
+    except Exception as e:
+        doc = {"verb": verb, **errors.unexpected(e, verb, m, host)}
+        print(json.dumps(doc, ensure_ascii=False, indent=2))
+        return 1
+
+
+def _run(a, m, host, t, steps, gates, authorized, render, answers, env, on_facts_changed, max_moves, title) -> int:
     now = t.isoformat(timespec="seconds")
-    m = load(root)
-    host = host or Host.here()
     if a.verb == "doctor":
         return _doctor(m, host, steps, gates, env, max_moves)
     used: list[Path | None] = []                          # the ask's reply file, removed once taken
@@ -1126,8 +1142,9 @@ def _doctor(m: Manifest, host: Host, steps, gates, env, max_moves: int | None = 
     def put(check: str, level: str, text: str) -> None:
         found.append({"check": check, "level": level, "text": text})
 
-    extra, owned = m.fields()                             # read from the release's uv.lock and scripts/
-    why = "" if (m.root / manifest_lock).exists() else "; the release has no uv.lock, so no package's fields are known"
+    extra, owned = m.fields()
+    metadata = (m.root / runtime.FIRST_PARTY).exists() or (m.root / manifest_lock).exists()
+    why = "" if metadata else "; the release has neither a first-party list nor uv.lock, so no package's fields are known"
     for k in extra:                                       # a field this layer does not know: warned, never refused (v0.5.0)
         put("manifest", "warn", f"host.json: {k} is a field this host layer does not know (a newer engine's, or a typo"
             f"{why if '[' not in k else ''})")   # only a top-level field can be a package's

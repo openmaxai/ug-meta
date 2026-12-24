@@ -1,0 +1,113 @@
+# prospect.list/1
+{
+  "producer": "company-research",
+  "produced_at": "2026-12-08T09:00:00Z",
+  "request": "demo_r1",
+  "companies": [
+    {
+      "company": "Demo Pumps GmbH",
+      "country": "DE",
+      "site": "https://pumps.example.test/",
+      "facts": [
+        {
+          "claim": "Google shows it for “Pumpen Großhandel”",
+          "quote": "Demo Pumps — Großhandel für Industriepumpen",
+          "source": "https://pumps.example.test/",
+          "status": "unchecked"
+        }
+      ],
+      "found_by": [
+        {
+          "word": "Pumpen Großhandel",
+          "country": "DE",
+          "rank": 1
+        }
+      ]
+    },
+    {
+      "company_id": "demo_distribution",
+      "company": "Demo Distribution GmbH",
+      "country": "DE",
+      "facts": [],
+      "linkedin_pages": [
+        {
+          "url": "https://www.linkedin.com/company/example-demo",
+          "name": "Demo Distribution GmbH",
+          "from": "site"
+        }
+      ],
+      "ways_in": [
+        {
+          "kind": "form",
+          "value": "https://distribution.example.test/kontakt",
+          "page": "https://distribution.example.test/kontakt"
+        },
+        {
+          "kind": "email",
+          "value": "info@distribution.example.test",
+          "page": "https://distribution.example.test/impressum"
+        }
+      ],
+      "contacts": [
+        {
+          "contact_id": "c_1a2b",
+          "title": "Geschäftsführer",
+          "employer": "Demo Distribution GmbH",
+          "country": "DE",
+          "record": "people/demo_r1.json#c_1a2b"
+        }
+      ]
+    },
+    {
+      "company_id": "demo_named",
+      "company": "Demo Named GmbH",
+      "country": "DE",
+      "facts": [],
+      "contacts": [
+        {
+          "contact_id": "c_5e6f",
+          "candidate_for": "c_3c4d",
+          "title": "Geschäftsführer",
+          "employer": "Demo Named GmbH",
+          "country": "DE",
+          "record": "people/demo_r1.json#c_5e6f"
+        }
+      ]
+    }
+  ],
+  "searches": [
+    {
+      "for": "companies",
+      "word": "Pumpen Großhandel",
+      "country": "DE",
+      "outcome": "found"
+    },
+    {
+      "for": "site",
+      "company_id": "demo_distribution",
+      "country": "DE",
+      "outcome": "found"
+    },
+    {
+      "for": "people",
+      "company_id": "demo_distribution",
+      "country": "DE",
+      "outcome": "found"
+    },
+    {
+      "for": "people",
+      "company_id": "demo_named",
+      "contact_id": "c_3c4d",
+      "country": "DE",
+      "outcome": "found"
+    }
+  ],
+  "spent": {
+    "amount": 0.0045,
+    "currency": "USD"
+  },
+  "price_per_search": {
+    "amount": 0.0015,
+    "currency": "USD"
+  }
+}

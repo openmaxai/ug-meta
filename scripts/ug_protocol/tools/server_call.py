@@ -254,6 +254,7 @@ class RemoteTransport:
         self.ids = itertools.count(1)
 
     def _post(self, method: str, name: str, params: dict) -> dict:
+        remote = "remote core (skill-pack.toml [core] endpoint)"
         rid = next(self.ids)
         message = {"jsonrpc": "2.0", "id": rid, "method": method,
                    "params": {**params, "_meta": {"io.modelcontextprotocol/protocolVersion": MCP_VERSION,
@@ -266,21 +267,25 @@ class RemoteTransport:
                 body = resp.read().decode("utf-8")
                 kind = resp.headers.get_content_type()
         except urllib.error.HTTPError as e:   # 401/403 (authorization), 503 (Retry-After), …: engine 5.3's HTTP layer
-            raise CoreError("transport", f"{self.endpoint}: HTTP {e.code} {e.reason}", f"http_{e.code}") from None
-        except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as e:
-            raise CoreError("transport", f"{self.endpoint}: {type(e).__name__}: {e}") from None
+            raise CoreError("transport", f"{remote}: HTTP {e.code}", f"http_{e.code}") from None
+        except urllib.error.URLError as e:
+            raise CoreError("transport", f"{remote}: {type(e).__name__} ({type(e.reason).__name__})") from None
+        except (http.client.HTTPException, OSError, ValueError) as e:
+            raise CoreError("transport", f"{remote}: {type(e).__name__}") from None
         try:
             if kind == "text/event-stream":
                 for data in _sse_data(body):
                     got = json.loads(data)
                     if isinstance(got, dict) and got.get("id") == rid:
                         return got
-                raise ValueError("no answer to the request in the event stream")
-            got = json.loads(body)
-        except ValueError as e:
-            raise CoreError("transport", f"{self.endpoint}: {e}") from None
+            else:
+                got = json.loads(body)
+        except ValueError:
+            raise CoreError("transport", f"{remote}: invalid JSON-RPC response") from None
+        if kind == "text/event-stream":
+            raise CoreError("transport", f"{remote}: no answer to the request in the event stream")
         if not isinstance(got, dict) or got.get("id") != rid:
-            raise CoreError("transport", f"{self.endpoint}: the answer is not the JSON-RPC response to the request")
+            raise CoreError("transport", f"{remote}: the answer is not the JSON-RPC response to the request")
         return got
 
     def run(self, tool: dict, args: dict) -> object:

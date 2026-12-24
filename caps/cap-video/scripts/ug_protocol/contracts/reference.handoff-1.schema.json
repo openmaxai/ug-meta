@@ -1,0 +1,189 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$comment": "Base version from asset-skill-pack@3c0559c2:ssot/contracts/reference.handoff-1.schema.json (docs/design/reference-videos.md), the reader's side; competitor-research@0933bc3b writes it (scripts/_lib/reference_handoff.py). Since v0.5.0, the protocol carries it as a draft because two packs exchange it. Changes: $schema; x-contract, x-status, x-format, x-producer competitor-research, x-consumers asset (`asset import references`; filing references stays with asset after the split, which names references neither kb's nor anyone else's); a description on every property; x-evidence; x-rules from the design and the reader's checks. No field, type or required list changed. The writer adds optional keys (account, role, plays, likes, score, hit_reason) the reader ignores.",
+ "$id": "reference.handoff-1.schema.json",
+ "title": "reference.handoff/1",
+ "description": "Reference videos of other brands' ads that the producer found and keeps on the host's disk, for asset to file in the client's knowledge base. The bytes are never in the file: each file is named by an absolute path and its sha256. The producer says no right: asset files every reference as class reference, rights reference_only.",
+ "x-contract": "reference.handoff/1",
+ "x-label": "参考视频交接",
+ "x-status": "draft",
+ "x-format": "json",
+ "x-personal-data": "none",
+ "x-producer": [
+    "competitor-research:planned"
+  ],
+ "x-consumers": [
+    "asset:planned"
+  ],
+ "x-evidence": [
+  "competitor-research@0933bc3b:scripts/_lib/reference_handoff.py:22-23,71,113-114 entries() and document() (CONTRACT reference.handoff/1, PRODUCER competitor-research), problems() at :121 before writing; scripts/export_reference.py:6-11,52 writes <hub>/exchange/reference.handoff/1/competitor-research/<day>.json once a day after its own checks",
+  "asset-skill-pack@3c0559c2:scripts/import_references.py:10,96-102 `asset import references` reads every day's document of the hub, oldest first; scripts/_lib/reference.py:105 handoff_problems is the reader's check"
+ ],
+ "x-rules": [
+  "The bytes are never in the file: each file is an absolute path on the host, its sha256 (its identity) and size; a reader re-hashes before filing.",
+  "The producer says no right: asset files every reference as class reference, rights reference_only (watched and taken apart, never published, re-cut or offered to a maker).",
+  "source_id is unique in a document; a source_id asset has filed before is skipped (asset dedupes by sha256 too, so a repeat is harmless).",
+  "Written once a day into <hub>/exchange/reference.handoff/1/competitor-research/<day>.json with the first line `# reference.handoff/1`, holding only what an earlier day did not hand over.",
+  "An absent optional key means unknown."
+ ],
+ "type": "object",
+ "required": [
+  "contract",
+  "producer",
+  "produced_at",
+  "references"
+ ],
+ "properties": {
+  "contract": {
+   "const": "reference.handoff/1",
+   "description": "The contract's own mark, reference.handoff/1, repeated inside the document."
+  },
+  "producer": {
+   "type": "string",
+   "minLength": 1,
+   "description": "The pack that wrote the document (competitor-research)."
+  },
+  "produced_at": {
+   "type": "string",
+   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)?$",
+   "description": "When the document was written, ISO 8601, zone optional."
+  },
+  "references": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "source_id",
+     "platform",
+     "url",
+     "brand",
+     "captured_at",
+     "files"
+    ],
+    "properties": {
+     "source_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,79}$",
+      "description": "<platform>-<post id> folded to [a-z0-9._-], 3 to 80 characters: the reference's id."
+     },
+     "platform": {
+      "type": "string",
+      "description": "lower-case word: tiktok, instagram, youtube, facebook, other"
+     },
+     "url": {
+      "type": "string",
+      "pattern": "^https://",
+      "description": "The post's address."
+     },
+     "brand": {
+      "type": "object",
+      "required": [
+       "name"
+      ],
+      "properties": {
+       "name": {
+        "type": "string",
+        "minLength": 1,
+        "description": "The brand's name as shown."
+       },
+       "ad_library_id": {
+        "type": "string",
+        "minLength": 1,
+        "description": "The brand's page id in the platform's ad library, when known."
+       }
+      },
+      "description": "The brand whose ad it is."
+     },
+     "title": {
+      "type": "string",
+      "description": "The caption's start."
+     },
+     "posted_at": {
+      "type": "string",
+      "description": "When the post was published, as the platform says it."
+     },
+     "captured_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)?$",
+      "description": "When the producer captured the video, ISO 8601."
+     },
+     "duration_s": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "The video's length in seconds."
+     },
+     "market": {
+      "type": "string",
+      "description": "The market the producer searched in."
+     },
+     "note": {
+      "type": "string",
+      "description": "A word from the producer about the reference."
+     },
+     "files": {
+      "type": "object",
+      "required": [
+       "video"
+      ],
+      "properties": {
+       "video": {
+        "type": "object",
+        "required": [
+         "path",
+         "sha256",
+         "bytes"
+        ],
+        "properties": {
+         "path": {
+          "type": "string",
+          "pattern": "^/",
+          "description": "The video file's absolute path on the host."
+         },
+         "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "The video file's sha256: its identity."
+         },
+         "bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The video file's size in bytes."
+         }
+        },
+        "description": "The video file."
+       },
+       "cover": {
+        "type": "object",
+        "required": [
+         "path",
+         "sha256",
+         "bytes"
+        ],
+        "properties": {
+         "path": {
+          "type": "string",
+          "pattern": "^/",
+          "description": "The cover file's absolute path on the host."
+         },
+         "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "The cover file's sha256: its identity."
+         },
+         "bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The cover file's size in bytes."
+         }
+        },
+        "description": "The cover image."
+       }
+      },
+      "description": "The reference's files on the host: the video, and its cover when there is one."
+     }
+    }
+   },
+   "description": "The references handed over, one per post."
+  }
+ }
+}

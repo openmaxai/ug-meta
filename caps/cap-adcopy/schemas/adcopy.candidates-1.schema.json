@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "adcopy.candidates-1.schema.json",
+  "title": "adcopy.candidates/1",
+  "description": "The texts the Agent wrote, handed to `export adcopy.proposals/1 --candidates`: each is checked and kept; none is used without a person.",
+  "type": "object",
+  "required": [
+    "by",
+    "candidates"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "by": {
+      "description": "Who wrote the texts.",
+      "type": "string",
+      "minLength": 1
+    },
+    "candidates": {
+      "description": "One entry per text.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "item",
+          "field",
+          "text",
+          "formula",
+          "facts"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "item": {
+            "description": "The product the text is for: the shop's handle.",
+            "type": "string",
+            "minLength": 1
+          },
+          "field": {
+            "description": "The field it fills, in the words of adcopy.request/1.",
+            "type": "string",
+            "pattern": "^(primary_text|headline|description|on_media:[a-z][a-z_]*)$"
+          },
+          "text": {
+            "description": "The text as it would run.",
+            "type": "string",
+            "minLength": 1
+          },
+          "placement": {
+            "description": "The copy placement it is for; left out, every placement of the channels read.",
+            "type": "string",
+            "minLength": 1
+          },
+          "note": {
+            "description": "Anything else the person who approves it should know.",
+            "type": "string",
+            "minLength": 1
+          },
+          "formula": {
+            "description": "The formula it was written by: an id of ssot/formulas.json.",
+            "type": "string",
+            "pattern": "^[a-z][a-z_]*$"
+          },
+          "facts": {
+            "description": "What the text rests on: the formula's inputs, each by its key.",
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "text",
+                "source"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "description": "The fact; from the shop: its own words, copied.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "source": {
+                  "description": "shop: the product's own page; photo: seen in the picture; client: the client said it.",
+                  "enum": [
+                    "shop",
+                    "photo",
+                    "client"
+                  ]
+                },
+                "where": {
+                  "description": "Which picture, or where and on which day the client said it; every fact not from the shop says it.",
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

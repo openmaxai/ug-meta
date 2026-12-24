@@ -1,0 +1,290 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.8.37: for processes 6 of the role inbound, before any code; draft. v0.8.38: company-research 0.1.0 writes it, so its `:planned` is gone; no code of inbound reads it yet (its Agent reads it at a step of process 6).",
+  "$id": "brand.dealers-1.schema.json",
+  "title": "brand.dealers/1",
+  "description": "For one product: the brands that make the like of it and the dealers each one names publicly in the target countries, with the pages.",
+  "x-contract": "brand.dealers/1",
+  "x-label": "竞品牌子和经销商",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "company-research"
+  ],
+  "x-consumers": [
+    "competitive-analyst:planned",
+    "inbound:planned",
+    "outbound:planned"
+  ],
+  "x-rules": [
+    "One file for one product: the directory is partitioned by `product`.",
+    "Every brand and every dealer carries its page, the page's own words and a year.",
+    "Every target country is in each brand's `looked`, found or not.",
+    "No person's name, email address or telephone number is in this file, in a quote either: a writer cuts it out of the words or leaves the statement out.",
+    "The file holds no role in the chain and no choice of whom to approach.",
+    "The asker gives the product's key, its plain words and the target countries as the arguments of the call; there is no request document."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "product",
+    "countries",
+    "brands",
+    "searched"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "product": {
+      "description": "The product's key, as the asker writes it.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "countries": {
+      "description": "The target countries looked in.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z]{2}$"
+      },
+      "minItems": 1
+    },
+    "brands": {
+      "description": "The brands found; [] when none was.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "brand",
+          "shown_by",
+          "looked",
+          "dealers"
+        ],
+        "properties": {
+          "brand": {
+            "description": "The brand's name.",
+            "type": "string",
+            "minLength": 1
+          },
+          "site": {
+            "description": "The maker's own site.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^https?://"
+          },
+          "shown_by": {
+            "description": "Why it is a brand of a like product.",
+            "$ref": "#/$defs/evidence"
+          },
+          "looked": {
+            "description": "What each target country gave.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "country",
+                "outcome"
+              ],
+              "properties": {
+                "country": {
+                  "description": "ISO 3166-1 alpha-2.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[A-Z]{2}$"
+                },
+                "outcome": {
+                  "description": "What looking there gave.",
+                  "type": "string",
+                  "minLength": 1,
+                  "enum": [
+                    "found",
+                    "nothing",
+                    "unreachable"
+                  ]
+                }
+              }
+            },
+            "minItems": 1
+          },
+          "dealers": {
+            "description": "The dealers named publicly.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "company",
+                "country",
+                "listed_on",
+                "quote",
+                "source",
+                "year",
+                "year_from",
+                "read"
+              ],
+              "properties": {
+                "company": {
+                  "description": "The dealer's name.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "country": {
+                  "description": "ISO 3166-1 alpha-2.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[A-Z]{2}$"
+                },
+                "site": {
+                  "description": "The dealer's own site.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^https?://"
+                },
+                "listed_on": {
+                  "description": "`brand_page`: the maker's list of dealers; `exhibitor_list`: a trade fair's.",
+                  "type": "string",
+                  "minLength": 1,
+                  "enum": [
+                    "brand_page",
+                    "exhibitor_list"
+                  ]
+                },
+                "quote": {
+                  "description": "The source's own words, about the company, naming no person.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "source": {
+                  "description": "The public page the words are on.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^https?://"
+                },
+                "year": {
+                  "description": "The year the source gives for the words; when it gives none, the year they were read.",
+                  "type": "integer",
+                  "minimum": 1900
+                },
+                "year_from": {
+                  "description": "`stated`: the source gives the year; `read`: it gives none and `year` is when it was read.",
+                  "type": "string",
+                  "minLength": 1,
+                  "enum": [
+                    "stated",
+                    "read"
+                  ]
+                },
+                "read": {
+                  "description": "`page`: the words were read on the page; `snippet`: only in a search result's extract.",
+                  "type": "string",
+                  "minLength": 1,
+                  "enum": [
+                    "page",
+                    "snippet"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "searched": {
+      "description": "Where the writer looked, found or not.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "source",
+          "outcome"
+        ],
+        "properties": {
+          "source": {
+            "description": "The source's name, e.g. a register, a directory, the company's site.",
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "description": "The page or search asked.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^https?://"
+          },
+          "outcome": {
+            "description": "What it gave; `not_called`: a source listed but not asked, e.g. a paid one.",
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "found",
+              "nothing",
+              "unreachable",
+              "timed_out",
+              "not_called"
+            ]
+          }
+        }
+      },
+      "minItems": 1
+    }
+  },
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "required": [
+        "quote",
+        "source",
+        "year",
+        "year_from",
+        "read"
+      ],
+      "properties": {
+        "quote": {
+          "description": "The source's own words, about the company, naming no person.",
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "description": "The public page the words are on.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^https?://"
+        },
+        "year": {
+          "description": "The year the source gives for the words; when it gives none, the year they were read.",
+          "type": "integer",
+          "minimum": 1900
+        },
+        "year_from": {
+          "description": "`stated`: the source gives the year; `read`: it gives none and `year` is when it was read.",
+          "type": "string",
+          "minLength": 1,
+          "enum": [
+            "stated",
+            "read"
+          ]
+        },
+        "read": {
+          "description": "`page`: the words were read on the page; `snippet`: only in a search result's extract.",
+          "type": "string",
+          "minLength": 1,
+          "enum": [
+            "page",
+            "snippet"
+          ]
+        }
+      },
+      "description": "A page, its words and the year."
+    }
+  }
+}

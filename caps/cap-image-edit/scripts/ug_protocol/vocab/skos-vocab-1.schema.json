@@ -1,0 +1,322 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "skos-vocab-1.schema.json",
+ "title": "skos-vocab/1",
+ "$comment": "v0.5.0: the shape of a shared controlled vocabulary of the protocol, vocab/<name>.jsonld. The content is W3C SKOS (Recommendation 2009-08-18) serialised as W3C JSON-LD 1.1 (Recommendation 2020-07-16) with the one fixed @context below, so a pack reads it as plain JSON with no RDF library and an RDF tool reads it as SKOS. Properties outside SKOS are Dublin Core dct:source and the ug: extension properties, each defined here; a new one is a change to this schema. Only the keywords of protocol 12.2 (contract_check.validate checks every one). Unlike a contract, a key this profile does not define is refused (additionalProperties false): the fixed context gives it no IRI, so a JSON-LD processor would drop it without a word.",
+ "description": "One SKOS concept scheme: its concepts as top concepts, and optional SKOS collections (named subsets a contract can point to).",
+ "type": "object",
+ "required": [
+  "@context",
+  "id",
+  "type",
+  "prefLabel",
+  "maintainer",
+  "source",
+  "hasTopConcept"
+ ],
+ "properties": {
+  "@context": {
+   "description": "The protocol's one JSON-LD context: SKOS, Dublin Core terms and the ug: extension properties, with short keys.",
+   "const": {
+    "skos": "http://www.w3.org/2004/02/skos/core#",
+    "dct": "http://purl.org/dc/terms/",
+    "ug": "https://git.coco.xyz/ug/ns/ug/1#",
+    "id": "@id",
+    "type": "@type",
+    "included": "@included",
+    "ConceptScheme": "skos:ConceptScheme",
+    "Concept": "skos:Concept",
+    "Collection": "skos:Collection",
+    "notation": "skos:notation",
+    "prefLabel": {
+     "@id": "skos:prefLabel",
+     "@container": "@language"
+    },
+    "altLabel": {
+     "@id": "skos:altLabel",
+     "@container": "@language"
+    },
+    "definition": {
+     "@id": "skos:definition",
+     "@container": "@language"
+    },
+    "example": {
+     "@id": "skos:example",
+     "@container": "@language"
+    },
+    "hasTopConcept": {
+     "@id": "skos:hasTopConcept",
+     "@type": "@id"
+    },
+    "member": {
+     "@id": "skos:member",
+     "@type": "@id"
+    },
+    "source": "dct:source",
+    "maintainer": "ug:maintainer",
+    "readers": {
+     "@id": "ug:readers",
+     "@container": "@set"
+    },
+    "publish": "ug:publish",
+    "blockLevel": "ug:blockLevel",
+    "usuallyOn": {
+     "@id": "ug:usuallyOn",
+     "@container": "@set"
+    },
+    "risk": "ug:risk",
+    "owl": "http://www.w3.org/2002/07/owl#",
+    "deprecated": "owl:deprecated",
+    "isReplacedBy": {
+     "@id": "dct:isReplacedBy",
+     "@type": "@id",
+     "@container": "@set"
+    },
+    "keeps": {
+     "@id": "ug:keeps",
+     "@type": "@id"
+    },
+    "says": "ug:says"
+   }
+  },
+  "id": {
+   "description": "The scheme's IRI, https://git.coco.xyz/ug/ns/vocab/<file stem>.",
+   "type": "string",
+   "pattern": "^https://git\\.coco\\.xyz/ug/ns/vocab/[a-z][a-z0-9-]*$"
+  },
+  "type": {
+   "description": "skos:ConceptScheme.",
+   "const": "ConceptScheme"
+  },
+  "prefLabel": {
+   "$ref": "#/$defs/labels"
+  },
+  "definition": {
+   "$ref": "#/$defs/lang"
+  },
+  "maintainer": {
+   "description": "ug:maintainer, the short name (contracts/packs.yaml) of the pack that keeps the content; a change is a protocol MR that pack's owner agrees to.",
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9-]*$"
+  },
+  "source": {
+   "description": "dct:source, where the first content came from: <repo>@<commit>:<file> and what was taken.",
+   "type": "string",
+   "minLength": 1
+  },
+  "hasTopConcept": {
+   "description": "skos:hasTopConcept: every concept of the scheme (the schemes here are flat).",
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "$ref": "#/$defs/concept"
+   }
+  },
+  "included": {
+   "description": "JSON-LD @included: the scheme's SKOS collections.",
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/collection"
+   }
+  }
+ },
+ "$defs": {
+  "lang": {
+   "description": "A language map (BCP 47 language tag -> text, or a list of texts), JSON-LD 1.1 @container @language.",
+   "type": "object",
+   "minProperties": 1,
+   "additionalProperties": {
+    "anyOf": [
+     {
+      "type": "string",
+      "minLength": 1
+     },
+     {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     }
+    ]
+   }
+  },
+  "labels": {
+   "description": "skos:prefLabel, at most one per language (SKOS S14), in English at least.",
+   "type": "object",
+   "required": [
+    "en"
+   ],
+   "minProperties": 1,
+   "additionalProperties": {
+    "type": "string",
+    "minLength": 1
+   }
+  },
+  "concept": {
+   "description": "One skos:Concept.",
+   "type": "object",
+   "required": [
+    "id",
+    "type",
+    "notation"
+   ],
+   "anyOf": [
+    {
+     "required": [
+      "prefLabel"
+     ]
+    },
+    {
+     "required": [
+      "definition"
+     ]
+    }
+   ],
+   "properties": {
+    "id": {
+     "description": "<scheme id>#<notation>, or <scheme id>#<collection>.<notation> when two collections of the scheme use the same notation (v0.5.13).",
+     "type": "string",
+     "minLength": 1
+    },
+    "type": {
+     "description": "skos:Concept.",
+     "const": "Concept"
+    },
+    "notation": {
+     "description": "skos:notation, the code a file or a contract writes for the concept: lower case, digits, underscores.",
+     "type": "string",
+     "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "prefLabel": {
+     "$ref": "#/$defs/labels"
+    },
+    "altLabel": {
+     "$ref": "#/$defs/lang"
+    },
+    "definition": {
+     "$ref": "#/$defs/lang"
+    },
+    "example": {
+     "$ref": "#/$defs/lang"
+    },
+    "readers": {
+     "description": "ug:readers, the packs (contracts/packs.yaml short names) that read material of this class; absent: none named.",
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+     }
+    },
+    "publish": {
+     "description": "ug:publish, how files of this class may be shown: yes as they are, consent only with the customer's consent that covers the use, internal to inform the work and never as they are, never not at all. Absent: internal.",
+     "enum": [
+      "yes",
+      "consent",
+      "internal",
+      "never"
+     ]
+    },
+    "blockLevel": {
+     "description": "ug:blockLevel, the narrowest thing evidence of a claim of this type may block: phrase, frame, page, or warn (never blocks).",
+     "enum": [
+      "phrase",
+      "frame",
+      "page",
+      "warn"
+     ]
+    },
+    "usuallyOn": {
+     "description": "ug:usuallyOn, where a claim of this type is usually made.",
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "enum": [
+       "text",
+       "frame",
+       "voice",
+       "visual",
+       "page"
+      ]
+     }
+    },
+    "risk": {
+     "description": "ug:risk, how likely a platform refuses a claim of this type: low, medium or high.",
+     "enum": [
+      "low",
+      "medium",
+      "high"
+     ]
+    },
+    "deprecated": {
+     "description": "owl:deprecated: a retired word. A writer is refused it, a reader reads isReplacedBy in its place; its id is never reused.",
+     "const": true
+    },
+    "isReplacedBy": {
+     "description": "dct:isReplacedBy, the ids of the concepts of this scheme that say what a retired word said.",
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "keeps": {
+     "description": "ug:keeps, the id of the concept of this scheme that says what a cut of material of this kind may not lose; absent: nothing of its own.",
+     "type": "string",
+     "minLength": 1
+    },
+    "says": {
+     "description": "ug:says, what material of this kind itself states: an opinion, a result, a quote (words somebody wrote or said) or a figure (a number or a case); absent: nothing.",
+     "enum": [
+      "opinion",
+      "result",
+      "quote",
+      "figure"
+     ]
+    }
+   },
+   "additionalProperties": false
+  },
+  "collection": {
+   "description": "One skos:Collection, a named subset of the scheme's concepts.",
+   "type": "object",
+   "required": [
+    "id",
+    "type",
+    "prefLabel",
+    "member"
+   ],
+   "properties": {
+    "id": {
+     "description": "<scheme id>#<name>; the name is what an x-vocabulary pointer writes after the #.",
+     "type": "string",
+     "minLength": 1
+    },
+    "type": {
+     "description": "skos:Collection.",
+     "const": "Collection"
+    },
+    "prefLabel": {
+     "$ref": "#/$defs/labels"
+    },
+    "member": {
+     "description": "skos:member, the ids of concepts of this scheme.",
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "definition": {
+     "$ref": "#/$defs/lang"
+    }
+   },
+   "additionalProperties": false
+  }
+ },
+ "additionalProperties": false
+}

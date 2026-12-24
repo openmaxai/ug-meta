@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pattern-list-1.schema.json",
+  "$comment": "Protocol 12.8 (v0.5.0): text-matching word lists are code data in JSON + JSON Schema, not DMN (FEEL matches() is XQuery regex, which has no \\b and no lookahead). New, not copied from a repo; the rows' shape follows the TSV registries of ug/shared/adcopy-skill-pack@239cf9fe (ssot/promo_patterns.tsv, superlative_patterns.tsv, wording_rules.tsv, never_rules.tsv, copy_defects.tsv, rewrite_rules.tsv: id, pattern, example, note, plus each table's own columns), with the one example column made a list and non_examples added, as tests/test_promo.py already checks texts that must not match. Not a contract between packs (no x-producer / x-consumers): a pack's own data, checked by tools/pattern_check.py. Keywords within the 12.2 subset.",
+  "title": "文本匹配词表（正则）",
+  "description": "A list of regular expressions a pack matches text against, each with texts it must match and texts it must not.",
+  "type": "object",
+  "required": ["$schema", "description", "patterns"],
+  "properties": {
+    "$schema": {
+      "description": "Which schema this file follows; it ends with pattern-list-1.schema.json, which is how pattern_check.py finds the file (in a pack, ../protocol/schemas/pattern-list-1.schema.json from ssot/).",
+      "type": "string",
+      "pattern": "pattern-list-1\\.schema\\.json$"
+    },
+    "description": {
+      "description": "What the list is for and which code reads it, in one or two sentences.",
+      "type": "string",
+      "minLength": 1
+    },
+    "fields": {
+      "description": "The list's own row keys beyond this schema's (kind, fact_key, compare, applies ...), each with one sentence saying what it holds; a row key that is in neither is refused (pattern_check L2).",
+      "type": "object",
+      "additionalProperties": {
+        "description": "What this key of a row holds.",
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "patterns": {
+      "description": "The rows, one regular expression each, in the order the code tries them.",
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/row"}
+    }
+  },
+  "$defs": {
+    "row": {
+      "description": "One regular expression with its proof.",
+      "type": "object",
+      "required": ["id", "pattern", "flags", "examples"],
+      "properties": {
+        "id": {
+          "description": "The row's id, unique in the file; findings and code name the row by it.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$"
+        },
+        "pattern": {
+          "description": "The regular expression in the dialect of protocol 12.8: ECMA-262 with the u flag, limited to what Python re runs the same way after pattern_check.to_python translates it; named groups are written (?<name>...).",
+          "type": "string",
+          "minLength": 1
+        },
+        "flags": {
+          "description": "The only flag is i (ignore case); an empty string is case-sensitive. Inline flags such as (?i) are not allowed in the pattern.",
+          "enum": ["", "i"]
+        },
+        "examples": {
+          "description": "Texts the pattern must find (match anywhere in the text); at least one.",
+          "type": "array",
+          "minItems": 1,
+          "items": {"description": "One text.", "type": "string", "minLength": 1}
+        },
+        "non_examples": {
+          "description": "Texts the pattern must not find, the near misses that show where it stops.",
+          "type": "array",
+          "items": {"description": "One text.", "type": "string", "minLength": 1}
+        },
+        "note": {
+          "description": "What the row catches, in one sentence for a person.",
+          "type": "string"
+        }
+      }
+    }
+  }
+}

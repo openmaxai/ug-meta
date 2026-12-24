@@ -1,23 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in protocol v0.5.71 (ug/base/protocol#121; the owner's decision of 2026-12-10: the generating capabilities of the old video pack are split into video, image, voice and gpu, a role orders from each, and money goes only through spend.grant/1); no earlier schema. The state of the machine one gpu.order/1 order rents.",
+  "$comment": "Retired in protocol v0.9.9. No role or capability rents machines. The gpu capability was archived at ug/capabilities/aigc/gpu@aeae58594541bbc9a775e7f7dceea2b878341996. The name is reserved.",
   "$id": "gpu.lease-1.schema.json",
   "title": "gpu.lease/1",
   "description": "What the gpu capability says about one rental: whether the machine is ready, its alias on this installation, until when it is held, and what was paid under which grant. No credential and no address.",
   "x-contract": "gpu.lease/1",
   "x-label": "租到的机器",
-  "x-status": "draft",
+  "x-status": "retired",
   "x-format": "json",
   "x-personal-data": "none",
-  "x-producer": [
-    "gpu:planned"
-  ],
-  "x-consumers": [
-    "image:planned",
-    "video-creative",
-    "video:planned",
-    "voice:planned"
-  ],
+  "x-producer": [],
+  "x-consumers": [],
   "x-rules": [
     "One document answers one order, partitioned by it (protocol 3.5): exchange/gpu.lease/1/gpu.<order>/<day>.json, the order id being the key as it stands. It is written once; a change of state is a new day or -rNN folder, never an overwrite.",
     "No document carries a secret or a way in: no password, key, token, address, port or provider instance id. `machine` is an alias; how to reach it is set on the installation, by that alias, in each capability's own configuration.",

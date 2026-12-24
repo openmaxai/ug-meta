@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in v0.5.20 (#55), on the owner's word (ug/roles/content/social-video R5): the review takes one abstract score from 0 to 100; where a video was posted and how its effect is judged stay outside the role's process. The scorer is not decided; measurement is named as the planned producer (it is the capability that measures effect). v0.5.31 (owner, 2026-12-08): creative roles only make, so video-creative no longer reads this; the reader is the creative-strategy role, not registered yet (x-consumers empty until it is). v0.5.53 (ug/base/protocol#101): each score carries its comparable range (account, period) and whether it is mature; the coordinator, under the owner's delegation of 2026-12-10, decided that qianchuan and tencent scores are also computed by measurement. Required keys added in place: draft, no code on either side.",
+  "$comment": "The review records one abstract score from 0 to 100. Measured advertising results belong in ads.results/2.",
   "$id": "creative.score-1.schema.json",
   "title": "creative.score/1",
   "description": "One score from 0 to 100 for a delivered creative, from whoever judged its effect.",
@@ -12,9 +12,7 @@
   "x-producer": [
     "measurement:planned"
   ],
-  "x-consumers": [
-    "video-creative:planned"
-  ],
+  "x-consumers": [],
   "x-rules": [
     "A creative is named by the id its shelf.delivery/1 gave it.",
     "The score says nothing about where the creative was posted or which measures were used; a reader asks for neither.",

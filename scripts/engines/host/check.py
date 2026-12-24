@@ -34,6 +34,7 @@ and reports fields that keep the runner from using a declared schedule:
     carries a command's output or a run's detail, and a notice to `agent` is a prompt, an instruction to the agent;
   * migrations.database as the host layer reads it (engines/host/manifest.check_database): a file
     that names the data folder itself, or a migrate verb with no words, passes the schema and would be refused at install;
+  * capability locks in skill-pack.toml [bundle]: all uses must be covered by tagged GitLab projects or libraries in uv.lock;
   * `[release] line` of skill-pack.toml, when the pack names its release line there (the pack's, not the engine's): one
     lower-case word;
   * a field another package owns (engines/host/manifest.fields): a first-party package of the pack's uv.lock, installed
@@ -48,8 +49,8 @@ and reports fields that keep the runner from using a declared schedule:
     the count keeps it from being a place where a process hides.
 
 The engine keeps no copy of a protocol and no row per pack (v0.5.0 removed the pinned protocol copy registry/protocol/ and
-its packs.yaml reader registry/registry.py, and the check against skill-pack.toml [contracts], a line of business's own
-section: its CI checks those, as it checks how the pack is named).
+its packs.yaml reader registry/registry.py). For bundle locking the checker reads only [contracts].uses. Each line of
+business checks its contracts and pack names in its own CI.
 
 `problems(doc, toml=None, bpmn=None)` and `check(root)` return the built-in failures.
 Only `main()` (the CLI) reports warnings, checks fields owned by other packages via `manifest.fields`,
@@ -68,7 +69,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from engines.flow import cron, schedule_fields  # stdlib only
-from engines.host import manifest  # stdlib (kit only to read an owned field's shape); the same reading of migrations.database and of owned fields the host does
+from engines.host import bundle_locks, manifest  # stdlib (kit only to read an owned field's shape); the same reading of migrations.database and of owned fields the host does
 
 FILE = "host.json"
 FORMAT = "agent-flow.host/1"
@@ -251,6 +252,9 @@ def _check(root: Path) -> tuple[list[str], list[str], list[str]]:
     out = _problems(doc, toml, bpmn, warnings)
     if toml is None:
         out.append("skill-pack.toml: not found beside host.json")
+    elif toml.get("contracts"):
+        _, lock_problems = bundle_locks.check(toml, root / "uv.lock")
+        out += lock_problems
     return out, drafts(bpmn), warnings
 
 

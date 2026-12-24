@@ -9,7 +9,8 @@
   },
   {
    "ids": [
-    "SG:Demo Basics"
+    "SG:Demo Basics",
+    "SG:Demo Partner"
    ],
    "role": "benchmark"
   },
@@ -56,6 +57,28 @@
   },
   {
    "ad_library": {
+    "id": "SG:Demo Partner",
+    "kind": "business",
+    "role": "benchmark"
+   },
+   "class": "adjacent",
+   "decided_by": "owner@relay",
+   "decided_on": "2026-11-15",
+   "domains": [
+    "partner-demo.test"
+   ],
+   "handles": [],
+   "key": "demopartner",
+   "name": "Demo Partner",
+   "partner": true,
+   "reason": "a partner of the client: sells almost the same goods under its own name",
+   "seen_from": [
+    "demo-search-results"
+   ],
+   "seen_on": "2026-11-14"
+  },
+  {
+   "ad_library": {
     "id": "SG:Demo Luxe",
     "kind": "business",
     "role": "retired"
@@ -73,7 +96,7 @@
   }
  ],
  "counts": {
-  "adjacent": 1,
+  "adjacent": 2,
   "direct": 1,
   "not": 1
  },

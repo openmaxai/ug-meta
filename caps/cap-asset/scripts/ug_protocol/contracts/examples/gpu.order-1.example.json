@@ -1,0 +1,21 @@
+# gpu.order/1
+{
+ "contract": "gpu.order/1",
+ "producer": "video-creative",
+ "produced_at": "2026-12-10T10:00:00+08:00",
+ "orders": [
+  {
+   "order": "demo_gpu_0001",
+   "request": {
+    "producer": "video-creative",
+    "request_id": "demo-order-2026-12-10-1"
+   },
+   "provider": "autodl-rtx4090",
+   "services": [
+    "video",
+    "voice"
+   ],
+   "until": "2026-12-10T14:00:00+08:00"
+  }
+ ]
+}

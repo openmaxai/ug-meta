@@ -1,0 +1,4192 @@
+{
+  "$schema": "ug-mcp-tools-1.schema.json",
+  "namespace": "video",
+  "pack": "video",
+  "ruleSet": "video-1",
+  "contracts": {
+    "protocol": "0.6.0",
+    "sha256": {
+      "ads.results/2": "151d0cce0d638723b9820b1a8ad6a31a2ea2fbb4d2ec24467d69d4fd1de8159a",
+      "beats/1": "8b18bf605ffd9ac7cdeaead3af951531e6ebf3bf7ed6610b9a4fd9e8a8cabaa9",
+      "recipe/2": "c5215661b8d02e22ccfd3f5feb23a73eb31cd7abb7e5b33202b8351db1a6ad55",
+      "remake.brief/1": "600d25732a83a18520b8b35f0d2f8b9e80f0525ef76d90986d4f3e7520ffca10",
+      "video.reuse_order/1": "b4bef5df6218a0d60cc4ca7ab52bfc94d7634419de0a5881a9523f4d3f5b7bb5",
+      "vrec.elements/1": "66e40580b1c0338efde2f0babbd704c37b2b99788a6cc093cfb42b842582be8b"
+    }
+  },
+  "tools": [
+    {
+      "name": "video_check_shot_reuse",
+      "title": "Check a batch for reused shots",
+      "description": "Before a batch of films is made: whether too many of its shots are also in another film, of the batch or delivered before, and which shots those are. Counted by shots over the whole batch. The channel versions of one film carry the same film id and are one film: what they share is not reuse, and a shot of theirs counts once. The caller chooses what is compared: it leaves out redo orders and gives only the delivered films it wants compared.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "batch"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/$defs/RequestId"
+          },
+          "batch": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1000,
+            "description": "The films about to be made.",
+            "items": {
+              "$ref": "#/$defs/video.reuse_order-1/$defs/film"
+            }
+          },
+          "delivered": {
+            "type": "array",
+            "maxItems": 1000,
+            "description": "Films delivered before, to compare against; they are not judged. Left out: only the batch against itself.",
+            "items": {
+              "$ref": "#/$defs/video.reuse_order-1/$defs/film"
+            }
+          }
+        },
+        "$defs": {
+          "RequestId": {
+            "type": "string",
+            "format": "uuid",
+            "maxLength": 36,
+            "description": "Idempotency key of this one call (a UUID the caller makes). Not an order's `scope.request_id`; that is `orderRequestId`."
+          },
+          "video.reuse_order-1": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$comment": "New in protocol v0.5.78 (ug/base/protocol#129, ruling R19): video-creative's p3_C3 checks a whole batch for reused shots by calling the video capability's core tool shot_reuse, because no contract carried it. This pair takes that tool's own input and output (ug/capabilities/aigc/video@68a7a03:tools.json) and adds what a file between two packs needs: the mark, who wrote it, when, and a check id the answer repeats. Draft: neither side has the code yet.",
+            "x-id": "video.reuse_order-1.schema.json",
+            "title": "video.reuse_order/1",
+            "description": "What a creative role asks before it orders a batch: whether the batch reuses too many shots, among its own films and against delivered ones. The shot keys of every film, the delivered films to compare against, and the client's cap.",
+            "x-contract": "video.reuse_order/1",
+            "x-status": "draft",
+            "x-format": "json",
+            "x-personal-data": "none",
+            "x-producer": [
+              "video-creative"
+            ],
+            "x-consumers": [
+              "video"
+            ],
+            "x-rules": [
+              "A film is one video the role makes, not one of its channel versions: every version carries the same `film` id, what the versions share is not reuse, and a shot of one film counts once.",
+              "Two shots are the same when their keys are equal. The role decides what a key stands for (a take, a clip, whatever the client counts as one shot) and uses the same keys in `batch` and in `delivered`.",
+              "The writer chooses what is judged: it leaves redo orders out of `batch` and puts into `delivered` only the films it wants compared (its own time window). Delivered films are compared against, not judged.",
+              "`shot_reuse_max_share` is the client's cap and is always written: the capability never judges a role's batch by its own default.",
+              "The first line of the file is `# video.reuse_order/1`; each producer writes into exchange/video.reuse_order/1/<producer>/ (protocol 3.5). A check stores nothing: the next one is judged on its own file alone."
+            ],
+            "$defs": {
+              "time": {
+                "description": "A moment, RFC 3339 date-time with its offset (Z or +hh:mm).",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+              },
+              "film": {
+                "description": "One film, or one channel version of it.",
+                "type": "object",
+                "required": [
+                  "film",
+                  "shots"
+                ],
+                "properties": {
+                  "film": {
+                    "description": "The film's id as the role names it; every channel version of one film carries the same id.",
+                    "type": "string",
+                    "pattern": "^[^/\\s]+$",
+                    "maxLength": 200
+                  },
+                  "shots": {
+                    "description": "One key per shot.",
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "description": "The key of one shot.",
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            },
+            "type": "object",
+            "required": [
+              "contract",
+              "producer",
+              "produced_at",
+              "check",
+              "shot_reuse_max_share",
+              "batch"
+            ],
+            "properties": {
+              "contract": {
+                "description": "The contract's own mark, video.reuse_order/1, repeated inside the document.",
+                "const": "video.reuse_order/1"
+              },
+              "producer": {
+                "description": "The role that wrote the document: its packs.yaml short name.",
+                "type": "string",
+                "minLength": 1
+              },
+              "produced_at": {
+                "description": "When the document was written.",
+                "$ref": "#/$defs/video.reuse_order-1/$defs/time"
+              },
+              "check": {
+                "description": "The id the role gives this check; the answer repeats it.",
+                "type": "string",
+                "pattern": "^[^/\\s]+$",
+                "maxLength": 200
+              },
+              "shot_reuse_max_share": {
+                "description": "The client's cap on the share of reused shots in this batch.",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "batch": {
+                "description": "The films about to be made.",
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/video.reuse_order-1/$defs/film"
+                }
+              },
+              "delivered": {
+                "description": "Films delivered before, to compare against. Absent: only the batch against itself.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/video.reuse_order-1/$defs/film"
+                }
+              }
+            }
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "over",
+          "films",
+          "ruleSet",
+          "paramsSha256",
+          "paramsSource"
+        ],
+        "properties": {
+          "over": {
+            "type": "boolean",
+            "description": "true: the batch reuses too many shots. false: it passes."
+          },
+          "films": {
+            "type": "array",
+            "description": "Each film of the batch once, its channel versions together, in the order the films first appear.",
+            "items": {
+              "type": "object",
+              "description": "One film.",
+              "required": [
+                "filmId",
+                "reusedShots"
+              ],
+              "properties": {
+                "filmId": {
+                  "type": "string",
+                  "description": "The film's id."
+                },
+                "reusedShots": {
+                  "type": "array",
+                  "description": "The keys of its shots that another film also has, each once; empty when there is none.",
+                  "items": {
+                    "type": "string",
+                    "description": "The key of one shot."
+                  }
+                }
+              }
+            }
+          },
+          "ruleSet": {
+            "type": "string",
+            "description": "The rule-set version that produced this result."
+          },
+          "paramsSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 of the role parameters this call used (RFC 8785 canonical JSON)."
+          },
+          "paramsSource": {
+            "type": "object",
+            "description": "The role parameters this tool used that a role set: each name with its value and the role that set it.",
+            "additionalProperties": {
+              "type": "object",
+              "description": "One parameter's value and the role that set it.",
+              "required": [
+                "value",
+                "source"
+              ],
+              "properties": {
+                "value": {
+                  "description": "The value the role gave."
+                },
+                "source": {
+                  "type": "string",
+                  "description": "The role that gave the value."
+                }
+              }
+            }
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ug/category": "algorithm",
+        "ug/cost": "none",
+        "ug/creditGate": "fresh",
+        "ug/spendEffect": "none",
+        "ug/paramsUsed": [
+          "shot_reuse_max_share"
+        ]
+      },
+      "entry": "check_shot_reuse"
+    },
+    {
+      "name": "video_group_recipe_forms",
+      "title": "Group videos into recipe forms",
+      "description": "Which of the videos read for a niche are one form (the same order of beats), what the videos of each form show alike and what varies, with the counts. A form already written keeps its id, name, beats and shots, and a video already in a form stays in it; the counts are made again from the videos given, so give every video read so far, not only the new ones.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "videos"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/$defs/RequestId"
+          },
+          "videos": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1000,
+            "description": "Every video read for this niche. A video given twice is taken once, as first given.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "One video: its beats as read, and what was measured of it.",
+              "required": [
+                "sha256",
+                "beats",
+                "texts"
+              ],
+              "properties": {
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$",
+                  "maxLength": 64,
+                  "description": "The SHA-256 of the video file."
+                },
+                "beats": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 1000,
+                  "description": "Its beats, in the order they play.",
+                  "items": {
+                    "$ref": "#/$defs/beats-1/properties/videos/items/properties/beats/items"
+                  }
+                },
+                "texts": {
+                  "type": "array",
+                  "maxItems": 1000,
+                  "description": "Its on-screen text elements. Give `look` only with every measure of it; leave it out when one could not be read.",
+                  "items": {
+                    "$ref": "#/$defs/vrec.elements-1/properties/elements/items"
+                  }
+                },
+                "speech": {
+                  "type": "boolean",
+                  "description": "true: someone speaks. false: it was listened to and no one does. Left out: not listened to."
+                },
+                "link": {
+                  "$ref": "#/$defs/beats-1/properties/videos/items/properties/link"
+                },
+                "account": {
+                  "$ref": "#/$defs/beats-1/properties/videos/items/properties/account"
+                },
+                "campaign": {
+                  "$ref": "#/$defs/beats-1/properties/videos/items/properties/campaign"
+                }
+              }
+            }
+          },
+          "knownForms": {
+            "type": "array",
+            "maxItems": 1000,
+            "description": "The forms already written for this niche, as this tool returned them.",
+            "items": {
+              "$ref": "#/$defs/recipe-2/properties/forms/items"
+            }
+          }
+        },
+        "$defs": {
+          "RequestId": {
+            "type": "string",
+            "format": "uuid",
+            "maxLength": 36,
+            "description": "Idempotency key of this one call (a UUID the caller makes). Not an order's `scope.request_id`; that is `orderRequestId`."
+          },
+          "beats-1": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "x-id": "beats-1.schema.json",
+            "title": "beats/1",
+            "description": "The beats of taken-apart videos as the creative role read them from the contact sheets and the transcript, handed to the video capability for `export recipe/2` and `remake.brief/1`. Ids, closed words and seconds only: no line of a video.",
+            "x-contract": "beats/1",
+            "x-format": "json",
+            "x-status": "draft",
+            "x-producer": [
+              "video-creative"
+            ],
+            "x-consumers": [
+              "video"
+            ],
+            "x-personal-data": "none",
+            "x-rules": [
+              "The `schema` key marks the file; today's writer writes no first-line mark, and a reader takes the file with or without the line '# beats/1'.",
+              "A video is named by the sha256 its vrec.dissect/1 card names; beats are in the order they play."
+            ],
+            "type": "object",
+            "required": [
+              "schema",
+              "videos"
+            ],
+            "properties": {
+              "schema": {
+                "description": "beats/1.",
+                "const": "beats/1"
+              },
+              "videos": {
+                "description": "The videos read.",
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "sha256",
+                    "beats"
+                  ],
+                  "properties": {
+                    "sha256": {
+                      "description": "The video file's sha256, as its dissect card names it.",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "link": {
+                      "description": "The public link to the post.",
+                      "type": "string",
+                      "pattern": "^https://"
+                    },
+                    "account": {
+                      "description": "The account that posted it.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "campaign": {
+                      "description": "The campaign it belongs to.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "creative_code": {
+                      "description": "The code of a film that ran as the client's own ad (ads.results/2).",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "beats": {
+                      "description": "The beats in order.",
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "kind",
+                          "start_s",
+                          "end_s"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "description": "What the beat does.",
+                            "enum": [
+                              "hook_text",
+                              "scene",
+                              "closeup",
+                              "intro_card",
+                              "name_card",
+                              "end_card",
+                              "emotion_end",
+                              "talking",
+                              "demo",
+                              "proof",
+                              "other"
+                            ]
+                          },
+                          "start_s": {
+                            "description": "Where it starts, seconds.",
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "end_s": {
+                            "description": "Where it ends, seconds.",
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "camera": {
+                            "description": "How the camera moves.",
+                            "enum": [
+                              "pov_selfie",
+                              "follow_behind",
+                              "side_tracking",
+                              "static",
+                              "closeup_hand",
+                              "graphic",
+                              "mixed"
+                            ]
+                          },
+                          "shot_size": {
+                            "description": "Shot size.",
+                            "enum": [
+                              "wide",
+                              "medium",
+                              "close",
+                              "extreme_close",
+                              "graphic",
+                              "mixed"
+                            ]
+                          },
+                          "angle": {
+                            "description": "Camera angle.",
+                            "enum": [
+                              "eye_level",
+                              "high",
+                              "low",
+                              "overhead",
+                              "first_person",
+                              "graphic",
+                              "mixed"
+                            ]
+                          },
+                          "light": {
+                            "description": "Light.",
+                            "enum": [
+                              "natural",
+                              "studio_soft",
+                              "hard",
+                              "screen",
+                              "graphic",
+                              "mixed"
+                            ]
+                          },
+                          "place": {
+                            "description": "Where.",
+                            "enum": [
+                              "street",
+                              "park_trail",
+                              "shop",
+                              "home",
+                              "road",
+                              "studio",
+                              "graphic",
+                              "mixed"
+                            ]
+                          },
+                          "people": {
+                            "description": "Who shows.",
+                            "enum": [
+                              "none",
+                              "one",
+                              "several"
+                            ]
+                          },
+                          "text_style": {
+                            "description": "Type of the on-screen text.",
+                            "enum": [
+                              "serif_small",
+                              "handwriting",
+                              "bold_sans",
+                              "card_big",
+                              "subtitle",
+                              "none"
+                            ]
+                          },
+                          "text_person": {
+                            "description": "Who the text speaks as.",
+                            "enum": [
+                              "first_person",
+                              "second_person",
+                              "third_person",
+                              "label_only",
+                              "none"
+                            ]
+                          },
+                          "make": {
+                            "description": "What the film itself was made of, when it shows.",
+                            "enum": [
+                              "ai_person",
+                              "product_still",
+                              "program_card",
+                              "real_only"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "vrec.elements-1": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$comment": "New in protocol v0.4.0: no contract schema existed. Written from the code: writer video-recipes-skill-pack:scripts/_lib/elements_run.py (`vrec elements find`, the document at :253; scripts/_lib/elements.py:30 SCHEMA, :32 KINDS) with sha256 and inputs added by scripts/ingest_elements.py:116 before the write; the same files are under recipes/ in video-creatives-skill-pack@ee2bb571; prose spec docs/elements.md. Reader across packs: meta-ads-skill-pack@a77c15f7:scripts/_lib/dissect_read.py _text. Producer video: measuring the text plates of a video is craft. Every key is as the writer writes it; nothing renamed. `engine` is the measuring engine's own version (a redo trigger), not the contract version. Today's file has no first-line mark (the `schema` key marks it).",
+            "x-id": "vrec.elements-1.schema.json",
+            "title": "vrec.elements/1",
+            "description": "The stretches of on-screen text of one video (elements.json beside its dissect folder): when each is on, its kind and, for a plate, its look; no word of the text is stored.",
+            "x-contract": "vrec.elements/1",
+            "x-status": "agreed",
+            "x-format": "json",
+            "x-personal-data": "none",
+            "x-producer": [
+              "video"
+            ],
+            "x-consumers": [
+              "meta",
+              "video-creative"
+            ],
+            "x-rules": [
+              "The file is elements.json in OUT/<stem>/, the same folder as the video's dissect.json.",
+              "Today's writer writes no first-line mark: the `schema` key marks the file. A new-layout writer writes the '# vrec.elements/1' line and keeps the `schema` key; meta's reader json-parses the whole file, so the two move together.",
+              "A reader accepts the file only when its sha256 is the sha256 of the video it asks about; otherwise it is unreadable, never an empty answer.",
+              "No word is stored: chars is a length, never text. A reader that needs the words cannot get them here; elements of kind platform_ui only (or none) mean no words of the video's own on screen (meta: 'no words on it'), any other kind means text that stays unread.",
+              "A finished file is redone when the video's sha256, the limits or the inputs (engine, fps, reader) differ; engine is bumped when a measure changes meaning.",
+              "kind is one of callout, band, card, legal_strip, side_note, plain, subtitle, platform_ui today; a reader keeps a word outside the list.",
+              "An element has a `look` when a plate was found, else a `box`; a subtitle element has a `box` and a `style` instead of a look; every card is conf low with the flag fills_picture.",
+              "The exchange copy is partitioned by the video (protocol 3.5), the key the video's sha256: exchange/vrec.elements/1/<producer>.<sha256>/<day>.json, so a reader keeps the newest card of each video and one video's never stands in for another's."
+            ],
+            "x-evidence": [
+              "video-recipes-skill-pack:scripts/_lib/elements_run.py:253 writes schema (scripts/_lib/elements.py:30 'vrec.elements/1'), engine, video, reader, limits, elements [{id, t_start, t_end, chars, kind, conf, flags, spread, frames, persistent, look|box|style}] (:239-248, subtitle rows :209), counts, subtitles, warnings",
+              "video-recipes-skill-pack:scripts/ingest_elements.py:116 adds sha256 and inputs before writing elements.json (:118); same at video-creatives-skill-pack:recipes/ingest_elements.py:116",
+              "meta-ads-skill-pack:scripts/_lib/dissect_read.py:105 accepts schema 'vrec.elements/1' and sha256 equal to the video's; :107 reads elements[].kind and treats platform_ui as no words"
+            ],
+            "x-vocabulary": {
+              "kind": [
+                "callout",
+                "band",
+                "card",
+                "legal_strip",
+                "side_note",
+                "plain",
+                "subtitle",
+                "platform_ui"
+              ],
+              "conf": [
+                "ok",
+                "low",
+                "none"
+              ],
+              "flags": [
+                "fills_picture",
+                "large_plate"
+              ]
+            },
+            "type": "object",
+            "required": [
+              "schema",
+              "sha256",
+              "elements"
+            ],
+            "properties": {
+              "schema": {
+                "type": "string",
+                "const": "vrec.elements/1",
+                "description": "The file's mark, the contract name and version; a reader refuses any other."
+              },
+              "engine": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The measuring engine's version (4 today); another engine's file is redone."
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$",
+                "description": "The source video's sha256, 64 lowercase hex digits: which bytes these elements describe."
+              },
+              "inputs": {
+                "type": "object",
+                "description": "What the result depends on besides the file and the limits: engine, fps, the text reader (a digest, never a command), and the word lists' and product's digests when given."
+              },
+              "video": {
+                "type": "object",
+                "description": "The video as read.",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "The video's file name."
+                  },
+                  "duration_s": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "The length in seconds."
+                  },
+                  "width": {
+                    "type": "integer",
+                    "description": "The picture width in pixels, upright."
+                  },
+                  "height": {
+                    "type": "integer",
+                    "description": "The picture height in pixels, upright."
+                  },
+                  "rotation": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "The rotation tag the file carried, read upright."
+                  },
+                  "matrix": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The colour matrix the frames were read with."
+                  }
+                }
+              },
+              "reader": {
+                "type": "object",
+                "description": "The text reader's run.",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Which text reader ran."
+                  },
+                  "fps": {
+                    "type": "number",
+                    "description": "How many frames a second it looked at."
+                  },
+                  "frames": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "How many frames it read."
+                  },
+                  "frame_px": {
+                    "type": "array",
+                    "description": "The frame size it read, [width, height] in pixels.",
+                    "items": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              },
+              "limits": {
+                "type": "object",
+                "description": "The registry numbers the run used, by name."
+              },
+              "elements": {
+                "type": "array",
+                "description": "The stretches of on-screen text, by start time.",
+                "items": {
+                  "type": "object",
+                  "description": "One stretch of on-screen text.",
+                  "required": [
+                    "kind"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^e[0-9]{3,}$",
+                      "description": "The element's id in this file (e001, e002, ...)."
+                    },
+                    "t_start": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "When it comes on, in seconds."
+                    },
+                    "t_end": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "When it goes, in seconds."
+                    },
+                    "chars": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "How many characters the line had (never which)."
+                    },
+                    "kind": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "What kind of text it is (callout, band, card, legal_strip, side_note, plain, subtitle, platform_ui)."
+                    },
+                    "conf": {
+                      "type": "string",
+                      "description": "The measure's confidence: ok, low or none."
+                    },
+                    "flags": {
+                      "type": "array",
+                      "description": "Why a measure is doubtful (fills_picture, large_plate).",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "spread": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "How much the plate colour varies across frames and padding."
+                    },
+                    "frames": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "How many frames were measured."
+                    },
+                    "persistent": {
+                      "type": "boolean",
+                      "description": "Whether it is on for 80 percent of the film or more."
+                    },
+                    "box": {
+                      "type": "array",
+                      "description": "Where the words are, [x, y, w, h] as fractions of the picture (an element without a look).",
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "look": {
+                      "type": "object",
+                      "description": "A plate's look: colours, size, corner, padding and position, on a 1080-wide canvas.",
+                      "properties": {
+                        "plate": {
+                          "type": "string",
+                          "description": "The plate colour, #rrggbb."
+                        },
+                        "text": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The words' colour, #rrggbb, null when none could be read."
+                        },
+                        "radius_px": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "The corner radius in pixels of a 1080-wide picture."
+                        },
+                        "pad_x": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "The horizontal padding between plate and glyphs, in pixels of a 1080-wide picture."
+                        },
+                        "pad_y": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "The vertical padding between plate and glyphs, in pixels of a 1080-wide picture."
+                        },
+                        "w_frac": {
+                          "type": "number",
+                          "description": "The plate's width as a fraction of the picture."
+                        },
+                        "h_frac": {
+                          "type": "number",
+                          "description": "The plate's height as a fraction of the picture."
+                        },
+                        "pos": {
+                          "type": "array",
+                          "description": "The plate's centre, [x, y] as fractions of the picture.",
+                          "items": {
+                            "type": "number"
+                          }
+                        },
+                        "size_frac": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "The words' height as a fraction of the picture."
+                        }
+                      }
+                    },
+                    "style": {
+                      "type": "object",
+                      "description": "A subtitle track's measured style (font size, colours, position, highlight), instead of a look."
+                    }
+                  }
+                }
+              },
+              "counts": {
+                "type": "object",
+                "description": "How many elements of each kind, kinds with none left out.",
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "subtitles": {
+                "type": "object",
+                "description": "The subtitle and platform-mark summary.",
+                "properties": {
+                  "tracks": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Subtitle tracks found."
+                  },
+                  "lines": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Subtitle lines over all tracks."
+                  },
+                  "platform_ui": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Platform marks set apart."
+                  },
+                  "overlay_dropped": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Overlay stretches dropped from subtitle tracks."
+                  }
+                }
+              },
+              "warnings": {
+                "type": "array",
+                "description": "The coded warnings of the run (never a refusal).",
+                "items": {
+                  "type": "object",
+                  "description": "One coded warning.",
+                  "required": [
+                    "code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The warning's code."
+                    },
+                    "params": {
+                      "type": "object",
+                      "description": "The warning's parameters by name."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "recipe-2": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$comment": "recipe/2 (v0.5.20, #55): recipe/1 with one rule changed, on the owner's word (ug/roles/content/social-video R3): one video is enough for a form, and the same video always gives the same form. Changes against recipe/1: forms[].evidence.videos is 1 or more; forms[].videos_sha256 is new and required; contract is recipe/2. Draft until the video capability writes it and a role reads it; recipe/1 stays as it is for its writers and readers. v0.5.26: the role that asked for it (viral-video) is archived; the formula remake moved to video-creative and the video capability, so video-creative is the reader. v0.5.67 (ug/base/protocol#115): the writer exists (ug/capabilities/video#29), so video is no longer planned; optional keys added: shots[].route, text_styles, hook, appeals, results.",
+            "x-id": "recipe-2.schema.json",
+            "title": "recipe/2",
+            "description": "The forms of public short videos taken apart, one video or more per form: beats in seconds, shots, text and audio rules in our own words, what varies, the counts that back it, the posts it was seen in as links, and the content hash of each video behind it, so a video already taken apart is found before it is taken apart again.",
+            "x-contract": "recipe/2",
+            "x-status": "draft",
+            "x-format": "json",
+            "x-personal-data": "none",
+            "x-producer": [
+              "video"
+            ],
+            "x-consumers": [
+              "meta:planned",
+              "video-creative"
+            ],
+            "x-rules": [
+              "A recipe carries structure only: never a source's lines, transcript, faces, voices, music, footage or stills, and no media file or a link to one; every text field is our own words. A replica the client orders word for word (remake.brief/1 option `verbatim`) takes the lines and the sound from the reference video itself; a recipe still holds none of them.",
+              "Every proportion is a share with both counts, n of `of`; a document never carries a rate or a percentage without them, and n is never above `of`.",
+              "A form is a way of making a video seen in one or more of the videos taken apart; evidence.videos is the number of videos behind it and videos_sha256 names each of them once.",
+              "Before taking a video apart a writer looks its sha256 up in the forms it has: a video already there keeps that form, with the same id, beats and shots, and is not taken apart again.",
+              "A sha256 sits in at most one form of a document.",
+              "A post is named by its public link only; a client, a product or a claim never appears (they belong to the maker's formula card).",
+              "A form's id is stable: the same form keeps its id in every later document of the same niche, and no document has one id twice.",
+              "An absent optional key means unknown, never null and never an empty string.",
+              "needs, when present, is what a maker needs filmed for the form, in shot types and counts; a client's footage is compared with it by footage.request/1, and it never names a client or a product.",
+              "needs.spec (aspect, least height) is a footage requirement of the form, not a placement spec; a platform's own sizes come from the channel role's channels/1 (D5).",
+              "The document is the producer's local JSON file, its version in `contract`; a reader refuses a body whose `contract` is not recipe/2.",
+              "`text_styles` are measured looks (colours, place, size), never a source's words; `text_rules` stays the same rules in words, for a person.",
+              "`hook` and `appeals` are our own words about the structure, never the source's lines or a claim about a product.",
+              "`results` says how the client's own films of the form did, from its ad results: `estimate` and `place` only when `status` is ranked; no creative, account or client is named."
+            ],
+            "$defs": {
+              "time": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "share": {
+                "type": "object",
+                "required": [
+                  "what",
+                  "n",
+                  "of"
+                ],
+                "properties": {
+                  "what": {
+                    "description": "What the share counts, in our own words (shows the product in hand in the first 2 seconds).",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "n": {
+                    "description": "How many of the form's videos have it.",
+                    "$ref": "#/$defs/recipe-2/$defs/count"
+                  },
+                  "of": {
+                    "description": "How many videos it was counted over.",
+                    "$ref": "#/$defs/recipe-2/$defs/count"
+                  }
+                }
+              }
+            },
+            "type": "object",
+            "required": [
+              "contract",
+              "producer",
+              "produced_at",
+              "niche",
+              "coverage",
+              "forms"
+            ],
+            "properties": {
+              "contract": {
+                "description": "The contract's name and version inside the document, always recipe/2.",
+                "type": "string",
+                "const": "recipe/2"
+              },
+              "trust": {
+                "description": "How far the producer trusts the recipe: draft, checked or trusted (draft today; a reader takes the lower of this and its own floor, and an unknown word as draft).",
+                "type": "string",
+                "minLength": 1,
+                "x-vocabulary": [
+                  "draft",
+                  "checked",
+                  "trusted"
+                ]
+              },
+              "producer": {
+                "description": "The pack that wrote the document (its CLI word).",
+                "type": "string",
+                "minLength": 1
+              },
+              "produced_at": {
+                "description": "When the document was written: ISO 8601 with its zone.",
+                "$ref": "#/$defs/recipe-2/$defs/time"
+              },
+              "niche": {
+                "description": "The niche the forms were found in, an id of the producer's form lists.",
+                "type": "string",
+                "minLength": 1
+              },
+              "platforms": {
+                "description": "The platforms the videos were posted on (instagram, tiktok, douyin).",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "coverage": {
+                "description": "How much of what was looked at the forms explain.",
+                "type": "object",
+                "required": [
+                  "taken",
+                  "covered"
+                ],
+                "properties": {
+                  "selected": {
+                    "description": "Videos that passed selection (views over the account's median, old enough).",
+                    "$ref": "#/$defs/recipe-2/$defs/count"
+                  },
+                  "taken": {
+                    "description": "Videos taken apart.",
+                    "$ref": "#/$defs/recipe-2/$defs/count"
+                  },
+                  "covered": {
+                    "description": "Videos taken apart that fall in one of the forms.",
+                    "$ref": "#/$defs/recipe-2/$defs/count"
+                  }
+                }
+              },
+              "forms": {
+                "description": "The forms found, each with its evidence.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "beats",
+                    "evidence",
+                    "videos_sha256"
+                  ],
+                  "properties": {
+                    "id": {
+                      "description": "The form's stable id within the niche: form- and eight hex digits of the hash of its order of beats, and for a pattern of an insight a dot and six more hex digits (form-1a2b3c4d.9f8e7d).",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "name": {
+                      "description": "The form's name in our own words.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "beats": {
+                      "description": "The form's beats in order, in seconds from the start.",
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "kind",
+                          "start_s",
+                          "end_s"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "description": "What the beat does (title, set-up, process, close-up, to camera, ending).",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "start_s": {
+                            "description": "Where the beat starts, typical across the form's videos, in seconds.",
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "end_s": {
+                            "description": "Where the beat ends, in seconds.",
+                            "type": "number",
+                            "minimum": 0
+                          }
+                        }
+                      }
+                    },
+                    "hook": {
+                      "description": "How the opening holds the viewer, in our own words.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "appeals": {
+                      "description": "What the form appeals to in the viewer, in our own words.",
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "shots": {
+                      "description": "The shots a crew or a maker films, in order.",
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "kind"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "description": "The shot's kind, one of the beat kinds.",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "note": {
+                            "description": "How it is framed or moved, in our own words.",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "route": {
+                            "description": "How the shot is made: the maker's route.",
+                            "type": "string",
+                            "minLength": 1,
+                            "x-vocabulary": [
+                              "real_shoot",
+                              "client_footage",
+                              "licensed_ugc",
+                              "photo_motion",
+                              "ai_broll_no_product",
+                              "ai_avatar",
+                              "edit_only",
+                              "graphic_motion",
+                              "screen_capture"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "text_rules": {
+                      "description": "The rules on-screen text follows, in our own words (never a source's text).",
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "text_styles": {
+                      "description": "The text plate styles the form's videos show alike.",
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "object",
+                        "description": "One text plate style as measured on the picture.",
+                        "required": [
+                          "kind",
+                          "plate",
+                          "pos",
+                          "w_frac",
+                          "h_frac",
+                          "size_frac"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "description": "The kind of text the plate carries, as vrec.elements/1 names it.",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "plate": {
+                            "description": "The plate's colour.",
+                            "type": "string",
+                            "pattern": "^#[0-9A-F]{6}$"
+                          },
+                          "text": {
+                            "description": "The words' colour; absent when it was not read.",
+                            "type": "string",
+                            "pattern": "^#[0-9A-F]{6}$"
+                          },
+                          "radius_px": {
+                            "description": "The corner radius, in pixels of a 1080-wide picture.",
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "pad_x": {
+                            "description": "The side padding round the words, in pixels of a 1080-wide picture.",
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "pad_y": {
+                            "description": "The top and bottom padding round the words, in pixels of a 1080-wide picture.",
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "w_frac": {
+                            "description": "The plate's width as a part of the picture's width.",
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "h_frac": {
+                            "description": "The plate's height as a part of the picture's height.",
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "pos": {
+                            "description": "The plate's centre: across, then down, each a part of the picture.",
+                            "type": "array",
+                            "minItems": 2,
+                            "maxItems": 2,
+                            "items": {
+                              "description": "One coordinate.",
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            }
+                          },
+                          "size_frac": {
+                            "description": "The word height as a part of the picture's height.",
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "videos": {
+                            "description": "In a recipe: how many of the form's videos show this style.",
+                            "type": "integer",
+                            "minimum": 1
+                          }
+                        }
+                      }
+                    },
+                    "audio_rules": {
+                      "description": "The rules sound follows (voice-over or none, music or none, where it changes), in our own words.",
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "varies": {
+                      "description": "What changes from one video of the form to the next.",
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "evidence": {
+                      "description": "The counts that back the form.",
+                      "type": "object",
+                      "required": [
+                        "videos"
+                      ],
+                      "properties": {
+                        "videos": {
+                          "description": "Videos taken apart that have the form.",
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "campaigns": {
+                          "description": "Campaigns those videos belong to, each counted once.",
+                          "$ref": "#/$defs/recipe-2/$defs/count"
+                        },
+                        "accounts": {
+                          "description": "Accounts that posted them.",
+                          "$ref": "#/$defs/recipe-2/$defs/count"
+                        }
+                      }
+                    },
+                    "shares": {
+                      "description": "Proportions within the form, each with its counts.",
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/recipe-2/$defs/share"
+                      }
+                    },
+                    "results": {
+                      "description": "How the client's own films of this form did.",
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "n"
+                      ],
+                      "properties": {
+                        "status": {
+                          "description": "ranked, collecting (too few films yet) or unknown (none).",
+                          "type": "string",
+                          "enum": [
+                            "ranked",
+                            "collecting",
+                            "unknown"
+                          ]
+                        },
+                        "n": {
+                          "description": "How many of the client's films with a settled result are counted.",
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "estimate": {
+                          "description": "ranked: how far the form's films did above (positive) or below the account's own median film.",
+                          "type": "number"
+                        },
+                        "place": {
+                          "description": "ranked: its place among the ranked forms, 1 the best.",
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "status": {
+                                "description": "The form is ranked.",
+                                "const": "ranked"
+                              }
+                            }
+                          },
+                          "then": {
+                            "required": [
+                              "estimate",
+                              "place"
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    "posts": {
+                      "description": "Public links to posts in the form (links only, no media).",
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^https://"
+                      }
+                    },
+                    "needs": {
+                      "description": "What footage the form needs, so a footage request can be computed against a product's footage_inventory/1; no recipe/1 writer fills it today (the remake templates and the asset_needs side file carry needs instead).",
+                      "type": "object",
+                      "properties": {
+                        "distinct": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "kind",
+                              "min"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "looks",
+                                  "colours",
+                                  "features"
+                                ],
+                                "description": "What is counted."
+                              },
+                              "min": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "description": "The fewest."
+                              },
+                              "max": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "description": "The most."
+                              }
+                            }
+                          },
+                          "description": "How many distinct looks, colours or features the form needs."
+                        },
+                        "shots": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "shot_type",
+                              "per",
+                              "n"
+                            ],
+                            "properties": {
+                              "shot_type": {
+                                "type": "string",
+                                "enum": [
+                                  "full_body",
+                                  "close_up",
+                                  "wear_demo",
+                                  "detail"
+                                ],
+                                "description": "What the shot shows."
+                              },
+                              "per": {
+                                "type": "string",
+                                "enum": [
+                                  "look",
+                                  "colour",
+                                  "total"
+                                ],
+                                "description": "What the count is per."
+                              },
+                              "n": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "How many."
+                              },
+                              "min_s": {
+                                "type": "number",
+                                "minimum": 0,
+                                "description": "The shortest a shot may be, in seconds."
+                              }
+                            }
+                          },
+                          "description": "The shots the form needs, per look, colour or in total."
+                        },
+                        "spec": {
+                          "type": "object",
+                          "required": [
+                            "aspect",
+                            "min_height_px"
+                          ],
+                          "properties": {
+                            "aspect": {
+                              "description": "Width to height as two whole numbers (9:16, 4:5, 1:1, 16:9).",
+                              "type": "string",
+                              "pattern": "^[1-9][0-9]*:[1-9][0-9]*$"
+                            },
+                            "min_height_px": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "description": "The least height in pixels."
+                            }
+                          },
+                          "description": "The size a shot must have."
+                        }
+                      }
+                    },
+                    "insight": {
+                      "description": "Written only by the insight-patterns writer (vrec beats pattern, _lib/beat_insight.py): the buyer insight the form's videos answer, in kinds and plain words only, never a quote; it carries pain or objection, whichever doubt the videos answer.",
+                      "type": "object",
+                      "properties": {
+                        "segment": {
+                          "description": "The buyer segment the videos speak to, as the insight reading named it.",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "angle": {
+                          "description": "The angle every video of the pattern took, present only when all of them took the same one.",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "proof_beat": {
+                          "description": "The beat that carries the proof, present only when every video of the pattern put it in the same place.",
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "description": "The kind of the proof beat.",
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "at": {
+                              "description": "The 1-based position of the proof beat among the form's beats.",
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          }
+                        },
+                        "pain": {
+                          "description": "The buyer's pain the videos answer, as the insight reading named it (present when the doubt is a pain).",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "objection": {
+                          "description": "The buyer's objection the videos answer, as the insight reading named it (present when the doubt is an objection).",
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    },
+                    "videos_sha256": {
+                      "description": "The sha256 of each video file behind the form, the same hash vrec.dissect/1 names a video by.",
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "forms",
+          "singles",
+          "nearPairs",
+          "taken",
+          "covered",
+          "ruleSet",
+          "paramsSha256",
+          "paramsSource"
+        ],
+        "properties": {
+          "forms": {
+            "type": "array",
+            "description": "The forms, most videos first. `results` is never written here.",
+            "items": {
+              "$ref": "#/$defs/recipe-2/properties/forms/items"
+            }
+          },
+          "singles": {
+            "type": "array",
+            "description": "The videos whose order of beats no other video shares, by SHA-256: they get no form.",
+            "items": {
+              "type": "string",
+              "description": "The SHA-256 of one video file."
+            }
+          },
+          "nearPairs": {
+            "type": "array",
+            "description": "Pairs of forms one beat apart, for a person to look at.",
+            "items": {
+              "type": "object",
+              "description": "One pair.",
+              "required": [
+                "firstFormId",
+                "secondFormId"
+              ],
+              "properties": {
+                "firstFormId": {
+                  "type": "string",
+                  "description": "The id of one form."
+                },
+                "secondFormId": {
+                  "type": "string",
+                  "description": "The id of the other."
+                }
+              }
+            }
+          },
+          "taken": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "How many different videos were looked at."
+          },
+          "covered": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many of them are in a form."
+          },
+          "ruleSet": {
+            "type": "string",
+            "description": "The rule-set version that produced this result."
+          },
+          "paramsSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 of the role parameters this call used (RFC 8785 canonical JSON)."
+          },
+          "paramsSource": {
+            "type": "object",
+            "description": "The role parameters this tool used that a role set: each name with its value and the role that set it.",
+            "additionalProperties": {
+              "type": "object",
+              "description": "One parameter's value and the role that set it.",
+              "required": [
+                "value",
+                "source"
+              ],
+              "properties": {
+                "value": {
+                  "description": "The value the role gave."
+                },
+                "source": {
+                  "type": "string",
+                  "description": "The role that gave the value."
+                }
+              }
+            }
+          }
+        },
+        "$defs": {
+          "recipe-2": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$comment": "recipe/2 (v0.5.20, #55): recipe/1 with one rule changed, on the owner's word (ug/roles/content/social-video R3): one video is enough for a form, and the same video always gives the same form. Changes against recipe/1: forms[].evidence.videos is 1 or more; forms[].videos_sha256 is new and required; contract is recipe/2. Draft until the video capability writes it and a role reads it; recipe/1 stays as it is for its writers and readers. v0.5.26: the role that asked for it (viral-video) is archived; the formula remake moved to video-creative and the video capability, so video-creative is the reader. v0.5.67 (ug/base/protocol#115): the writer exists (ug/capabilities/video#29), so video is no longer planned; optional keys added: shots[].route, text_styles, hook, appeals, results.",
+            "x-id": "recipe-2.schema.json",
+            "title": "recipe/2",
+            "description": "The forms of public short videos taken apart, one video or more per form: beats in seconds, shots, text and audio rules in our own words, what varies, the counts that back it, the posts it was seen in as links, and the content hash of each video behind it, so a video already taken apart is found before it is taken apart again.",
+            "x-contract": "recipe/2",
+            "x-status": "draft",
+            "x-format": "json",
+            "x-personal-data": "none",
+            "x-producer": [
+              "video"
+            ],
+            "x-consumers": [
+              "meta:planned",
+              "video-creative"
+            ],
+            "x-rules": [
+              "A recipe carries structure only: never a source's lines, transcript, faces, voices, music, footage or stills, and no media file or a link to one; every text field is our own words. A replica the client orders word for word (remake.brief/1 option `verbatim`) takes the lines and the sound from the reference video itself; a recipe still holds none of them.",
+              "Every proportion is a share with both counts, n of `of`; a document never carries a rate or a percentage without them, and n is never above `of`.",
+              "A form is a way of making a video seen in one or more of the videos taken apart; evidence.videos is the number of videos behind it and videos_sha256 names each of them once.",
+              "Before taking a video apart a writer looks its sha256 up in the forms it has: a video already there keeps that form, with the same id, beats and shots, and is not taken apart again.",
+              "A sha256 sits in at most one form of a document.",
+              "A post is named by its public link only; a client, a product or a claim never appears (they belong to the maker's formula card).",
+              "A form's id is stable: the same form keeps its id in every later document of the same niche, and no document has one id twice.",
+              "An absent optional key means unknown, never null and never an empty string.",
+              "needs, when present, is what a maker needs filmed for the form, in shot types and counts; a client's footage is compared with it by footage.request/1, and it never names a client or a product.",
+              "needs.spec (aspect, least height) is a footage requirement of the form, not a placement spec; a platform's own sizes come from the channel role's channels/1 (D5).",
+              "The document is the producer's local JSON file, its version in `contract`; a reader refuses a body whose `contract` is not recipe/2.",
+              "`text_styles` are measured looks (colours, place, size), never a source's words; `text_rules` stays the same rules in words, for a person.",
+              "`hook` and `appeals` are our own words about the structure, never the source's lines or a claim about a product.",
+              "`results` says how the client's own films of the form did, from its ad results: `estimate` and `place` only when `status` is ranked; no creative, account or client is named."
+            ],
+            "$defs": {
+              "time": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "share": {
+                "type": "object",
+                "required": [
+                  "what",
+                  "n",
+                  "of"
+                ],
+                "properties": {
+                  "what": {
+                    "description": "What the share counts, in our own words (shows the product in hand in the first 2 seconds).",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "n": {
+                    "description": "How many of the form's videos have it.",
+                    "$ref": "#/$defs/recipe-2/$defs/count"
+                  },
+                  "of": {
+                    "description": "How many videos it was counted over.",
+                    "$ref": "#/$defs/recipe-2/$defs/count"
+                  }
+                }
+              }
+            },
+            "type": "object",
+            "required": [
+              "contract",
+              "producer",
+              "produced_at",
+              "niche",
+              "coverage",
+              "forms"
+            ],
+            "properties": {
+              "contract": {
+                "description": "The contract's name and version inside the document, always recipe/2.",
+                "type": "string",
+                "const": "recipe/2"
+              },
+              "trust": {
+                "description": "How far the producer trusts the recipe: draft, checked or trusted (draft today; a reader takes the lower of this and its own floor, and an unknown word as draft).",
+                "type": "string",
+                "minLength": 1,
+                "x-vocabulary": [
+                  "draft",
+                  "checked",
+                  "trusted"
+                ]
+              },
+              "producer": {
+                "description": "The pack that wrote the document (its CLI word).",
+                "type": "string",
+                "minLength": 1
+              },
+              "produced_at": {
+                "description": "When the document was written: ISO 8601 with its zone.",
+                "$ref": "#/$defs/recipe-2/$defs/time"
+              },
+              "niche": {
+                "description": "The niche the forms were found in, an id of the producer's form lists.",
+                "type": "string",
+                "minLength": 1
+              },
+              "platforms": {
+                "description": "The platforms the videos were posted on (instagram, tiktok, douyin).",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "coverage": {
+                "description": "How much of what was looked at the forms explain.",
+                "type": "object",
+                "required": [
+                  "taken",
+                  "covered"
+                ],
+                "properties": {
+                  "selected": {
+                    "description": "Videos that passed selection (views over the account's median, old enough).",
+                    "$ref": "#/$defs/recipe-2/$defs/count"
+                  },
+                  "taken": {
+                    "description": "Videos taken apart.",
+                    "$ref": "#/$defs/recipe-2/$defs/count"
+                  },
+                  "covered": {
+                    "description": "Videos taken apart that fall in one of the forms.",
+                    "$ref": "#/$defs/recipe-2/$defs/count"
+                  }
+                }
+              },
+              "forms": {
+                "description": "The forms found, each with its evidence.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "beats",
+                    "evidence",
+                    "videos_sha256"
+                  ],
+                  "properties": {
+                    "id": {
+                      "description": "The form's stable id within the niche: form- and eight hex digits of the hash of its order of beats, and for a pattern of an insight a dot and six more hex digits (form-1a2b3c4d.9f8e7d).",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "name": {
+                      "description": "The form's name in our own words.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "beats": {
+                      "description": "The form's beats in order, in seconds from the start.",
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "kind",
+                          "start_s",
+                          "end_s"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "description": "What the beat does (title, set-up, process, close-up, to camera, ending).",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "start_s": {
+                            "description": "Where the beat starts, typical across the form's videos, in seconds.",
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "end_s": {
+                            "description": "Where the beat ends, in seconds.",
+                            "type": "number",
+                            "minimum": 0
+                          }
+                        }
+                      }
+                    },
+                    "hook": {
+                      "description": "How the opening holds the viewer, in our own words.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "appeals": {
+                      "description": "What the form appeals to in the viewer, in our own words.",
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "shots": {
+                      "description": "The shots a crew or a maker films, in order.",
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "kind"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "description": "The shot's kind, one of the beat kinds.",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "note": {
+                            "description": "How it is framed or moved, in our own words.",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "route": {
+                            "description": "How the shot is made: the maker's route.",
+                            "type": "string",
+                            "minLength": 1,
+                            "x-vocabulary": [
+                              "real_shoot",
+                              "client_footage",
+                              "licensed_ugc",
+                              "photo_motion",
+                              "ai_broll_no_product",
+                              "ai_avatar",
+                              "edit_only",
+                              "graphic_motion",
+                              "screen_capture"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "text_rules": {
+                      "description": "The rules on-screen text follows, in our own words (never a source's text).",
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "text_styles": {
+                      "description": "The text plate styles the form's videos show alike.",
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "object",
+                        "description": "One text plate style as measured on the picture.",
+                        "required": [
+                          "kind",
+                          "plate",
+                          "pos",
+                          "w_frac",
+                          "h_frac",
+                          "size_frac"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "description": "The kind of text the plate carries, as vrec.elements/1 names it.",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "plate": {
+                            "description": "The plate's colour.",
+                            "type": "string",
+                            "pattern": "^#[0-9A-F]{6}$"
+                          },
+                          "text": {
+                            "description": "The words' colour; absent when it was not read.",
+                            "type": "string",
+                            "pattern": "^#[0-9A-F]{6}$"
+                          },
+                          "radius_px": {
+                            "description": "The corner radius, in pixels of a 1080-wide picture.",
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "pad_x": {
+                            "description": "The side padding round the words, in pixels of a 1080-wide picture.",
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "pad_y": {
+                            "description": "The top and bottom padding round the words, in pixels of a 1080-wide picture.",
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "w_frac": {
+                            "description": "The plate's width as a part of the picture's width.",
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "h_frac": {
+                            "description": "The plate's height as a part of the picture's height.",
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "pos": {
+                            "description": "The plate's centre: across, then down, each a part of the picture.",
+                            "type": "array",
+                            "minItems": 2,
+                            "maxItems": 2,
+                            "items": {
+                              "description": "One coordinate.",
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            }
+                          },
+                          "size_frac": {
+                            "description": "The word height as a part of the picture's height.",
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 1
+                          },
+                          "videos": {
+                            "description": "In a recipe: how many of the form's videos show this style.",
+                            "type": "integer",
+                            "minimum": 1
+                          }
+                        }
+                      }
+                    },
+                    "audio_rules": {
+                      "description": "The rules sound follows (voice-over or none, music or none, where it changes), in our own words.",
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "varies": {
+                      "description": "What changes from one video of the form to the next.",
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "evidence": {
+                      "description": "The counts that back the form.",
+                      "type": "object",
+                      "required": [
+                        "videos"
+                      ],
+                      "properties": {
+                        "videos": {
+                          "description": "Videos taken apart that have the form.",
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "campaigns": {
+                          "description": "Campaigns those videos belong to, each counted once.",
+                          "$ref": "#/$defs/recipe-2/$defs/count"
+                        },
+                        "accounts": {
+                          "description": "Accounts that posted them.",
+                          "$ref": "#/$defs/recipe-2/$defs/count"
+                        }
+                      }
+                    },
+                    "shares": {
+                      "description": "Proportions within the form, each with its counts.",
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/recipe-2/$defs/share"
+                      }
+                    },
+                    "results": {
+                      "description": "How the client's own films of this form did.",
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "n"
+                      ],
+                      "properties": {
+                        "status": {
+                          "description": "ranked, collecting (too few films yet) or unknown (none).",
+                          "type": "string",
+                          "enum": [
+                            "ranked",
+                            "collecting",
+                            "unknown"
+                          ]
+                        },
+                        "n": {
+                          "description": "How many of the client's films with a settled result are counted.",
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "estimate": {
+                          "description": "ranked: how far the form's films did above (positive) or below the account's own median film.",
+                          "type": "number"
+                        },
+                        "place": {
+                          "description": "ranked: its place among the ranked forms, 1 the best.",
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "status": {
+                                "description": "The form is ranked.",
+                                "const": "ranked"
+                              }
+                            }
+                          },
+                          "then": {
+                            "required": [
+                              "estimate",
+                              "place"
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    "posts": {
+                      "description": "Public links to posts in the form (links only, no media).",
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^https://"
+                      }
+                    },
+                    "needs": {
+                      "description": "What footage the form needs, so a footage request can be computed against a product's footage_inventory/1; no recipe/1 writer fills it today (the remake templates and the asset_needs side file carry needs instead).",
+                      "type": "object",
+                      "properties": {
+                        "distinct": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "kind",
+                              "min"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "looks",
+                                  "colours",
+                                  "features"
+                                ],
+                                "description": "What is counted."
+                              },
+                              "min": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "description": "The fewest."
+                              },
+                              "max": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "description": "The most."
+                              }
+                            }
+                          },
+                          "description": "How many distinct looks, colours or features the form needs."
+                        },
+                        "shots": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "shot_type",
+                              "per",
+                              "n"
+                            ],
+                            "properties": {
+                              "shot_type": {
+                                "type": "string",
+                                "enum": [
+                                  "full_body",
+                                  "close_up",
+                                  "wear_demo",
+                                  "detail"
+                                ],
+                                "description": "What the shot shows."
+                              },
+                              "per": {
+                                "type": "string",
+                                "enum": [
+                                  "look",
+                                  "colour",
+                                  "total"
+                                ],
+                                "description": "What the count is per."
+                              },
+                              "n": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "How many."
+                              },
+                              "min_s": {
+                                "type": "number",
+                                "minimum": 0,
+                                "description": "The shortest a shot may be, in seconds."
+                              }
+                            }
+                          },
+                          "description": "The shots the form needs, per look, colour or in total."
+                        },
+                        "spec": {
+                          "type": "object",
+                          "required": [
+                            "aspect",
+                            "min_height_px"
+                          ],
+                          "properties": {
+                            "aspect": {
+                              "description": "Width to height as two whole numbers (9:16, 4:5, 1:1, 16:9).",
+                              "type": "string",
+                              "pattern": "^[1-9][0-9]*:[1-9][0-9]*$"
+                            },
+                            "min_height_px": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "description": "The least height in pixels."
+                            }
+                          },
+                          "description": "The size a shot must have."
+                        }
+                      }
+                    },
+                    "insight": {
+                      "description": "Written only by the insight-patterns writer (vrec beats pattern, _lib/beat_insight.py): the buyer insight the form's videos answer, in kinds and plain words only, never a quote; it carries pain or objection, whichever doubt the videos answer.",
+                      "type": "object",
+                      "properties": {
+                        "segment": {
+                          "description": "The buyer segment the videos speak to, as the insight reading named it.",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "angle": {
+                          "description": "The angle every video of the pattern took, present only when all of them took the same one.",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "proof_beat": {
+                          "description": "The beat that carries the proof, present only when every video of the pattern put it in the same place.",
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "description": "The kind of the proof beat.",
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "at": {
+                              "description": "The 1-based position of the proof beat among the form's beats.",
+                              "type": "integer",
+                              "minimum": 1
+                            }
+                          }
+                        },
+                        "pain": {
+                          "description": "The buyer's pain the videos answer, as the insight reading named it (present when the doubt is a pain).",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "objection": {
+                          "description": "The buyer's objection the videos answer, as the insight reading named it (present when the doubt is an objection).",
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    },
+                    "videos_sha256": {
+                      "description": "The sha256 of each video file behind the form, the same hash vrec.dissect/1 names a video by.",
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ug/category": "algorithm",
+        "ug/cost": "none",
+        "ug/creditGate": "fresh",
+        "ug/spendEffect": "none",
+        "ug/strict": false
+      },
+      "entry": "group_recipe_forms"
+    },
+    {
+      "name": "video_rank_forms",
+      "title": "Rank forms by ad results",
+      "description": "Which forms the settled ad results favour: a form has a place once enough creatives, of enough clients, have run it; until then it is collecting, and with no settled result at all it is unknown.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "links",
+          "results"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/$defs/RequestId"
+          },
+          "links": {
+            "type": "array",
+            "maxItems": 1000,
+            "description": "Which creative ran which form, for whom. Every form named here is in the answer.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "One creative of one form.",
+              "required": [
+                "formId",
+                "clientKey",
+                "creativeCode"
+              ],
+              "properties": {
+                "formId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "description": "The form's id."
+                },
+                "clientKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "description": "An opaque key of the client the creative ran for."
+                },
+                "creativeCode": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "description": "The creative's code, as in the results."
+                }
+              }
+            }
+          },
+          "results": {
+            "type": "array",
+            "maxItems": 5000,
+            "description": "The ad results of those creatives. Only settled rows with a `fission` count, and the latest `scoredTime` speaks for a creative; write every `scoredTime` in the same time zone; leave out a cell that is blank, and the rows of creatives that no link names. Up to 5000 rows, because one creative has a row for each period, plan and placement.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "The cells of one row that a ranking reads.",
+              "required": [
+                "creativeCode",
+                "settled"
+              ],
+              "properties": {
+                "creativeCode": {
+                  "$ref": "#/$defs/ads.results-2/properties/creative_code"
+                },
+                "settled": {
+                  "$ref": "#/$defs/ads.results-2/properties/settled"
+                },
+                "fission": {
+                  "$ref": "#/$defs/ads.results-2/properties/fission"
+                },
+                "scoredTime": {
+                  "$ref": "#/$defs/ads.results-2/properties/scored_at",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "own": {
+            "type": "boolean",
+            "description": "true: one client ranks its own films, so how many clients have run a form does not matter. Left out: false."
+          }
+        },
+        "$defs": {
+          "RequestId": {
+            "type": "string",
+            "format": "uuid",
+            "maxLength": 36,
+            "description": "Idempotency key of this one call (a UUID the caller makes). Not an order's `scope.request_id`; that is `orderRequestId`."
+          },
+          "ads.results-2": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$comment": "Base: skill-pack-playbook@a7e14606:contracts/ads.results-2.schema.json (agreed for the main skill <-> channel pack contract v1.2, #402, 2026-11-24): the second version of ads.results, the money columns without `_cny` and a currency per row (ISO 4217); everything else is ads.results/1 unchanged. Changed vs that source: pack names mapped (meta-ads -> meta; video-creatives, which reads results to choose the next batch, -> creative; video-recipes -> video; image-creatives and image-recipes -> image; ads-hub -> shared; creator-program -> partnerships); copy added as a consumer (adcopy reads it in code today, which the source's list missed); the $defs count/ratio/flag/day are written inline in each column (same keywords, same meaning) because the base checker reads a TSV column's own `type` and does not follow a $ref; no column, order or rule changed. The stage, verdict and fission columns carry the ad side's own judgment: the producer is a role (meta and the other channel roles), so this is not a capability carrying a business decision (D4). qianchuan-ads and tencent-ads are kept as producers from the playbook's agreed table; their repos were not in the checked set. v0.5.0 (protocol#18 note 479248, item 1): the role `creative` is renamed `video-creative` (GitLab project 441, now ug/roles/content/video-creative) and the role part of image-creatives is the new role `image-creative` (project 460); no alias is kept. The consumer `creative` became `video-creative` (video-creatives' vidc/contracts.py read_results, cited below) and `image-creative` (image-creatives-skill-pack@6a40c8b7 scripts/pull_results.py:44 keeps every ads.results/2 file of the hub, checked at scripts/_lib/loop_io.py:172). `image` and `video` stay until the image and video splits decide whether the capabilities' own code still reads it.",
+            "x-id": "ads.results-2.schema.json",
+            "title": "ads.results/2",
+            "description": "An ad platform's results: one row per creative, date range, plan and placement, the facts as the platform gave them, with whether the days are complete and settled. An operator writes one file a day (the whole picture as of that moment: every creative still running; a creative missing from it is unknown, not 0); makers and measurement read it.",
+            "x-contract": "ads.results/2",
+            "x-status": "agreed",
+            "x-format": "tsv",
+            "x-personal-data": "none",
+            "x-producer": [
+              "amazon:planned",
+              "google:planned",
+              "meta",
+              "qianchuan",
+              "tencent"
+            ],
+            "x-consumers": [
+              "adcopy",
+              "image",
+              "measurement:planned",
+              "partnerships:planned",
+              "shared:planned",
+              "video",
+              "video-creative"
+            ],
+            "x-columns": [
+              "creative_code",
+              "platform",
+              "account",
+              "ref_kind",
+              "ref_value",
+              "unit_id",
+              "placement",
+              "date_from",
+              "date_to",
+              "nk",
+              "exported_at",
+              "complete",
+              "settled",
+              "restated",
+              "currency",
+              "spend",
+              "impressions",
+              "clicks",
+              "plays",
+              "plays_3s",
+              "plays_complete",
+              "conversions",
+              "gmv",
+              "net_conversions",
+              "net_gmv",
+              "ctr",
+              "play_3s_rate",
+              "completion_rate",
+              "cpa",
+              "roi",
+              "stage",
+              "verdict",
+              "verdict_reason"
+            ],
+            "x-rules": [
+              "The first line is '# ads.results/2'.",
+              "currency is an ISO 4217 code, three capitals (CNY, USD, HKD), and every money column of the row (spend, gmv, net_gmv, cpa) is in it; a file may hold rows of more than one currency.",
+              "ads.results/1 is the same file with the money columns named spend_cny, gmv_cny, net_gmv_cny and cpa_cny and no currency column; it holds CNY only. A producer writes both for one release (contracts/README.md, rule 3), then only /2.",
+              "date_from is not after date_to.",
+              "nk is unique in the file.",
+              "A fission needs its scored_at; a scored_at without a fission is read and kept out.",
+              "A row whose creative is still running is in every file; a creative missing from a file is unknown, not 0.",
+              "A word outside the stage and stage_reason vocabularies is read, kept and warned about, never refused: the vocabulary is the operator's to grow.",
+              "A later version only adds columns at the end."
+            ],
+            "x-vocabulary": {
+              "stage": [
+                "testing",
+                "learning",
+                "doubt",
+                "mature",
+                "declining",
+                "parked",
+                "ended"
+              ],
+              "stage_reason": [
+                "learned",
+                "worse",
+                "faded",
+                "weak_creative",
+                "low_reach",
+                "no_conversion",
+                "slow",
+                "stopped_unjudged",
+                "reach",
+                "converted",
+                "recovered",
+                "platform_learned",
+                "idle",
+                "override"
+              ]
+            },
+            "type": "object",
+            "required": [
+              "creative_code",
+              "platform",
+              "ref_kind",
+              "ref_value",
+              "date_from",
+              "date_to",
+              "nk",
+              "exported_at",
+              "complete",
+              "settled",
+              "restated",
+              "currency"
+            ],
+            "properties": {
+              "creative_code": {
+                "description": "The creative's code as the manifest gave it, check digit included.",
+                "type": "string",
+                "minLength": 1
+              },
+              "platform": {
+                "description": "The platform id, as in ads.creatives/1.",
+                "type": "string",
+                "minLength": 1
+              },
+              "account": {
+                "description": "The platform account the row belongs to.",
+                "type": "string"
+              },
+              "ref_kind": {
+                "description": "Which kind of id the platform filed the row under; ref_value is that id.",
+                "type": "string",
+                "minLength": 1
+              },
+              "ref_value": {
+                "description": "The id the row was filed under, as text.",
+                "type": "string",
+                "minLength": 1
+              },
+              "unit_id": {
+                "description": "The plan or ad unit in the row's key, when the platform has one.",
+                "type": "string"
+              },
+              "placement": {
+                "description": "Where the ad ran, when the platform splits by placement.",
+                "type": "string"
+              },
+              "date_from": {
+                "description": "First day the row covers, YYYY-MM-DD.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "date_to": {
+                "description": "Last day the row covers, YYYY-MM-DD; not before date_from.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "nk": {
+                "description": "The producer's hash of the row's natural key (platform, account, ref_kind, ref_value, plan, placement, period): a row id for the reader, nothing more.",
+                "type": "string",
+                "minLength": 1
+              },
+              "exported_at": {
+                "description": "When the file's row was exported: ISO 8601 with its zone.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+              },
+              "complete": {
+                "description": "1 when the platform has given every day the row covers.",
+                "enum": [
+                  "0",
+                  "1"
+                ]
+              },
+              "settled": {
+                "description": "1 when the numbers no longer move (千川's orders settle in 7 days); a reader never takes an unsettled day's orders for final.",
+                "enum": [
+                  "0",
+                  "1"
+                ]
+              },
+              "restated": {
+                "description": "1 when the platform changed numbers it had given for these days earlier.",
+                "enum": [
+                  "0",
+                  "1"
+                ]
+              },
+              "currency": {
+                "description": "The currency of the row's money columns (spend, gmv, net_gmv, cpa), ISO 4217: CNY, USD, HKD.",
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "spend": {
+                "description": "Spend in the row's currency, as exported.",
+                "type": "number",
+                "minimum": 0
+              },
+              "impressions": {
+                "description": "Impressions.",
+                "type": "number",
+                "minimum": 0
+              },
+              "clicks": {
+                "description": "Clicks.",
+                "type": "number",
+                "minimum": 0
+              },
+              "plays": {
+                "description": "Video plays.",
+                "type": "number",
+                "minimum": 0
+              },
+              "plays_3s": {
+                "description": "Plays that reached 3 seconds.",
+                "type": "number",
+                "minimum": 0
+              },
+              "plays_complete": {
+                "description": "Plays watched to the end.",
+                "type": "number",
+                "minimum": 0
+              },
+              "conversions": {
+                "description": "Conversions of the goal the operator's agent chose, whatever it is.",
+                "type": "number",
+                "minimum": 0
+              },
+              "gmv": {
+                "description": "Order value in the row's currency, as exported.",
+                "type": "number",
+                "minimum": 0
+              },
+              "net_conversions": {
+                "description": "Conversions net of refunds, where the platform gives them; carried, not read by video-creatives.",
+                "type": "number",
+                "minimum": 0
+              },
+              "net_gmv": {
+                "description": "Order value in the row's currency net of refunds, where the platform gives it; carried, not read by video-creatives.",
+                "type": "number",
+                "minimum": 0
+              },
+              "ctr": {
+                "description": "Click-through rate, as exported.",
+                "type": "number"
+              },
+              "play_3s_rate": {
+                "description": "Share of plays that reached 3 seconds, as exported.",
+                "type": "number"
+              },
+              "completion_rate": {
+                "description": "Share of plays watched to the end, as exported.",
+                "type": "number"
+              },
+              "cpa": {
+                "description": "Cost per conversion in the row's currency, as exported.",
+                "type": "number"
+              },
+              "roi": {
+                "description": "Return on spend, as exported.",
+                "type": "number"
+              },
+              "stage": {
+                "description": "The creative's lifecycle stage, one of x-vocabulary.stage; blank until the operator's lifecycle has judged it.",
+                "type": "string"
+              },
+              "verdict": {
+                "description": "A platform review's verdict on the material; blank until the operator reads it.",
+                "type": "string"
+              },
+              "verdict_reason": {
+                "description": "The reason that came with the verdict; blank with it.",
+                "type": "string"
+              },
+              "fission": {
+                "description": "Optional, last. The operator's one evaluation of the creative, 0.00 to 1.00: how much it wants to keep fissioning (its neighbours, one dimension swapped, cover more of the traffic). Not a conversion count. 0.5 is the account's median creative. Blank is unknown, never 0. A creative's score changes over time: a later file carries a new fission with a new scored_at.",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "scored_at": {
+                "description": "Optional, with fission. When the fission was computed: ISO 8601 with its zone.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+              },
+              "stage_reason": {
+                "description": "Optional, last. Why the row's stage is what it is, one of x-vocabulary.stage_reason (low_reach: the platform never showed it, change the concept or the opening; no_conversion: shown, nobody bought, change the offer or the page).",
+                "type": "string"
+              }
+            },
+            "x-evidence": [
+              "meta-ads-skill-pack:scripts/kit/export_results.py:45 COLUMNS = the 33 x-columns in this order; :46 OPTIONAL fission, scored_at, stage_reason; :47 REQUIRED = this schema's required (the builder meta-ads' own verb calls)",
+              "meta-ads-skill-pack:scripts/export_results.py:142 builds the rows with kit.export_results.compute and :152 writes them with kit.contracts.write (mark '# ads.results/2', checked against the schema)",
+              "video-creatives-skill-pack:vidc/contracts.py:235 read_results takes /2, maps spend, gmv, net_gmv, cpa to the _cny names (:89) and refuses a row whose currency is not CNY (:249); columns as RESULTS_COLUMNS (:94) plus fission, scored_at, stage_reason (:97)",
+              "video-recipes-skill-pack:scripts/_lib/recipe_rank.py:52 reads '# ads.results/2', needs creative_code, settled, fission; uses scored_at for the newest score",
+              "image-recipes-skill-pack:scripts/_lib/loop_io.py:181 parses ads.results/2 with kit.contracts; scripts/_lib/form_rank.py:46 reads creative_code, settled, fission, scored_at, date_to",
+              "adcopy-skill-pack:scripts/_lib/hub_results.py:46 parses the newest ads.results/2 of each producer with kit.contracts and reads creative_code, stage, date_to",
+              "image-creatives-skill-pack:scripts/pull_results.py:44 passes each hub file to loop_io.keep_results, which reads it as ads.results/2 with kit.contracts (scripts/_lib/loop_io.py:172) and keeps it under raw/ads.results/"
+            ]
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "forms",
+          "ruleSet",
+          "paramsSha256",
+          "paramsSource"
+        ],
+        "properties": {
+          "forms": {
+            "type": "array",
+            "description": "Every form of the links once: the ranked ones by place, then the collecting ones, then the unknown ones.",
+            "items": {
+              "type": "object",
+              "description": "One form.",
+              "required": [
+                "formId",
+                "state"
+              ],
+              "properties": {
+                "formId": {
+                  "type": "string",
+                  "description": "The form's id."
+                },
+                "state": {
+                  "enum": [
+                    "ranked",
+                    "collecting",
+                    "unknown"
+                  ],
+                  "description": "ranked: it has a place. collecting: some results, too few yet. unknown: no settled result."
+                },
+                "place": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Its place among the ranked forms, 1 the best; only when it is ranked."
+                }
+              }
+            }
+          },
+          "ruleSet": {
+            "type": "string",
+            "description": "The rule-set version that produced this result."
+          },
+          "paramsSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 of the role parameters this call used (RFC 8785 canonical JSON)."
+          },
+          "paramsSource": {
+            "type": "object",
+            "description": "The role parameters this tool used that a role set: each name with its value and the role that set it.",
+            "additionalProperties": {
+              "type": "object",
+              "description": "One parameter's value and the role that set it.",
+              "required": [
+                "value",
+                "source"
+              ],
+              "properties": {
+                "value": {
+                  "description": "The value the role gave."
+                },
+                "source": {
+                  "type": "string",
+                  "description": "The role that gave the value."
+                }
+              }
+            }
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ug/category": "algorithm",
+        "ug/cost": "none",
+        "ug/creditGate": "fresh",
+        "ug/spendEffect": "none"
+      },
+      "entry": "rank_forms"
+    },
+    {
+      "name": "video_plan_remake_shots",
+      "title": "Plan how a remake's shots are made",
+      "description": "How a remake of one film is made, shot by shot: the way each shot is made and why, whether an AI take from real photos can do it, what the client supplies, and the film's text styles. The answer says whether AI alone can make the film, whether it needs the client's own footage, or whether someone has to film.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "beats"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/$defs/RequestId"
+          },
+          "beats": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1000,
+            "description": "The film's beats, in the order they play.",
+            "items": {
+              "$ref": "#/$defs/beats-1/properties/videos/items/properties/beats/items"
+            }
+          },
+          "texts": {
+            "type": "array",
+            "maxItems": 1000,
+            "description": "Its on-screen text elements. Give `look` only with every measure of it; leave it out when one could not be read.",
+            "items": {
+              "$ref": "#/$defs/vrec.elements-1/properties/elements/items"
+            }
+          },
+          "hasSound": {
+            "type": "boolean",
+            "description": "Whether the film has sound. Left out: true."
+          }
+        },
+        "$defs": {
+          "RequestId": {
+            "type": "string",
+            "format": "uuid",
+            "maxLength": 36,
+            "description": "Idempotency key of this one call (a UUID the caller makes). Not an order's `scope.request_id`; that is `orderRequestId`."
+          },
+          "beats-1": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "x-id": "beats-1.schema.json",
+            "title": "beats/1",
+            "description": "The beats of taken-apart videos as the creative role read them from the contact sheets and the transcript, handed to the video capability for `export recipe/2` and `remake.brief/1`. Ids, closed words and seconds only: no line of a video.",
+            "x-contract": "beats/1",
+            "x-format": "json",
+            "x-status": "draft",
+            "x-producer": [
+              "video-creative"
+            ],
+            "x-consumers": [
+              "video"
+            ],
+            "x-personal-data": "none",
+            "x-rules": [
+              "The `schema` key marks the file; today's writer writes no first-line mark, and a reader takes the file with or without the line '# beats/1'.",
+              "A video is named by the sha256 its vrec.dissect/1 card names; beats are in the order they play."
+            ],
+            "type": "object",
+            "required": [
+              "schema",
+              "videos"
+            ],
+            "properties": {
+              "schema": {
+                "description": "beats/1.",
+                "const": "beats/1"
+              },
+              "videos": {
+                "description": "The videos read.",
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "sha256",
+                    "beats"
+                  ],
+                  "properties": {
+                    "sha256": {
+                      "description": "The video file's sha256, as its dissect card names it.",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "link": {
+                      "description": "The public link to the post.",
+                      "type": "string",
+                      "pattern": "^https://"
+                    },
+                    "account": {
+                      "description": "The account that posted it.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "campaign": {
+                      "description": "The campaign it belongs to.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "creative_code": {
+                      "description": "The code of a film that ran as the client's own ad (ads.results/2).",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "beats": {
+                      "description": "The beats in order.",
+                      "type": "array",
+                      "minItems": 1,
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "kind",
+                          "start_s",
+                          "end_s"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "description": "What the beat does.",
+                            "enum": [
+                              "hook_text",
+                              "scene",
+                              "closeup",
+                              "intro_card",
+                              "name_card",
+                              "end_card",
+                              "emotion_end",
+                              "talking",
+                              "demo",
+                              "proof",
+                              "other"
+                            ]
+                          },
+                          "start_s": {
+                            "description": "Where it starts, seconds.",
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "end_s": {
+                            "description": "Where it ends, seconds.",
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "camera": {
+                            "description": "How the camera moves.",
+                            "enum": [
+                              "pov_selfie",
+                              "follow_behind",
+                              "side_tracking",
+                              "static",
+                              "closeup_hand",
+                              "graphic",
+                              "mixed"
+                            ]
+                          },
+                          "shot_size": {
+                            "description": "Shot size.",
+                            "enum": [
+                              "wide",
+                              "medium",
+                              "close",
+                              "extreme_close",
+                              "graphic",
+                              "mixed"
+                            ]
+                          },
+                          "angle": {
+                            "description": "Camera angle.",
+                            "enum": [
+                              "eye_level",
+                              "high",
+                              "low",
+                              "overhead",
+                              "first_person",
+                              "graphic",
+                              "mixed"
+                            ]
+                          },
+                          "light": {
+                            "description": "Light.",
+                            "enum": [
+                              "natural",
+                              "studio_soft",
+                              "hard",
+                              "screen",
+                              "graphic",
+                              "mixed"
+                            ]
+                          },
+                          "place": {
+                            "description": "Where.",
+                            "enum": [
+                              "street",
+                              "park_trail",
+                              "shop",
+                              "home",
+                              "road",
+                              "studio",
+                              "graphic",
+                              "mixed"
+                            ]
+                          },
+                          "people": {
+                            "description": "Who shows.",
+                            "enum": [
+                              "none",
+                              "one",
+                              "several"
+                            ]
+                          },
+                          "text_style": {
+                            "description": "Type of the on-screen text.",
+                            "enum": [
+                              "serif_small",
+                              "handwriting",
+                              "bold_sans",
+                              "card_big",
+                              "subtitle",
+                              "none"
+                            ]
+                          },
+                          "text_person": {
+                            "description": "Who the text speaks as.",
+                            "enum": [
+                              "first_person",
+                              "second_person",
+                              "third_person",
+                              "label_only",
+                              "none"
+                            ]
+                          },
+                          "make": {
+                            "description": "What the film itself was made of, when it shows.",
+                            "enum": [
+                              "ai_person",
+                              "product_still",
+                              "program_card",
+                              "real_only"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "vrec.elements-1": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$comment": "New in protocol v0.4.0: no contract schema existed. Written from the code: writer video-recipes-skill-pack:scripts/_lib/elements_run.py (`vrec elements find`, the document at :253; scripts/_lib/elements.py:30 SCHEMA, :32 KINDS) with sha256 and inputs added by scripts/ingest_elements.py:116 before the write; the same files are under recipes/ in video-creatives-skill-pack@ee2bb571; prose spec docs/elements.md. Reader across packs: meta-ads-skill-pack@a77c15f7:scripts/_lib/dissect_read.py _text. Producer video: measuring the text plates of a video is craft. Every key is as the writer writes it; nothing renamed. `engine` is the measuring engine's own version (a redo trigger), not the contract version. Today's file has no first-line mark (the `schema` key marks it).",
+            "x-id": "vrec.elements-1.schema.json",
+            "title": "vrec.elements/1",
+            "description": "The stretches of on-screen text of one video (elements.json beside its dissect folder): when each is on, its kind and, for a plate, its look; no word of the text is stored.",
+            "x-contract": "vrec.elements/1",
+            "x-status": "agreed",
+            "x-format": "json",
+            "x-personal-data": "none",
+            "x-producer": [
+              "video"
+            ],
+            "x-consumers": [
+              "meta",
+              "video-creative"
+            ],
+            "x-rules": [
+              "The file is elements.json in OUT/<stem>/, the same folder as the video's dissect.json.",
+              "Today's writer writes no first-line mark: the `schema` key marks the file. A new-layout writer writes the '# vrec.elements/1' line and keeps the `schema` key; meta's reader json-parses the whole file, so the two move together.",
+              "A reader accepts the file only when its sha256 is the sha256 of the video it asks about; otherwise it is unreadable, never an empty answer.",
+              "No word is stored: chars is a length, never text. A reader that needs the words cannot get them here; elements of kind platform_ui only (or none) mean no words of the video's own on screen (meta: 'no words on it'), any other kind means text that stays unread.",
+              "A finished file is redone when the video's sha256, the limits or the inputs (engine, fps, reader) differ; engine is bumped when a measure changes meaning.",
+              "kind is one of callout, band, card, legal_strip, side_note, plain, subtitle, platform_ui today; a reader keeps a word outside the list.",
+              "An element has a `look` when a plate was found, else a `box`; a subtitle element has a `box` and a `style` instead of a look; every card is conf low with the flag fills_picture.",
+              "The exchange copy is partitioned by the video (protocol 3.5), the key the video's sha256: exchange/vrec.elements/1/<producer>.<sha256>/<day>.json, so a reader keeps the newest card of each video and one video's never stands in for another's."
+            ],
+            "x-evidence": [
+              "video-recipes-skill-pack:scripts/_lib/elements_run.py:253 writes schema (scripts/_lib/elements.py:30 'vrec.elements/1'), engine, video, reader, limits, elements [{id, t_start, t_end, chars, kind, conf, flags, spread, frames, persistent, look|box|style}] (:239-248, subtitle rows :209), counts, subtitles, warnings",
+              "video-recipes-skill-pack:scripts/ingest_elements.py:116 adds sha256 and inputs before writing elements.json (:118); same at video-creatives-skill-pack:recipes/ingest_elements.py:116",
+              "meta-ads-skill-pack:scripts/_lib/dissect_read.py:105 accepts schema 'vrec.elements/1' and sha256 equal to the video's; :107 reads elements[].kind and treats platform_ui as no words"
+            ],
+            "x-vocabulary": {
+              "kind": [
+                "callout",
+                "band",
+                "card",
+                "legal_strip",
+                "side_note",
+                "plain",
+                "subtitle",
+                "platform_ui"
+              ],
+              "conf": [
+                "ok",
+                "low",
+                "none"
+              ],
+              "flags": [
+                "fills_picture",
+                "large_plate"
+              ]
+            },
+            "type": "object",
+            "required": [
+              "schema",
+              "sha256",
+              "elements"
+            ],
+            "properties": {
+              "schema": {
+                "type": "string",
+                "const": "vrec.elements/1",
+                "description": "The file's mark, the contract name and version; a reader refuses any other."
+              },
+              "engine": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The measuring engine's version (4 today); another engine's file is redone."
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$",
+                "description": "The source video's sha256, 64 lowercase hex digits: which bytes these elements describe."
+              },
+              "inputs": {
+                "type": "object",
+                "description": "What the result depends on besides the file and the limits: engine, fps, the text reader (a digest, never a command), and the word lists' and product's digests when given."
+              },
+              "video": {
+                "type": "object",
+                "description": "The video as read.",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "The video's file name."
+                  },
+                  "duration_s": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "The length in seconds."
+                  },
+                  "width": {
+                    "type": "integer",
+                    "description": "The picture width in pixels, upright."
+                  },
+                  "height": {
+                    "type": "integer",
+                    "description": "The picture height in pixels, upright."
+                  },
+                  "rotation": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "The rotation tag the file carried, read upright."
+                  },
+                  "matrix": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The colour matrix the frames were read with."
+                  }
+                }
+              },
+              "reader": {
+                "type": "object",
+                "description": "The text reader's run.",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Which text reader ran."
+                  },
+                  "fps": {
+                    "type": "number",
+                    "description": "How many frames a second it looked at."
+                  },
+                  "frames": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "How many frames it read."
+                  },
+                  "frame_px": {
+                    "type": "array",
+                    "description": "The frame size it read, [width, height] in pixels.",
+                    "items": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              },
+              "limits": {
+                "type": "object",
+                "description": "The registry numbers the run used, by name."
+              },
+              "elements": {
+                "type": "array",
+                "description": "The stretches of on-screen text, by start time.",
+                "items": {
+                  "type": "object",
+                  "description": "One stretch of on-screen text.",
+                  "required": [
+                    "kind"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^e[0-9]{3,}$",
+                      "description": "The element's id in this file (e001, e002, ...)."
+                    },
+                    "t_start": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "When it comes on, in seconds."
+                    },
+                    "t_end": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "When it goes, in seconds."
+                    },
+                    "chars": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "How many characters the line had (never which)."
+                    },
+                    "kind": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "What kind of text it is (callout, band, card, legal_strip, side_note, plain, subtitle, platform_ui)."
+                    },
+                    "conf": {
+                      "type": "string",
+                      "description": "The measure's confidence: ok, low or none."
+                    },
+                    "flags": {
+                      "type": "array",
+                      "description": "Why a measure is doubtful (fills_picture, large_plate).",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "spread": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "How much the plate colour varies across frames and padding."
+                    },
+                    "frames": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "How many frames were measured."
+                    },
+                    "persistent": {
+                      "type": "boolean",
+                      "description": "Whether it is on for 80 percent of the film or more."
+                    },
+                    "box": {
+                      "type": "array",
+                      "description": "Where the words are, [x, y, w, h] as fractions of the picture (an element without a look).",
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "look": {
+                      "type": "object",
+                      "description": "A plate's look: colours, size, corner, padding and position, on a 1080-wide canvas.",
+                      "properties": {
+                        "plate": {
+                          "type": "string",
+                          "description": "The plate colour, #rrggbb."
+                        },
+                        "text": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The words' colour, #rrggbb, null when none could be read."
+                        },
+                        "radius_px": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "The corner radius in pixels of a 1080-wide picture."
+                        },
+                        "pad_x": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "The horizontal padding between plate and glyphs, in pixels of a 1080-wide picture."
+                        },
+                        "pad_y": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "The vertical padding between plate and glyphs, in pixels of a 1080-wide picture."
+                        },
+                        "w_frac": {
+                          "type": "number",
+                          "description": "The plate's width as a fraction of the picture."
+                        },
+                        "h_frac": {
+                          "type": "number",
+                          "description": "The plate's height as a fraction of the picture."
+                        },
+                        "pos": {
+                          "type": "array",
+                          "description": "The plate's centre, [x, y] as fractions of the picture.",
+                          "items": {
+                            "type": "number"
+                          }
+                        },
+                        "size_frac": {
+                          "type": [
+                            "number",
+                            "null"
+                          ],
+                          "description": "The words' height as a fraction of the picture."
+                        }
+                      }
+                    },
+                    "style": {
+                      "type": "object",
+                      "description": "A subtitle track's measured style (font size, colours, position, highlight), instead of a look."
+                    }
+                  }
+                }
+              },
+              "counts": {
+                "type": "object",
+                "description": "How many elements of each kind, kinds with none left out.",
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "subtitles": {
+                "type": "object",
+                "description": "The subtitle and platform-mark summary.",
+                "properties": {
+                  "tracks": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Subtitle tracks found."
+                  },
+                  "lines": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Subtitle lines over all tracks."
+                  },
+                  "platform_ui": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Platform marks set apart."
+                  },
+                  "overlay_dropped": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Overlay stretches dropped from subtitle tracks."
+                  }
+                }
+              },
+              "warnings": {
+                "type": "array",
+                "description": "The coded warnings of the run (never a refusal).",
+                "items": {
+                  "type": "object",
+                  "description": "One coded warning.",
+                  "required": [
+                    "code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The warning's code."
+                    },
+                    "params": {
+                      "type": "object",
+                      "description": "The warning's parameters by name."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "shots",
+          "verdict",
+          "assets",
+          "textStyles",
+          "ruleSet",
+          "paramsSha256",
+          "paramsSource"
+        ],
+        "properties": {
+          "shots": {
+            "type": "array",
+            "description": "One shot for each beat, in the same order.",
+            "items": {
+              "type": "object",
+              "description": "One shot.",
+              "required": [
+                "shotNumber",
+                "kind",
+                "route",
+                "routeClass",
+                "forced",
+                "reason",
+                "footage",
+                "aiTake"
+              ],
+              "properties": {
+                "shotNumber": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Which beat it remakes, counted from 1."
+                },
+                "kind": {
+                  "type": "string",
+                  "description": "What the beat does, as given."
+                },
+                "route": {
+                  "enum": [
+                    "real_shoot",
+                    "client_footage",
+                    "licensed_ugc",
+                    "photo_motion",
+                    "ai_broll_no_product",
+                    "ai_avatar",
+                    "edit_only",
+                    "graphic_motion",
+                    "screen_capture"
+                  ],
+                  "description": "How the shot is made. real_shoot: filmed with a real person. client_footage: the client's own footage. licensed_ugc: a real clip used with its owner's licence. photo_motion: the product's real photos, moved. ai_broll_no_product: generated, with no product in it. ai_avatar: a made-up presenter. edit_only: made in the edit. graphic_motion: a drawn, moving graphic. screen_capture: the screen recorded as it is."
+                },
+                "routeClass": {
+                  "enum": [
+                    "make",
+                    "real",
+                    "shoot"
+                  ],
+                  "description": "What the route needs. make: nothing filmed. real: the client's own material. shoot: something real to film or to license."
+                },
+                "forced": {
+                  "type": "boolean",
+                  "description": "true: the shot may not be made in another way."
+                },
+                "reason": {
+                  "type": "object",
+                  "description": "Why this route.",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "REAL_EVENT_FOOTAGE",
+                        "MADE_UP_PRESENTER",
+                        "PRESENTER_CREDIBILITY",
+                        "TESTIMONIAL",
+                        "PERSON_IN_MOTION",
+                        "PERSON_WITH_PRODUCT",
+                        "MADE_IN_THE_EDIT",
+                        "SCREEN_RECORDING",
+                        "DRAWN_GRAPHIC",
+                        "PRODUCT_CLOSE_UP",
+                        "CLOSING_MOOD",
+                        "EVERYDAY_USE",
+                        "UNKNOWN_SHOT"
+                      ],
+                      "description": "REAL_EVENT_FOOTAGE: only footage of the real thing will do. MADE_UP_PRESENTER: the reference itself used a made-up presenter. PRESENTER_CREDIBILITY: a presenter carries the claim. TESTIMONIAL: a real person's own words. PERSON_IN_MOTION: a person uses the product in motion. PERSON_WITH_PRODUCT: a person is on screen with the product. MADE_IN_THE_EDIT: a line or a card. SCREEN_RECORDING: a demo of a screen. DRAWN_GRAPHIC: a graphic, not filmed. PRODUCT_CLOSE_UP: the product seen close, with no person. CLOSING_MOOD: a closing mood with no person and no product. EVERYDAY_USE: everyday use with no person in it. UNKNOWN_SHOT: a shot of no known type, filmed to be safe."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "The same, in one sentence."
+                    }
+                  }
+                },
+                "footage": {
+                  "type": "string",
+                  "description": "What the shot shows, in one sentence."
+                },
+                "aiTake": {
+                  "type": "object",
+                  "description": "Whether an AI take made from real photos can do this shot.",
+                  "required": [
+                    "verdict",
+                    "reasons"
+                  ],
+                  "properties": {
+                    "verdict": {
+                      "enum": [
+                        "feasible",
+                        "risky",
+                        "no"
+                      ],
+                      "description": "feasible: it can. risky: it can, and a person looks at each take. no: it must not be used for this shot."
+                    },
+                    "reasons": {
+                      "type": "array",
+                      "description": "What makes it risky or rules it out; empty when it is feasible.",
+                      "items": {
+                        "type": "object",
+                        "description": "One reason.",
+                        "required": [
+                          "code",
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "enum": [
+                              "ONE_PERSON",
+                              "SEVERAL_PEOPLE",
+                              "TALKING_TO_CAMERA",
+                              "HAND_CONTACT",
+                              "FOLLOWING_MOVE",
+                              "SCREEN_TEXT",
+                              "PROOF_SHOT",
+                              "PRODUCT_DEMO",
+                              "PART_CLOSE_UP",
+                              "REAL_THING_ONLY"
+                            ],
+                            "description": "ONE_PERSON: one person shows. SEVERAL_PEOPLE: several people show. TALKING_TO_CAMERA: someone talks to the camera. HAND_CONTACT: a hand touches an object. FOLLOWING_MOVE: the camera follows or rides along. SCREEN_TEXT: a screen or small text must be legible. PROOF_SHOT: the shot is the proof of a fact. PRODUCT_DEMO: the shot shows the product working. PART_CLOSE_UP: a part of the product is seen close. REAL_THING_ONLY: only a real thing will do."
+                          },
+                          "message": {
+                            "type": "string",
+                            "description": "The same, in one sentence."
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "verdict": {
+            "enum": [
+              "ai_makes",
+              "ai_edits_real",
+              "needs_shoot"
+            ],
+            "description": "ai_makes: every shot can be made without filming. ai_edits_real: it also needs the client's own material. needs_shoot: at least one shot has to be filmed or licensed."
+          },
+          "filmKind": {
+            "enum": [
+              "explainer_graphics",
+              "text_list",
+              "spec_comparison",
+              "product_photo_motion",
+              "broll_no_product"
+            ],
+            "description": "The kind of film that AI can make, when the verdict is ai_makes and one fits; absent otherwise. explainer_graphics: moving graphics and cards. text_list: cards only. spec_comparison: graphics and product photos. product_photo_motion: product photos, moved. broll_no_product: generated pictures with no product."
+          },
+          "assets": {
+            "type": "array",
+            "description": "What the client supplies besides footage.",
+            "items": {
+              "type": "object",
+              "description": "One thing to supply.",
+              "required": [
+                "assetId",
+                "supplier",
+                "blocks",
+                "ask"
+              ],
+              "properties": {
+                "assetId": {
+                  "type": "string",
+                  "description": "What it is, as a fixed word (features, price, talent)."
+                },
+                "supplier": {
+                  "enum": [
+                    "client",
+                    "rights_owner"
+                  ],
+                  "description": "Who supplies it: the client, or the owner of a clip's rights."
+                },
+                "blocks": {
+                  "enum": [
+                    "film",
+                    "launch"
+                  ],
+                  "description": "What waits for it. film: the film cannot be made without it. launch: the film can be made, the ad cannot run."
+                },
+                "ask": {
+                  "type": "string",
+                  "description": "What to ask for, in one sentence."
+                }
+              }
+            }
+          },
+          "textStyles": {
+            "type": "array",
+            "description": "The styles of the film's text plates; empty when no element has a look.",
+            "items": {
+              "$ref": "#/$defs/remake.brief-1/properties/text_styles/items"
+            }
+          },
+          "ruleSet": {
+            "type": "string",
+            "description": "The rule-set version that produced this result."
+          },
+          "paramsSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 of the role parameters this call used (RFC 8785 canonical JSON)."
+          },
+          "paramsSource": {
+            "type": "object",
+            "description": "The role parameters this tool used that a role set: each name with its value and the role that set it.",
+            "additionalProperties": {
+              "type": "object",
+              "description": "One parameter's value and the role that set it.",
+              "required": [
+                "value",
+                "source"
+              ],
+              "properties": {
+                "value": {
+                  "description": "The value the role gave."
+                },
+                "source": {
+                  "type": "string",
+                  "description": "The role that gave the value."
+                }
+              }
+            }
+          }
+        },
+        "$defs": {
+          "remake.brief-1": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$comment": "Base version from skill-pack-playbook@a7e14606:contracts/remake.brief-1.schema.json (playbook issue #527, ROADMAP X43, the owner's answers R34 to R38; method docs/user-insight.md, research docs/research/2026-11-04-single-reference-remake.md in the playbook repo). Every system-1 pack that writes or reads it vendors that same file byte for byte (scripts/kit/contracts.d/remake.brief-1.schema.json, md5 1cbb4588 in video-recipes, social-video and meta-ads), so there is no diverged copy to merge; properties, $defs, required and x-rules are unchanged. Changed vs the source: pack names mapped to the new short names; video-recipes (now `video`) added as a producer, because its `vrec brief write` writes the brief to the hub's exchange folder (scripts/brief_write.py) and meta-ads reads it from there, which the playbook table did not list; video-creatives:planned became creative:planned (the role part of video-creatives takes orders and briefs); status draft -> agreed on field-level evidence (x-evidence). `producer` stays the writer's CLI word (vrec, social-video) because meta-ads keys its recipe-pack lookup on it. D4: the brief carries facts and hypotheses; options[].recommended is the producer's suggestion only and chosen is a person's pick, so no business decision is taken inside the capability. D5: no platform spec is kept here (brand_by_s is a property of the remake, not a placement rule). v0.5.0 (protocol#18 note 479248, item 1): the role `creative` is renamed `video-creative` (GitLab project 441, now ug/roles/content/video-creative) and the role part of image-creatives is the new role `image-creative` (project 460); no alias is kept. The planned consumer `creative:planned` became `video-creative:planned`; no code reads it there yet. v0.5.67 (ug/base/protocol#115): a reference may be a video file the client sent (video_sha256) instead of a public link; optional shots, text_styles and cuts_s added. A reference with a link asks for the same keys as before.",
+            "x-id": "remake.brief-1.schema.json",
+            "title": "remake.brief/1",
+            "description": "A brief for remaking one reference short video for a client's product: the reference by its public link and numbers or by the hash of the file the client sent, whom it speaks to and the job it shows, every layer with whether it carries the value and the evidence for that, whether the product can do the reference's job, the one or two options a person picks from, and the state of the proof part. No media; the source's lines only in a verbatim replica the client ordered.",
+            "x-contract": "remake.brief/1",
+            "x-status": "agreed",
+            "x-format": "json",
+            "x-personal-data": "none",
+            "x-producer": [
+              "video"
+            ],
+            "x-consumers": [
+              "meta",
+              "video-creative"
+            ],
+            "x-evidence": [
+              "video-recipes-skill-pack:scripts/_lib/brief_write.py:106 writes producer (CLI word) and produced_at over the agent's body",
+              "video-recipes-skill-pack:scripts/brief_write.py:67 checks the whole document against the vendored remake.brief-1 schema (identical to this one) before writing",
+              "video-recipes-skill-pack:scripts/brief_write.py:81 writes it once to <hub>/exchange/remake.brief/1/vrec/<day>.json",
+              "social-video-skill-pack:scripts/studio/remake_brief.py:333 builds producer, produced_at, product, market, reference plus the judged body; :82 checks it against the same schema and refuses undeclared keys",
+              "meta-ads-skill-pack:scripts/_lib/demand_recipes.py:44 parses the brief through kit.contracts (mark, version, schema)",
+              "meta-ads-skill-pack:scripts/_lib/demand_recipes.py:49 reads producer, reference.link and fit.can_do",
+              "social-video-skill-pack:scripts/studio/storyboard.py:223 reads chosen.option, options[], reference.link (:229) and layers[].layer, carries_value, hypothesis.seen (:232)"
+            ],
+            "$defs": {
+              "date": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "time": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "words": {
+                "type": "string",
+                "minLength": 1
+              },
+              "layer": {
+                "type": "string",
+                "enum": [
+                  "hook",
+                  "structure",
+                  "shots",
+                  "text",
+                  "scene",
+                  "story",
+                  "persona",
+                  "product_use",
+                  "sound",
+                  "promise",
+                  "proof",
+                  "offer",
+                  "brand"
+                ]
+              }
+            },
+            "x-rules": [
+              "A brief is for one reference video, one product and one market.",
+              "The reference is named by its public link, or by the sha256 of the video file the client sent when there is none; the brief holds no media, still or clip, and no line, transcript, caption, face, voice or music of the source: every text field is our own words. The one exception is a verbatim brief (below), whose text fields may quote the source's lines.",
+              "By default a replica may keep the reference's lines and original sound and swaps the people, the cutaway shots, the product and what is claimed about it. never_copy, when present, lists what the request says to avoid (a line, music, a face, a voice, a distinctive cue); absent or empty: the request names nothing. brand_by_s says by which second the client's brand appears. Whether the client may use the source is settled upstream; the brief does not check it.",
+              "A verbatim brief is one the client ordered shot for shot: its one option is of kind verbatim and names that order in request_id. The remake keeps the source's lines, original sound and cut points and swaps only the people, the cutaway shots and the text layers. The source's lines count as the client's own words, including a review or an endorsement spoken in them (the risk is said to the client once, by the role that took the order).",
+              "Every layer of the list appears once. A layer's carries_value is a hypothesis until a person answers it: status guess, or confirmed or corrected with confirmed_by and confirmed_at.",
+              "carries_value yes or no rests on at least one evidence item; unknown may have none. How often a form appears across videos is never evidence of value, so evidence kinds are a closed list without a frequency kind.",
+              "A count of n out of `of` carries both counts; a rate is never written without them.",
+              "If the product cannot do the reference's job (fit.can_do no or partly), product_job names the nearest job it can do and differs from reference_job: the remake swaps the job, it does not fake it.",
+              "options has one or two items: the first is the replica (the reference with the client's product), the second, when present, a variant that changes exactly one layer of the list, named in `changes`. A verbatim option stands alone. Exactly one option is recommended, and each says what a no means.",
+              "chosen, when present, names an option of the brief and the person who picked it.",
+              "No AI person speaks a review or an endorsement, in any framing (R36), except in a verbatim brief, where the lines are the source's own, ordered by the client. A proof part played by an AI stand-in (state stand_in) may be delivered and run as an ad (R37, R38); it is made again once a real customer has signed a release, and state real names the consent record that holds it.",
+              "insight_ids name rows of the product's messages/1 document; the brief does not copy their words.",
+              "An absent optional key means unknown, never null and never an empty string.",
+              "`shots` is the replica shot by shot, `n` from 1 in order; `cuts_s` is in a verbatim brief only; the same things need not be written into an option's `plan` as well."
+            ],
+            "type": "object",
+            "required": [
+              "producer",
+              "produced_at",
+              "product",
+              "market",
+              "reference",
+              "segment",
+              "layers",
+              "fit",
+              "brand_by_s",
+              "options",
+              "proof"
+            ],
+            "properties": {
+              "producer": {
+                "description": "The pack that wrote the brief (its CLI word).",
+                "type": "string",
+                "minLength": 1
+              },
+              "produced_at": {
+                "description": "When the brief was written: ISO 8601 with its zone.",
+                "$ref": "#/$defs/remake.brief-1/$defs/time"
+              },
+              "product": {
+                "description": "The client's product the remake is for: a sku of catalog/1 when there is one.",
+                "type": "string",
+                "minLength": 1
+              },
+              "market": {
+                "description": "The market and language the remake is for (the hub's market word).",
+                "type": "string",
+                "minLength": 1
+              },
+              "insight_ids": {
+                "description": "The rows of the product's messages/1 document this brief serves, by insight_id.",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "reference": {
+                "description": "The video being remade: by its public link with the numbers read from its page, or by the hash of the file the client sent.",
+                "type": "object",
+                "properties": {
+                  "link": {
+                    "description": "The public post or ad-library link; never a media file.",
+                    "type": "string",
+                    "pattern": "^https://"
+                  },
+                  "kind": {
+                    "description": "paid (an ad, read from an ad library) or organic (a post).",
+                    "type": "string",
+                    "enum": [
+                      "paid",
+                      "organic"
+                    ]
+                  },
+                  "read_on": {
+                    "description": "The day the numbers were read.",
+                    "$ref": "#/$defs/remake.brief-1/$defs/date"
+                  },
+                  "views": {
+                    "description": "Views shown on the page.",
+                    "$ref": "#/$defs/remake.brief-1/$defs/count"
+                  },
+                  "likes": {
+                    "description": "Likes shown on the page.",
+                    "$ref": "#/$defs/remake.brief-1/$defs/count"
+                  },
+                  "comments": {
+                    "description": "Comments shown on the page.",
+                    "$ref": "#/$defs/remake.brief-1/$defs/count"
+                  },
+                  "shares": {
+                    "description": "Shares shown on the page.",
+                    "$ref": "#/$defs/remake.brief-1/$defs/count"
+                  },
+                  "account_median_views": {
+                    "description": "The median views of the account's recent posts, and how many posts it was taken over (median_of).",
+                    "$ref": "#/$defs/remake.brief-1/$defs/count"
+                  },
+                  "median_of": {
+                    "description": "How many of the account's posts account_median_views was taken over.",
+                    "$ref": "#/$defs/remake.brief-1/$defs/count"
+                  },
+                  "run_days": {
+                    "description": "A paid reference: the days the ad has run, as the ad library shows.",
+                    "$ref": "#/$defs/remake.brief-1/$defs/count"
+                  },
+                  "variants": {
+                    "description": "A paid reference: how many variants of it the advertiser runs.",
+                    "$ref": "#/$defs/remake.brief-1/$defs/count"
+                  },
+                  "video_sha256": {
+                    "description": "The sha256 of the video file, when the reference was sent as a file.",
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "anyOf": [
+                  {
+                    "required": [
+                      "link",
+                      "kind",
+                      "read_on"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "video_sha256"
+                    ]
+                  }
+                ]
+              },
+              "segment": {
+                "description": "Whom the reference speaks to, in our own words.",
+                "type": "object",
+                "required": [
+                  "who_uses",
+                  "situation",
+                  "job",
+                  "moment"
+                ],
+                "properties": {
+                  "who_uses": {
+                    "description": "Who uses the product in the video.",
+                    "$ref": "#/$defs/remake.brief-1/$defs/words"
+                  },
+                  "who_pays": {
+                    "description": "Who pays, when it is someone else.",
+                    "$ref": "#/$defs/remake.brief-1/$defs/words"
+                  },
+                  "relation": {
+                    "description": "How the buyer relates to the user, as messages/1's x-vocabulary.relation.",
+                    "type": "string",
+                    "enum": [
+                      "self",
+                      "for_parent",
+                      "for_child",
+                      "for_partner",
+                      "gift"
+                    ]
+                  },
+                  "situation": {
+                    "description": "The situation the video shows them in.",
+                    "$ref": "#/$defs/remake.brief-1/$defs/words"
+                  },
+                  "job": {
+                    "description": "The job, as \"When ..., I want ..., so that ...\".",
+                    "type": "object",
+                    "required": [
+                      "when",
+                      "want",
+                      "so_that"
+                    ],
+                    "properties": {
+                      "when": {
+                        "description": "The situation that starts it.",
+                        "$ref": "#/$defs/remake.brief-1/$defs/words"
+                      },
+                      "want": {
+                        "description": "What they want to do.",
+                        "$ref": "#/$defs/remake.brief-1/$defs/words"
+                      },
+                      "so_that": {
+                        "description": "What they get from it.",
+                        "$ref": "#/$defs/remake.brief-1/$defs/words"
+                      }
+                    }
+                  },
+                  "moment": {
+                    "description": "Where in the buyer's journey the video meets them, as messages/1's x-vocabulary.moment_stage.",
+                    "type": "string",
+                    "enum": [
+                      "trigger",
+                      "explore",
+                      "doubt",
+                      "act",
+                      "use"
+                    ]
+                  }
+                }
+              },
+              "layers": {
+                "description": "Every layer of the reference, each once, with whether it carries the value.",
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "layer",
+                    "carries_value",
+                    "hypothesis",
+                    "evidence",
+                    "status"
+                  ],
+                  "properties": {
+                    "layer": {
+                      "description": "Which layer.",
+                      "$ref": "#/$defs/remake.brief-1/$defs/layer"
+                    },
+                    "carries_value": {
+                      "description": "Whether this layer is where the value sits.",
+                      "type": "string",
+                      "enum": [
+                        "yes",
+                        "no",
+                        "unknown"
+                      ]
+                    },
+                    "hypothesis": {
+                      "description": "One hypothesis, as \"We see ..., because ..., but ...\".",
+                      "type": "object",
+                      "required": [
+                        "seen",
+                        "because",
+                        "but"
+                      ],
+                      "properties": {
+                        "seen": {
+                          "description": "What we see.",
+                          "$ref": "#/$defs/remake.brief-1/$defs/words"
+                        },
+                        "because": {
+                          "description": "Why we think it carries the value, or not.",
+                          "$ref": "#/$defs/remake.brief-1/$defs/words"
+                        },
+                        "but": {
+                          "description": "What would prove it wrong.",
+                          "$ref": "#/$defs/remake.brief-1/$defs/words"
+                        }
+                      }
+                    },
+                    "evidence": {
+                      "description": "What the judgement rests on; empty only while carries_value is unknown.",
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "kind",
+                          "says"
+                        ],
+                        "properties": {
+                          "kind": {
+                            "description": "run_days and variants (a paid reference), curve (a per-second curve a platform showed), engagement_vs_median, comments, client_words, test (our own one-layer test). No frequency.",
+                            "type": "string",
+                            "enum": [
+                              "run_days",
+                              "variants",
+                              "curve",
+                              "engagement_vs_median",
+                              "comments",
+                              "client_words",
+                              "test"
+                            ]
+                          },
+                          "says": {
+                            "description": "What it shows, in our own words.",
+                            "$ref": "#/$defs/remake.brief-1/$defs/words"
+                          },
+                          "n": {
+                            "description": "How many (comments that say it, days, ...).",
+                            "$ref": "#/$defs/remake.brief-1/$defs/count"
+                          },
+                          "of": {
+                            "description": "Out of how many.",
+                            "$ref": "#/$defs/remake.brief-1/$defs/count"
+                          }
+                        }
+                      }
+                    },
+                    "status": {
+                      "description": "guess until a person answers; confirmed (took the suggestion) or corrected (changed it).",
+                      "type": "string",
+                      "enum": [
+                        "guess",
+                        "confirmed",
+                        "corrected"
+                      ]
+                    },
+                    "confirmed_by": {
+                      "description": "Who answered, as the producer's gate wrote it.",
+                      "$ref": "#/$defs/remake.brief-1/$defs/words"
+                    },
+                    "confirmed_at": {
+                      "description": "When they answered: ISO 8601 with its zone.",
+                      "$ref": "#/$defs/remake.brief-1/$defs/time"
+                    }
+                  }
+                }
+              },
+              "fit": {
+                "description": "Whether the client's product can do the reference's job.",
+                "type": "object",
+                "required": [
+                  "can_do",
+                  "reference_job",
+                  "product_job",
+                  "fact"
+                ],
+                "properties": {
+                  "can_do": {
+                    "description": "yes, partly or no.",
+                    "type": "string",
+                    "enum": [
+                      "yes",
+                      "partly",
+                      "no"
+                    ]
+                  },
+                  "reference_job": {
+                    "description": "The job the reference shows the product doing.",
+                    "$ref": "#/$defs/remake.brief-1/$defs/words"
+                  },
+                  "product_job": {
+                    "description": "The job the remake shows: the same when can_do is yes, else the nearest job the product can do.",
+                    "$ref": "#/$defs/remake.brief-1/$defs/words"
+                  },
+                  "fact": {
+                    "description": "The product fact this rests on, from the client's product facts.",
+                    "$ref": "#/$defs/remake.brief-1/$defs/words"
+                  }
+                }
+              },
+              "never_copy": {
+                "description": "What the request says the remake must not take from the reference, in our own words; may be empty; absent: the request names nothing.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/remake.brief-1/$defs/words"
+                }
+              },
+              "brand_by_s": {
+                "description": "The second by which the client's brand appears in the remake.",
+                "type": "number",
+                "minimum": 0
+              },
+              "options": {
+                "description": "The replica first, then at most one variant.",
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 2,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "kind",
+                    "plan",
+                    "recommended",
+                    "if_no"
+                  ],
+                  "properties": {
+                    "request_id": {
+                      "description": "kind verbatim only, and then required: the id of the client's order that asks for the remake shot for shot (creative.order/1 orders[].request.request_id).",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "id": {
+                      "description": "The option's id within the brief.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "kind": {
+                      "description": "replica (the reference with the client's product; its lines and original sound may stay), variant (the replica with one layer changed) or verbatim (the client's order to remake it shot for shot: lines, sound and cut points as the source has them).",
+                      "type": "string",
+                      "enum": [
+                        "replica",
+                        "variant",
+                        "verbatim"
+                      ]
+                    },
+                    "changes": {
+                      "description": "A variant: the one layer it changes.",
+                      "$ref": "#/$defs/remake.brief-1/$defs/layer"
+                    },
+                    "plan": {
+                      "description": "What the remake does, in our own words.",
+                      "$ref": "#/$defs/remake.brief-1/$defs/words"
+                    },
+                    "recommended": {
+                      "description": "Whether this is the producer's recommendation; exactly one option is.",
+                      "type": "boolean"
+                    },
+                    "if_no": {
+                      "description": "What a no to this option means.",
+                      "$ref": "#/$defs/remake.brief-1/$defs/words"
+                    }
+                  }
+                }
+              },
+              "chosen": {
+                "description": "The option a person picked.",
+                "type": "object",
+                "required": [
+                  "option",
+                  "by",
+                  "at"
+                ],
+                "properties": {
+                  "option": {
+                    "description": "The id of the option picked.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "by": {
+                    "description": "Who picked it, as the producer's gate wrote it.",
+                    "$ref": "#/$defs/remake.brief-1/$defs/words"
+                  },
+                  "at": {
+                    "description": "When: ISO 8601 with its zone.",
+                    "$ref": "#/$defs/remake.brief-1/$defs/time"
+                  }
+                }
+              },
+              "proof": {
+                "description": "The proof part (\"others bought it\") of the remake.",
+                "type": "object",
+                "required": [
+                  "state",
+                  "speaks_review"
+                ],
+                "properties": {
+                  "state": {
+                    "description": "real (a real customer who signed a release), stand_in (an AI stand-in until one has) or none (the remake has no proof part).",
+                    "type": "string",
+                    "enum": [
+                      "real",
+                      "stand_in",
+                      "none"
+                    ]
+                  },
+                  "speaks_review": {
+                    "description": "Whether the person in the proof part says a review or an endorsement; true for a stand-in only in a verbatim brief.",
+                    "type": "boolean"
+                  },
+                  "release": {
+                    "description": "state real: the id of the consent record that holds the signed release (kit/consent.py, confirmed at the gate), never the person's name.",
+                    "$ref": "#/$defs/remake.brief-1/$defs/words"
+                  }
+                }
+              },
+              "shots": {
+                "description": "The replica shot by shot.",
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "n",
+                    "start_s",
+                    "end_s",
+                    "kind",
+                    "route"
+                  ],
+                  "properties": {
+                    "n": {
+                      "description": "The shot's number, from 1.",
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "start_s": {
+                      "description": "Where it starts, in seconds.",
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "end_s": {
+                      "description": "Where it ends, in seconds.",
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "kind": {
+                      "description": "The shot's kind, one of the beat kinds.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "route": {
+                      "description": "How the shot is made: the maker's route.",
+                      "type": "string",
+                      "minLength": 1,
+                      "x-vocabulary": [
+                        "real_shoot",
+                        "client_footage",
+                        "licensed_ugc",
+                        "photo_motion",
+                        "ai_broll_no_product",
+                        "ai_avatar",
+                        "edit_only",
+                        "graphic_motion",
+                        "screen_capture"
+                      ]
+                    }
+                  }
+                }
+              },
+              "text_styles": {
+                "description": "The text plate styles as the reference has them.",
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "description": "One text plate style as measured on the picture.",
+                  "required": [
+                    "kind",
+                    "plate",
+                    "pos",
+                    "w_frac",
+                    "h_frac",
+                    "size_frac"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "description": "The kind of text the plate carries, as vrec.elements/1 names it.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "plate": {
+                      "description": "The plate's colour.",
+                      "type": "string",
+                      "pattern": "^#[0-9A-F]{6}$"
+                    },
+                    "text": {
+                      "description": "The words' colour; absent when it was not read.",
+                      "type": "string",
+                      "pattern": "^#[0-9A-F]{6}$"
+                    },
+                    "radius_px": {
+                      "description": "The corner radius, in pixels of a 1080-wide picture.",
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "pad_x": {
+                      "description": "The side padding round the words, in pixels of a 1080-wide picture.",
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "pad_y": {
+                      "description": "The top and bottom padding round the words, in pixels of a 1080-wide picture.",
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "w_frac": {
+                      "description": "The plate's width as a part of the picture's width.",
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "h_frac": {
+                      "description": "The plate's height as a part of the picture's height.",
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "pos": {
+                      "description": "The plate's centre: across, then down, each a part of the picture.",
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2,
+                      "items": {
+                        "description": "One coordinate.",
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "size_frac": {
+                      "description": "The word height as a part of the picture's height.",
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "videos": {
+                      "description": "In a recipe: how many of the form's videos show this style.",
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              },
+              "cuts_s": {
+                "description": "A verbatim brief: where the source cuts, in seconds, in order.",
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ug/category": "algorithm",
+        "ug/cost": "none",
+        "ug/creditGate": "fresh",
+        "ug/spendEffect": "none",
+        "ug/strict": false
+      },
+      "entry": "plan_remake_shots"
+    }
+  ]
+}

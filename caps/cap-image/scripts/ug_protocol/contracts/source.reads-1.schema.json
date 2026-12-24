@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "One pack reports values read from the source and what remains unknown.",
+  "$id": "source.reads-1.schema.json",
+  "title": "source.reads/1",
+  "description": "What kb read out of the files a maker or a client gave about a product (data sheets, scans, tables, Chinese manuals, photos of outer cartons): each value with the file, the page, the language and the kind of document it stands on. A reader (catalog, seo, geo) uses a value only together with its source.",
+  "x-contract": "source.reads/1",
+  "x-label": "从资料里读出的内容",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "kb"
+  ],
+  "x-consumers": [
+    "catalog",
+    "geo:planned",
+    "seo:planned"
+  ],
+  "x-rules": [
+    "A read without file, page, language and document kind is not in the file.",
+    "kb writes what the page says, in the page's own words and language; it does not correct, convert or translate the value (a unit stays as printed).",
+    "A value that could not be read is absent, never an empty string.",
+    "What kb could not read, or is not sure of, is listed in `unread` with the page and why; it is not in `reads`, and no reader uses it as a value."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "request",
+    "reads"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "request": {
+      "description": "The id of the request the reads answer.",
+      "type": "string",
+      "minLength": 1
+    },
+    "reads": {
+      "description": "One entry per value read.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "item",
+          "field",
+          "value",
+          "file",
+          "page",
+          "lang",
+          "doc_kind"
+        ],
+        "properties": {
+          "item": {
+            "description": "The product or subject the value is about (the client's own id for it).",
+            "type": "string",
+            "minLength": 1
+          },
+          "field": {
+            "description": "What the value is, as the page names it (for example `rated pressure`).",
+            "type": "string",
+            "minLength": 1
+          },
+          "value": {
+            "description": "The value as printed.",
+            "type": "string",
+            "minLength": 1
+          },
+          "unit": {
+            "description": "The unit as printed, when there is one.",
+            "type": "string",
+            "minLength": 1
+          },
+          "file": {
+            "description": "The file it was read from: its sha256 (hex) or, when none was taken yet, its path under the client's hub.",
+            "type": "string",
+            "minLength": 1
+          },
+          "page": {
+            "description": "The page of the file, counted from 1 (a one-page file or a photo is 1).",
+            "type": "integer",
+            "minimum": 1
+          },
+          "lang": {
+            "description": "The language of the text it was read from (BCP 47: en, zh, de).",
+            "type": "string",
+            "minLength": 2
+          },
+          "doc_kind": {
+            "description": "The kind of document.",
+            "type": "string",
+            "enum": [
+              "datasheet",
+              "manual",
+              "brochure",
+              "certificate",
+              "packaging_photo",
+              "price_list",
+              "drawing",
+              "test_report",
+              "declaration",
+              "other"
+            ]
+          }
+        }
+      }
+    },
+    "unread": {"description": "What kb saw and could not read, or is not sure of (a blurred figure, two readings of one cell): one entry each, for a person to look at. Absent or empty: nothing noted.", "type": "array", "items": {"type": "object", "description": "One place.", "required": ["file", "page", "why"], "properties": {"item": {"description": "The product or subject, when known.", "type": "string", "minLength": 1}, "field": {"description": "What the value would be, when the page names it.", "type": "string", "minLength": 1}, "file": {"description": "As reads[].file.", "type": "string", "minLength": 1}, "page": {"description": "As reads[].page.", "type": "integer", "minimum": 1}, "why": {"description": "What stopped the reading, in a sentence a person can act on.", "type": "string", "minLength": 1}}}}
+  }
+}

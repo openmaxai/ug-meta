@@ -1,0 +1,819 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Base version from image-recipes-skill-pack@main:contracts/image.recipe-1.schema.json (the writer's copy; the playbook never held this contract). A second copy, image-creatives-skill-pack@6a40c8b7:contracts/image.recipe-1.schema.json, differs from it only in the pack named in $comment, description and x-producer (image-creatives vs image-recipes): the image-recipes pack was split out of image-creatives and both copies have the same keywords byte for byte, so no merge of fields was needed; the base takes the writer's copy. Changes vs that source: $schema kept (2020-12); x-producer and x-consumers were prose strings and are now pack short names (image-recipes writes, image-creatives reads: both are now the capability `image`; meta-ads reads it: `meta`; the source named ad-copy as a reader but no adcopy code reads it: `copy:planned`); a one-sentence description was added to every property that had none (zone sides, slot kinds/at, vary values/min/median/max, text_chips.kinds, lens fields, picks forms/declined, audience producer/produced_at/rules/rule/brief fields), with no keyword changed. The example is the source's example with producer `irec` (the writer's CLI word; the image-creatives copy said `imgc`, which no code writes). v0.5.0: the role `creative` is renamed `video-creative` (GitLab project 441, now ug/roles/content/video-creative) and the role part of image-creatives is the new role `image-creative` (project 460); no alias is kept. `image` is no longer a consumer: image-creatives' readers (scripts/_lib/form_reader.py:73, scripts/_lib/layers.py:129) and image-recipes' writer are both the image capability, so that read is the capability using its own product, not a hand-over between packs; those two evidence lines are dropped, and the image capability's `accepts` drops this contract when it vendors v0.5.0.",
+  "$id": "image.recipe-1.schema.json",
+  "title": "image.recipe/1",
+  "description": "The layouts a set of public image ads (or the client's own picked references) share: for each form the text blocks' places inside the safe zone of each size, their kind, whether they stand on chips, what varies, the counts that back it and the ads it was seen in, as links. The image capability's recipe step writes it; the image capability's maker (--recipe / --layers) and the Meta role's demand sheet read it.",
+  "x-contract": "image.recipe/1",
+  "x-label": "图片版式配方",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "image",
+    "image-recipes"
+  ],
+  "x-consumers": [
+    "adcopy:planned",
+    "creative-strategist",
+    "image-creative:planned",
+    "meta:planned"
+  ],
+  "x-evidence": [
+    "image-recipes-skill-pack:scripts/_lib/forms.py:185 writes producer 'irec', produced_at, niche, sizes, safe_zone, coverage, forms",
+    "image-recipes-skill-pack:scripts/_lib/forms.py:142 writes forms[].id, layout, ratio, slots, text_chips, evidence; :146 name; :158 posts",
+    "image-recipes-skill-pack:scripts/_lib/recipe_contract.py:61 problems() checks every document against contracts/image.recipe-1.schema.json (the keywords of this schema) plus the x-rules, and :149 render() refuses to write one that fails",
+    "image-recipes-skill-pack:scripts/_lib/recipe_hub.py:3 hands the file to <hub>/exchange/image.recipe/1/irec/<day>.json (verb export recipe)",
+    "meta-ads-skill-pack:scripts/_lib/competitor_ideas.py:80 image_recipes_of reads the mark, producer, forms[].id, forms[].name, forms[].posts",
+    "meta-ads-skill-pack:scripts/_lib/demand_recipes.py:57 reads the newest image.recipe/1 document per producer from the hub's exchange"
+  ],
+  "x-rules": [
+    "A generated person gives no opinion and shows no result, and is nobody's voice but the brand's: `talent` ai_person with a `content_kind` that states one (ug:says in vocab/creative-attrs.jsonld), or with a `voice` other than brand, is refused from a writer and named by a reader, which keeps both words.",
+    "A recipe carries structure only: never a source's words, faces, logos, pictures or a link to a picture; every text field is our own words and a block is named by its kind, never by what it said.",
+    "Every proportion is a share with both counts, n of `of`; a document never carries a rate or a percentage of images without them.",
+    "A form is a layout that two or more of the images share, so evidence.images is 2 or more; identical files count once.",
+    "A post is named by its public link only, without query string except Meta's own link to one ad (`…/ads/library/?id=<ad_id>`, as in ads.library/1); a client, a product or a claim never appears (they belong to the maker's layers file).",
+    "A form's id is stable: the same layout keeps its id in every later document of the same niche.",
+    "Every slot's `at` and `width` lie inside the safe zone of each size (the numbers are in the document's safe_zone, working values from the production pack); a block that stood outside it in the source was moved in and a share says how often.",
+    "A slot never carries words: the words of a layer are the client's declared statements, chosen by the maker.",
+    "An absent optional key means unknown, never null and never an empty string.",
+    "`picks` is the client's call and only a person's confirmed one: its ids are forms of this same document, `forms` and `declined` share none, and the key is absent (never empty) until a person confirmed a form; a maker with no `picks` uses its own default, and one whose `forms` is empty while `declined` is not has been told every form is unwanted: it makes none and asks.",
+    "`audience` is what the buyers' lenses ask, by id: a rule names a lens id once, and a form's `lens.shows` and `held_by` are `lens.*` ids of it (a maker reads a rule it does not know as `prefer`, never as `must`); neither carries a word, a person, a face or a picture.",
+    "A form's `attrs` is a block of the creative attributes: every key an attribute and every value a word of it (the check is tools/contract_rules.py); an absent key is unknown, and its `audience_lens` is the form's own `lens.shows` or `none`.",
+    "`producer` is the writer's CLI word (`irec` today); the Meta role's reader (competitor_ideas.RECIPE_PACKS) takes a form only from a producer it knows as an image recipe pack and gives nothing for another, so a new writer's word is added there first.",
+    "The sizes and safe_zone a document carries are the working values the recipe was computed against, recorded as facts; under D5 the platform's own sizes and safe zones come from the channel role's channels/1, and the writer is to take them from there (today they are constants of the image pack)."
+  ],
+  "$defs": {
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "share": {
+      "type": "object",
+      "required": [
+        "what",
+        "n",
+        "of"
+      ],
+      "properties": {
+        "what": {
+          "description": "What the share counts, in our own words (a block stood outside the safe zone of 9x16 and was moved in).",
+          "type": "string",
+          "minLength": 1
+        },
+        "n": {
+          "description": "How many of the form's images have it.",
+          "$ref": "#/$defs/count"
+        },
+        "of": {
+          "description": "How many images it was counted over.",
+          "$ref": "#/$defs/count"
+        }
+      }
+    },
+    "zone": {
+      "type": "object",
+      "required": [
+        "side",
+        "top",
+        "bottom"
+      ],
+      "properties": {
+        "side": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.5,
+          "description": "The share of the picture's width kept clear on each side."
+        },
+        "top": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.5,
+          "description": "The share of the picture's height kept clear at the top."
+        },
+        "bottom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.5,
+          "description": "The share of the picture's height kept clear at the bottom."
+        }
+      }
+    },
+    "slot": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "cell",
+        "chip",
+        "at",
+        "width",
+        "align"
+      ],
+      "properties": {
+        "id": {
+          "description": "The slot's id inside the form (s1, s2 …), in reading order.",
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "description": "What the block says, as a kind and never as words: claim, price, cta (a call to action) or social_proof.",
+          "type": "string",
+          "enum": [
+            "claim",
+            "price",
+            "cta",
+            "social_proof"
+          ]
+        },
+        "kinds": {
+          "description": "Every kind this slot had across the form's images, with how many images had it.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "n"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "claim",
+                  "price",
+                  "cta",
+                  "social_proof"
+                ],
+                "description": "One kind the slot had: claim, price, cta or social_proof."
+              },
+              "n": {
+                "$ref": "#/$defs/count"
+              }
+            }
+          }
+        },
+        "cell": {
+          "description": "Where the block's centre stood in the source, in a 3 by 3 grid (r0c0 top left … r2c2 bottom right).",
+          "type": "string",
+          "enum": [
+            "r0c0",
+            "r0c1",
+            "r0c2",
+            "r1c0",
+            "r1c1",
+            "r1c2",
+            "r2c0",
+            "r2c1",
+            "r2c2"
+          ]
+        },
+        "chip": {
+          "description": "True when the block stood on an opaque chip in most of the form's images.",
+          "type": "boolean"
+        },
+        "style": {
+          "description": "The chip's colour, dark (light text on dark) or light; absent when the block is not on a chip.",
+          "type": "string",
+          "enum": [
+            "dark",
+            "light"
+          ]
+        },
+        "at": {
+          "description": "Where the block's top-left corner stands (its top-right when align is right) as fractions of the safe zone of each size: the `at` of a layer of the production pack's layers file, one pair per size, always inside the zone.",
+          "type": "object",
+          "required": [
+            "4x5",
+            "9x16"
+          ],
+          "properties": {
+            "4x5": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "description": "The corner's place in the 4x5 safe zone as [x, y] fractions."
+            },
+            "9x16": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "description": "The corner's place in the 9x16 safe zone as [x, y] fractions."
+            }
+          }
+        },
+        "width": {
+          "description": "The widest line's width as a share of the safe zone's width.",
+          "type": "number",
+          "minimum": 0.01,
+          "maximum": 1
+        },
+        "align": {
+          "description": "The edge the block is set to: left or right, whichever its centre was nearer in the source.",
+          "type": "string",
+          "enum": [
+            "left",
+            "right"
+          ]
+        },
+        "lines": {
+          "description": "How many lines the block had, the middle value over the form's images.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "vary": {
+      "type": "object",
+      "required": [
+        "what",
+        "of"
+      ],
+      "properties": {
+        "what": {
+          "description": "What differs: chip_style, kinds, text_area_share or colours.",
+          "type": "string",
+          "minLength": 1
+        },
+        "of": {
+          "description": "How many images it was counted over.",
+          "$ref": "#/$defs/count"
+        },
+        "values": {
+          "description": "For a kind of difference with named values: each value with how many images have it.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "value",
+              "n"
+            ],
+            "properties": {
+              "value": {
+                "type": "string",
+                "minLength": 1,
+                "description": "One named value of the difference, in our own words."
+              },
+              "n": {
+                "$ref": "#/$defs/count"
+              }
+            }
+          }
+        },
+        "min": {
+          "type": "number",
+          "description": "For a measured difference: the smallest value over the form's images."
+        },
+        "median": {
+          "type": "number",
+          "description": "For a measured difference: the middle value over the form's images."
+        },
+        "max": {
+          "type": "number",
+          "description": "For a measured difference: the largest value over the form's images."
+        }
+      }
+    },
+    "form": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "layout",
+        "ratio",
+        "slots",
+        "text_chips",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "description": "The form's stable id: f- and ten hex digits of the hash of its signature, the same in every later document of the same niche.",
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "description": "The form's name in our own words.",
+          "type": "string",
+          "minLength": 1
+        },
+        "layout": {
+          "description": "The layout class of ssot/layout_classes.tsv: no_text, photo_labels, photo_headline, grid_cards, text_poster or photo_caption.",
+          "type": "string",
+          "minLength": 1
+        },
+        "ratio": {
+          "description": "The ratio class of the images: 1x1, 4x5, 9x16, 16x9, 1.91x1 or other.",
+          "type": "string",
+          "enum": [
+            "1x1",
+            "4x5",
+            "9x16",
+            "16x9",
+            "1.91x1",
+            "other"
+          ]
+        },
+        "slots": {
+          "description": "The text blocks, in reading order; empty for a picture with no text.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/slot"
+          }
+        },
+        "text_chips": {
+          "description": "The count of text blocks, how many are on opaque chips, and how many slots have each kind.",
+          "type": "object",
+          "required": [
+            "blocks",
+            "on_chips"
+          ],
+          "properties": {
+            "blocks": {
+              "$ref": "#/$defs/count"
+            },
+            "on_chips": {
+              "$ref": "#/$defs/count"
+            },
+            "kinds": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "slots"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "claim",
+                      "price",
+                      "cta",
+                      "social_proof"
+                    ],
+                    "description": "The kind: claim, price, cta or social_proof."
+                  },
+                  "slots": {
+                    "$ref": "#/$defs/count"
+                  }
+                }
+              },
+              "description": "How many slots of the form have each kind."
+            }
+          }
+        },
+        "varies": {
+          "description": "What changes from one image of the form to the next, each with its counts.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/vary"
+          }
+        },
+        "rules": {
+          "description": "The form's rules in our own words (never a source's text).",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "evidence": {
+          "description": "The counts that back the form.",
+          "type": "object",
+          "required": [
+            "images"
+          ],
+          "properties": {
+            "images": {
+              "description": "Images taken apart that share the form (identical files count once). A form of competitors' ads needs two or more; a form with `source` `client_idea` may be one picture the client gave.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "linked": {
+              "description": "Of them, how many carry a public link of the library file.",
+              "$ref": "#/$defs/count"
+            },
+            "advertisers": {
+              "description": "Advertisers of the linked images, each counted once; absent when no library file was given.",
+              "$ref": "#/$defs/count"
+            },
+            "ideas": {
+              "description": "For a form from the client's ideas: how many of the client's ideas it was seen in (a count, never a name).",
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "shares": {
+          "description": "Proportions within the form, each with its counts.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/share"
+          }
+        },
+        "posts": {
+          "description": "Public links to the ads of the form (links only, no media), without query string; the one exception is Meta's Ad Library link to a single ad, `https://www.facebook.com/ads/library/?id=<ad_id>`.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^https://[^?#\\s]+$|^https://www\\.facebook\\.com/ads/library/?\\?id=[0-9]+$"
+          }
+        },
+        "window": {
+          "description": "The days the library saw the form's ads: first and last.",
+          "type": "object",
+          "properties": {
+            "first_seen": {
+              "$ref": "#/$defs/date"
+            },
+            "last_seen": {
+              "$ref": "#/$defs/date"
+            }
+          }
+        },
+        "source": {
+          "description": "Where the form came from: competitors (taken apart from public ads, the default when absent) or client_idea (a reference the client gave: one picture is evidence enough).",
+          "type": "string",
+          "enum": [
+            "competitors",
+            "client_idea"
+          ]
+        },
+        "scene": {
+          "description": "What the picture shows, in the closed scene words, never free text: setting, light, shot, person, pose, framing, product_focus, text (each one word of vocab/scene-words.jsonld). No look, face, age or name has a word. A client_idea form carries it; the fields the taggers agreed on only, when two looked.",
+          "type": "object",
+          "properties": {
+            "setting": {
+              "description": "The word of the field setting, one word of vocab/scene-words.jsonld.",
+              "type": "string",
+              "x-vocabulary": "vocab/scene-words.jsonld#setting",
+              "minLength": 1
+            },
+            "light": {
+              "description": "The word of the field light, one word of vocab/scene-words.jsonld.",
+              "type": "string",
+              "x-vocabulary": "vocab/scene-words.jsonld#light",
+              "minLength": 1
+            },
+            "shot": {
+              "description": "The word of the field shot, one word of vocab/scene-words.jsonld.",
+              "type": "string",
+              "x-vocabulary": "vocab/scene-words.jsonld#shot",
+              "minLength": 1
+            },
+            "person": {
+              "description": "The word of the field person, one word of vocab/scene-words.jsonld.",
+              "type": "string",
+              "x-vocabulary": "vocab/scene-words.jsonld#person",
+              "minLength": 1
+            },
+            "pose": {
+              "description": "The word of the field pose, one word of vocab/scene-words.jsonld.",
+              "type": "string",
+              "x-vocabulary": "vocab/scene-words.jsonld#pose",
+              "minLength": 1
+            },
+            "framing": {
+              "description": "The word of the field framing, one word of vocab/scene-words.jsonld.",
+              "type": "string",
+              "x-vocabulary": "vocab/scene-words.jsonld#framing",
+              "minLength": 1
+            },
+            "product_focus": {
+              "description": "The word of the field product_focus, one word of vocab/scene-words.jsonld.",
+              "type": "string",
+              "x-vocabulary": "vocab/scene-words.jsonld#product_focus",
+              "minLength": 1
+            },
+            "text": {
+              "description": "The word of the field text, one word of vocab/scene-words.jsonld.",
+              "type": "string",
+              "x-vocabulary": "vocab/scene-words.jsonld#text",
+              "minLength": 1
+            }
+          }
+        },
+        "scene_by": {
+          "description": "Who wrote the scene words: agent_vision (the client's agent looked at the picture), vision_model (a model on our server), or both.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": [
+              "agent_vision",
+              "vision_model"
+            ]
+          }
+        },
+        "scene_agree": {
+          "description": "When two looked: how many of the eight fields they wrote with the same word.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8
+        },
+        "lens": {
+          "description": "What the audience lenses say of this form: `shows` the `lens.*` ids its scene words show (ssot/lens_reading.tsv), `verdict` `ok`, `held` (a confirmed lens that can be read from a form is shown by none of its scene: `held_by` names them) or `unread` (a form with no scene words, a competitors' layout: never held, never assumed clean), and `points` the guessed lenses it shows. A form of a recipe with no `audience` carries none.",
+          "type": "object",
+          "required": [
+            "shows",
+            "verdict",
+            "points"
+          ],
+          "properties": {
+            "shows": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^lens\\.[a-z0-9_]+$"
+              },
+              "description": "The lens.* ids the form's scene words show."
+            },
+            "verdict": {
+              "type": "string",
+              "enum": [
+                "ok",
+                "held",
+                "unread"
+              ],
+              "description": "ok, held (a confirmed lens the form does not show) or unread (no scene words to read)."
+            },
+            "points": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "How many guessed lenses the form shows."
+            },
+            "held_by": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^lens\\.[a-z0-9_]+$"
+              },
+              "description": "The confirmed lens.* ids that hold the form; present only when verdict is held."
+            }
+          }
+        },
+        "attrs": {
+          "description": "What a picture made by this form will show, in the closed creative attributes (vocab/creative-attrs.jsonld): `person`, `product_focus`, `shot`, `setting` from the form's scene words, `talent` `none` when the scene has no person, `audience_lens` the lens it stands for (`none` when the lenses were read and it shows none). A key that is absent is unknown (never null, never a default): the form says nothing of who will be in the picture, of motion, or of a gaze check. A maker passes it on to its delivery note unchanged where it made the picture so. `packaging` (one word of vocab/creative-attrs.jsonld#packaging) is the way of dressing the picture that the form's images share, written by the reader of the ads only when most of them have it; a form whose images share none leaves it out. `text_position`, `text_backing` and `text_tone` (the same vocabulary) say how the words laid on a photo look, by the same rule: only what most of the form's images share.",
+          "type": "object"
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "niche",
+    "sizes",
+    "safe_zone",
+    "coverage",
+    "forms"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document (its CLI word).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written: ISO 8601 with its zone.",
+      "$ref": "#/$defs/time"
+    },
+    "niche": {
+      "description": "The niche the forms were found in, an id the person chose.",
+      "type": "string",
+      "minLength": 1
+    },
+    "platforms": {
+      "description": "The media the ads were seen on, as the library file names them.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "sizes": {
+      "description": "The sizes the slots' places are given for.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "enum": [
+          "4x5",
+          "9x16"
+        ]
+      }
+    },
+    "safe_zone": {
+      "description": "The safe zone used for each size, as shares of the picture kept clear.",
+      "type": "object",
+      "required": [
+        "4x5",
+        "9x16"
+      ],
+      "properties": {
+        "4x5": {
+          "$ref": "#/$defs/zone"
+        },
+        "9x16": {
+          "$ref": "#/$defs/zone"
+        }
+      }
+    },
+    "window": {
+      "description": "The days the library saw the ads: first and last.",
+      "type": "object",
+      "properties": {
+        "first_seen": {
+          "$ref": "#/$defs/date"
+        },
+        "last_seen": {
+          "$ref": "#/$defs/date"
+        }
+      }
+    },
+    "coverage": {
+      "description": "How much of what was looked at the forms explain.",
+      "type": "object",
+      "required": [
+        "taken",
+        "covered"
+      ],
+      "properties": {
+        "taken": {
+          "description": "Images taken apart (identical files once).",
+          "$ref": "#/$defs/count"
+        },
+        "covered": {
+          "description": "Images taken apart that fall in one of the forms.",
+          "$ref": "#/$defs/count"
+        },
+        "singles": {
+          "description": "Images whose layout no other image shares.",
+          "$ref": "#/$defs/count"
+        },
+        "unread": {
+          "description": "Saved images the reader could not read.",
+          "$ref": "#/$defs/count"
+        },
+        "linked": {
+          "description": "Images taken apart that carry a public link of the library file.",
+          "$ref": "#/$defs/count"
+        }
+      }
+    },
+    "forms": {
+      "description": "The forms found, each with its evidence.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/form"
+      }
+    },
+    "picks": {
+      "description": "Added in a later minor version of 1 (additive, a reader that does not know it ignores it). The client's own pick of which forms are worth trying, as a person confirmed it through the pack's human gate: `forms` are the ids of forms the client wants made, `declined` the ids it does not. Absent until a person confirmed any form of this document: a maker then uses its own default form and never reads the absence as 'none wanted'. Ids are `forms[].id` of this same document.",
+      "type": "object",
+      "required": [
+        "forms",
+        "declined",
+        "confirmed_at"
+      ],
+      "properties": {
+        "forms": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "The ids of the forms the client wants made."
+        },
+        "declined": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "The ids of the forms the client does not want."
+        },
+        "confirmed_at": {
+          "description": "When the latest of these confirmations was recorded.",
+          "$ref": "#/$defs/time"
+        }
+      }
+    },
+    "audience": {
+      "description": "Readers that do not recognize this optional field ignore it. What the buyers' audience lenses ask of a maker, as user-insight's `audience.lenses/1` said at `produced_at`: one rule per lens or gaze id, by id only (the words of a prompt are the maker's own). `must`: a `lens.*` whose status is `confirmed` (by a person or by the ad results: user-insight enforces on status, never on trust), the maker shows it. `prefer`: a `lens.*` that is a `guess` or `inconclusive`, shown when the choice is free. `must_not`: a `gaze.*` whose status is `confirmed`, the maker never makes it. `avoid`: a `gaze.*` that is a `guess` or `inconclusive`. `off`: `refuted`, read and not applied. A status that was missing or not a word this pack knows is read as `guess`. Absent when no lenses were pulled: a maker then does what it did before, and never reads the absence as 'no lens'.",
+      "type": "object",
+      "required": [
+        "producer",
+        "produced_at",
+        "rules"
+      ],
+      "properties": {
+        "producer": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The pack that wrote the audience lenses the rules were read from (user-insight's CLI word)."
+        },
+        "produced_at": {
+          "type": "string",
+          "minLength": 1,
+          "description": "When that lenses document was written, as it said."
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "rule",
+              "status"
+            ],
+            "properties": {
+              "id": {
+                "description": "lens.<name> or gaze.<name>, user-insight's closed ids.",
+                "type": "string",
+                "pattern": "^(lens|gaze)\\.[a-z0-9_]+$"
+              },
+              "rule": {
+                "type": "string",
+                "enum": [
+                  "must",
+                  "prefer",
+                  "must_not",
+                  "avoid",
+                  "off"
+                ],
+                "description": "What the maker does with the id: must, prefer, must_not, avoid or off."
+              },
+              "hypothesis_id": {
+                "description": "The client's own hypothesis row the lens stands for, when user-insight named it.",
+                "type": "string",
+                "minLength": 1
+              },
+              "brief": {
+                "description": "A scene.brief/1 of that hypothesis: `use` (a plain word, e.g. test_arm_only) and whether the brief gave `person.production`; a maker must refuse to make a person while it is absent.",
+                "type": "object",
+                "required": [
+                  "use",
+                  "person_production"
+                ],
+                "properties": {
+                  "use": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,31}$",
+                    "description": "The brief's use, a plain lower-case word (for example test_arm_only)."
+                  },
+                  "person_production": {
+                    "type": "string",
+                    "enum": [
+                      "given",
+                      "absent"
+                    ],
+                    "description": "given when the brief gave person.production, absent when it did not (then a maker makes no person)."
+                  }
+                }
+              },
+              "status": {
+                "description": "The status word the rule was read with (user-insight's): confirmed, guess, inconclusive or refuted.",
+                "type": "string",
+                "enum": [
+                  "confirmed",
+                  "guess",
+                  "inconclusive",
+                  "refuted"
+                ]
+              },
+              "basis": {
+                "description": "Whose word the status is, when user-insight said: none, result (the ad results') or person (through the gate).",
+                "type": "string",
+                "enum": [
+                  "none",
+                  "result",
+                  "person"
+                ]
+              }
+            }
+          },
+          "description": "One rule per lens or gaze id the lenses named."
+        }
+      }
+    }
+  }
+}

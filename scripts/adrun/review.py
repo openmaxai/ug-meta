@@ -3,6 +3,7 @@ to ask the client about the month's money (R35); here are the readings and the w
 
 from datetime import date, timedelta
 
+import promotion
 from ug_meta_api import insights
 
 from . import ads, money, week
@@ -32,11 +33,11 @@ def check(r):
 def _country(r, cc, rec, monthly):
     """What the console says, the step and the question to the client. Everything is read before the step is taken."""
     today = r.day.isoformat()
-    live = r.meta.get(rec["id"], fields="status")["status"] == ads.ACTIVE
-    if not live or rec.get("amount", [None])[0] != monthly:
-        rec["said"] = "每月的钱刚改过，先照新的数花" if live else "广告系列没有开着，没有看"
+    sale, live = promotion.quiet(r.s, cc, r.day), r.meta.get(rec["id"], fields="status")["status"] == ads.ACTIVE
+    if sale or not live or rec.get("amount", [None])[0] != monthly:
+        rec["said"] = "大促期间不加不减" if sale else "每月的钱刚改过，先照新的数花" if live else "广告系列没有开着，没有看"
         return
-    days = insights.by_day(r.meta, rec["id"], r.day - timedelta(days=LONG), r.day - timedelta(days=1), r.cur)
+    days = {d: x for d, x in insights.by_day(r.meta, rec["id"], r.day - timedelta(days=LONG), r.day - timedelta(days=1), r.cur).items() if d not in promotion.dates(r.state, r.s, cc, r.day)}
     asked = _facts(r, cc, rec, monthly, days)
     r.spent(cc, rec)
 

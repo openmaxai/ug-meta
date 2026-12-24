@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$comment": "Base version from asset-skill-pack@3c0559c2:ssot/contracts/handoff.ideas-1.schema.json (draft; image-creatives docs/design/scene-creatives.md section 3, R6 there, 2026-11-16), kept in the old asset pack until the playbook took it. v0.5.0 (#18 note 479078 item 7, D6): two other packs' code reads it, so it lives here, draft. Changes: $schema; x-format json; x-producer asset (the old asset-handoff), x-consumers image (image-recipes' `pull ideas` and image-creatives' ideas reader, both now image); a description on every property; x-evidence; the transport rule below. No field, type, required list or rule changed.",
+ "$comment": "Ideas, the client’s wording, and reference pictures for creative work.",
  "$id": "handoff.ideas-1.schema.json",
  "title": "handoff.ideas/1",
  "description": "The client's ideas: per idea its folder name, the day it was first read, the client's words unchanged and its reference pictures (sha256, where to find each, pixels). Never the bytes.",

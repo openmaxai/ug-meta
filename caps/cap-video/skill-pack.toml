@@ -1,0 +1,58 @@
+# 能力包 video（视频制作）：协议第 12 节的包声明和收/交清单。只放协议的键；装机清单在 host.json。
+# provides / accepts 照协议仓库 contracts/*.schema.json 的 x-producer / x-consumers：不带 :planned 写着 video 的都要列（P5），带 :planned 的不列。
+
+[contracts]
+kind = "capability"
+short = "video"
+provides = ["adcut.delivery/1", "ads.creatives/1", "recipe/2", "remake.brief/1", "shelf.delivery/1", "spend.quote/1", "video.reuse_result/1", "vrec.dissect/1", "vrec.elements/1"]
+accepts = ["ads.results/2", "beats/1", "channels/1", "creative.learnings/1", "creative.order/1", "spend.grant/1", "video.reuse_order/1"]
+verbs = ["motions", "music"]
+
+# 流程外调用（协议 12.19）：只在本包数据目录和交换目录留东西的是 read。上架给成片定下素材编号，别人照着编号做事，算 write，
+# 读回用 export ads.creatives/1（列出每条有编号的成片）；按订单做开口段时还按授权（spend.grant/1）向视频网关付钱，所以算 spend。还没有动词的几项（本仓 #5）先按 read 标，做出动词时再看。
+[effects]
+"export adcut.delivery/1" = "read"
+"export ads.creatives/1" = "read"
+"export recipe/2" = "read"
+"export remake.brief/1" = "read"
+"export spend.quote/1" = "read"
+"export video.reuse_result/1" = "read"
+"export shelf.delivery/1" = { effect = "spend", read_back = "export ads.creatives/1" }
+"export vrec.dissect/1" = "read"
+"export vrec.elements/1" = "read"
+"import ads.results/2" = "read"
+"import channels/1" = "read"
+"import creative.order/1" = "read"
+"import creative.learnings/1" = "read"
+"import spend.grant/1" = "read"
+"motions" = "read"
+"music" = "read"
+"pull music" = "read"
+"pull speech_model" = "read"
+
+# pull speech_model 从 Hugging Face 下读话用的模型（公开文件，不要任何凭据）。
+# 核心算法（协议 12.22）是 ug/base/mcp-server 的模块 video，远程调用：key 读环境变量 UG_MCP_KEY_VIDEO（本安装自己的，运维发）；
+# 测试和 CI 用 UG_MCP_MODE=local 跑装在 dev 组里的模块。
+[core]
+mode = "remote"
+modules = ["video"]
+
+[pull.speech_model]
+env = []
+
+# pull music 从作者的网站下一首可以商用的曲子（公开文件，不要任何凭据）；清单和许可在 scripts/videolib/music.json。
+[pull.music]
+env = []
+
+[feedback]
+repo = "https://github.com/zylos-ug/cap-video"
+
+# 发版：vX.Y.Z 标签的流水线把这一版发到 GitHub 的 zylos-ug/cap-video（engine kit/tools/host_release.py；protocol#91）。
+# token_var 是组 CI 变量的名字，不是值；令牌和客户名清单（KIT_PUBLISH_CLIENT_TERMS）由负责人在组里设。
+[publish]
+github = true
+org = "zylos-ug"
+token_var = "ZYLOS_UG_PUBLISH_TOKEN"
+
+[release]
+ship = ["params/", "schemas/"]

@@ -24,7 +24,7 @@ def core(tool, args):
         return door.call(tool, args) if tool else None
     except call.CoreError as e:
         key = e.code == "config" or e.detail in ("HTTP_401", "HTTP_403")
-        raise Refusal("core_key" if key else "core_failed", f"算预算的服务{'没有钥匙，或者不认这把钥匙' if key else '没有答上来'}（{e.code}{f'，{e.detail}' if e.detail else ''}）", KEY if key else "openmax-meta doctor --live") from None
+        raise Refusal("core_key" if key else "core_failed", f"算预算、判好坏的服务{'没有钥匙，或者不认这把钥匙' if key else '没有答上来'}（{e.code}{f'，{e.detail}' if e.detail else ''}）", KEY if key else "openmax-meta doctor --live") from None
 
 
 def cash(n, cur):
@@ -32,10 +32,10 @@ def cash(n, cur):
     return {"amount": float(money.plain(n, cur)), "currency": cur}
 
 
-def weigh(days, start, monthly, cur):
-    """(seven weights, Monday first, 1 being an even day; why) for the week that begins on `start`, from one country's `days`."""
+def weigh(days, start, monthly, cur, sales=()):
+    """(seven weights, Monday first, 1 being an even day; why) for the week that begins on `start`, from one country's `days`; the days in `sales` are left out."""
     got = core("meta_plan_week_budget", {
-        "asOfDate": start.isoformat(), "monthBudget": cash(monthly, cur), "spentThisMonth": cash(0, cur), "saleDates": [],
+        "asOfDate": start.isoformat(), "monthBudget": cash(monthly, cur), "spentThisMonth": cash(0, cur), "saleDates": list(sales),
         "days": [{"date": d, "spend": cash(r["spend"], cur), "purchaseValue": cash(r["sales"], cur), "purchases": r["orders"]} for d, r in sorted(days.items())]})
     code = got["reasons"][0]["code"]
     if code == "BY_RESULTS" and len(set(got["weights"])) == 1:

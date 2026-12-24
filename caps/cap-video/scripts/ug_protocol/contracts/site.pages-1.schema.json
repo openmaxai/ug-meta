@@ -1,0 +1,260 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.8.9: the fields are what the capability already reads into its own site.pull/1 (ug/capabilities/website@72e35368:schemas/site.pull-1.schema.json); it does not export them yet. seo is no reader: its flows take the site's state from site.status/1.",
+  "$id": "site.pages-1.schema.json",
+  "title": "site.pages/1",
+  "description": "Every page of the client's site as its owner sees it, read from the source and not by crawling the public site, and the fields each kind of content takes.",
+  "x-contract": "site.pages/1",
+  "x-label": "网站现有页面",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "website-astro"
+  ],
+  "x-consumers": [
+    "website"
+  ],
+  "x-rules": [
+    "Each document is the whole site at one commit; the newest is enough.",
+    "What could not be read is null and has a warning; nothing is guessed.",
+    "The capability takes email addresses and phone numbers out of `title`, `description` and `text` before it writes the document, the company's own public ones too, and says so in `warnings`; so the text is for reading, and a page is never written back from it: `file_sha256` is the sha256 of the untouched file.",
+    "The first line of the file is `# site.pages/1`."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "read_at",
+    "head",
+    "branch",
+    "site",
+    "languages",
+    "default_language",
+    "collections",
+    "pages",
+    "warnings"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "produced_at": {
+      "description": "When the document was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "read_at": {
+      "description": "When the site was read (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "head": {
+      "description": "The commit that was read.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{40,64}$"
+    },
+    "branch": {
+      "description": "The branch the site is published from.",
+      "type": "string",
+      "minLength": 1
+    },
+    "site": {
+      "description": "The site's home address; null when the source does not say.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "languages": {
+      "description": "The site's languages, as the site writes them.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "default_language": {
+      "description": "The language shown when none is chosen.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "collections": {
+      "description": "Collection name to its folder and fields: the copy for a page of it has to fit them.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "description": "One collection.",
+        "required": [
+          "dir",
+          "fields"
+        ],
+        "properties": {
+          "dir": {
+            "description": "Its folder in the source.",
+            "type": "string",
+            "minLength": 1
+          },
+          "fields": {
+            "description": "Field name to what it takes; null when the fields could not be read.",
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": "object",
+              "description": "One field.",
+              "required": [
+                "type",
+                "required"
+              ],
+              "properties": {
+                "type": {
+                  "description": "The field's type in the site's own words.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "required": {
+                  "description": "A page must have it.",
+                  "type": "boolean"
+                },
+                "enum": {
+                  "description": "The only values it takes.",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "max": {
+                  "description": "The most characters it takes.",
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "pages": {
+      "description": "One row per page.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "One page.",
+        "required": [
+          "path",
+          "url",
+          "title",
+          "description",
+          "language",
+          "collection",
+          "hidden",
+          "file",
+          "file_sha256",
+          "text"
+        ],
+        "properties": {
+          "path": {
+            "description": "Its address inside the site.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "description": "Its full address.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "description": "Its title.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "description": "Its description for search engines.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "language": {
+            "description": "Its language.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "collection": {
+            "description": "The collection it belongs to; null for a page of its own.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hidden": {
+            "description": "A draft: visitors do not see it.",
+            "type": "boolean"
+          },
+          "file": {
+            "description": "Its source file; null when the page was seen only in the built site.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "file_sha256": {
+            "description": "The source file's SHA-256: `before` of a change to it in site.changes/1.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "text": {
+            "description": "Its text.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "warnings": {
+      "description": "What was not read, and what to look at.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "One warning.",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "description": "The warning's code.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "params": {
+            "description": "What it is about.",
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

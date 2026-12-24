@@ -1,0 +1,1042 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.8.37: for processes 3 and 4 of the role inbound, before any code; draft. v0.8.38: read and written by the code of inbound 0.2.0 and of leads 0.3.0 or company-research 0.1.0, so their `:planned` is gone. v0.8.42: optional `downstream`, `brand_listings` and `exclusive` of a candidate, and `told`, what the company said itself (process 8). v0.8.46: the lead store keeps the profiles and `told`: it is a reader and a writer; optional `asked_for` and `told[].lead_id`; a question is (`batch`, `request`), since a role numbers its requests afresh in each batch. v0.8.47: the role outbound reads the answers to its own questions (its process 2). v0.8.53: optional `register`, `in_charge`, `ways_in` and `linkedin_pages` of a candidate, and `spent`. v0.9.3: optional `canonical_source` on a headcount statement; no key changed, so still /1.",
+  "$id": "company.profile-1.schema.json",
+  "title": "company.profile/1",
+  "description": "What was found about each company asked: the companies it may be, what each one's site says, whom it sells to and how big it is, every fact with its page, words and year; and, apart from those, what the company said itself.",
+  "x-contract": "company.profile/1",
+  "x-label": "公司资料",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "pseudonymous",
+  "x-personal-fields": [
+    "asked_for[].lead_ids",
+    "profiles[].candidates[].in_charge.statements[].contact_id",
+    "told[].lead_id"
+  ],
+  "x-producer": [
+    "company-research",
+    "inbound:planned",
+    "leads:planned"
+  ],
+  "x-consumers": [
+    "inbound",
+    "leads:planned",
+    "outbound"
+  ],
+  "x-rules": [
+    "One file is one hand-over, in its own directory: partitioned by `batch`. A question is (`batch`, `request`): the file that answers a company.lookup/1 carries that file's `batch`, and the same `request` in another batch is another question. A reader reads every batch and keeps each question once, the one looked up later winning. A profile was looked up at its `researched_at`, or without one at its file's `produced_at`; the lead store writes `researched_at` on every profile it hands back, so that a copy never counts as new research.",
+    "Every fact carries its page, the page's own words and a year; a fact without them is not in the file.",
+    "What was looked for and not found is written: `searched` for the company itself, a finding's `outcome` for each question about it. `candidates` is [] when no company was found.",
+    "A finding with `outcome` `found` has statements; any other has none.",
+    "No person's name, email address or telephone number is in this file, in a quote either: a writer cuts it out of the words or leaves the statement out. `ways_in[].value` alone may be an email address or number, and only the company's own (info@, the switchboard), as in prospect.list/1.",
+    "`in_charge[].contact_id` is a pseudonym made on this installation: `contact_id` joins to nothing outside it, and prospect.request/1 and prospect.list/1 of the same writer mean the same person by it. The name stays in `record`; so there is no `quote`, and `title` is the source's words.",
+    "Two candidates or companies with the same `register[].country`, `register` and `number` are one company. A number on the page that is somebody else's (the site's host, its web agency) is not written.",
+    "`linkedin_pages` and `ways_in` are written as in prospect.list/1.",
+    "`size.headcount.statements[].canonical_source` is for a statement read on a LinkedIn company page (`kind` `stated_band` or `members`): the page's own official address, so two addresses of one page (the numbered one and the named one) can be told as one. A reader compares it with another `canonical_source` to tell one page from two; `source` is still the address that was read and keeps its meaning.",
+    "The file decides nothing: which candidate is the company, and whether it fits, are the reader's.",
+    "`told` is what the company said itself, in our own words and with the day it said it; no page, and never the words of its letter. The role writes it, in a file of its own with `profiles` [].",
+    "`told` adds up: a reader keeps every row from every file, each (`lead_id`, `item`, `kind`, `on`, `claim`) once, and a row without `lead_id` by its file's `batch` and its `request` in that place, and a later file that lacks a row takes it away from nobody. Two rows that say different things of one `item` both stay, each with its day; no reader picks one by itself. None replaces what a public page says: where the two disagree both stay.",
+    "`asked_for` ties a question to the leads it was asked for. `batch` is that of the file whose `profiles` hold the answer; `lead_ids` are the lead store's ids, pseudonyms on this installation. The role writes it for what it asked, in a file of its own with `profiles` []; the lead store writes it beside the profiles it hands back.",
+    "A reader that keeps profiles by lead keeps, for each lead, the researched facts looked up latest among the questions asked for it: a newer profile replaces what was looked up, and never touches `told`.",
+    "`told[].lead_id`: the `lead_id` of the lead whose person said it, the lead store's pseudonym on this installation. A writer writes it on every row it hands to the lead store; a reader that deletes people keeps no `told` row without it.",
+    "A deleted person takes with them the `told` rows of their leads, and their ids out of `asked_for`, from the store and from every file the deleting pack wrote (protocol 12.2). What was read on public pages may stay, also when no lead is left that it was asked for. From then on the deleter takes no `told` row and no `asked_for` id of a deleted lead, from whatever file.",
+    "A deleted person who is in `in_charge` goes out of it, in the store and in every file the deleting pack wrote, and the record behind `record` is deleted by the pack that keeps it; an `in_charge` left with no statement is left out whole.",
+    "A file the lead store hands back gives each profile a `request` unique in that file, and names its leads in `asked_for`."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "batch",
+    "profiles"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "batch": {
+      "description": "This hand-over's id, new for each file.",
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "profiles": {
+      "description": "One answer for each question.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "request",
+          "candidates",
+          "searched"
+        ],
+        "properties": {
+          "request": {
+            "description": "The `request` of the company.lookup/1 row.",
+            "type": "string",
+            "minLength": 1
+          },
+          "candidates": {
+            "description": "The companies it may be.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "company",
+                "pages",
+                "matched_on"
+              ],
+              "properties": {
+                "company": {
+                  "description": "The company's name as the source writes it.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "country": {
+                  "description": "ISO 3166-1 alpha-2.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[A-Z]{2}$"
+                },
+                "site": {
+                  "description": "The company's own site.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^https?://"
+                },
+                "matched_on": {
+                  "description": "What of the question this company agrees with; who it is stays the asker's judgement.",
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "name",
+                      "domain",
+                      "region",
+                      "business"
+                    ]
+                  }
+                },
+                "pages": {
+                  "description": "The pages that show this company.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "kind",
+                      "quote",
+                      "source",
+                      "year",
+                      "year_from",
+                      "read"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "description": "What the page is.",
+                        "type": "string",
+                        "minLength": 1,
+                        "enum": [
+                          "site",
+                          "registry",
+                          "linkedin",
+                          "directory"
+                        ]
+                      },
+                      "quote": {
+                        "description": "The source's own words, about the company, naming no person.",
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "source": {
+                        "description": "The public page the words are on.",
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "^https?://"
+                      },
+                      "year": {
+                        "description": "The year the source gives for the words; when it gives none, the year they were read.",
+                        "type": "integer",
+                        "minimum": 1900
+                      },
+                      "year_from": {
+                        "description": "`stated`: the source gives the year; `read`: it gives none and `year` is when it was read.",
+                        "type": "string",
+                        "minLength": 1,
+                        "enum": [
+                          "stated",
+                          "read"
+                        ]
+                      },
+                      "read": {
+                        "description": "`page`: the words were read on the page; `snippet`: only in a search result's extract.",
+                        "type": "string",
+                        "minLength": 1,
+                        "enum": [
+                          "page",
+                          "snippet"
+                        ]
+                      }
+                    }
+                  },
+                  "minItems": 1
+                },
+                "site_facts": {
+                  "type": "object",
+                  "required": [
+                    "sells",
+                    "brands",
+                    "customers",
+                    "coverage",
+                    "service"
+                  ],
+                  "properties": {
+                    "sells": {
+                      "description": "What it sells.",
+                      "$ref": "#/$defs/finding"
+                    },
+                    "brands": {
+                      "description": "Which brands it represents.",
+                      "$ref": "#/$defs/finding"
+                    },
+                    "customers": {
+                      "description": "Who its customers are.",
+                      "$ref": "#/$defs/finding"
+                    },
+                    "coverage": {
+                      "description": "Which area it covers.",
+                      "$ref": "#/$defs/finding"
+                    },
+                    "service": {
+                      "description": "Whether it repairs or services what it sells.",
+                      "$ref": "#/$defs/finding"
+                    }
+                  },
+                  "description": "Five things read on the company's own site; absent when no site was found."
+                },
+                "size": {
+                  "type": "object",
+                  "required": [
+                    "headcount",
+                    "technicians"
+                  ],
+                  "properties": {
+                    "headcount": {
+                      "description": "The number of people, one statement for each source that gives one.",
+                      "type": "object",
+                      "required": [
+                        "outcome"
+                      ],
+                      "properties": {
+                        "outcome": {
+                          "description": "`found`: a source says it; `not_stated`: the sources were read and do not say; `not_read`: nothing could be read.",
+                          "type": "string",
+                          "minLength": 1,
+                          "enum": [
+                            "found",
+                            "not_stated",
+                            "not_read"
+                          ]
+                        },
+                        "statements": {
+                          "description": "What each source gives; present when `found`, absent otherwise.",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "min",
+                              "kind",
+                              "quote",
+                              "source",
+                              "year",
+                              "year_from",
+                              "read"
+                            ],
+                            "properties": {
+                              "min": {
+                                "description": "The low end.",
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "max": {
+                                "description": "The high end; absent when the source gives none.",
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "kind": {
+                                "description": "`stated_band`: a band the company states; `stated_count`: a number a source states; `members`: LinkedIn members naming it, a lower bound.",
+                                "type": "string",
+                                "minLength": 1,
+                                "enum": [
+                                  "stated_band",
+                                  "stated_count",
+                                  "members"
+                                ]
+                              },
+                              "quote": {
+                                "description": "The source's own words, about the company, naming no person.",
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "source": {
+                                "description": "The public page the words are on.",
+                                "type": "string",
+                                "minLength": 1,
+                                "pattern": "^https?://"
+                              },
+                              "canonical_source": {
+                                "description": "A LinkedIn company page's own official address, taken from the page's `<link rel=\"canonical\">` or `og:url`: `https://linkedin.com/company/<slug>`, optionally with a country subdomain. Absent when the page names none or the address is not of that form. `source` stays the address that was read.",
+                                "type": "string",
+                                "pattern": "^https://(?:[a-z]{2,3}\\.)?linkedin\\.com/company/[^/?#]+/?$"
+                              },
+                              "year": {
+                                "description": "The year the source gives for the words; when it gives none, the year they were read.",
+                                "type": "integer",
+                                "minimum": 1900
+                              },
+                              "year_from": {
+                                "description": "`stated`: the source gives the year; `read`: it gives none and `year` is when it was read.",
+                                "type": "string",
+                                "minLength": 1,
+                                "enum": [
+                                  "stated",
+                                  "read"
+                                ]
+                              },
+                              "read": {
+                                "description": "`page`: the words were read on the page; `snippet`: only in a search result's extract.",
+                                "type": "string",
+                                "minLength": 1,
+                                "enum": [
+                                  "page",
+                                  "snippet"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "note": {
+                          "description": "Why nothing was found or read, in plain words.",
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "technicians": {
+                      "description": "Whether it has technical or repair staff.",
+                      "$ref": "#/$defs/finding"
+                    },
+                    "turnover": {
+                      "description": "Its turnover, to check the headcount against.",
+                      "$ref": "#/$defs/finding"
+                    }
+                  },
+                  "description": "How big the company is."
+                },
+                "downstream": {
+                  "type": "object",
+                  "required": [
+                    "outcome"
+                  ],
+                  "description": "Whom the company sells to or serves, one statement for each class of site or customer; for one that buys for itself, its own sites.",
+                  "properties": {
+                    "outcome": {
+                      "description": "`found`: a source says it; `not_stated`: the sources were read and do not say; `not_read`: nothing could be read.",
+                      "type": "string",
+                      "minLength": 1,
+                      "enum": [
+                        "found",
+                        "not_stated",
+                        "not_read"
+                      ]
+                    },
+                    "statements": {
+                      "description": "The classes found; present when `found`, absent otherwise.",
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/downstream"
+                      }
+                    },
+                    "note": {
+                      "description": "Why nothing was found or read, in plain words.",
+                      "type": "string"
+                    }
+                  }
+                },
+                "brand_listings": {
+                  "description": "Brands that list it as their dealer on their own pages, each statement naming them in `brands`; what its own site says is `site_facts.brands`.",
+                  "$ref": "#/$defs/finding"
+                },
+                "exclusive": {
+                  "description": "An agreement that keeps it to one brand or one brand to it; written only when a source says so.",
+                  "$ref": "#/$defs/finding"
+                },
+                "register": {
+                  "type": "object",
+                  "required": [
+                    "outcome"
+                  ],
+                  "properties": {
+                    "outcome": {
+                      "description": "`found`: a source says it; `not_stated`: the sources were read and do not say; `not_read`: nothing could be read.",
+                      "type": "string",
+                      "minLength": 1,
+                      "enum": [
+                        "found",
+                        "not_stated",
+                        "not_read"
+                      ]
+                    },
+                    "statements": {
+                      "description": "What the sources say; present when `found`, absent otherwise.",
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "register",
+                          "number",
+                          "country",
+                          "quote",
+                          "source",
+                          "year",
+                          "year_from",
+                          "read"
+                        ],
+                        "properties": {
+                          "register": {
+                            "description": "The register's name as the source writes it, with its court or office when it has one.",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "number": {
+                            "description": "The number in that register, as the register writes it.",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "country": {
+                            "description": "The country of the register, ISO 3166-1 alpha-2.",
+                            "type": "string",
+                            "pattern": "^[A-Z]{2}$"
+                          },
+                          "legal_name": {
+                            "description": "The company's name in the register or on its legal page; absent when it is no more than one person's own name.",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "active": {
+                            "description": "Whether the register says it still trades; absent when only the company's own page was read.",
+                            "type": "boolean"
+                          },
+                          "quote": {
+                            "description": "The source's own words, about the company, naming no person.",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "source": {
+                            "description": "The public page the words are on.",
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "^https?://"
+                          },
+                          "year": {
+                            "description": "The year the source gives for the words; when it gives none, the year they were read.",
+                            "type": "integer",
+                            "minimum": 1900
+                          },
+                          "year_from": {
+                            "description": "`stated`: the source gives the year; `read`: it gives none and `year` is when it was read.",
+                            "type": "string",
+                            "minLength": 1,
+                            "enum": [
+                              "stated",
+                              "read"
+                            ]
+                          },
+                          "read": {
+                            "description": "`page`: the words were read on the page; `snippet`: only in a search result's extract.",
+                            "type": "string",
+                            "minLength": 1,
+                            "enum": [
+                              "page",
+                              "snippet"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "note": {
+                      "description": "Why nothing was found or read, in plain words.",
+                      "type": "string"
+                    }
+                  },
+                  "description": "The company's entries in official registers, read on its legal page or in the register."
+                },
+                "in_charge": {
+                  "type": "object",
+                  "required": [
+                    "outcome"
+                  ],
+                  "properties": {
+                    "outcome": {
+                      "description": "`found`: a source says it; `not_stated`: the sources were read and do not say; `not_read`: nothing could be read.",
+                      "type": "string",
+                      "minLength": 1,
+                      "enum": [
+                        "found",
+                        "not_stated",
+                        "not_read"
+                      ]
+                    },
+                    "statements": {
+                      "description": "What the sources say; present when `found`, absent otherwise.",
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "contact_id",
+                          "title",
+                          "role",
+                          "record",
+                          "source",
+                          "year",
+                          "year_from",
+                          "read"
+                        ],
+                        "properties": {
+                          "contact_id": {
+                            "description": "A pseudonym of the person.",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "title": {
+                            "description": "The position in the source's own words, without the name.",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "role": {
+                            "description": "What the position is: `represents`: acts for the company by law (Geschäftsführer, gérant, director); `owner`; `manager`: leads it or a part of it without that; `other`.",
+                            "type": "string",
+                            "minLength": 1,
+                            "enum": [
+                              "represents",
+                              "owner",
+                              "manager",
+                              "other"
+                            ]
+                          },
+                          "record": {
+                            "description": "Where the full record, the name with it, is on this installation (a file and row), never a URL.",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "source": {
+                            "description": "The public page the words are on.",
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "^https?://"
+                          },
+                          "year": {
+                            "description": "The year the source gives for the words; when it gives none, the year they were read.",
+                            "type": "integer",
+                            "minimum": 1900
+                          },
+                          "year_from": {
+                            "description": "`stated`: the source gives the year; `read`: it gives none and `year` is when it was read.",
+                            "type": "string",
+                            "minLength": 1,
+                            "enum": [
+                              "stated",
+                              "read"
+                            ]
+                          },
+                          "read": {
+                            "description": "`page`: the words were read on the page; `snippet`: only in a search result's extract.",
+                            "type": "string",
+                            "minLength": 1,
+                            "enum": [
+                              "page",
+                              "snippet"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "note": {
+                      "description": "Why nothing was found or read, in plain words.",
+                      "type": "string"
+                    }
+                  },
+                  "description": "Who answers for the company, never named here: from its legal page, then from the register."
+                },
+                "ways_in": {
+                  "description": "How the company itself says it can be reached, read on its own site; no person's.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "kind",
+                      "value",
+                      "page"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "description": "What it is; `form`: a page with a form to write to the company, `legal_page`: the page that names who answers for the company.",
+                        "type": "string",
+                        "minLength": 1,
+                        "enum": [
+                          "form",
+                          "contact_page",
+                          "team_page",
+                          "legal_page",
+                          "email",
+                          "phone"
+                        ]
+                      },
+                      "value": {
+                        "description": "The address of the form or page itself, the email address, or the number as the site writes it.",
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "page": {
+                        "description": "The page it was read on; for a page that another page links to, the linking page or the page itself.",
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "^https?://"
+                      }
+                    }
+                  }
+                },
+                "linkedin_pages": {
+                  "description": "LinkedIn company pages that may be its own, best first.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "url",
+                      "name",
+                      "from"
+                    ],
+                    "properties": {
+                      "url": {
+                        "description": "The page.",
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "^https?://"
+                      },
+                      "name": {
+                        "description": "The name the search result shows.",
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "quote": {
+                        "description": "The words the search result shows.",
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "country": {
+                        "description": "The country of the page's address, when it has one.",
+                        "type": "string",
+                        "pattern": "^[A-Z]{2}$"
+                      },
+                      "from": {
+                        "description": "Its own site, given in the request, or a search.",
+                        "type": "string",
+                        "minLength": 1,
+                        "enum": [
+                          "site",
+                          "search"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "searched": {
+            "description": "Where the writer looked, found or not.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "source",
+                "outcome"
+              ],
+              "properties": {
+                "source": {
+                  "description": "The source's name, e.g. a register, a directory, the company's site.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "url": {
+                  "description": "The page or search asked.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^https?://"
+                },
+                "outcome": {
+                  "description": "What it gave; `not_called`: a source listed but not asked, e.g. a paid one.",
+                  "type": "string",
+                  "minLength": 1,
+                  "enum": [
+                    "found",
+                    "nothing",
+                    "unreachable",
+                    "timed_out",
+                    "not_called"
+                  ]
+                }
+              }
+            },
+            "minItems": 1
+          },
+          "researched_at": {
+            "description": "When it was looked up, when that is not the file's `produced_at` (RFC 3339).",
+            "type": "string",
+            "format": "date-time",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "asked_for": {
+      "description": "Which leads each question was asked for.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "batch",
+          "request",
+          "lead_ids"
+        ],
+        "properties": {
+          "batch": {
+            "description": "The `batch` of the file that holds the answer.",
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "request": {
+            "description": "The `request` of the question.",
+            "type": "string",
+            "minLength": 1
+          },
+          "lead_ids": {
+            "description": "The lead store's ids of the leads it was asked for.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "told": {
+      "description": "What companies said themselves.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "item",
+          "claim",
+          "on"
+        ],
+        "properties": {
+          "request": {
+            "description": "The `request` of the company.lookup/1 row; absent when nothing was looked up for this lead.",
+            "type": "string",
+            "minLength": 1
+          },
+          "lead_id": {
+            "description": "The lead whose person said it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "item": {
+            "description": "What it answers.",
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "company",
+              "site",
+              "sells",
+              "brands",
+              "exclusive",
+              "customers",
+              "downstream",
+              "coverage",
+              "service",
+              "headcount",
+              "technicians",
+              "turnover"
+            ]
+          },
+          "claim": {
+            "description": "The answer, in our own words.",
+            "type": "string",
+            "minLength": 1
+          },
+          "on": {
+            "description": "The day the company said it.",
+            "type": "string",
+            "minLength": 1,
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "kind": {
+            "description": "One class of site or customer, in our own words.",
+            "type": "string",
+            "minLength": 1
+          },
+          "count": {
+            "description": "How many of them; absent when not said.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "area_m2": {
+            "description": "Their floor area in square metres; absent when not said.",
+            "type": "number",
+            "minimum": 0
+          },
+          "buys": {
+            "description": "What they buy from it now; absent when not said.",
+            "type": "string",
+            "minLength": 1
+          },
+          "own": {
+            "description": "True when these are the company's own sites, not its customers'.",
+            "type": "boolean"
+          },
+          "min": {
+            "description": "The low end of the number of people, for `headcount`.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "max": {
+            "description": "The high end; absent when not said.",
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "if": {
+          "properties": {
+            "item": {
+              "description": "The answer is a downstream class.",
+              "const": "downstream"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "kind"
+          ]
+        },
+        "anyOf": [
+          {
+            "required": [
+              "request"
+            ]
+          },
+          {
+            "required": [
+              "lead_id"
+            ]
+          }
+        ]
+      }
+    },
+    "spent": {
+      "description": "The most this file's look-ups can have cost, at the list price.",
+      "type": "object",
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "properties": {
+        "amount": {
+          "description": "The amount.",
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "description": "ISO 4217.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "required": [
+        "outcome"
+      ],
+      "properties": {
+        "outcome": {
+          "description": "`found`: a source says it; `not_stated`: the sources were read and do not say; `not_read`: nothing could be read.",
+          "type": "string",
+          "minLength": 1,
+          "enum": [
+            "found",
+            "not_stated",
+            "not_read"
+          ]
+        },
+        "statements": {
+          "description": "What the sources say; present when `found`, absent otherwise.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/statement"
+          }
+        },
+        "note": {
+          "description": "Why nothing was found or read, in plain words.",
+          "type": "string"
+        }
+      },
+      "description": "One question about a company and its answer with evidence."
+    },
+    "statement": {
+      "type": "object",
+      "required": [
+        "claim",
+        "quote",
+        "source",
+        "year",
+        "year_from",
+        "read"
+      ],
+      "properties": {
+        "claim": {
+          "description": "The fact, in our own words.",
+          "type": "string",
+          "minLength": 1
+        },
+        "quote": {
+          "description": "The source's own words, about the company, naming no person.",
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "description": "The public page the words are on.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^https?://"
+        },
+        "year": {
+          "description": "The year the source gives for the words; when it gives none, the year they were read.",
+          "type": "integer",
+          "minimum": 1900
+        },
+        "year_from": {
+          "description": "`stated`: the source gives the year; `read`: it gives none and `year` is when it was read.",
+          "type": "string",
+          "minLength": 1,
+          "enum": [
+            "stated",
+            "read"
+          ]
+        },
+        "read": {
+          "description": "`page`: the words were read on the page; `snippet`: only in a search result's extract.",
+          "type": "string",
+          "minLength": 1,
+          "enum": [
+            "page",
+            "snippet"
+          ]
+        },
+        "brands": {
+          "description": "The brand names the words mention.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "description": "One fact with its evidence."
+    },
+    "downstream": {
+      "type": "object",
+      "description": "One class of site or customer, with its evidence.",
+      "required": [
+        "kind",
+        "quote",
+        "source",
+        "year",
+        "year_from",
+        "read"
+      ],
+      "properties": {
+        "kind": {
+          "description": "One class of site or customer, in our own words.",
+          "type": "string",
+          "minLength": 1
+        },
+        "count": {
+          "description": "How many of them; absent when not said.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "area_m2": {
+          "description": "Their floor area in square metres; absent when not said.",
+          "type": "number",
+          "minimum": 0
+        },
+        "buys": {
+          "description": "What they buy from it now; absent when not said.",
+          "type": "string",
+          "minLength": 1
+        },
+        "own": {
+          "description": "True when these are the company's own sites, not its customers'.",
+          "type": "boolean"
+        },
+        "quote": {
+          "description": "The source's own words, about the company, naming no person.",
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "description": "The public page the words are on.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^https?://"
+        },
+        "year": {
+          "description": "The year the source gives for the words; when it gives none, the year they were read.",
+          "type": "integer",
+          "minimum": 1900
+        },
+        "year_from": {
+          "description": "`stated`: the source gives the year; `read`: it gives none and `year` is when it was read.",
+          "type": "string",
+          "minLength": 1,
+          "enum": [
+            "stated",
+            "read"
+          ]
+        },
+        "read": {
+          "description": "`page`: the words were read on the page; `snippet`: only in a search result's extract.",
+          "type": "string",
+          "minLength": 1,
+          "enum": [
+            "page",
+            "snippet"
+          ]
+        }
+      }
+    }
+  }
+}

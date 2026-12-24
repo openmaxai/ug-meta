@@ -1,0 +1,59 @@
+# scene.brief/1
+{
+  "ad_must": "show the garment as worn, with its true colour and cut, in one place the buyer already goes",
+  "ad_must_not": "present the person as a customer or a review; claim anything outside the confirmed claims scope; copy a competitor's face, line, music or signature cue",
+  "arm": "test",
+  "control": "the shop's own photo of the same product, in the same ad set",
+  "executions_wanted": {
+    "at_least": 2,
+    "why": "one picture tests the picture, not the idea: the idea needs different pictures of the same scene"
+  },
+  "hypothesis": {
+    "because": "she worries it only looks good on a model",
+    "but": "the plain catalogue picture is clicked and bought at least as often",
+    "line": "How the garment falls and moves on a body of a normal build makes the buyer judge how it would look on her"
+  },
+  "hypothesis_id": "H4",
+  "hypothesis_version": 1,
+  "market": "sg",
+  "never_copy": [
+    "a competitor's face",
+    "a competitor's line",
+    "a competitor's music",
+    "a competitor's signature cue"
+  ],
+  "origin": "draft",
+  "person": {
+    "style": {
+      "id": "walking",
+      "meaning": "in motion, seen from the side or behind"
+    }
+  },
+  "produced_at": "2026-12-15T02:20:00Z",
+  "producer": "insight",
+  "product": "demo-linen-dress",
+  "product_shown": {
+    "must_match": "the garment as the shop's photo shows it",
+    "product": "demo-linen-dress",
+    "worn": true
+  },
+  "scene": {
+    "light": {
+      "id": "bright_natural",
+      "meaning": "daylight, no flash"
+    },
+    "moment": "M1",
+    "place": {
+      "id": "street_corner",
+      "meaning": "a street or crossing in daylight"
+    }
+  },
+  "serves": {
+    "job": null,
+    "moment": "M1",
+    "segment": "S1"
+  },
+  "source_ids": [],
+  "trust": "guess",
+  "use": "test_arm_only"
+}

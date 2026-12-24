@@ -1,0 +1,17 @@
+# creative.score/1
+{
+  "producer": "measure",
+  "produced_at": "2026-12-08T09:00:00Z",
+  "thresholds": {"mature_min_spend": {"value": 100, "source": "default"}},
+  "scores": [
+    {
+      "creative": "DEMO-C1",
+      "account": "demo-account-1",
+      "period": {"from": "2026-12-01", "to": "2026-12-07"},
+      "score": 72,
+      "mature": true,
+      "scored_at": "2026-12-07T18:00:00Z",
+      "scorer": "measure"
+    }
+  ]
+}

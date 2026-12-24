@@ -1,0 +1,319 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The voice capability records the result of a voice.order/1 order, with the produced audio or the reason it was not made.",
+  "$id": "voice.result-1.schema.json",
+  "title": "voice.result/1",
+  "description": "What the voice capability hands back for one voice.order/1 order: the audio file and where each line falls in it, or why it was not made, and what was paid under which grant.",
+  "x-contract": "voice.result/1",
+  "x-label": "配音结果",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "voice:planned"
+  ],
+  "x-consumers": [
+    "video-creative",
+    "video:planned"
+  ],
+  "x-rules": [
+    "One document answers one order, partitioned by it (protocol 3.5): exchange/voice.result/1/voice.<order>/<day>.json, the order id being the key as it stands. The files it names lie beside it with exactly the bytes and sha256 it states and, like it, are written once; a redone one is a new day or -rNN folder, never an overwrite.",
+    "`state` done names the audio file and gives a line entry for every line of the order, by the same id; `state` refused names no file and says why in one sentence. There is no partial reading: an order of which one line cannot be read is refused as a whole, naming the line.",
+    "Line times are measured on the delivered audio, in milliseconds from its first sample; with fit total or lines the audio starts at 0 of the video's time line, so the times are on that line too. A line whose measured times miss the ordered start_ms..end_ms by more than the capability's tolerance is a `warnings` entry, not a silent shift.",
+    "`spend` lists what was paid for this order, one entry per grant id; [] means nothing was paid. A retried call that the provider billed counts again.",
+    "`subtitles`, when present, is an SRT file beside the document whose cue times are the measured line times: what a maker burns or ships instead of the ordered times.",
+    "The first line of the file is `# voice.result/1`."
+  ],
+  "$defs": {
+    "time": {
+      "description": "A moment, RFC 3339 date-time with its offset (Z or +hh:mm).",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "sha256": {
+      "description": "One file's SHA-256, 64 lower-case hex digits.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "currency": {
+      "description": "An ISO 4217 alphabetic code (CNY, USD).",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "request": {
+      "description": "The request the order is made for: the scope a spend.grant/1 grant pays for (x-rules).",
+      "type": "object",
+      "required": [
+        "producer",
+        "request_id"
+      ],
+      "properties": {
+        "producer": {
+          "description": "The role whose request it is (for work no other role asked for, the role that orders it).",
+          "type": "string",
+          "minLength": 1
+        },
+        "request_id": {
+          "description": "That request's id.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "file": {
+      "description": "A file beside this document.",
+      "type": "object",
+      "required": [
+        "file",
+        "sha256"
+      ],
+      "properties": {
+        "file": {
+          "description": "The file's name in the document's folder, no slash.",
+          "type": "string",
+          "pattern": "^[^/\\\\]+$"
+        },
+        "sha256": {
+          "description": "The file's SHA-256.",
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "order",
+    "request",
+    "state",
+    "spend"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's own mark, voice.result/1, repeated inside the document.",
+      "const": "voice.result/1"
+    },
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written.",
+      "$ref": "#/$defs/time"
+    },
+    "order": {
+      "description": "The voice.order/1 orders[].order answered.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_]*$",
+      "maxLength": 120
+    },
+    "request": {
+      "description": "The order's request, passed on unchanged.",
+      "$ref": "#/$defs/request"
+    },
+    "state": {
+      "description": "How the order ended.",
+      "enum": [
+        "done",
+        "refused"
+      ]
+    },
+    "why": {
+      "description": "On a refused order: one sentence on why, naming the check that failed.",
+      "type": "string",
+      "minLength": 1
+    },
+    "provider": {
+      "description": "The provider and model that read it (spend.quote/1 providers[].id).",
+      "type": "string",
+      "minLength": 1
+    },
+    "voice": {
+      "description": "The id of the voice that read it (voice.order/1 orders[].voice.id).",
+      "type": "string",
+      "minLength": 1
+    },
+    "audio": {
+      "description": "On a done order: the audio file.",
+      "type": "object",
+      "required": [
+        "file",
+        "sha256",
+        "duration_ms",
+        "format"
+      ],
+      "properties": {
+        "file": {
+          "description": "The file's name in the document's folder, no slash.",
+          "type": "string",
+          "pattern": "^[^/\\\\]+$"
+        },
+        "sha256": {
+          "description": "The file's SHA-256.",
+          "$ref": "#/$defs/sha256"
+        },
+        "duration_ms": {
+          "description": "The audio's length in milliseconds, as measured.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "format": {
+          "description": "The file's format.",
+          "enum": [
+            "wav",
+            "mp3"
+          ]
+        },
+        "sample_rate": {
+          "description": "Samples per second, as measured.",
+          "type": "integer",
+          "minimum": 8000
+        },
+        "loudness_lufs": {
+          "description": "The audio's integrated loudness as measured, in LUFS.",
+          "type": "number"
+        }
+      }
+    },
+    "lines": {
+      "description": "On a done order: where each ordered line falls in the audio.",
+      "type": "array",
+      "items": {
+        "description": "One line.",
+        "type": "object",
+        "required": [
+          "id",
+          "start_ms",
+          "end_ms"
+        ],
+        "properties": {
+          "id": {
+            "description": "The line's id in the order.",
+            "type": "string",
+            "minLength": 1
+          },
+          "start_ms": {
+            "description": "Where the reading of the line starts, in milliseconds from the audio's first sample.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "end_ms": {
+            "description": "Where it ends, in milliseconds; after start_ms.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "tempo": {
+            "description": "The speed-up (above 1) or slow-down (below 1) applied to fit this line; absent means none.",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "words": {
+            "description": "Where each word falls, for word-by-word subtitles; absent when the provider reports none.",
+            "type": "array",
+            "items": {
+              "description": "One word.",
+              "type": "object",
+              "required": [
+                "text",
+                "start_ms",
+                "end_ms"
+              ],
+              "properties": {
+                "text": {
+                  "description": "The word.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "start_ms": {
+                  "description": "Start, in milliseconds from the audio's first sample.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "end_ms": {
+                  "description": "End, in milliseconds; after start_ms.",
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "subtitles": {
+      "description": "An SRT file with the measured line times (x-rules); absent when none was written.",
+      "$ref": "#/$defs/file"
+    },
+    "ai_generated": {
+      "description": "Whether the audio is AI-generated, as the capability declares it: true it is, false it is not, absent not declared (never read as false). The producer of the final video uses it to add an on-screen AI label (and the platform declaration).",
+      "type": "boolean"
+    },
+    "spend": {
+      "description": "What was paid, one entry per grant id, from the capability's own record of payments (spend.grant/1 x-rules 4); [] when nothing was paid.",
+      "type": "array",
+      "items": {
+        "description": "The payments under one grant.",
+        "type": "object",
+        "required": [
+          "grant",
+          "amount",
+          "currency",
+          "calls"
+        ],
+        "properties": {
+          "grant": {
+            "description": "The spend.grant/1 grants[].id paid under.",
+            "type": "string",
+            "minLength": 1
+          },
+          "amount": {
+            "description": "The total paid, in the currency's major unit.",
+            "type": "number",
+            "minimum": 0
+          },
+          "currency": {
+            "description": "The grant's currency.",
+            "$ref": "#/$defs/currency"
+          },
+          "calls": {
+            "description": "How many paid calls this is, retries the provider billed included; for a rented machine, the number of rentals.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "quote": {
+            "description": "The spend.quote/1 `quote` the payments were counted at.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "warnings": {
+      "description": "Automatic checks the audio did not pass; it is still delivered and whoever uses it decides.",
+      "type": "array",
+      "items": {
+        "description": "One check.",
+        "type": "object",
+        "required": [
+          "check",
+          "detail"
+        ],
+        "properties": {
+          "check": {
+            "description": "The check's name, as the capability calls it (for example line_off_time, loudness).",
+            "type": "string",
+            "minLength": 1
+          },
+          "detail": {
+            "description": "What did not pass, in words a person can read.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,188 @@
+{
+ "$schema": "../../schemas/motions-1.schema.json",
+ "proves": {
+  "drape": "垂感、摆动",
+  "fit": "版型",
+  "length": "长度",
+  "part": "指出一个部位",
+  "hand_feel": "手感",
+  "thickness": "厚薄",
+  "loft": "蓬松",
+  "rebound": "回弹",
+  "pocket": "口袋",
+  "collar": "领子",
+  "inside": "里面、内衬",
+  "back": "背面"
+ },
+ "rules": [
+  "先写这一镜要证明产品的哪一点，再选能证明它的最小动作；写不出就不拍。",
+  "让产品动，人只做引起它的那个动作。",
+  "一镜一个动作，分准备、移动、停稳三段，各写秒数；停稳至少 0.8 秒。",
+  "人动时镜头锁定，或只跟着人同速移动，不另外推拉。",
+  "起始画面里必须已经看得见要展示的部位；画面里没有的，模型会自己编。",
+  "要给人看画面里没有的一面，用那一面的真实图片另起一镜，不靠转身带出来；没有那一面的图就不展示。",
+  "写清哪只手、碰哪里、怎么离开；手只碰看得见的表面和边缘，不翻开、不捏变形。"
+ ],
+ "cards": [
+  {
+   "id": "walk_settle",
+   "proves": [
+    "drape"
+   ],
+   "start_frame": "全身或腰部以下都在画面里，产品下摆看得见",
+   "action": "走三步，停下，重心落到一侧，等产品的摆动停稳",
+   "camera": "腰高，与人同速后退",
+   "avoid": "不转身，镜头不另外推拉",
+   "forms": {
+    "worn": "tested"
+   },
+   "seen": "3 条都成立；站住以后脚和重心还会有一点微动",
+   "tried_with_generate": true
+  },
+  {
+   "id": "side_to_front",
+   "proves": [
+    "fit",
+    "length"
+   ],
+   "start_frame": "人侧面站住，产品从上到下都看得见；另备真实正面图核对",
+   "action": "侧面停 1 秒，用 2 秒转到正面，停 1 秒",
+   "camera": "腰高，锁定",
+   "avoid": "不转过正面；正面没有真实图片就不用",
+   "forms": {
+    "worn": "tested_limited"
+   },
+   "seen": "1 条成立；转到正面时会编出原图没有的细节，要拿正面图核对",
+   "tried_with_generate": false
+  },
+  {
+   "id": "front_to_side",
+   "proves": [
+    "fit"
+   ],
+   "start_frame": "人正面站住，产品从上到下都看得见",
+   "action": "从正面转到侧面，停住",
+   "camera": "腰高，锁定",
+   "avoid": "不露出背面",
+   "forms": {
+    "worn": "failed"
+   },
+   "seen": "1 条不成立：转过了头，露出背面",
+   "tried_with_generate": false
+  },
+  {
+   "id": "touch_stroke",
+   "proves": [
+    "part"
+   ],
+   "start_frame": "要指出的部位正对镜头，手在口袋里或身侧",
+   "action": "手抬起，贴着表面向下抚一次，离开",
+   "camera": "中近景，锁定",
+   "avoid": "不用来说明蓬松；不按、不抓",
+   "forms": {
+    "worn": "tested_limited",
+    "held": "untested",
+    "placed": "untested"
+   },
+   "seen": "2 条：能指出部位；表面没有陷下和回弹，证明不了蓬松",
+   "tried_with_generate": false
+  },
+  {
+   "id": "grab_release",
+   "proves": [
+    "loft",
+    "rebound",
+    "thickness"
+   ],
+   "start_frame": "要抓的边缘看得见",
+   "action": "手抓起边缘捏拢，停一下，松开，等它弹回",
+   "camera": "近景，锁定",
+   "avoid": "长毛表面不用",
+   "forms": {
+    "worn": "failed",
+    "held": "untested",
+    "placed": "untested"
+   },
+   "seen": "2 条都不成立（长毛表面）：捏住的部分变成小球，松手后没回原样；别的材质没试过",
+   "tried_with_generate": false
+  },
+  {
+   "id": "edge_rub",
+   "proves": [
+    "thickness",
+    "hand_feel"
+   ],
+   "start_frame": "产品的一条边缘看得见，手在旁边",
+   "action": "拇指和食指捏住边缘，轻搓一次，松开",
+   "camera": "近景，锁定",
+   "avoid": "不翻开边缘",
+   "forms": {
+    "worn": "tested_limited",
+    "held": "untested",
+    "placed": "untested"
+   },
+   "seen": "3 条里 2 条成立：捏起有褶，松手落回，背景会略变；用本包 generate 出的那条没做到，手在身侧比划，没有捏住边缘",
+   "tried_with_generate": false
+  },
+  {
+   "id": "fingertip_pocket",
+   "proves": [
+    "pocket"
+   ],
+   "start_frame": "手已经在口袋里，口袋边缘看得见",
+   "action": "手从口袋抽出再放回，拇指留在外面，手放平",
+   "camera": "中近景，锁定",
+   "avoid": "不往里塞，不撑开口袋",
+   "forms": {
+    "worn": "tested"
+   },
+   "seen": "3 条都成立",
+   "tried_with_generate": true
+  },
+  {
+   "id": "lapel_under",
+   "proves": [
+    "collar"
+   ],
+   "start_frame": "领子正对镜头",
+   "action": "指尖从领子下面顺着划过",
+   "camera": "中近景，锁定",
+   "avoid": "不翻开领子",
+   "forms": {
+    "worn": "failed"
+   },
+   "seen": "2 条都不成立：领子翻成一条管子，露出的里面是编的",
+   "tried_with_generate": false
+  },
+  {
+   "id": "open_front",
+   "proves": [
+    "inside"
+   ],
+   "start_frame": "必须有真实的内部图，起始画面里已经看得见里面",
+   "action": "拉开前襟一侧，停住",
+   "camera": "中景，锁定",
+   "avoid": "没有真实内部图就不做",
+   "forms": {
+    "worn": "untested"
+   },
+   "seen": "没试过",
+   "tried_with_generate": false
+  },
+  {
+   "id": "back_hold",
+   "proves": [
+    "back"
+   ],
+   "start_frame": "从真实背面图开始，手放在身前，不挡背面",
+   "action": "站住，重心轻移一次，停稳",
+   "camera": "腰高，锁定",
+   "avoid": "不转身",
+   "forms": {
+    "worn": "tested"
+   },
+   "seen": "2 条都成立：动作很小，分格和腰带位置没变",
+   "tried_with_generate": false
+  }
+ ]
+}

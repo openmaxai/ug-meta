@@ -1,0 +1,272 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Base version from measurement-skill-pack@8a69fb09:scripts/kit/contracts.d/shop.cohorts-1.schema.json (195 lines, x-status draft), byte-identical to shopify-skill-pack@e7ed590d:scripts/kit/contracts.d/shop.cohorts-1.schema.json; the playbook's contracts/ never carried it, so before this version the protocol had no schema for it although two packs exchange it (protocol 3.5). Checked field by field against the one writer, shopify-skill-pack@e7ed590d:scripts/export_cohorts.py (build, export) with its rows from scripts/_lib/shop_cohorts.py (build), and the one reader, measurement-skill-pack@8a69fb09:scripts/import_meas.py (parse_cohorts, from :85), whose rows feed scripts/compute_value.py and scripts/compute_experiments.py through scripts/ingest_all.py. Fields: no difference. Every key the writer writes is in this schema with the type it writes, and every key the reader reads is one the writer writes; the reader ignores `producer`, `meta.timezone`, `meta.horizons` and `meta.market_rule` (rule 2). Differences, which keep the status at agreed rather than in-use: (1) the mark: the writer prints no first line `# shop.cohorts/1` and names the contract in the `contract` key, and the reader parses the whole file as JSON, so it would refuse a marked file (transition in x-rules); (2) `producer` holds the writer's CLI word `shop`, not the packs.yaml short name `shopify` (no reader reads it); (3) the place: the writer writes to its own data folder's exports/ (or --out), never to the hub's exchange, and the reader looks there as well as in the exchange (x-rules); (4) a document with no cohort row passes this schema and the writer can write one, while the reader's `import cohorts` refuses it as having no rows. The writer does not check its document against a schema before writing (export_cohorts.py:72 dumps it directly). Changes against the source: `$schema` added; `history_complete` is the constant true (the writer writes nothing otherwise, the reader refuses anything else); a value of a cohort's `horizons` is now a schema ($defs.horizon: the seven keys the writer always writes and the reader requires, counts as integers) instead of only an x-rules sentence; counts carry minimum 0 and `second_weeks` items too; descriptions name the CLI word and the market rule's one value; status draft -> agreed with x-evidence; x-rules gain the mark transition, the place, uniqueness of a cell and of a day row, and the empty-document difference. No business threshold and no decision is in the document (D4): every number is a count or a sum the shop counted.",
+  "$id": "shop.cohorts-1.schema.json",
+  "title": "shop.cohorts/1",
+  "description": "The shop's customers as aggregates by market and month of first order, plus one row per shop day and market, for the pack that reads repurchase and the value of a new customer.",
+  "x-contract": "shop.cohorts/1",
+  "x-label": "店铺客户分批汇总",
+  "x-status": "agreed",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "shopify"
+  ],
+  "x-consumers": [
+    "measurement"
+  ],
+  "x-evidence": [
+    "shopify-skill-pack:scripts/export_cohorts.py:59-61 writes contract, producer (the cli), produced_at, meta{timezone, currency, from, to, history_complete true, horizons, market_rule}, then cohorts and days",
+    "shopify-skill-pack:scripts/export_cohorts.py:47-49 refuses to write when the readings lack the shop's whole history (cohorts_history_incomplete)",
+    "shopify-skill-pack:scripts/export_cohorts.py:72-76 writes the document once as plain JSON (no mark line) to exports/shop.cohorts.<sha256[:12]>.json in its data folder, or --out",
+    "shopify-skill-pack:scripts/_lib/shop_cohorts.py:23-24 horizons 30, 60, 90, 180, 365 and 53 weeks; :56-60 a cohort row market, month, customers, first_revenue, horizons{eligible, repeat, third, revenue, revenue_sq, revenue_costed, cost}, second_weeks",
+    "shopify-skill-pack:scripts/_lib/shop_cohorts.py:66-80 a customer counts in a horizon only when the first order is at least that many days before meta.to",
+    "shopify-skill-pack:scripts/_lib/shop_cohorts.py:93-99 a day row day, market, orders, new, revenue, new_revenue",
+    "measurement-skill-pack:scripts/import_meas.py:88-92 parses the whole file as JSON and refuses one whose `contract` is not shop.cohorts/1",
+    "measurement-skill-pack:scripts/import_meas.py:94-97 refuses unless meta.history_complete is true and meta.to is set; reads meta.from, meta.currency and produced_at",
+    "measurement-skill-pack:scripts/import_meas.py:82,100-110 reads cohorts[].market, month, customers, first_revenue, the seven keys of each horizon and second_weeks; refuses a (market, month) twice",
+    "measurement-skill-pack:scripts/import_meas.py:112-118 reads days[].day, market, orders, new, revenue, new_revenue; refuses a (day, market) twice",
+    "measurement-skill-pack:scripts/import_meas.py:124-145 takes the newest file, by modification time, of MEAS_SHOP_EXPORTS_DIR, the sibling shopify-skill-pack/exports and <hub>/exchange/shop.cohorts/1/*/",
+    "measurement-skill-pack:scripts/ingest_all.py:49-55 keeps the rows and meta.from, meta.to, meta.currency; scripts/compute_value.py:59-68 and scripts/_lib/value.py:35,61-73 read them for customer.value/1",
+    "measurement-skill-pack:scripts/compute_experiments.py:63-64,86 reads the day rows held from meta.from through meta.to"
+  ],
+  "x-rules": [
+    "Mark transition: the base rule is the first line `# shop.cohorts/1`. Today's writer (export_cohorts.py:72) writes plain JSON with the name only in the `contract` key, and today's reader (import_meas.py:88) parses the whole file as JSON, so it would refuse a marked file. A new-layout reader accepts both: it drops a first line equal to `# shop.cohorts/1`, else parses the whole file, and in both cases requires `contract` == shop.cohorts/1. The new-layout writer keeps writing `contract` and adds the mark line only once every reader in use accepts both.",
+    "Place today: the writer writes `<its data folder>/exports/shop.cohorts.<first 12 hex of the sha256 of the bytes>.json` (or `--out`) and never the hub's exchange; the reader takes the newest file, by modification time, found in any of MEAS_SHOP_EXPORTS_DIR (when set), the sibling `shopify-skill-pack/exports` and `<hub>/exchange/shop.cohorts/1/<producer>/` (when MEAS_HUB_DIR is set). Protocol 3.5 defines where the file goes in the shared layout.",
+    "A customer is counted from their first counted order, and their market is that order's ship-to country (`unknown` without one).",
+    "The document needs the shop's whole history: `meta.history_complete` is true or the producer writes nothing.",
+    "A horizon key of `horizons` holds only the customers whose first order is at least that many days before `meta.to`.",
+    "No customer id, name, email, address or order id is in it; every number is a count or a sum over customers.",
+    "Revenue is net, after refunds booked, in `meta.currency`.",
+    "One cohort row per (market, month) and one day row per (day, market); the reader refuses a document with either twice.",
+    "A document with no cohort row is valid here and the writer writes one when no counted order has a customer id; the reader's `import cohorts` refuses it as having no rows, so it is not imported.",
+    "`producer` is the writer's CLI word (`shop` today), not the packs.yaml short name; no reader reads it."
+  ],
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "horizon": {
+      "type": "object",
+      "description": "What a cohort's customers did within one horizon.",
+      "required": [
+        "eligible",
+        "repeat",
+        "third",
+        "revenue",
+        "revenue_sq",
+        "revenue_costed",
+        "cost"
+      ],
+      "properties": {
+        "eligible": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The cohort's customers whose first order is at least the horizon's days before meta.to."
+        },
+        "repeat": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many of them ordered a second time within the horizon."
+        },
+        "third": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many of them ordered a third time within the horizon."
+        },
+        "revenue": {
+          "type": "number",
+          "description": "Their summed net revenue within the horizon, first order included."
+        },
+        "revenue_sq": {
+          "type": "number",
+          "description": "The sum over them of each customer's net revenue within the horizon, squared, so a reader gets a mean's interval without any customer's row."
+        },
+        "revenue_costed": {
+          "type": "number",
+          "description": "The net revenue within the horizon of the lines whose variant has a unit cost."
+        },
+        "cost": {
+          "type": "number",
+          "description": "The goods cost of those lines: their units times the unit cost."
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "meta",
+    "cohorts",
+    "days"
+  ],
+  "properties": {
+    "contract": {
+      "type": "string",
+      "description": "The mark of this contract.",
+      "enum": [
+        "shop.cohorts/1"
+      ]
+    },
+    "producer": {
+      "type": "string",
+      "description": "The pack that wrote the document; the system-1 writer writes its CLI word `shop`."
+    },
+    "produced_at": {
+      "$ref": "#/$defs/time",
+      "description": "When the document was written, UTC."
+    },
+    "meta": {
+      "type": "object",
+      "required": [
+        "from",
+        "to",
+        "history_complete",
+        "horizons"
+      ],
+      "properties": {
+        "timezone": {
+          "type": "string",
+          "description": "The shop's time zone."
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The shop's currency code, null when unread."
+        },
+        "from": {
+          "$ref": "#/$defs/date",
+          "description": "The first shop day the document covers."
+        },
+        "to": {
+          "$ref": "#/$defs/date",
+          "description": "The last shop day the document covers."
+        },
+        "history_complete": {
+          "type": "boolean",
+          "description": "Always true: the readings hold the shop's whole history, else no document is written.",
+          "const": true
+        },
+        "horizons": {
+          "type": "array",
+          "description": "The horizons, in days after the first order, each cohort carries.",
+          "items": {
+            "type": "integer",
+            "description": "One horizon in days.",
+            "minimum": 1
+          }
+        },
+        "market_rule": {
+          "type": "string",
+          "description": "How a customer's market is told; the writer writes `ship_to_country_of_first_order`."
+        }
+      },
+      "description": "How and over which days the readings were taken."
+    },
+    "cohorts": {
+      "type": "array",
+      "description": "One row per market and month of the first order.",
+      "items": {
+        "type": "object",
+        "required": [
+          "market",
+          "month",
+          "customers",
+          "first_revenue",
+          "horizons",
+          "second_weeks"
+        ],
+        "properties": {
+          "market": {
+            "type": "string",
+            "description": "The ship-to country of the first order, or `unknown`."
+          },
+          "month": {
+            "type": "string",
+            "description": "The month of the first order, YYYY-MM.",
+            "pattern": "^[0-9]{4}-[0-9]{2}$"
+          },
+          "customers": {
+            "type": "integer",
+            "description": "The customers whose first counted order fell in this market and month.",
+            "minimum": 0
+          },
+          "first_revenue": {
+            "type": "number",
+            "description": "The summed net revenue of those first orders."
+          },
+          "horizons": {
+            "type": "object",
+            "description": "Per horizon in days (the key, a horizon of meta.horizons written as a decimal string), what the cohort did within it.",
+            "additionalProperties": {
+              "$ref": "#/$defs/horizon"
+            }
+          },
+          "second_weeks": {
+            "type": "array",
+            "description": "For customers whose second order is known, how many came back in week 0, 1, ... 52 after the first (week 52 holds every later one).",
+            "items": {
+              "type": "integer",
+              "description": "Customers in that week.",
+              "minimum": 0
+            },
+            "minItems": 53,
+            "maxItems": 53
+          }
+        }
+      }
+    },
+    "days": {
+      "type": "array",
+      "description": "One row per shop day and market.",
+      "items": {
+        "type": "object",
+        "required": [
+          "day",
+          "market",
+          "orders",
+          "new",
+          "revenue",
+          "new_revenue"
+        ],
+        "properties": {
+          "day": {
+            "$ref": "#/$defs/date",
+            "description": "The shop day."
+          },
+          "market": {
+            "type": "string",
+            "description": "The ship-to country of the order, or `unknown`."
+          },
+          "orders": {
+            "type": "integer",
+            "description": "The counted orders that day.",
+            "minimum": 0
+          },
+          "new": {
+            "type": "integer",
+            "description": "How many of them were a customer's first order.",
+            "minimum": 0
+          },
+          "revenue": {
+            "type": "number",
+            "description": "The net revenue of those orders."
+          },
+          "new_revenue": {
+            "type": "number",
+            "description": "The net revenue of the first orders."
+          }
+        }
+      }
+    }
+  }
+}

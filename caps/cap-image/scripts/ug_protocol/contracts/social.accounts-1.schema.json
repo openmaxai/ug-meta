@@ -1,0 +1,678 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "social.accounts-1.schema.json",
+  "title": "social.accounts/1",
+  "description": "A market's local competitor accounts on Instagram, Facebook, TikTok, LinkedIn (company pages) and YouTube (channels), each with its role (a person's confirmed verdict or the producer's computed proposal), how it was found and its videos worth learning from, and optionally the market's Meta Ad Library ads with the days they ran.",
+  "$comment": "Base version from competitor-research@0933bc3b:contracts/social.accounts-1.schema.json, the only copy (meta reads it without vendoring). Changed vs the source: $schema kept (2020-12); added the x- keys the first import lost (producer competitor-research; consumer meta, whose scripts/_lib/competitor_ads.py reads demand_ads; no other pack reads this file in code: ad-library and social-library read competitors.list/1, not this); a one-sentence description on every property; typed what the source left as bare objects (handles map, relevance, counts, ranking.baseline, why[].term and seed, which the writer writes); description no longer restates the mark line. x-status draft -> agreed: writer and meta's reader were checked field by field for demand_ads; the account rows have no reader in code yet. D4: `demand_ads.min_days` and its split into `qualifying` (run_days >= min_days) and `watching` (still running, fewer days, with enters_on) apply a business threshold, the client's confirmed `report_long_run_days` (what counts as a long-running, i.e. winning, ad), inside the capability. The facts (run_days, start_day, end_day, active, read_at) stay on every row; the split is kept unchanged because meta reads it today, and x-rules say it is a view the role may recompute against its own threshold. Moving the threshold to meta (meta holds report_long_run_days and passes it, or the producer lists every dated running/recent ad unsplit) is a follow-up; meta's competitor_ads.py:5 currently says it holds no number of its own, which D4 reverses.",
+  "type": "object",
+  "x-contract": "social.accounts/1",
+  "x-label": "当地竞品社媒账号",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "competitor-research"
+  ],
+  "x-consumers": [
+    "competitive-analyst:planned",
+    "meta:planned"
+  ],
+  "x-evidence": [
+    "competitor-research:scripts/_lib/social_accounts.py:30 document() writes producer, produced_at, market, day, seed_median_followers, accounts[] (name, keys, handles, followers, cadence_per_week, local, why, kind, role, role_source, role_reason, relevance, kept, ranking, top_videos), dropped, counts; render() writes the mark line",
+    "competitor-research:scripts/_lib/demand_ads.py:48 document() writes demand_ads {min_days, qualifying, watching, undated, counts}; :37 _row() writes id, url, advertiser, account, keys, role, role_source, start_day, end_day, active, run_days, read_at, enters_on, days_to_enter",
+    "meta-ads-skill-pack:scripts/_lib/competitor_ads.py:48 read_file() requires the mark line and demand_ads.min_days/qualifying/watching; :37 NEED reads id, advertiser, account, role, role_source, run_days; :38 WATCH_KEYS reads url, start_day, enters_on, days_to_enter; :92 reads active and end_day; :138 reads market and day"
+  ],
+  "x-rules": [
+    "A role is a person's confirmed verdict (`role_source` confirmed) or the producer's computed proposal (`computed`); a reader acts on a role only when it is confirmed.",
+    "An account's `keys` are unique across `accounts` and `dropped`; a demand_ad's `account` names an account of the file.",
+    "No commenter or private person is listed; captions are cut at 120 characters and never rewritten; demand_ads carries no ad text.",
+    "`demand_ads.qualifying` rows have run_days >= min_days; `watching` rows are active with run_days < min_days and carry enters_on and days_to_enter; `undated` counts ads with no start day.",
+    "D4: min_days is a business threshold (the client's report_long_run_days); the qualifying/watching split is a convenience view of the facts on each row, and a role may re-split qualifying plus watching by its own threshold over run_days, start_day and active.",
+    "`li` is a company's page, never a person's profile. What an account posted is not here but in posts.library/1: its `medium` and `account` are the platform and the handle of a key here (medium linkedin, account demo-lift-works is `li:demo-lift-works`)."
+  ],
+  "required": [
+    "producer",
+    "produced_at",
+    "market",
+    "day",
+    "accounts"
+  ],
+  "properties": {
+    "producer": {
+      "type": "string",
+      "description": "The pack that wrote the file (`competitor-research`)."
+    },
+    "produced_at": {
+      "type": "string",
+      "description": "When the file was written, an ISO 8601 time."
+    },
+    "market": {
+      "type": "string",
+      "description": "The market the accounts are local to (BR, SG, ...).",
+      "minLength": 2
+    },
+    "day": {
+      "type": "string",
+      "description": "The day of the reads the file is built from (YYYY-MM-DD).",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "seed_median_followers": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "The median followers of the seed accounts the discovery started from; null when there were none.",
+      "minimum": 0
+    },
+    "accounts": {
+      "type": "array",
+      "description": "One row per local account kept.",
+      "items": {
+        "$ref": "#/$defs/account"
+      }
+    },
+    "dropped": {
+      "type": "array",
+      "description": "The accounts found and left out, with why.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The account's display name."
+          },
+          "keys": {
+            "type": "array",
+            "description": "Its platform keys.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reason": {
+            "enum": [
+              "not_local",
+              "retired"
+            ],
+            "description": "Why it was left out: not local to the market, or retired by a person."
+          }
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "description": "Totals over `accounts`.",
+      "properties": {
+        "accounts": {
+          "type": "integer",
+          "description": "Accounts kept.",
+          "minimum": 0
+        },
+        "undecided": {
+          "type": "integer",
+          "description": "Accounts whose role is undecided.",
+          "minimum": 0
+        },
+        "with_top_videos": {
+          "type": "integer",
+          "description": "Accounts with at least one top video.",
+          "minimum": 0
+        },
+        "confirmed": {
+          "type": "integer",
+          "description": "Accounts whose role a person confirmed.",
+          "minimum": 0
+        }
+      }
+    },
+    "demand_ads": {
+      "type": "object",
+      "description": "The market's Meta Ad Library ads of the listed accounts with the days they ran, split at min_days: `qualifying` ran min_days or more, `watching` still run with fewer days; no ad text.",
+      "required": [
+        "min_days",
+        "qualifying",
+        "watching"
+      ],
+      "properties": {
+        "min_days": {
+          "type": "integer",
+          "description": "The long-run threshold the split used (the client's report_long_run_days), in days.",
+          "minimum": 1
+        },
+        "qualifying": {
+          "type": "array",
+          "description": "Ads that ran min_days days or more, most days first.",
+          "items": {
+            "$ref": "#/$defs/demand_ad"
+          }
+        },
+        "watching": {
+          "type": "array",
+          "description": "Ads still running with fewer days, soonest to enter first.",
+          "items": {
+            "$ref": "#/$defs/demand_ad"
+          }
+        },
+        "undated": {
+          "type": "integer",
+          "description": "Ads with no start day, left out of both lists.",
+          "minimum": 0
+        },
+        "counts": {
+          "type": "object",
+          "description": "How many ads went where.",
+          "properties": {
+            "qualifying": {
+              "type": "integer",
+              "description": "Qualifying ads.",
+              "minimum": 0
+            },
+            "watching": {
+              "type": "integer",
+              "description": "Watching ads.",
+              "minimum": 0
+            },
+            "undated": {
+              "type": "integer",
+              "description": "Undated ads.",
+              "minimum": 0
+            },
+            "unplaced": {
+              "type": "integer",
+              "description": "Ads whose advertiser matched no listed account.",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "account": {
+      "type": "object",
+      "required": [
+        "name",
+        "keys",
+        "role",
+        "role_source",
+        "kind",
+        "why"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The account's display name (a brand or a creator, never a private person).",
+          "minLength": 1
+        },
+        "keys": {
+          "type": "array",
+          "description": "The account's platform keys, `ig:`, `fb:`, `tt:`, `li:` (a LinkedIn company page's name) or `yt:` (a YouTube channel's handle, without @), then the lower-case handle.",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^((ig|fb|tt):[a-z0-9._]+|(li|yt):[a-z0-9][a-z0-9._-]*)$"
+          }
+        },
+        "handles": {
+          "type": "object",
+          "description": "Per platform (ig, fb, tt, li, yt): the handle, its followers, where it was found and when it was read.",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "handle": {
+                "type": "string",
+                "description": "The public handle."
+              },
+              "followers": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Its followers when read; null when unknown.",
+                "minimum": 0
+              },
+              "source": {
+                "type": "string",
+                "description": "The discovery route that found it (a hashtag search, the Ad Library, a seed's collaboration)."
+              },
+              "read_at": {
+                "type": "string",
+                "description": "When it was read, an ISO 8601 time."
+              }
+            }
+          }
+        },
+        "followers": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "The account's largest follower count across its platforms; null when unknown.",
+          "minimum": 0
+        },
+        "cadence_per_week": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Posts per week over the videos read; null when unknown.",
+          "minimum": 0
+        },
+        "local": {
+          "type": "object",
+          "description": "The evidence that the account is local to the market.",
+          "properties": {
+            "language": {
+              "type": "boolean",
+              "description": "True when its texts are in the market's language."
+            },
+            "language_words": {
+              "type": "integer",
+              "description": "How many words of the market's language its texts carry.",
+              "minimum": 0
+            },
+            "country": {
+              "type": "boolean",
+              "description": "True when its profile names the market's country."
+            },
+            "currency": {
+              "type": "boolean",
+              "description": "True when its texts show the market's currency."
+            },
+            "address": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "A local address its profile shows; null when none."
+            }
+          }
+        },
+        "why": {
+          "type": "array",
+          "description": "How the account was found, one item per route.",
+          "items": {
+            "type": "object",
+            "required": [
+              "code"
+            ],
+            "properties": {
+              "code": {
+                "enum": [
+                  "term_search",
+                  "ad_library",
+                  "seed_collab",
+                  "seed_tag"
+                ],
+                "description": "The discovery route."
+              },
+              "term": {
+                "type": "string",
+                "description": "The category term searched, for a term or Ad Library search."
+              },
+              "seed": {
+                "type": "string",
+                "description": "The seed account's key, for a seed collaboration or tag."
+              }
+            }
+          }
+        },
+        "kind": {
+          "enum": [
+            "business",
+            "creator"
+          ],
+          "description": "Whether the account is a business or a creator."
+        },
+        "role": {
+          "enum": [
+            "competitor",
+            "peer",
+            "aspirational",
+            "undecided"
+          ],
+          "description": "The account's role: competitor (compared on price, offers, ads and angle), peer (how it shoots and speaks), aspirational (tone only), or undecided."
+        },
+        "role_source": {
+          "enum": [
+            "confirmed",
+            "computed"
+          ],
+          "description": "`confirmed` when a person gave the role, `computed` when it is the producer's proposal."
+        },
+        "role_reason": {
+          "type": "string",
+          "description": "Why the producer proposed the role (e.g. followers as a multiple of the seed median)."
+        },
+        "ranking": {
+          "type": "array",
+          "description": "Per platform key, how its videos were ranked.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "The platform key (or keys, comma-joined, for an Ad Library advertiser)."
+              },
+              "state": {
+                "enum": [
+                  "ranked",
+                  "no_signal",
+                  "no_videos"
+                ],
+                "description": "Whether the videos could be ranked."
+              },
+              "metric": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The metric the ranking used (plays, likes, ad_run_days); null when not ranked."
+              },
+              "baseline": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "The account's own usual level the videos are scored against; null when not ranked.",
+                "properties": {
+                  "value": {
+                    "type": "number",
+                    "description": "The baseline value."
+                  },
+                  "posts": {
+                    "type": "integer",
+                    "description": "The posts behind it.",
+                    "minimum": 0
+                  },
+                  "thin": {
+                    "type": "boolean",
+                    "description": "True when too few posts stand behind it."
+                  },
+                  "window": {
+                    "type": "string",
+                    "description": "Which posts and which statistic, in words."
+                  }
+                }
+              },
+              "videos_read": {
+                "type": "integer",
+                "description": "The videos read for the key.",
+                "minimum": 0
+              },
+              "read_at": {
+                "type": "string",
+                "description": "When they were read, an ISO 8601 time."
+              }
+            }
+          }
+        },
+        "top_videos": {
+          "type": "array",
+          "description": "The account's videos worth learning from, best score first.",
+          "items": {
+            "type": "object",
+            "required": [
+              "url",
+              "metric",
+              "score",
+              "baseline",
+              "proxy"
+            ],
+            "properties": {
+              "platform": {
+                "type": "string",
+                "description": "The platform of the video."
+              },
+              "url": {
+                "type": "string",
+                "description": "The video's public address (or its Ad Library page)."
+              },
+              "posted_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The day it was posted."
+              },
+              "metric": {
+                "enum": [
+                  "plays",
+                  "likes",
+                  "ad_run_days"
+                ],
+                "description": "The metric it is scored on."
+              },
+              "value": {
+                "type": "number",
+                "description": "Its value of the metric."
+              },
+              "score": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "value over the baseline; null when no baseline."
+              },
+              "baseline": {
+                "type": "number",
+                "description": "The baseline it was scored against."
+              },
+              "proxy": {
+                "enum": [
+                  null,
+                  "ad_run_days"
+                ],
+                "description": "`ad_run_days` when ad run days stand in for audience response; null otherwise."
+              },
+              "baseline_thin": {
+                "type": "boolean",
+                "description": "True when the baseline rests on too few posts."
+              },
+              "rank": {
+                "type": "integer",
+                "description": "Its rank within the account.",
+                "minimum": 0
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The post's id on the platform."
+              },
+              "age_days": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Days from posting to the day of the file."
+              },
+              "per_day": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The metric per day since posting."
+              },
+              "score_basis": {
+                "enum": [
+                  "total",
+                  "per_day",
+                  null
+                ],
+                "description": "`per_day` when a post older than the baseline's was scored per day."
+              },
+              "pin": {
+                "enum": [
+                  null,
+                  "pinned",
+                  "likely_pinned"
+                ],
+                "description": "Whether the post is pinned on the profile."
+              },
+              "repost_of": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The maker a caption credits, when it is not the posting account."
+              },
+              "origin": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "The original of a repost ({state: found, post, account, url, posted_at, plays, via} or {state: unknown, account, why, next}); null when the post is no repost."
+              },
+              "comment_digest": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "The social.comment_digest/1 of the post in brief (state, comments, people, fetched, total, labels, ready, signals, groups, topics, purchase_people); null when none was made."
+              },
+              "account": {
+                "type": "string",
+                "description": "The platform key of the account that posted it."
+              },
+              "caption": {
+                "type": "string",
+                "description": "The first 120 characters of its caption, as published.",
+                "maxLength": 120
+              }
+            }
+          }
+        },
+        "relevance": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "The category evidence: score (share of its posts using a category word), words, texts, applied.",
+          "properties": {
+            "score": {
+              "type": "number",
+              "description": "Share of its texts that use a category word.",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "words": {
+              "type": "array",
+              "description": "The category words found.",
+              "items": {
+                "type": "string"
+              }
+            },
+            "texts": {
+              "type": "integer",
+              "description": "The texts read.",
+              "minimum": 0
+            },
+            "applied": {
+              "type": "boolean",
+              "description": "True when the relevance filter was applied to keep or drop the account."
+            }
+          }
+        },
+        "kept": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "One line: why the account is in the list."
+        }
+      }
+    },
+    "demand_ad": {
+      "type": "object",
+      "required": [
+        "id",
+        "account",
+        "run_days",
+        "active"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The ad's Meta Ad Library id."
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The ad's public Ad Library page; null when the id is not numeric."
+        },
+        "advertiser": {
+          "type": "string",
+          "description": "The advertiser name as the Ad Library shows it."
+        },
+        "account": {
+          "type": "string",
+          "description": "The `name` of the account of this file the ad belongs to."
+        },
+        "keys": {
+          "type": "array",
+          "description": "That account's platform keys.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "role": {
+          "enum": [
+            "competitor",
+            "peer",
+            "aspirational",
+            "undecided"
+          ],
+          "description": "That account's role, as on its account row."
+        },
+        "role_source": {
+          "enum": [
+            "confirmed",
+            "computed"
+          ],
+          "description": "Whether a person confirmed that role or the producer only proposed it."
+        },
+        "start_day": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The day the Ad Library says the ad started (YYYY-MM-DD)."
+        },
+        "end_day": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The day the Ad Library says the ad ended; null while it runs."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "True while the Ad Library shows the ad as running."
+        },
+        "run_days": {
+          "type": "integer",
+          "description": "The days the ad has run, as the Ad Library counted them on `read_at`.",
+          "minimum": 0
+        },
+        "read_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "When the Ad Library page was read, an ISO 8601 time."
+        },
+        "enters_on": {
+          "type": "string",
+          "description": "Only on a watching row: the day the ad will have run `min_days` days."
+        },
+        "days_to_enter": {
+          "type": "integer",
+          "description": "Only on a watching row: min_days minus run_days."
+        }
+      }
+    }
+  }
+}

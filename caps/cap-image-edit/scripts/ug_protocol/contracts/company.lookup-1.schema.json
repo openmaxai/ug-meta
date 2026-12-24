@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.8.37: for processes 3 and 4 of the role inbound, before any code; draft. v0.8.38: read and written by the code of inbound 0.2.0 and of leads 0.3.0 or company-research 0.1.0, so their `:planned` is gone. v0.8.47: the role outbound asks too (its process 2). v0.8.53: optional `spend_cap`.",
+  "$id": "company.lookup-1.schema.json",
+  "title": "company.lookup/1",
+  "description": "The companies a role asks to have looked up: what a lead says about its company, with nothing about the person.",
+  "x-contract": "company.lookup/1",
+  "x-label": "要查的公司",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "inbound",
+    "outbound"
+  ],
+  "x-consumers": [
+    "company-research"
+  ],
+  "x-rules": [
+    "One file is one hand-over, in its own directory: partitioned by `batch`. A `request` is unique within its `batch`: a reader reads every batch and keeps each (`batch`, `request`) once, the one with the later `produced_at` winning.",
+    "`request` is the asker's id of this question; the asker keeps which lead it belongs to.",
+    "No person's name, email address or telephone number is in this file, in a quote either: a writer cuts it out of the words or leaves the statement out.",
+    "`domain` is the company's own domain: a free mail service's domain is never written.",
+    "The capability never spends past `spend_cap`; what the cap left out is in the answer's `searched` as `not_called`."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "batch",
+    "lookups"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "batch": {
+      "description": "This hand-over's id, new for each file.",
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "lookups": {
+      "description": "The companies to look up.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "request"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "name"
+            ]
+          },
+          {
+            "required": [
+              "domain"
+            ]
+          }
+        ],
+        "properties": {
+          "request": {
+            "description": "The id the answer carries back.",
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "description": "The trading name as the lead gives it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "domain": {
+            "description": "The company's domain, without scheme or path.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^@/\\s]+\\.[^@/\\s]+$"
+          },
+          "country": {
+            "description": "ISO 3166-1 alpha-2.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Z]{2}$"
+          },
+          "region": {
+            "description": "The state, province or city.",
+            "type": "string",
+            "minLength": 1
+          },
+          "business": {
+            "description": "What the lead says the company does, in its words.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "spend_cap": {
+      "description": "The most paid sources may cost for this file; 0 means free sources only. Absent: the file sets no cap.",
+      "type": "object",
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "properties": {
+        "amount": {
+          "description": "The amount.",
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "description": "ISO 4217.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    }
+  }
+}

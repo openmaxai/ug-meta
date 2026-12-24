@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Retired in protocol v0.9.9. No role or capability rents machines. The gpu capability was archived at ug/capabilities/aigc/gpu@aeae58594541bbc9a775e7f7dceea2b878341996. The name is reserved.",
+  "$id": "gpu.lease-1.schema.json",
+  "title": "gpu.lease/1",
+  "description": "What the gpu capability says about one rental: whether the machine is ready, its alias on this installation, until when it is held, and what was paid under which grant. No credential and no address.",
+  "x-contract": "gpu.lease/1",
+  "x-label": "租到的机器",
+  "x-status": "retired",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [],
+  "x-consumers": [],
+  "x-rules": [
+    "One document answers one order, partitioned by it (protocol 3.5): exchange/gpu.lease/1/gpu.<order>/<day>.json, the order id being the key as it stands. It is written once; a change of state is a new day or -rNN folder, never an overwrite.",
+    "No document carries a secret or a way in: no password, key, token, address, port or provider instance id. `machine` is an alias; how to reach it is set on the installation, by that alias, in each capability's own configuration.",
+    "`state`: starting (rented, not ready), ready (the ordered services answer), released (given back, `released_at` and `release_reason` say when and why), refused (never rented, `why` says why), failed (rented and unusable; it is released and `why` says why). Work is sent to the machine only while it is ready and before `expires_at`.",
+    "`expires_at` is when the capability will release the machine at the latest: the order's until, or earlier when the grant's cap or validity ends sooner.",
+    "`spend` lists what the rental has cost so far, one entry per grant id, the time billed for starting and stopping included; the document written at release carries the final figures.",
+    "The first line of the file is `# gpu.lease/1`."
+  ],
+  "$defs": {
+    "time": {
+      "description": "A moment, RFC 3339 date-time with its offset (Z or +hh:mm).",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "currency": {
+      "description": "An ISO 4217 alphabetic code (CNY, USD).",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "request": {
+      "description": "The request the order is made for: the scope a spend.grant/1 grant pays for (x-rules).",
+      "type": "object",
+      "required": [
+        "producer",
+        "request_id"
+      ],
+      "properties": {
+        "producer": {
+          "description": "The role whose request it is (for work no other role asked for, the role that orders it).",
+          "type": "string",
+          "minLength": 1
+        },
+        "request_id": {
+          "description": "That request's id.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "order",
+    "request",
+    "state",
+    "spend"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's own mark, gpu.lease/1, repeated inside the document.",
+      "const": "gpu.lease/1"
+    },
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written.",
+      "$ref": "#/$defs/time"
+    },
+    "order": {
+      "description": "The gpu.order/1 orders[].order this is: the lease id.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_]*$",
+      "maxLength": 120
+    },
+    "request": {
+      "description": "The order's request, passed on unchanged.",
+      "$ref": "#/$defs/request"
+    },
+    "state": {
+      "description": "Where the machine is (x-rules).",
+      "enum": [
+        "starting",
+        "ready",
+        "released",
+        "refused",
+        "failed"
+      ]
+    },
+    "why": {
+      "description": "On a refused or failed rental: one sentence on why.",
+      "type": "string",
+      "minLength": 1
+    },
+    "machine": {
+      "description": "The machine's alias on this installation (x-rules).",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "maxLength": 64
+    },
+    "provider": {
+      "description": "The machine type rented (spend.quote/1 providers[].id).",
+      "type": "string",
+      "minLength": 1
+    },
+    "services": {
+      "description": "The capabilities whose work the machine is ready to run.",
+      "type": "array",
+      "items": {
+        "description": "One capability.",
+        "enum": [
+          "image",
+          "video",
+          "voice"
+        ]
+      }
+    },
+    "use": {
+      "description": "The one kind of work the machine is set aside for: h3 (H3 video generation) or voice (dubbing). Absent: no restriction. A holder of the lease sends no other work to a set-aside machine (loading another model throws out the one it is warm with). It is how the machine was set up on the installation, not part of the order or of the money granted.",
+      "enum": [
+        "h3",
+        "voice"
+      ]
+    },
+    "started_at": {
+      "description": "When billing started.",
+      "$ref": "#/$defs/time"
+    },
+    "expires_at": {
+      "description": "When the machine is released at the latest (x-rules).",
+      "$ref": "#/$defs/time"
+    },
+    "released_at": {
+      "description": "When it was given back.",
+      "$ref": "#/$defs/time"
+    },
+    "release_reason": {
+      "description": "Why it was given back.",
+      "enum": [
+        "withdrawn",
+        "until",
+        "cap",
+        "grant_expired",
+        "failed",
+        "provider"
+      ]
+    },
+    "spend": {
+      "description": "What was paid, one entry per grant id, from the capability's own record of payments (spend.grant/1 x-rules 4); [] when nothing was paid.",
+      "type": "array",
+      "items": {
+        "description": "The payments under one grant.",
+        "type": "object",
+        "required": [
+          "grant",
+          "amount",
+          "currency",
+          "calls"
+        ],
+        "properties": {
+          "grant": {
+            "description": "The spend.grant/1 grants[].id paid under.",
+            "type": "string",
+            "minLength": 1
+          },
+          "amount": {
+            "description": "The total paid, in the currency's major unit.",
+            "type": "number",
+            "minimum": 0
+          },
+          "currency": {
+            "description": "The grant's currency.",
+            "$ref": "#/$defs/currency"
+          },
+          "calls": {
+            "description": "How many paid calls this is, retries the provider billed included; for a rented machine, the number of rentals.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "quote": {
+            "description": "The spend.quote/1 `quote` the payments were counted at.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

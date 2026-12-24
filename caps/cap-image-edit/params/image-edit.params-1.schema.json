@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "image-edit.params-1.schema.json",
+  "$comment": "Protocol 12.5: this capability's business parameters, one property per business judgement (protocol templates/params.schema.json.tmpl). Defaults are not written here: the core module's params.defaults.json (protocol 12.22; ug/base/mcp-server). No business judgement yet. A role's overrides: params/image-edit.yaml in the role's repository. Checked by make verify-protocol (P6, P7).",
+  "title": "image-edit business parameters",
+  "x-contract": "image-edit.params/1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {},
+  "required": []
+}

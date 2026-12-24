@@ -1,0 +1,464 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The shop’s product listing with price and stock. Optional fields are compatible with older readers. Keep internal cost data in shop.costs/1.",
+  "$id": "catalog-1.schema.json",
+  "title": "catalog/1",
+  "description": "What is for sale: the product (item_id), its listing (group) and style, each SKU's price, availability, stock (overall, per location, per destination) and promotion windows, per market. shopify writes it; the ad roles read stock and prices, the creative capabilities what a picture may show, support what a reply may state.",
+  "x-contract": "catalog/1",
+  "x-label": "在售商品目录",
+  "x-status": "agreed",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "amazon-store",
+    "shopify"
+  ],
+  "x-consumers": [
+    "amazon-consult",
+    "asset:planned",
+    "google:planned",
+    "image:planned",
+    "meta",
+    "qianchuan:planned",
+    "seo:planned",
+    "support",
+    "tencent:planned",
+    "video:planned"
+  ],
+  "x-evidence": [
+    "shopify-skill-pack:scripts/export_catalog.py:290 writes {producer: cli ('shop'), produced_at, products} to <hub>/exchange/catalog/1/<cli>/<day>.json with the mark line (kit.contracts)",
+    "shopify-skill-pack:scripts/_lib/shop_catalog.py:225-271 writes products[] sku, item_id, line_id, refs, market, currency, price, availability, title, url, stock, stock_by_location, stock_by_geo, group, style, option, colour, sold, compare_at_price, published_on, description, barcode, barcodes, promotions",
+    "shopify-skill-pack:scripts/_lib/shop_catalog.py:166-183 writes promotions[] promotion_id, starts_on, ends_on, label, discount {type, value}, conditional (no sale_price)",
+    "shopify-skill-pack:scripts/export_catalog.py:228 writes stock_by_geo[] {geo, stock, locations, basis, by_location [{location_id, units}]}; shop_catalog.py:242 adds sold",
+    "meta-ads-skill-pack:scripts/_lib/style_stock.py:259-310 reads products[].market, group, title, style, item_id, option {name, value}, colour, stock, availability, sold {days, units}, produced_at",
+    "meta-ads-skill-pack:scripts/_lib/style_stock.py:203-218 reads products[].stock_by_location[] {location_id, stock} and stock_by_geo[] {geo, stock, locations, sold}",
+    "meta-ads-skill-pack:scripts/_lib/unsold.py:40-70 and _lib/dead_landing.py:100-127 read products[].url, group, item_id, refs[] {kind handle, value}, availability (discontinued), produced_at",
+    "asset-skill-pack:scripts/_lib/originals_demand.py:48-72 reads products[].item_id else group, sold {days, units}; scripts/_lib/chat_intake.py:274-296 reads sku, availability, stock",
+    "image-creatives-skill-pack:scripts/ingest_demand.py:66-69 parses catalog/1; _lib/colourways.py:46-52 reads group, availability; _lib/headline.py:73-76 reads title, group, url",
+    "customer-service-skill-pack:scripts/_lib/cs_contract.py:249-280 checks producer, produced_at, products[].sku, market, currency, price, availability, item_id, promotions[] promotion_id, starts_on, ends_on; _lib/cs_policy.py:102-105 joins on item_id",
+    "user-insight-skill-pack:scripts/_lib/verticalpick.py:43-79 parses catalog/1 and reads products[].item_id else group else sku, title, currency, price, market",
+    "shopify Admin GraphQL: ProductVariant.image and Product.media (MediaImage.image.url) give a variant's own picture and the product's pictures in order; meta flow 14 needs one main picture per item for a catalog batch (image_link) and takes the rest as additional images"
+  ],
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    },
+    "item_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "ref": {
+      "type": "object",
+      "required": [
+        "platform",
+        "kind",
+        "value"
+      ],
+      "properties": {
+        "platform": {
+          "description": "The platform the id is on, in its lower-case word (for example shopify, shopee, tiktok_shop).",
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "description": "What the id is on that platform (for example product_id, handle, variant_id); open, a word outside the usual ones is kept.",
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "description": "The id itself, as the platform gives it.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "x-rules": [
+    "A sku appears once per market.",
+    "item_id is the product's key across packs: the platform-neutral id the asset pack gives a product (items.json, the knowledge base folder name), the same string handoff.originals/1 calls item_id, and the same on every SKU of the product in every market. A reader that joins a SKU to a product, a photo or a creative joins on item_id when the row has one. sku is a variant-level hint (a shop may leave it empty or repeat it; the producer then writes a stable id of its own) and a platform's product id or handle is one of refs, never a key across packs. Absent item_id: the producer cannot tell the product's item, and a reader falls back to style (the item across its colour listings); where style is absent too, it falls back to group, which is one colour listing (the handle the producer wrote there), so its counts are per listing and not per item, and it never adds listings up by a key of its own (the title's words).",
+    "A price is in the market's currency and is what the shopper pays before any promotion; a promotion's sale_price is what they pay inside its window.",
+    "A promotion window is from starts_on to ends_on, both included.",
+    "group, option and sold let a reader weigh the sizes of one listing against each other (a stock rule that asks how many sizes can still be bought): group is the listing's key (one sellable colour of one item, which Meta calls item_group_id; its value is the store's own stable product key of that listing, the handle), the same string handoff.originals/1 calls item for a shop product (an item without products) and handoff.batch/1 lists in item, so that item is a listing too and never the style, and every SKU of one listing in one market carries the same group; option says what tells this SKU from its siblings of the group (name size, value M); sold counts the units sold in the last days days up to produced_at, in this market. A reader that does not know them reads the document exactly as before.",
+    "style is the key above group: the colour listings of one item carry the same style, so a reader that adds up an item across its colours groups by style and one that acts on one colour by group. It is the grouping of colour listings a person confirmed; where none has, the producer writes its own documented default, which a person may then correct. A reader reads it and never derives a style of its own (from the title's words or the handle), whichever store the row came from: the contract owns the concept (the playbook's concept registry, concept style), and each producer only implements it. One producer's implementation: shopify's shop_style.of, the style a person confirmed for the handle in the client's style_map, else the product's title with its spaces trimmed and runs of them made one, else the handle without a trailing -<n>. A document without style comes from a producer older than the key.",
+    "stock_by_location lets a reader judge a market by the stock of the location that ships to it (a country's ads cover only the SKUs in stock at its own warehouse): each entry names a location as the source gives it (location_id, name) with its units; stock stays what it was for a reader that does not know the key. A location the source does not stock the SKU at is absent, not 0.",
+    "An absent optional key means unknown, never null and never an empty string; an absent sold is unknown, not 0 (a SKU that sold nothing says units 0), and a SKU without group is part of no listing, one without style part of no style.",
+    "stock_by_geo lets a reader judge a destination by the units at the locations that ship there: one entry per geo (a country AA, or a region AA-XX) with stock (the sum at its serving locations), locations (their ids), basis (ships: every active location that ships there; override: a person's confirmed mapping), by_location (the units at each of them) and, when the orders can be told by destination, sold over the same window as sold. A location serving two geos counts in both, so entries never add across geos; a reader judges a market by the entry of its geo (region, else country), else by stock. A geo whose shipping was not read has no entry (unknown, never the whole shop).",
+    "A promotion from a shop's price rule states its window and what it takes off (discount), never a sale_price, because the shopper needs the rule's code; conditional true means the rule has conditions (a minimum, a customer group) a reader cannot check.",
+    "Readers seen today take refs as a list of {platform, kind, value}; a reader that takes it as one object (meta-ads _lib/product_names.py:46) finds no key in it and falls back to group, which the writer always sets for a shop product.",
+    "image_url and image_urls (the picture a catalog ad needs, meta flow 14) are optional and a reader that does not know them reads the document as before; absent means the source has no picture, never an empty string or null. image_urls never repeats image_url. They name where a picture is served from and carry no licence: whether a picture may be used in an ad is the reader's and the asset's call.",
+    "`gift_card` (a gift card is not advertised by default) is optional on a product row: true is a gift card, false was read and is not one, absent means the producer did not say (never a guess from the title or the category). A reader that does not know it reads the document as before.",
+    "A product that is not in the document is not on sale here, or was not read: a draft, an archived or an unpublished product has no row. A reader that must tell the two apart looks at produced_at and at the producer's result, never at the missing row alone.",
+    "What the goods cost the shop is never here: support answers shoppers from this document. It is shop.costs/1, and a product row with `unit_cost` is refused.",
+    "inbound is optional: the units sent to the shop's locations that cannot be sold yet. stock does not count them, so a reader that asks how long the goods last adds the two; a reader that asks what can be bought now reads stock alone."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "products"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document (its CLI word).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written: ISO 8601 with its zone.",
+      "$ref": "#/$defs/time"
+    },
+    "products": {
+      "description": "The products; empty when there are none.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "sku",
+          "market",
+          "currency",
+          "price",
+          "availability"
+        ],
+        "properties": {
+          "sku": {
+            "description": "The row's key inside this document, once per market: the SKU the shop states, or a stable id of the producer's own (a variant id) when the shop states none or repeats one. A variant-level hint, not the product's key across packs (that is item_id).",
+            "type": "string",
+            "minLength": 1
+          },
+          "item_id": {
+            "description": "The product's key across packs: the asset pack's item id (lower-case words joined by hyphens, never changed, never reused), the same string handoff.originals/1 calls item_id; absent when the producer cannot tell it (a reader then falls back to style, else to group, which is one colour listing).",
+            "$ref": "#/$defs/item_id"
+          },
+          "line_id": {
+            "description": "The line of offering/1 this SKU belongs to (the line's id, lower-case words joined by hyphens), so a pack can join the shop to what the client sells; absent when the producer cannot tell, which is not a reason to guess.",
+            "$ref": "#/$defs/item_id"
+          },
+          "refs": {
+            "description": "The product's and this SKU's ids on the platforms (for example shopify product_id, handle, variant_id), references under item_id for finding the row, never a key across packs; absent when the producer gives none.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/ref"
+            }
+          },
+          "market": {
+            "description": "The market the row is for (the hub's market word).",
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "description": "The product's name as the shopper sees it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "description": "The product's own text as plain text (no markup), one line per paragraph; absent when the product has none.",
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "description": "The product's page, when it has one.",
+            "type": "string",
+            "minLength": 1
+          },
+          "image_url": {
+            "description": "The SKU's main picture: an absolute URL the shopper's picture of it is served from, as the source gives it (a store's variant image, else its product's first image). Absent when the source has none.",
+            "type": "string",
+            "pattern": "^https?://\\S+$"
+          },
+          "image_urls": {
+            "description": "The further pictures of the SKU, in the source's order, without the main one; absent when it has none.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^https?://\\S+$"
+            }
+          },
+          "gift_card": {
+            "description": "true: this row is a gift card; false: the producer read it and it is not; absent: the producer did not say.",
+            "type": "boolean"
+          },
+          "currency": {
+            "description": "ISO 4217 currency code of price and sale_price.",
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "price": {
+            "description": "The price before any promotion.",
+            "type": "number",
+            "minimum": 0
+          },
+          "compare_at_price": {
+            "description": "The higher price the shop shows struck through beside price; absent when the shop states none or one not above price.",
+            "type": "number",
+            "minimum": 0
+          },
+          "availability": {
+            "description": "Whether it can be bought now.",
+            "enum": [
+              "in_stock",
+              "out_of_stock",
+              "preorder",
+              "discontinued"
+            ]
+          },
+          "stock": {
+            "description": "Units on hand at the locations the shop sells from, when the producer counts the SKU's stock; absent when it does not.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "inbound": {
+            "description": "Units on their way to the locations the shop sells from, or being received there: not to be sold yet and not in stock. Absent when the producer does not read them, never 0 for unknown.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "stock_by_location": {
+            "description": "Units on hand at each location the producer's source lists for this SKU, by the source's own location id and name; absent when the producer does not count stock per location. Its sum may exceed stock, which a producer may limit to the locations it sells from.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "location_id",
+                "name",
+                "stock"
+              ],
+              "properties": {
+                "location_id": {
+                  "description": "The location's id as the source gives it.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "name": {
+                  "description": "The location's name as the source gives it.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "stock": {
+                  "description": "Units on hand there.",
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "stock_by_geo": {
+            "description": "Units on hand at the locations that serve each destination the producer's data names (a country or a region); absent when the producer does not count stock per destination or names none.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "geo",
+                "stock",
+                "locations"
+              ],
+              "properties": {
+                "geo": {
+                  "description": "The destination: an ISO 3166 country code, or a region as country-region (AA-XX).",
+                  "type": "string",
+                  "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$"
+                },
+                "stock": {
+                  "description": "Units on hand at the locations that serve the destination, summed.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "locations": {
+                  "description": "The ids of the locations that serve the destination, as the source gives them; empty when none does.",
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "basis": {
+                  "description": "Why those locations serve it: ships (the shop's shipping settings) or override (a mapping a person confirmed).",
+                  "type": "string",
+                  "minLength": 1,
+                  "x-vocabulary": [
+                    "ships",
+                    "override"
+                  ]
+                },
+                "by_location": {
+                  "description": "The units at each serving location; absent when the producer does not split them.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "location_id",
+                      "units"
+                    ],
+                    "properties": {
+                      "location_id": {
+                        "description": "The location's id as the source gives it.",
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "units": {
+                        "description": "Units on hand there.",
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    }
+                  }
+                },
+                "sold": {
+                  "description": "Units sold to orders shipped to this destination over the window of sold; absent when the orders cannot be told by destination, which is not 0.",
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "group": {
+            "description": "The listing this SKU is one variant of: one sellable colour of one item (Meta's item_group_id), keyed by the store's own stable product key for it (the handle), the same string as item in handoff.originals/1 for a shop product (a listing there too; the item across its colours is style); absent when the SKU is not part of a listing.",
+            "type": "string",
+            "minLength": 1
+          },
+          "style": {
+            "description": "The style the SKU's listing belongs to, the same on every colour listing of one item: the grouping of colour listings a person confirmed, else the producer's documented default (shopify's: the product title with its spaces normalised, else the handle without a trailing -<n>); absent when the producer is older than the key.",
+            "type": "string",
+            "minLength": 1
+          },
+          "store": {
+            "description": "The store the row was read from, in its lower-case word (for example shopify, shopee, tiktok_shop), so one reader can take rows of several stores; absent when the producer does not say.",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "option": {
+            "description": "What tells this SKU from its siblings of the same group; absent when it has no siblings or the feed does not say.",
+            "type": "object",
+            "required": [
+              "name",
+              "value"
+            ],
+            "properties": {
+              "name": {
+                "description": "The kind of difference, in the feed's word (for example size or colour).",
+                "type": "string",
+                "minLength": 1
+              },
+              "value": {
+                "description": "This SKU's value on that axis (for example M).",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "colour": {
+            "description": "The SKU's colour when its option is another axis (the size); absent when option is the colour or the shop states none.",
+            "type": "string",
+            "minLength": 1
+          },
+          "sold": {
+            "description": "Units sold in this market in the last days days up to produced_at; absent when the feed does not know, which is not 0.",
+            "type": "object",
+            "required": [
+              "days",
+              "units"
+            ],
+            "properties": {
+              "days": {
+                "description": "The length of the window counted back from produced_at, in days.",
+                "type": "integer",
+                "minimum": 1
+              },
+              "units": {
+                "description": "Units sold inside the window; 0 when none were.",
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "published_on": {
+            "description": "The shop day the product was first published for sale, YYYY-MM-DD; absent when the shop does not say.",
+            "$ref": "#/$defs/date"
+          },
+          "barcode": {
+            "description": "The SKU's barcode (GTIN, EAN or UPC) as the shop states it; absent when it states none.",
+            "type": "string",
+            "minLength": 1
+          },
+          "barcodes": {
+            "description": "Every barcode of the SKU as a list, the first being barcode; absent when it has none.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "promotions": {
+            "description": "The promotion windows, past, current and announced; empty when none.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "promotion_id",
+                "starts_on",
+                "ends_on"
+              ],
+              "properties": {
+                "promotion_id": {
+                  "description": "Unique for the sku and stable across documents.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "starts_on": {
+                  "description": "First day of the window, YYYY-MM-DD.",
+                  "$ref": "#/$defs/date"
+                },
+                "ends_on": {
+                  "description": "Last day of the window, YYYY-MM-DD.",
+                  "$ref": "#/$defs/date"
+                },
+                "sale_price": {
+                  "description": "The price inside the window, when the promotion sets one.",
+                  "type": "number",
+                  "minimum": 0
+                },
+                "label": {
+                  "description": "The promotion's name as the shopper sees it.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "discount": {
+                  "description": "What the promotion takes off, when the source says; absent when it does not.",
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "value"
+                  ],
+                  "properties": {
+                    "type": {
+                      "description": "How value is read: percentage (percent off price) or fixed_amount (an amount in currency off).",
+                      "enum": [
+                        "percentage",
+                        "fixed_amount"
+                      ]
+                    },
+                    "value": {
+                      "description": "The amount taken off, as a positive number in the unit type names.",
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  }
+                },
+                "conditional": {
+                  "description": "True when the promotion has conditions the shopper must meet (a code, a minimum, a customer group) that a reader cannot check.",
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

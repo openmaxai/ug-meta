@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "inquiries-1.schema.json",
+  "title": "inquiries/1",
+  "description": "The inquiries a source role hands to the inbound role: one file per hand-over, each inquiry once under its id, with what the reader needs to pick it up and a reference to the full record that stays on the client's host.",
+  "$comment": "The inbound role receives inquiries. Records name the originating site and when available its landing-page path, with direct contact data kept in the originating system.",
+  "type": "object",
+  "x-contract": "inquiries/1",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "pseudonymous",
+  "x-personal-fields": [
+    "inquiries[].inquiry_id"
+  ],
+  "x-producer": [
+    "metaleads",
+    "website"
+  ],
+  "x-consumers": [
+    "inbound",
+    "leads"
+  ],
+  "x-evidence": [
+    "ug/roles/paid-media/meta-leads:scripts/flow_9_lead_handover/intake.py:127 a row is inquiry_id, received_at, channel lead_ad, record, and :131-133 market, language, product, country; :136 writes {producer, produced_at, inquiries}",
+    "ug/roles/organic/website:scripts/flow_4_inquiries/handlers.py:96 a row is inquiry_id, received_at, channel, record; :116 writes the file into the exchange folder",
+    "ug/roles/sales/inbound:scripts/flow_1_intake/intake.py:44 reads every inquiries/1 hand-over file; scripts/flow_1_intake/handlers.py:28 takes its inquiry ids",
+    "ug/capabilities/leads:scripts/leads.py:52 verb read-inquiries; scripts/leadstore.py:602 keeps each inquiry once under its id"
+  ],
+  "x-rules": [
+    "The writer writes one file per hand-over and never changes it (12.2 rule 4); the same inquiries give the same file, so a reader keeps a file once under its name.",
+    "An `inquiry_id` is made by the system that received the inquiry on the client's install (website: the event id, inquiry.event/1 event_id; metaleads: Meta's lead number, as a string); it holds within that one installation only, never changes, and means nothing outside it; the reader keeps an inquiry once under it.",
+    "No direct personal data: no name, email, phone, company or the words as written in any field; the reader reads those from `record` on the same install, and a file that is moved off the install carries nothing about the person.",
+    "`record` is a reference inside the install (the receiving system's file and line, or its own id), never a URL to an outside service.",
+    "`record` has no format of its own: it is the writer's file and line on this install, and only the inbound role reads it. The lead store never reads `record`: inbound reads the person, the company, the email and the words from it, and writes a CSV on this install with a column `inquiry_id` (the same string as in this file) and a column for each thing it read; the lead store takes that CSV in (its `store-list`) and keeps each row under that `inquiry_id`. The name, company and email stay in that local CSV and in `record`; none of them goes into this file or into an exchange folder.",
+    "`landing_page` is a path only: the writer cuts off the query and the fragment, which often carry an email, a phone number or a click id.",
+    "The lead store keeps an inquiry under its `inquiry_id`: the `lead_id` of the lead contracts is that same string for a lead that came as an inquiry."
+  ],
+  "required": [
+    "producer",
+    "produced_at",
+    "inquiries"
+  ],
+  "properties": {
+    "producer": {
+      "type": "string",
+      "enum": [
+        "metaleads",
+        "website"
+      ],
+      "description": "The role that wrote the file."
+    },
+    "produced_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the file was written, UTC."
+    },
+    "inquiries": {
+      "type": "array",
+      "description": "The inquiries handed over, each once.",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "inquiry_id",
+          "received_at",
+          "channel",
+          "record"
+        ],
+        "properties": {
+          "inquiry_id": {
+            "type": "string",
+            "description": "The inquiry's pseudonymous id at the system that received it.",
+            "minLength": 1
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the inquiry was received, with its zone (a time with no zone is written as UTC, a day alone as that day's start)."
+          },
+          "channel": {
+            "type": "string",
+            "description": "How the inquiry came in.",
+            "x-vocabulary": [
+              "form",
+              "email",
+              "phone",
+              "chat",
+              "marketplace",
+              "lead_ad"
+            ]
+          },
+          "record": {
+            "type": "string",
+            "description": "Where the reader reads the person, company and message on this install.",
+            "minLength": 1
+          },
+          "language": {
+            "type": "string",
+            "description": "The inquiry's language code (en, zh-hans ...)."
+          },
+          "country": {
+            "type": "string",
+            "description": "The visitor's country, ISO 3166-1 alpha-2."
+          },
+          "landing_page": {
+            "type": "string",
+            "description": "The path of the page the inquiry was written from: no query, no fragment.",
+            "pattern": "^/[^?#]*$"
+          },
+          "product": {
+            "type": "string",
+            "description": "The product the inquiry is about, plain words."
+          },
+          "line": {
+            "type": "string",
+            "description": "The business line's key."
+          },
+          "market": {
+            "type": "string",
+            "description": "The market's key, as the writer uses it."
+          }
+        }
+      }
+    }
+  },
+  "x-label": "新询盘"
+}

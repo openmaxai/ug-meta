@@ -1,0 +1,66 @@
+# handoff.orders/1
+{
+ "contract": "handoff.orders/1",
+ "producer": "asset",
+ "produced_at": "2026-12-07T09:00:00Z",
+ "destinations": {
+  "state": "confirmed",
+  "ids": [
+   "demo-reels"
+  ]
+ },
+ "orders": [
+  {
+   "order": "ORD-demo-1-video",
+   "kind": "video",
+   "maker": "adcut",
+   "product_id": "demo-1",
+   "item_id": "demo-top",
+   "sources": [
+    {
+     "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "path": "products/demo-top/raw/video/a.mp4",
+     "node_id": "n-1",
+     "width": 1920,
+     "height": 1080,
+     "duration_s": 41.5,
+     "fix": "crop_trim",
+     "target": {
+      "destination": "demo-reels",
+      "size": "1080x1920",
+      "ratio": "9:16",
+      "min_seconds": null,
+      "max_seconds": 30
+     },
+     "consent": "not_needed"
+    }
+   ]
+  },
+  {
+   "order": "ORD-demo-2-image",
+   "kind": "image",
+   "maker": "still-image",
+   "product_id": "demo-2",
+   "origin": "shop",
+   "sources": [
+    {
+     "id": "demo-2-p0",
+     "origin": "shop",
+     "position": 0,
+     "locator": {
+      "kind": "url",
+      "value": "https://shop.example/demo-2.jpg"
+     }
+    }
+   ]
+  },
+  {
+   "order": "ORD-demo-3-remake-ln-1a2b",
+   "kind": "remake",
+   "maker": "recipe-remake",
+   "product_id": "demo-3",
+   "lineage_id": "ln-1a2b",
+   "sources": []
+  }
+ ]
+}
