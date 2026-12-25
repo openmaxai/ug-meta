@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in v0.5.25 (#58). Names and first fields only: the two repos settle the fields together when the code is written.",
+  "$comment": "New in v0.5.25. Names and first fields only: the two repos settle the fields together when the code is written.",
   "$id": "adcopy.findings-1.schema.json",
   "title": "adcopy.findings/1",
   "description": "What the copy capability found in a draft: the words at fault, the rule and what is missing.",
@@ -13,9 +13,12 @@
     "adcopy"
   ],
   "x-consumers": [
-    "geo"
+    "creative-strategist:planned",
+    "geo",
+    "metaleads"
   ],
   "x-rules": [
+    "A short ad text can be checked without an adcopy.check/1: `draft` is then the id the caller gives; with none given it is made from the text and its category and starts with `text-`.",
     "A finding applies to the text of text_sha256 only; a changed draft is checked again.",
     "The capability publishes nothing and rewrites nothing.",
     "An empty `findings` means the text was checked and nothing was found. When it was not checked (no rule for the draft's market or language), `findings` holds exactly one entry with rule \"not_checked\" and severity \"advice\", and a reader does not treat the draft as passed."

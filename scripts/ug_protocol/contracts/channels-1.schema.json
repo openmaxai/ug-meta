@@ -3,11 +3,11 @@
   "$id": "channels-1.schema.json",
   "title": "channels/1",
   "description": "What a channel (a placement a creative is shown in) asks of a creative, declared by the channel role that runs it: one row per size of a channel (ratio, pixels, file size, video length, sound, cover, AI label), one row per safe-zone box of a size, and one row per text field of a copy placement, each with the confidence of the number, its source and the day it was seen; and one row per review rule or ad policy of the platform (policies), with the page it was read on and how sure the reading is.",
-  "$comment": "Base version from skill-pack-playbook@a7e14606:contracts/channels-1.schema.json, itself the still-image pack's design (image-creatives docs/design/channel-profile.md; owner R203 2026-11-12), produced there as image-creatives:planned; no code writes or reads it yet (image-creatives tools/channel_shape_demo.py is an unshipped demo). D5 rework: platform specs move out of the capabilities and are declared per channel by the channel role via this contract, so the producers are now the channel roles, all planned (meta-ads code writes no channel spec today: its specs sit in video-creatives ssot/platforms.tsv and adcopy ssot/placements.tsv), and the consumers are the capabilities that make against them, all planned (asset, copy, image, video). Extended with optional keys only, so it can carry what the capabilities hard-code today: from video-creatives@ee2bb571:ssot/platforms.tsv, canvas_w/canvas_h -> rec_w/rec_h, canvas_min_w -> min_w, aspects -> one row per ratio, min_duration_s/max_duration_s -> min_s/max_s, warn_duration_s -> warn_s (new), max_file_mb -> max_mb, audio_required -> audio_required (new), cover_max_kb -> cover_max_kb (new), ai_label -> ai_label (new), file types -> containers (new); its ssot/platform_zones.tsv -> zones (its confidence high/medium/low maps to documented/vendor/working by source). From adcopy@239cf9fe:ssot/placements.tsv, every column of a row (placement, field, min_count, max_count, min_chars, max_chars, limit_kind, count_rule, min_count_rule, source, seen_on, note) -> a `copy` row (new top key) with a confidence. This reverses the old rule 'copy limits are referenced, never embedded': it existed because only the adcopy pack interpreted its counting rules; under D5 the limit is a platform fact the channel role declares, and the counting rules are now a closed vocabulary (count_rule) defined here, so the copy capability counts any row the same way without owning the numbers. Still not rows (D3/D4): platform-to-operator linkage of platforms.tsv (code_field, code_field_max_bytes, material_key_zh, money_unit, report_platform, consent_channel, commerce_zh: the role's own operating data), pack decisions (crop minimums, text band height, encode quality) and a client's own rules (a client's rule to burn the AI label where the platform asks none is the role's brief, not ai_label). Dropped nothing; descriptions completed. Policies (protocol#18 note 479248 item 6 and copy A-G2; section 12.4 now lists review rules and ad policies as platform matters): optional top key `policies`, one row per rule, built from the two capability tables that hold them today. From adcopy@239cf9fe:ssot/claims/meta_rules.tsv (Meta, 13 rows, no market or category column, so * and *): id -> id, rule -> name, rejection_wording_practice -> text, types -> claim_types (its * -> no claim_types), url -> source, seen_on -> seen_on, mark -> confidence (sourced, reverify; practice from its docs/design/claims-industries.md), source_detail -> note (a page date it names -> page_date); fix and policy stay in copy (how to rewrite and which of its own checks fires are the capability's craft). From video-creatives@ee2bb571:ssot/platform_rules.tsv (49 rows, douyin and wechat_channels, cn, cosmetics): id -> id, market cn -> CN, category -> category, kind -> kind, quote -> text, source_title -> name, note and rule_zh (the rule in the pack's words) -> note, applies_to -> applies_to, source_url -> source, page_date -> page_date (none shown -> absent), read_on -> seen_on, every row the platform's own page -> sourced; platform is the producing channel role's (one document per role), severity (warn or note: how loud the capability reminds), pattern and example (a matching rule, whose format is note 479248 A-G1's, another MR), status and ticked_by (a person's tick is the role's, not a platform fact) stay out. claim_types names claim types of the shared vocabulary (vocab/claim-types.jsonld, protocol#18 MR !16); how far a type may block is that vocabulary's blockLevel and is not repeated here. The x-vocabulary pointer follows once that vocabulary is on the release branch.",
+  "$comment": "Channel roles publish placement requirements for creative consumers. Interim rows cover channels whose roles do not yet publish.",
   "type": "object",
   "x-contract": "channels/1",
   "x-label": "各版位对创意的要求",
-  "x-status": "draft",
+  "x-status": "agreed",
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
@@ -29,7 +29,7 @@
     "The channel role that runs a channel declares its rows (one document per role); a capability reads them and never keeps its own copy of a platform's numbers.",
     "A channels row is one size of one channel: (channel, size) is unique. demo_reels has a 9x16 picture row and a 9x16v video row; a channel that takes three ratios has three rows.",
     "A zones row belongs to an existing (channel, size); (channel, size, zone) is unique. A box is fractions of the frame, x0,y0,x1,y1, each from 0 to 1 with x0 below x1 and y0 below y1; a pack that wants margins derives four bands from the boxes.",
-    "A copy row is one text field of one copy placement: (placement, field) is unique; a channels row's copy_placement names a placement that has copy rows in the same document (or, during the move, in the copy capability's own table). min_count is not above max_count and min_chars not above max_chars; a hard limit blocks, a recommended one warns; a field nobody sourced has no numbers and is not checked.",
+    "A copy row is one text field of one copy placement: (placement, field) is unique; a channels row's copy_placement names a placement that has copy rows in the same document (or, during the move, in the copy capability's own table). min_count is not above max_count and min_chars not above max_chars; a hard limit blocks, a recommended one warns; a field nobody sourced has no numbers and is not checked. refused_above, when given, is not below max_chars: a text the client wrote is blocked above it, and above max_chars only warned about.",
     "confidence is documented only for the platform's own page; a third-party number is vendor or working, never documented. Every row but unsourced names its source.",
     "A video row may hold min_s, max_s, warn_s (min_s not above warn_s not above max_s), audio_required and cover_max_kb; a picture row holds none of them.",
     "ai_label says what the platform or the market's law requires; a stricter rule of the client's is the role's brief, not this field.",
@@ -37,7 +37,7 @@
     "A policies row is one rule of the platform's review or ad policy: id is unique in the document; market and category narrow where it applies (* for every market or category); claim_types, when present, names claim types of the shared vocabulary (vocab/claim-types.jsonld), and a row without it is not limited to a type of claim. How far a claim type may block is the vocabulary's (blockLevel), not the row's: no policies row blocks on its own.",
     "policies confidence is sourced (read on the platform's or regulator's own page), practice (an agency's or tool vendor's word, or our judgment: a lead, not a rule) or reverify (the page could not be read or sources disagree: check in a browser). page_date is the page's own date when it shows one; seen_on is the day the row was checked.",
     "Move (section 12.4): until the channel role writes policies, a capability keeps its rules as its own JSON with a JSON Schema, every row with its source (video's platform_rules.tsv, copy's meta_rules.tsv), and deletes them once the role writes them; meta is the first role to write policies.",
-    "Interim rows (#94): until a channel role hands out channels/1 for Douyin/Qianchuan or for WeChat Channels (视频号), the protocol carries them in contracts/interim/channels-1.cn-video.json, one channels/1 document vendored with the copy; a capability reads it there beside the newest documents of the exchange folder. A channel role's document replaces every interim row of the channels it names; when the role hands them out, the protocol removes those rows, and the file with the last of them. No role that must not name a platform (R13) writes them.",
+    "Interim rows: until a channel role hands out channels/1 for Douyin/Qianchuan or for WeChat Channels (视频号), the protocol carries them in contracts/interim/channels-1.cn-video.json, one channels/1 document vendored with the copy; a capability reads it there beside the newest documents of the exchange folder. A channel role's document replaces every interim row of the channels it names; when the role hands them out, the protocol removes those rows, and the file with the last of them. No role that must not name a platform writes them.",
     "A later version only adds keys; a reader ignores a key it does not know. The content's version is the producer's own commit plus each row's seen_on."
   ],
   "required": [
@@ -300,6 +300,11 @@
             "description": "The longest length of one text, counted by count_rule.",
             "minimum": 0
           },
+          "refused_above": {
+            "type": "integer",
+            "description": "The length above which the platform itself refuses the text, counted by count_rule, when max_chars is a tighter line of the role's own. A text the client wrote is held to this one. Absent: max_chars.",
+            "minimum": 0
+          },
           "limit_kind": {
             "type": "string",
             "enum": [
@@ -467,5 +472,9 @@
         "reverify"
       ]
     }
-  }
+  },
+  "x-evidence": [
+    "ug/roles/paid-media/meta:scripts/adrun/cli.py:313-315 `export channels/1` writes scripts/adrun/channels.json (producer, channels[channel, size, medium, ratio, copy_placement, confidence, source, seen_on], copy[placement, field, min_count, max_count, min_chars, max_chars, limit_kind, count_rule, confidence, source, seen_on]) with produced_at; it passes this schema",
+    "ug/capabilities/adcopy:scripts/adcopy_lib/check.py:20-29 reads the newest channels/1 of each channel role: channels[].channel and copy_placement, copy[] rows by (placement, field)"
+  ]
 }

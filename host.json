@@ -1,10 +1,11 @@
 {
   "format": "agent-flow.host/1",
   "engine": "0.7.0",
-  "install_name": "meta",
+  "install_name": "ug-meta",
+  "migrations": {"replaces": ["meta"]},
   "short": "meta",
   "kind": "role",
-  "version": "0.22.0",
+  "version": "0.26.1",
   "cli": {"bin": "openmax-meta", "entry": "scripts/meta.py", "doctor": ["doctor", "--json"]},
   "data": {"env": "META_DATA_DIR", "exchange": "UG_HUB_DIR"},
   "verbs": [
@@ -12,7 +13,7 @@
     {"name": "report", "means": "每天早上读成绩、定每个国家今天加一步减一步还是不动（不写 Meta）、写控制台页面、发一条短消息（要您定的事、控制台链接、没读到的）；并把成绩交给做素材的岗位", "writes": false},
     {"name": "setup", "means": "检查并保存客户的投放设置（--file）", "writes": false},
     {"name": "adopt", "means": "认领旧包 ads-launch 在投的广告（--from --file），只读不写 Meta", "writes": false},
-    {"name": "texts", "means": "看存着哪些广告文案，各是哪个公式", "writes": false},
+    {"name": "texts", "means": "看现在广告取哪些文案：客户自己写的、我们写的各是哪个公式", "writes": false},
     {"name": "start", "means": "客户点头以后开始", "writes": true},
     {"name": "stop", "means": "停一个国家，或 all 全部停", "writes": true},
     {"name": "resume", "means": "恢复一个国家，或 all", "writes": true},
@@ -26,19 +27,20 @@
     {"name": "status", "means": "现在跑着什么、等着什么、坏着什么", "writes": false},
     {"name": "doctor", "means": "自检；--live 连 Meta 一起查", "writes": false},
     {"name": "creative", "means": "新图下单：客户开了才用；开关、点名下单、撤单、看单子；只写单子和花费授权，不动广告", "writes": false, "contracts": ["ads.demand/1", "spend.grant/1"]},
-    {"name": "export", "means": "交出一份成绩文件，或 Meta 各字段的字数上限", "writes": false, "contracts": ["ads.results/2", "channels/1"]},
-    {"name": "import", "means": "收下客户同意的广告文案", "writes": false, "contracts": ["adcopy.proposals/1"]}
+    {"name": "promo", "means": "大促：plan 估钱，set 记下客户定的日期、总数、目标、素材和要不要授权自动暂停，fixed 是客户说断了的地方修好了，add 加素材，no、end 取消或提前结束，past 记以前办过的，status 看准备和成绩；check 是每 3 小时定时跑的那一步：排好加的钱和大促广告的起止时间、早上重新预测、反常的告诉客户", "writes": true, "contracts": ["promo.calendar/1"]},
+    {"name": "export", "means": "交出一份成绩文件，或 Meta 各字段的字数上限", "writes": false, "contracts": ["ads.results/2", "channels/1"]}
   ],
   "connections": [
     {"env": "META_ACCESS_TOKEN", "kind": "secret", "means": "能读写这个广告账户的 Meta 令牌", "required": true},
-    {"env": "UG_MCP_KEY_META", "kind": "secret", "means": "算预算的服务给这台安装的钥匙，ugmk_live_ 开头：每天的预算和加减要它；没有它，每天的预算停在原来的数，每月上限和停广告照常。向给你装包的人要，不要从别的机器拷", "required": false}
+    {"env": "UG_MCP_KEY_META", "kind": "secret", "means": "算预算的服务给这台安装的钥匙：ugmk_test_ 连 int、ugmk_live_ 连 prod；每天的预算和加减要它；没有它，每天的预算停在原来的数，控制台写「没判」，每月上限和停广告照常。存法：在本包的文件夹里跑 python3 scripts/host.py connections set UG_MCP_KEY_META --stdin。向给你装包的人要，不要从别的机器拷", "required": false}
   ],
   "recipients": [
     {"word": "operator", "means": "装这个包的人：出错时告诉他", "settles": true},
-    {"word": "client", "means": "客户：每天早上收一条短消息和控制台链接"}
+    {"word": "client", "means": "客户：每天早上收一条短消息和控制台链接；花费反常时白天当场收一条；大促时从点击到购买断了，夜里也收"}
   ],
   "tasks": [
     {"name": "round", "cron": "35 9-20 * * *", "run": ["round", "--json"], "requires": ["META_ACCESS_TOKEN"], "notify": ["operator"], "writes": true, "miss_threshold": 1800, "expect_within": 54000, "timeout_minutes": 55},
-    {"name": "report", "cron": "30 8 * * *", "run": ["report", "--json"], "requires": ["META_ACCESS_TOKEN"], "notify": ["operator"], "miss_threshold": 21600, "expect_within": 93600, "timeout_minutes": 60, "data": {"produces": ["ads.demand/1", "ads.results/2", "kb.writes/1", "spend.grant/1"]}}
+    {"name": "report", "cron": "30 8 * * *", "run": ["report", "--json"], "requires": ["META_ACCESS_TOKEN"], "notify": ["operator"], "miss_threshold": 21600, "expect_within": 93600, "timeout_minutes": 60, "data": {"produces": ["ads.demand/1", "ads.results/2", "kb.writes/1", "spend.grant/1"]}},
+    {"name": "promo", "cron": "5 */3 * * *", "run": ["promo", "check", "--json"], "requires": ["META_ACCESS_TOKEN"], "notify": ["operator"], "writes": true, "miss_threshold": 3600, "expect_within": 14400, "timeout_minutes": 30}
   ]
 }

@@ -1,0 +1,19 @@
+# media.placement/1
+{
+ "producer": "geo",
+ "produced_at": "2026-12-23T11:00:00+08:00",
+ "plan_id": "a-12_1",
+ "target": "meijiehezi",
+ "currency": "CNY",
+ "changes": [
+  {
+   "id": "order",
+   "media_kind": "news",
+   "media_id": "100001",
+   "media_name": "示例日报",
+   "before": 90,
+   "article": "/home/demo/geo/placements/a-12_1.json",
+   "article_sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+  }
+ ]
+}

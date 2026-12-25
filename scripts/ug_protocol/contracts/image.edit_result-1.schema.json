@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in v0.5.46 (#69, registered on the coordinator's go of 2026-12-09 for the three places the catalog role lacked, as the issue suggested). Names and first fields only: the repos settle the fields together when the code is written, as prospect.request/1 (#57). v0.5.71 (ug/base/protocol#121): the drawing jobs of image.edit_order/1 are answered here too; added `name` (where a drawn file lies), `provider` and the optional `spend`. v0.5.73 (ug/base/protocol#126): optional `ai_generated` (absent: not declared), the same field in voice.result/1, image.edit_result/1 and shelf.delivery/1 (the ruling of 2026-12-10 on #126); added keys only, so still /1.",
+  "$comment": "A result for one image.edit_order/1, with one outcome per job the capability handled.",
   "$id": "image.edit_result-1.schema.json",
   "title": "image.edit_result/1",
   "description": "What the image capability gives back for an image.edit_order/1: for each job, whether it was done, the picture it made or drew, or why it refused, and what was paid under which grant.",
@@ -10,16 +10,16 @@
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
-    "image:planned"
+    "image",
+    "image-edit"
   ],
   "x-consumers": [
     "catalog",
     "video-creative",
-    "video:planned",
-    "white-board:planned"
+    "video:planned"
   ],
   "x-rules": [
-    "One result per job of the order, by the same `item`; a job with no result was not seen.",
+    "One result per job of the order, by the same `item`; a job with no result was not seen. A capability answers every job of the order it reads, but only does the jobs it owns (image.edit_order/1 x-rules: `image-edit` the editing jobs, `image` `portrait` and `still`); a job it does not own is `refused` in its result.",
     "A `done` result names the file it made (sha256); a `refused`, `needs_better_source` or `failed` result says why in one sentence and names no file. A drawing job whose picture was made but did not pass or could not run its check is `check_failed`: it names the file and its `check`, and a person decides. `refused` means nothing was paid; what a `failed` call was billed is in `spend`.",
     "The made file is a new file: the picture it started from is never overwritten.",
     "A `done` or `check_failed` drawing job (`portrait`, `still`) also names its file beside the document (`name`), with exactly the bytes of the sha256 in `file`; the file is written once.",

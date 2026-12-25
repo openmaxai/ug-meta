@@ -1,0 +1,494 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ads.library-1.schema.json",
+  "title": "ads.library/1",
+  "description": "Other advertisers' public ads as the media's own ad libraries and creative centres publish them: the source's ad id, the words as published, the landing page, the days the pack saw the ad, how often, and the files' sha256 when bytes were kept. ad-lib-meta writes it from what it read. The makers and operators read it. It collects without analysing.",
+  "$comment": "A library of publicly visible ads. The active producer is ad-lib-meta. Archived library access is recorded in x-evidence. ad-lib-meta records observed ads and read coverage. The creative-strategist role decides which ads are worth studying from those observations and the client’s picks.",
+  "type": "object",
+  "x-contract": "ads.library/1",
+  "x-label": "别家广告主的公开广告",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "ad-lib-meta"
+  ],
+  "x-consumers": [
+    "adcopy:planned",
+    "competitive-analyst:planned",
+    "competitor-research:planned",
+    "creative-strategist",
+    "image-recipes:planned",
+    "image:planned",
+    "meta:planned",
+    "video-recipes:planned",
+    "video:planned"
+  ],
+  "x-evidence": [
+    "ad-library-skill-pack:scripts/_lib/library_export.py:44 document() writes producer, produced_at, ads[] (ad_id, source, medium, advertiser, market, format, first_seen, last_seen, times_seen, source_url, optional role, advertiser_id, layer, text keys, metrics, media, same_as, pick keys) and coverage[]",
+    "ad-library-skill-pack:scripts/_lib/library_export.py:93 _coverage() writes source, market, read_on, advertisers_looked, ads_kept, not_covered, optional dropped and reads[] (advertiser, cards_read, ads_kept, advertiser_id, results_about)",
+    "meta-ads-skill-pack:scripts/_lib/competitor_ideas.py:38 NEED reads ad_id, source, advertiser, market, first_seen, last_seen, times_seen, source_url; :102 source_start and metrics[].name; :121 role; :130 headline, primary_text",
+    "image-creatives-skill-pack:scripts/_lib/library.py:22 reads ads[].format, media[].kind/sha256, source_url, advertiser_id, advertiser, medium, first_seen, last_seen",
+    "image-recipes-skill-pack:scripts/_lib/library.py:1 same reader as image-creatives",
+    "video-recipes-skill-pack:scripts/_lib/library.py:123 reads source, ad_id, format, times_seen, first_seen, last_seen, media, metrics, reference, source_start, source_url, market, headline, primary_text, description",
+    "competitor-research:scripts/_lib/report_input.py:104 reads ads[] (ad_id, advertiser, market, format, landing_url, source_url, source, last_seen, metrics) and coverage[].read_on"
+  ],
+  "x-rules": [
+    "Rows come from public sources: a public page, a public file or a person's saved page. The one exception is a row marked layer login, read in an attended window of the login layer (design page 11): it says so, and its numbers are not public numbers.",
+    "The words are as published: never rewritten, translated or completed; text a source cut short stays cut and says so (text_truncated).",
+    "An ad is the source's own id inside one source and one market; the same creative on two media is two rows, joined only by same_as, which is a hint and not a merge, and the same ad shown in two markets (an advertiser read in each of them) is a row each, with the same ad_id and the market of its read (0.7.0).",
+    "Every row says its source, the day it was read and the public page it was read from (source_url); a row without them is refused, and a number without its read_on is refused.",
+    "A metric is present only where the source itself published it. Absent means unknown, never 0. A band is kept as a band (lower, upper), never as a midpoint.",
+    "A landing_url is kept without its query string and fragment: a query can carry a person's or a campaign's identifier.",
+    "A source_url is kept the same way, except the source's own ad-id parameter where the link leads nowhere without it: Meta's `…/ads/library/?id=<ad_id>`, that parameter alone and with the row's own ad_id.",
+    "A coverage entry with `state` not_read says a listed market was not read: advertisers_looked and ads_kept are 0, `not_covered` says why, `read_on` is the day the document was made, and a reader never counts it as a read.",
+    "Media are kept by sha256 only when the client has agreed to bytes; the pack never alters a kept file; media may be absent, and absent means not kept.",
+    "first_seen and last_seen are the pack's own observations, not what the source says: what the source says is source_start and source_end. times_seen counts the reads that showed the ad (a pull, a saved page, a search sample), never impressions.",
+    "The rows are a sample of what the source showed on the days it was read, never a census: an ad not seen is not an ad not run.",
+    "No data about a private person is collected: advertiser is a business or brand name as published; targeting data and users' comments are out of the contract.",
+    "The rows are a reference record, not copy to reuse: a consumer shows nobody the words as a copyable line, and anything shown to a client passes the owner.",
+    "A client's pick of an ad rides on its row as `reference`, `reference_note`, `reference_source` and `briefed` (optional keys added in 0.3.0): only a value a person confirmed is exported, `reference_note` and `reference_source` appear only beside `reference`, and an ad with no row carries no pick (the pack lists it under `compute picks`). A row of the source `manual_ad` was registered by hand by library id and link, not read by a source.",
+    "A source that reads one advertiser at a time says per read how many ads it took and the total the page printed (`coverage[].reads[]`: `cards_read`, `results_about`, added with 0.7.0): the rows are the first cards of that read, so `results_about` bigger than `cards_read` says the rows are a part. A read of an advertiser that found no ad is a line with `cards_read` 0; an advertiser with no line was not read. The Page id a person confirmed rides on the rows as the existing optional `advertiser_id`.",
+    "`creative_group` is the writer's own number for ads that are one creative; it is a hint like same_as and never a merge. `run_days` is counted from source_start to run_days_as_of, both days included, and is written only with both a source_start and a run_days_as_of; an ad with no start day has no run days (never 0)."
+  ],
+  "required": [
+    "producer",
+    "produced_at",
+    "ads",
+    "coverage"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document (its CLI word).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written: ISO 8601 with its zone.",
+      "$ref": "#/$defs/time"
+    },
+    "ads": {
+      "description": "The ads seen; empty when none was looked for.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "ad_id",
+          "source",
+          "medium",
+          "advertiser",
+          "market",
+          "format",
+          "first_seen",
+          "last_seen",
+          "times_seen",
+          "source_url"
+        ],
+        "properties": {
+          "ad_id": {
+            "description": "The source's own id of the ad, as published; unique inside its source.",
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "description": "The pack's id of the route the row came from (a row of its sources table).",
+            "type": "string",
+            "minLength": 1
+          },
+          "medium": {
+            "description": "The media owner whose ad it is.",
+            "type": "string",
+            "minLength": 1
+          },
+          "advertiser": {
+            "description": "The advertiser's name as the source published it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "advertiser_id": {
+            "description": "The source's own id of the advertiser or page, as published.",
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "description": "What a person decided the advertiser is to the client.",
+            "type": "string",
+            "enum": [
+              "own",
+              "competitor",
+              "benchmark",
+              "unclear"
+            ]
+          },
+          "market": {
+            "description": "The market the ad was shown in, as the source states it (the hub's market word, or an ISO 3166 alpha-2 code).",
+            "type": "string",
+            "minLength": 1
+          },
+          "language": {
+            "description": "The language of the words, an ISO 639-1 code, when the source or the text makes it plain.",
+            "type": "string",
+            "pattern": "^[a-z]{2}$"
+          },
+          "format": {
+            "description": "The shape of the ad.",
+            "type": "string",
+            "enum": [
+              "single_image",
+              "carousel",
+              "video",
+              "text",
+              "other"
+            ]
+          },
+          "headline": {
+            "description": "The headline as published.",
+            "type": "string",
+            "minLength": 1
+          },
+          "primary_text": {
+            "description": "The main body text as published.",
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "description": "The description or link description as published.",
+            "type": "string",
+            "minLength": 1
+          },
+          "cta": {
+            "description": "The call-to-action label as published.",
+            "type": "string",
+            "minLength": 1
+          },
+          "text_truncated": {
+            "description": "True when the source cut a text short.",
+            "type": "boolean"
+          },
+          "landing_url": {
+            "description": "The landing page as published, without query string and fragment.",
+            "type": "string",
+            "pattern": "^https?://[^?#\\s]+$"
+          },
+          "first_seen": {
+            "description": "The day the pack first read the ad, YYYY-MM-DD.",
+            "$ref": "#/$defs/date"
+          },
+          "last_seen": {
+            "description": "The day the pack last read the ad, YYYY-MM-DD.",
+            "$ref": "#/$defs/date"
+          },
+          "times_seen": {
+            "description": "How many reads showed the ad (a read is one pull, one saved page or one search sample); never impressions.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "source_start": {
+            "description": "The day the source says the ad started to run, when it says so.",
+            "$ref": "#/$defs/date"
+          },
+          "source_end": {
+            "description": "The day the source says the ad stopped, when it says so; absent for an ad it shows as running or does not date.",
+            "$ref": "#/$defs/date"
+          },
+          "source_url": {
+            "description": "The public page the ad was read from (no login), without query string; the one exception is Meta's Ad Library link to a single ad, `https://www.facebook.com/ads/library/?id=<ad_id>`.",
+            "type": "string",
+            "pattern": "^https?://[^?#\\s]+$|^https://www\\.facebook\\.com/ads/library/?\\?id=[0-9]+$"
+          },
+          "metrics": {
+            "description": "Numbers the source itself published for this ad; absent means the source published none.",
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/metric"
+            }
+          },
+          "media": {
+            "description": "Files kept for this ad by sha256; absent means no bytes were kept.",
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/media"
+            }
+          },
+          "same_as": {
+            "description": "Keys 'source/ad_id' of rows that look like the same creative; a hint, never a merge.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 3
+            }
+          },
+          "layer": {
+            "description": "Which layer read the row: `login` when a person's signed-in browser was read inside an attended window (design page 11, R3), so its numbers are not public numbers; absent means the public layer (a public page, a public file or a person's saved page).",
+            "type": "string",
+            "enum": [
+              "public",
+              "login"
+            ]
+          },
+          "reference": {
+            "description": "The client's verdict on this ad as a reference, in force only after a person confirmed it: `learn_from` (take something from it), `not_for_us` (not our style, or we cannot do it) or `unclear` (asked again). Absent means nobody confirmed a verdict; a proposal still waiting is not exported.",
+            "type": "string",
+            "enum": [
+              "learn_from",
+              "not_for_us",
+              "unclear"
+            ]
+          },
+          "reference_note": {
+            "description": "What to take from the ad, in the client's words (the hook, the format, the model, the product angle), confirmed together with `reference`. Only present beside `reference`.",
+            "type": "string",
+            "minLength": 1
+          },
+          "reference_source": {
+            "description": "Who said the verdict and when, as the decision recorded it: `<who>_said_<YYYY-MM-DD>`. Only present beside `reference`.",
+            "type": "string",
+            "minLength": 1
+          },
+          "creative_group": {
+            "description": "The group number the writer gave to ads that are the same creative (one idea shown with small changes), so a reader counts the creative once; ads with the same number are one group. Absent means the writer did not group it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "run_days": {
+            "description": "How many days the ad had run, counted from source_start to run_days_as_of, both days included. Written only for an ad that has a source_start; absent means not worked out, never 0 for 'unknown'.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "run_days_as_of": {
+            "description": "The day run_days was counted to: the source_end for an ad that stopped, else the day it was read as still running. Written with run_days and never without it.",
+            "$ref": "#/$defs/date"
+          },
+          "briefed": {
+            "description": "Where the pick was taken up (a brief or recipe id the pack that made it wrote); absent means not briefed yet. A record that something was done, never a verdict.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "coverage": {
+      "description": "What each read looked at, so a list never overstates itself: one entry per read, that is per source, market and day.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "source",
+          "market",
+          "read_on",
+          "advertisers_looked",
+          "ads_kept"
+        ],
+        "if": {
+          "properties": {
+            "state": {
+              "const": "not_read",
+              "description": "Not read."
+            }
+          },
+          "required": [
+            "state"
+          ]
+        },
+        "then": {
+          "required": [
+            "not_covered"
+          ],
+          "properties": {
+            "advertisers_looked": {
+              "const": 0,
+              "description": "Nobody was looked at."
+            },
+            "ads_kept": {
+              "const": 0,
+              "description": "Nothing was kept."
+            },
+            "reads": {
+              "type": "array",
+              "maxItems": 0,
+              "description": "No read."
+            }
+          }
+        },
+        "properties": {
+          "source": {
+            "description": "The route's id.",
+            "type": "string",
+            "minLength": 1
+          },
+          "market": {
+            "description": "The market looked at.",
+            "type": "string",
+            "minLength": 1
+          },
+          "read_on": {
+            "description": "The day of the read, YYYY-MM-DD; with `state` not_read, the day the document says nobody had read.",
+            "$ref": "#/$defs/date"
+          },
+          "state": {
+            "description": "read (absent means read) or not_read: the market is on the list and nobody has read it.",
+            "type": "string",
+            "enum": [
+              "read",
+              "not_read"
+            ]
+          },
+          "advertisers_looked": {
+            "description": "How many advertisers of the confirmed list were looked at.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "ads_kept": {
+            "description": "How many ads the read kept.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "dropped": {
+            "description": "Ads the read dropped, as a count per reason code; an absent reason is 0.",
+            "type": "object"
+          },
+          "not_covered": {
+            "description": "In words: what the source does not show for this market or ad type, so a reader does not take silence for absence.",
+            "type": "string",
+            "minLength": 1
+          },
+          "reads": {
+            "description": "One line per read of one advertiser in this market on this day, for a source that reads one advertiser at a time; absent for a source that does not. A read that found no ad is a line with `cards_read` 0 (read, none running); an advertiser with no line was not read.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "advertiser",
+                "cards_read",
+                "ads_kept"
+              ],
+              "properties": {
+                "advertiser": {
+                  "description": "The advertiser's name as the list keeps it.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "advertiser_id": {
+                  "description": "The advertiser's own Facebook Page id a person confirmed, the one the read was of; the same advertiser in two markets carries the same one. Same value as `advertiser_id` of its rows.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "cards_read": {
+                  "description": "How many ads the read took from the page (at most the route's limit, 20 for Meta's Ad Library): the sample, never the total.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "ads_kept": {
+                  "description": "How many of them the list kept (never more than cards_read).",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "results_about": {
+                  "description": "The total the page itself printed for the advertiser in this market (\"about N results\"), as a number; absent when the page printed none or the read is from before the pack kept it, never 0 for unknown. A report says \"read 20 of about N\" from cards_read and this.",
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "metric": {
+      "type": "object",
+      "required": [
+        "name",
+        "published_as",
+        "read_on"
+      ],
+      "properties": {
+        "name": {
+          "description": "What the source calls the number (impressions, spend, reach, likes, ctr_label).",
+          "type": "string",
+          "minLength": 1
+        },
+        "published_as": {
+          "description": "The figure exactly as the source wrote it, a band or a label included.",
+          "type": "string",
+          "minLength": 1
+        },
+        "lower": {
+          "description": "The lower end of a band the source published, as a number.",
+          "type": "number",
+          "minimum": 0
+        },
+        "upper": {
+          "description": "The upper end of a band the source published, as a number.",
+          "type": "number",
+          "minimum": 0
+        },
+        "value": {
+          "description": "A single figure the source published, as a number.",
+          "type": "number",
+          "minimum": 0
+        },
+        "unit": {
+          "description": "The unit the source states: count, percent, or an ISO 4217 currency code.",
+          "type": "string",
+          "minLength": 1
+        },
+        "read_on": {
+          "description": "The day the figure was read, YYYY-MM-DD.",
+          "$ref": "#/$defs/date"
+        }
+      }
+    },
+    "media": {
+      "type": "object",
+      "required": [
+        "kind",
+        "sha256"
+      ],
+      "properties": {
+        "kind": {
+          "description": "What the file is.",
+          "type": "string",
+          "enum": [
+            "image",
+            "video",
+            "thumbnail",
+            "other"
+          ]
+        },
+        "sha256": {
+          "description": "The sha256 of the bytes as downloaded; the kept file is never altered; where it is, see `path`.",
+          "$ref": "#/$defs/sha256"
+        },
+        "path": {
+          "description": "Where this file is on this host: an absolute path, written by the pack that kept it; the layout under it is the pack's own. A reader checks the file's sha256 against `sha256` before using it. Absent means the file is not reachable from this document: a reader does not guess a folder and does not look for the sha256 under the pack's directories.",
+          "type": "string",
+          "pattern": "^/"
+        },
+        "bytes": {
+          "description": "The file's size in bytes.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "mime": {
+          "description": "The media type the source declared.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,415 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "A role confirms facts and decisions and makes them available to capabilities in one document. The kind distinguishes observed facts from decisions. Publish only pseudonyms local to the installation. The catalog_signers key stays in the catalog role because it contains the names of people on the client side, which protocol 12.2 excludes from contracts.",
+  "$id": "client.facts-1.schema.json",
+  "title": "client.facts/1",
+  "description": "What a person (or the client's Agent, reading a tool's own settings) confirmed about one client, handed by a role back to the capabilities, and by kb, merged, on to the other roles: each entry a key, its value (any JSON), whether it is a fact or a decision, who confirmed it, when, and on what basis.",
+  "x-contract": "client.facts/1",
+  "x-label": "客户确认过的事实",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "amazon-consult:planned",
+    "amazon:planned",
+    "catalog",
+    "competitive-analyst:planned",
+    "creative-strategist:planned",
+    "douyin-video:planned",
+    "geo",
+    "google:planned",
+    "image-creative:planned",
+    "inbound:planned",
+    "kb",
+    "meta:planned",
+    "metaleads:planned",
+    "outbound:planned",
+    "partnerships:planned",
+    "product-selection:planned",
+    "qianchuan:planned",
+    "rednote:planned",
+    "seo",
+    "shorts-video:planned",
+    "support:planned",
+    "tencent-video:planned",
+    "tencent:planned",
+    "tiktok-video:planned",
+    "tiktok:planned",
+    "video-creative",
+    "website:planned"
+  ],
+  "x-consumers": [
+    "amazon:planned",
+    "asset:planned",
+    "competitive-analyst:planned",
+    "kb",
+    "measurement:planned",
+    "seo:planned",
+    "shopify:planned",
+    "video-creative"
+  ],
+  "x-vocabulary": {
+    "key": [
+      "rights_required_shots",
+      "destinations",
+      "shop_photos_ad_use",
+      "kb_photos_ad_use",
+      "koc_photos_ad_use",
+      "profile",
+      "industry",
+      "markets",
+      "holder_names",
+      "segments",
+      "business_model",
+      "sells",
+      "competitors",
+      "competitors_rejected",
+      "sales_route",
+      "shop_photo_entry",
+      "ask_client_for_originals",
+      "input_ask_cycle_days",
+      "originals_ask_shape",
+      "variable_cost_share",
+      "tool_window_days",
+      "promo_window",
+      "sell_locations",
+      "serve_locations",
+      "key_values",
+      "source.rights",
+      "need.waiver",
+      "kb_colour.map",
+      "clip.look",
+      "clip.shot_type",
+      "footage_look.colour",
+      "footage_look.setting",
+      "proof.accept",
+      "standard.answer",
+      "line.offering",
+      "exclusion.offering",
+      "offering.lines",
+      "offering.excluded",
+      "input.answer",
+      "experiment.plan",
+      "experiment.end",
+      "ad_approvals",
+      "legal_bar_text",
+      "count_basis",
+      "catalog_order",
+      "catalog_buyers",
+      "catalog_brand",
+      "catalog_rulings"
+    ],
+    "kind": [
+      "fact",
+      "decision"
+    ],
+    "confirmed_by.kind": [
+      "person",
+      "agent"
+    ]
+  },
+  "x-rules": [
+    "Only confirmed values travel: a pending value (the kit's is_assumption 1 or status pending) is never written here; it stays with the role until a person (or, for a tool's own setting, the client's Agent) confirms it.",
+    "A fact is about the client (or one market of it) and has no entity, except promo_window, whose entity is the writer's id of the window so that several windows stand side by side. A decision is about one thing and always names it in entity (what entity is, per key, is in the value's description).",
+    "A decision is always confirmed by a person. confirmed_by.kind agent is only for a value the client's Agent read from a tool's own settings (today tool_window_days, the email tool's attribution window); its basis names the setting it read.",
+    "A tool's default is never written as a fact: no entry means the reader uses its own default from its code data and says so (measurement's lifecycle.sends/1 then keeps reported_window_assumed true); a reader treats an absent key as unknown, never as a confirmed default.",
+    "key, entity and market name an entry once in a document. Each document is the producing role's whole current set for the client, not a change list: an entry it no longer carries is no longer that role's word.",
+    "Several roles may write (one exchange directory each, protocol 3.5): a reader takes the newest document of each producer and, for the same key, entity and market, the entry with the later confirmed_at; at the same moment a person's over an agent's.",
+    "kb's document (`producer: kb`) is the merged result: the newest document of every role, put together by the rule above, each entry with the `confirmed_by`, `confirmed_at`, `basis` and `market` it came with. kb writes it again whenever a role's document changes and confirms nothing itself. kb never takes in a document whose producer is kb. A role reads kb's document and asks the client only for what it does not hold (protocol 12.15); a reader that merges the roles' documents itself leaves kb's out. A role never puts into its own document what it only read in kb's: a copy would outlive the word it was taken from.",
+    "A key is a fact or a decision once and for all; x-vocabulary.key lists the keys and the items' allOf fixes each key's kind and value shape. A reader ignores an entry whose key it does not know or does not read (rule 2), and refuses one whose value fails its key's shape.",
+    "A new key is added to x-vocabulary.key and the allOf together; while the contract is draft a key's value shape may still change, after agreed a changed shape is a new key.",
+    "A capability takes a client value that outlives one run from this contract. A verb argument of the same meaning is the caller's choice for that run only and wins for it; an argument is never recorded as a confirmed value.",
+    "What a role asks the client is set by its own approved flows (the <ug:fact> marks on their steps, and facts.yaml), not by one role for all: a role that comes to such a step reads kb's document first and asks only for what it does not hold, so whichever role gets there first asks. Any role can write this contract.",
+    "The document is written once into exchange/client.facts/1/<producer>/<day>.json of the client hub (protocol 3.5), <producer> the packs.yaml short name of the role, or kb.",
+    "A role's own record of what a person confirmed has this entry's shape, and the role asks again only for a key with no record (protocol 12.15). A key only the role reads is listed with its meaning and shape in the role's facts.yaml and need not be in x-vocabulary.key; a capability ignores it. A registered key is listed there without either: both are written in this contract only, and a role that means something else uses another key. An unregistered key two roles list is registered here, or one of them renames its key.",
+    "Changing packs, the old pack hands its confirmed values over once with a one-off export command of its own: this document, producer the new role's short name, each entry with the confirmed_by and confirmed_at first recorded and basis `<old repo>@<commit>:<table>.<column>`. Only a value whose meaning is the same under the new key is written; a changed meaning is left out and the new process asks. The new role takes the file by this contract: an entry whose key is in its facts.yaml becomes its record unless it holds a later one, any other is left out and counted; it knows no old table name.",
+    "Which facts a role needs before it makes ads for a product of one industry is vocab/industry-materials.jsonld: one collection per market and industry (cn_otc_drug: a drug sold over the counter in China), its members fact keys of this contract. With a listed key missing for a product the role makes nothing for that product and asks the client for it; the other products go on. A key the product's collection does not list blocks nothing, and an industry gets a collection only when one is needed. Neither the list nor a role judges what a value says: that was settled upstream."
+  ],
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "entries"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's own mark, client.facts/1, repeated inside the document.",
+      "const": "client.facts/1"
+    },
+    "producer": {
+      "description": "The role that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "produced_at": {
+      "description": "When the document was written: RFC 3339 with its offset.",
+      "$ref": "#/$defs/time"
+    },
+    "entries": {
+      "description": "The confirmed facts and decisions; may be empty (the role holds none today).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "value",
+          "confirmed_by",
+          "confirmed_at",
+          "basis"
+        ],
+        "properties": {
+          "key": {
+            "description": "What the entry is: a fact's key (markets) or a decision's <entity type>.<key> (source.rights, experiment.plan); a word of x-vocabulary.key.",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)?$"
+          },
+          "kind": {
+            "description": "fact (about the client) or decision (a person's one thing, named in entity).",
+            "enum": [
+              "fact",
+              "decision"
+            ]
+          },
+          "entity": {
+            "description": "The thing a decision is about (a sha256, a need's id, a line's id, a try's id; per key in the value's description); on a fact only promo_window's window id. No whitespace.",
+            "type": "string",
+            "pattern": "^\\S+$"
+          },
+          "market": {
+            "description": "The market the entry holds in, as the packs name markets; absent means the whole client (the kit's \"_\").",
+            "type": "string",
+            "minLength": 1
+          },
+          "value": {
+            "description": "The confirmed value, any JSON (a word, a number, a list, an object); its shape per key is fixed in the allOf below."
+          },
+          "confirmed_by": {
+            "description": "Who confirmed the value.",
+            "type": "object",
+            "required": [
+              "kind",
+              "name"
+            ],
+            "properties": {
+              "kind": {
+                "description": "person (a person confirmed it) or agent (the client's Agent read it from a tool's own settings).",
+                "enum": [
+                  "person",
+                  "agent"
+                ]
+              },
+              "name": {
+                "description": "Who: the person's name or user id as the role knows them, or the Agent's name.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "confirmed_at": {
+            "description": "When it was confirmed: RFC 3339 with its offset.",
+            "$ref": "#/$defs/time"
+          },
+          "basis": {
+            "description": "The evidence: the client's own words, the message or the document they are in, or the tool setting an Agent read; enough for a reader to ask again.",
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "allOf": [
+          {"if": {"properties": {"kind": {"const": "decision", "description": "A decision."}}, "required": ["kind"]}, "then": {"required": ["entity"], "properties": {"confirmed_by": {"description": "A decision is confirmed by a person.", "properties": {"kind": {"const": "person", "description": "Always person."}}}}}},
+          {"if": {"properties": {"key": {"const": "promo_window", "description": "A promotion window."}}, "required": ["key"]}, "then": {"required": ["entity"]}},
+          {"if": {"properties": {"key": {"const": "rights_required_shots", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "rights_required_shots is always a fact."}, "value": {"description": "The shot categories (folders of the source layer) whose originals need a confirmed licence before a creative made from them goes out; an empty list is the old word none (no category needs one). No entry: every source needs one.", "type": "array", "items": {"type": "string", "minLength": 1, "description": "One word."}}}}},
+          {"if": {"properties": {"key": {"const": "destinations", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "destinations is always a fact."}, "value": {"description": "The destination names the client runs ads on (asset's destination registry) readiness is given for. No entry: no ready_for is written.", "type": "array", "items": {"type": "string", "minLength": 1, "description": "One word."}}}}},
+          {"if": {"properties": {"key": {"const": "shop_photos_ad_use", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "shop_photos_ad_use is always a fact."}, "value": {"description": "Whether the client allows the shop's product photos in ads: cleared or withdrawn. No entry reads as cleared and only reminds.", "type": "string", "enum": ["cleared", "withdrawn"]}}}},
+          {"if": {"properties": {"key": {"const": "kb_photos_ad_use", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "kb_photos_ad_use is always a fact."}, "value": {"description": "Whether the client allows the photos in its knowledge base in ads: cleared or withdrawn. No entry reads as cleared and only reminds.", "type": "string", "enum": ["cleared", "withdrawn"]}}}},
+          {"if": {"properties": {"key": {"const": "koc_photos_ad_use", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "koc_photos_ad_use is always a fact."}, "value": {"description": "Whether the client (or the creator) allows the creator photos in ads: cleared or withdrawn, for the whole class. No entry reads as usable and only warns.", "type": "string", "enum": ["cleared", "withdrawn"]}}}},
+          {"if": {"properties": {"key": {"const": "profile", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "profile is always a fact."}, "value": {"description": "Which kind of client this is: dtc (a shop selling to people) or b2b (a company selling to companies). No entry: dtc.", "type": "string", "enum": ["dtc", "b2b"]}}}},
+          {"if": {"properties": {"key": {"const": "industry", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "industry is always a fact."}, "value": {"description": "The client's industry, a word of the market-to-standard table (for example glass).", "type": "string", "minLength": 1}}}},
+          {"if": {"properties": {"key": {"const": "markets", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "markets is always a fact."}, "value": {"description": "The market codes the client sells in (us, eu, au, cn, ...): one certificate per standard of each market is a standing need.", "type": "array", "items": {"type": "string", "minLength": 1, "description": "One word."}}}}},
+          {"if": {"properties": {"key": {"const": "holder_names", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "holder_names is always a fact."}, "value": {"description": "The full names a document of the company may be held by: its own and its related companies'.", "type": "array", "items": {"type": "string", "minLength": 1, "description": "One word."}}}}},
+          {"if": {"properties": {"key": {"const": "segments", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "segments is always a fact."}, "value": {"description": "The client's own words for its types of buyer (hotel, retail, ...): a project case is wanted for each.", "type": "array", "items": {"type": "string", "minLength": 1, "description": "One word."}}}}},
+          {"if": {"properties": {"key": {"const": "business_model", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "business_model is always a fact."}, "value": {"description": "How the client does business: b2b_manufacturer (makes goods and sells them to companies), b2b_distributor (resells to companies), b2c_ecommerce (sells to people online) or saas (sells software as a service).", "type": "string", "enum": ["b2b_manufacturer", "b2b_distributor", "b2c_ecommerce", "saas"]}}}},
+          {"if": {"properties": {"key": {"const": "sells", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "sells is always a fact."}, "value": {"description": "The main products or services the client sells, in the client's own words.", "type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "description": "One product or service."}}}}},
+          {"if": {"properties": {"key": {"const": "competitors", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "competitors is always a fact."}, "value": {"description": "The brands and companies the client counts as its competitors, for the whole client and not per product line: the full list as it stands, so a role that learns one more has the client confirm the list with it added. An empty list: the client says it has none. Names only; which of them compete for what, and their sites, is competitors.list/1.", "type": "array", "items": {"type": "string", "minLength": 1, "description": "One brand or company name, as the client writes it."}}}}},
+          {"if": {"properties": {"key": {"const": "competitors_rejected", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "competitors_rejected is always a fact."}, "value": {"description": "The names the client said are not its competitors, and that no role proposes again: the full list as it stands. For a name in both lists the entry with the later confirmed_at holds.", "type": "array", "items": {"type": "string", "minLength": 1, "description": "One brand or company name, as the client writes it."}}}}},
+          {"if": {"properties": {"key": {"const": "sales_route", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "sales_route is always a fact."}, "value": {"description": "How the client's goods reach the people or companies that use them: dealers (it sells only to dealers, distributors or other resellers), direct (it sells only to the end user itself, in its own shop or by its own salespeople) or both. Where it differs by market, one entry per market. What kind of company the client itself is, is business_model; its types of buyer are segments.", "type": "string", "enum": ["dealers", "direct", "both"]}}}},
+          {"if": {"properties": {"key": {"const": "shop_photo_entry", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "shop_photo_entry is always a fact."}, "value": {"description": "Which shop photos enter the shelf: all_but_charts_and_text (the default when there is no entry) or chart_required.", "type": "string", "enum": ["all_but_charts_and_text", "chart_required"]}}}},
+          {"if": {"properties": {"key": {"const": "ask_client_for_originals", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "ask_client_for_originals is always a fact."}, "value": {"description": "Whether the client is asked for originals of items that block the launch: yes (the default when there is no entry) or no.", "type": "string", "enum": ["yes", "no"]}}}},
+          {"if": {"properties": {"key": {"const": "input_ask_cycle_days", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "input_ask_cycle_days is always a fact."}, "value": {"description": "Days between two asks to the client about the product inputs the agent drafted, 1 to 90.", "type": "integer", "minimum": 1, "maximum": 90}}}},
+          {"if": {"properties": {"key": {"const": "originals_ask_shape", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "originals_ask_shape is always a fact."}, "value": {"description": "How the originals ask is cut: top3 (the default when there is no entry) or all.", "type": "string", "enum": ["top3", "all"]}}}},
+          {"if": {"properties": {"key": {"const": "variable_cost_share", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "variable_cost_share is always a fact."}, "value": {"description": "The share of the price spent per order on payment fees, shipping (return shipping both ways included) and packing, 0 to 1, under that wording.", "type": "number", "minimum": 0, "maximum": 1}}}},
+          {"if": {"properties": {"key": {"const": "tool_window_days", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "tool_window_days is always a fact."}, "value": {"description": "The email tool's own attribution window in days, 1 to 60, as set in the client's account. No entry: measurement uses the tool's default from its code data and marks the window assumed.", "type": "integer", "minimum": 1, "maximum": 60}}}},
+          {"if": {"properties": {"key": {"const": "promo_window", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "promo_window is always a fact."}, "value": {"description": "One promotion window a person gave: the market, the window's name, its kind, its first and last day (the row shape of promo.calendar/1).", "type": "object", "required": ["market", "name", "kind", "start", "end"], "properties": {"market": {"description": "The market the window holds in (an ISO 3166 country or region code, as promo.calendar/1).", "type": "string", "minLength": 1}, "name": {"description": "The window's name as the market's calendar words it.", "type": "string", "minLength": 1}, "kind": {"description": "What the window is (promo.calendar/1's words).", "type": "string", "enum": ["sale", "festival", "clearance", "other"]}, "start": {"description": "The first day of the window, YYYY-MM-DD, in the market's calendar.", "$ref": "#/$defs/date"}, "end": {"description": "The last day of the window, YYYY-MM-DD, inclusive; never before start.", "$ref": "#/$defs/date"}}}}}},
+          {"if": {"properties": {"key": {"const": "ad_approvals", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "ad_approvals is always a fact."}, "value": {"description": "The ad review approval numbers the client holds, one record each; a new number is a new record, an old one is not rewritten.", "type": "array", "items": {"type": "object", "description": "One approval.", "required": ["number", "product", "category", "scope", "valid_until"], "properties": {"number": {"description": "The approval number, as written on the approval.", "type": "string", "minLength": 1}, "product": {"description": "The product it covers (its sku or the client's name for it).", "type": "string", "minLength": 1}, "category": {"description": "What it was approved as: text (a text and picture ad) or video.", "type": "string", "enum": ["text", "video"]}, "scope": {"description": "Which wording was approved, as the approval words it.", "type": "string", "minLength": 1}, "valid_until": {"description": "The last day it is valid, YYYY-MM-DD.", "$ref": "#/$defs/date"}}}}}}},
+          {"if": {"properties": {"key": {"const": "legal_bar_text", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "legal_bar_text is always a fact."}, "value": {"description": "The legal notice that stays on screen for the whole video, word for word as the client gave it.", "type": "string", "minLength": 1}}}},
+          {"if": {"properties": {"key": {"const": "count_basis", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "count_basis is always a fact."}, "value": {"description": "How the client counts pieces, in the client's confirmed words (which length counts, whether two channel versions are one piece, what change makes a new one, how a reuse limit is counted).", "type": "string", "minLength": 1}}}},
+          {"if": {"properties": {"key": {"const": "catalog_order", "description": "This key."}}, "required": ["key"]}, "then": {"required": ["entity"], "properties": {"kind": {"const": "decision", "description": "catalog_order is always a decision."}, "value": {"description": "Which product and models one catalog covers and how many pages it has. entity: the catalog's id.", "type": "object", "required": ["product", "models", "pages"], "properties": {"product": {"description": "The product's id.", "type": "string", "pattern": "^[a-z][a-z0-9_-]*$"}, "models": {"description": "The models in it.", "type": "array", "items": {"type": "string", "minLength": 1, "description": "One model, as the client writes it."}}, "pages": {"description": "How many pages.", "type": "integer", "minimum": 1}}}}}},
+          {"if": {"properties": {"key": {"const": "catalog_buyers", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "catalog_buyers is always a fact."}, "value": {"description": "The kinds of buyer the client's catalogs are read by.", "type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1, "description": "One kind of buyer."}}}}},
+          {"if": {"properties": {"key": {"const": "catalog_brand", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "fact", "description": "catalog_brand is always a fact."}, "value": {"description": "Whose brand a catalog carries and whether the factory shows.", "type": "object", "required": ["name", "maker_identity"], "properties": {"name": {"description": "The brand on the catalog.", "type": "string", "minLength": 1}, "maker_identity": {"description": "show the factory, or hide it.", "type": "string", "enum": ["show", "hide"]}}}}}},
+          {"if": {"properties": {"key": {"const": "catalog_rulings", "description": "This key."}}, "required": ["key"]}, "then": {"required": ["entity"], "properties": {"kind": {"const": "decision", "description": "catalog_rulings is always a decision."}, "value": {"description": "What the client's side ruled on figures that disagree and on certificates and claims without proof, one object per figure row, mark or sentence, in the order given; who answered is confirmed_by, and no entry names a person. entity: the catalog's id.", "type": "array", "items": {"type": "object", "description": "One ruling.", "required": ["target", "id", "value"], "properties": {"target": {"description": "A figure row, a mark, or a sentence.", "type": "string", "enum": ["row", "mark", "line"]}, "id": {"description": "<product>/<field>/<model or *>, <product>/<mark>, or <product>/<digest of the sentence>.", "type": "string", "minLength": 1}, "value": {"description": "The value to print without its unit, or drop to leave it out; a mark or a sentence takes print or drop.", "type": "string", "minLength": 1}, "by": {"description": "Whose answer it is: the client (the buyer of the catalog) or the maker.", "type": "string", "enum": ["client", "maker"]}, "on": {"description": "The day, YYYY-MM-DD.", "$ref": "#/$defs/date"}, "lacks": {"description": "What proof was missing when it was confirmed.", "type": "array", "items": {"type": "string", "minLength": 1, "description": "One reason."}}}}}}}},
+          {"if": {"properties": {"key": {"const": "source.rights", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "decision", "description": "source.rights is always a decision."}, "value": {"description": "May this original picture be used in an ad: owned, licensed or not_cleared. entity: the original's sha256.", "type": "string", "enum": ["owned", "licensed", "not_cleared"]}}}},
+          {"if": {"properties": {"key": {"const": "need.waiver", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "decision", "description": "need.waiver is always a decision."}, "value": {"description": "May the film be made without this required need: waived or needed. entity: the need's id.", "type": "string", "enum": ["waived", "needed"]}}}},
+          {"if": {"properties": {"key": {"const": "kb_colour.map", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "decision", "description": "kb_colour.map is always a decision."}, "value": {"description": "Which shop colour a colour folder of the knowledge base is, or none (the shop has no such colour). entity: <style folder>:<colour folder>.", "type": "string", "minLength": 1}}}},
+          {"if": {"properties": {"key": {"const": "clip.look", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "decision", "description": "clip.look is always a decision."}, "value": {"description": "Which look of the product a raw clip belongs to (the look's id from a content read). entity: the clip's sha256.", "type": "string", "minLength": 1}}}},
+          {"if": {"properties": {"key": {"const": "clip.shot_type", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "decision", "description": "clip.shot_type is always a decision."}, "value": {"description": "What the shot shows. entity: the clip's sha256.", "type": "string", "enum": ["full_body", "close_up", "wear_demo", "detail"]}}}},
+          {"if": {"properties": {"key": {"const": "footage_look.colour", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "decision", "description": "footage_look.colour is always a decision."}, "value": {"description": "The colour a look shows, in the shop's word. entity: <product>:<look id>.", "type": "string", "minLength": 1}}}},
+          {"if": {"properties": {"key": {"const": "footage_look.setting", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "decision", "description": "footage_look.setting is always a decision."}, "value": {"description": "Where a look was filmed (studio, street, indoor). entity: <product>:<look id>.", "type": "string", "minLength": 1}}}},
+          {"if": {"properties": {"key": {"const": "proof.accept", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "decision", "description": "proof.accept is always a decision."}, "value": {"description": "May this document stand although the rules turned it down: accepted or rejected. entity: the document's sha256.", "type": "string", "enum": ["accepted", "rejected"]}}}},
+          {"if": {"properties": {"key": {"const": "standard.answer", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "decision", "description": "standard.answer is always a decision."}, "value": {"description": "What the client says about one standard: {row: confirmed|dropped, report: yes|no, aliases: [..], add: {market, product, label_en, label_zh, aliases, certificate: yes|warn, report: yes|no}}. entity: the standard's id.", "type": "object"}}}},
+          {"if": {"properties": {"key": {"const": "line.offering", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "decision", "description": "line.offering is always a decision."}, "value": {"description": "What the client says one product line is: {names: [{lang, text}], status: live|roadmap|discontinued, category: [{system, code, path}], category_label, parent, terms [{text, lang, market, kind}], applications, buyers, specs: [{name, value, unit}]}; the line's confirmation in offering/1. entity: the line's id.", "type": "object"}}}},
+          {"if": {"properties": {"key": {"const": "exclusion.offering", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "decision", "description": "exclusion.offering is always a decision."}, "value": {"description": "What the client does not sell, with the words buyers use for it: {name, terms [{text, lang, market, kind}], reason}. entity: a lower-case word with hyphens naming the thing.", "type": "object", "required": ["name"], "properties": {"name": {"description": "The thing the client does not sell.", "type": "string", "minLength": 1}}}}}},
+          {"if": {"properties": {"key": {"const": "offering.lines", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "decision", "description": "offering.lines is always a decision."}, "value": {"description": "The client says the list of its product lines is whole: {lines: [the line ids the client was shown]}; it covers only those lines. entity: company.", "type": "object", "required": ["lines"], "properties": {"lines": {"description": "The line ids the client was shown.", "type": "array", "items": {"type": "string", "minLength": 1, "description": "One word."}}}}}}},
+          {"if": {"properties": {"key": {"const": "offering.excluded", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "decision", "description": "offering.excluded is always a decision."}, "value": {"description": "The client says it sells nothing near its lines that a buyer could mistake for them: {none: true}. entity: company.", "type": "object", "required": ["none"], "properties": {"none": {"description": "Always true.", "const": true}}}}}},
+          {"if": {"properties": {"key": {"const": "input.answer", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "decision", "description": "input.answer is always a decision."}, "value": {"description": "What the client said one input of a product is, {values: [{value, source, evidence}]}, or that there is none, {none: true}. entity: <item_id>:<input> (_client:<input> for one asked once per client).", "type": "object"}}}},
+          {"if": {"properties": {"key": {"const": "experiment.plan", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "decision", "description": "experiment.plan is always a decision."}, "value": {"description": "One try of the experiment register: {what, market, from, to, metric, direction, size, control, control_market, campaign?, channel?, note?}; the outcome is computed from the shop's days, never written here. entity: the try's id.", "type": "object", "required": ["what", "market", "from", "to", "metric", "direction", "size", "control"], "properties": {"what": {"description": "What was tried.", "type": "string", "minLength": 1}, "market": {"description": "The market the try ran in.", "type": "string", "minLength": 1}, "from": {"description": "The first day of the try, YYYY-MM-DD.", "$ref": "#/$defs/date"}, "to": {"description": "The planned last day, YYYY-MM-DD, not before from.", "$ref": "#/$defs/date"}, "metric": {"description": "The per-unit count judged.", "type": "string", "enum": ["new_per_day", "orders_per_day"]}, "direction": {"description": "The expected direction.", "type": "string", "enum": ["up", "down", "same"]}, "size": {"description": "The expected change as a share above 0 (0.15 = 15%), below 10.", "type": "number", "exclusiveMinimum": 0, "maximum": 10}, "control": {"description": "other_market (control_market is then named) or none (before and after).", "type": "string", "enum": ["other_market", "none"]}, "control_market": {"description": "The market compared against when control is other_market.", "type": "string", "minLength": 1}}}}}},
+          {"if": {"properties": {"key": {"const": "experiment.end", "description": "This key."}}, "required": ["key"]}, "then": {"properties": {"kind": {"const": "decision", "description": "experiment.end is always a decision."}, "value": {"description": "The day a try really ended when it is not the plan's to, YYYY-MM-DD. entity: the try's id.", "$ref": "#/$defs/date"}}}},
+          {
+            "if": {
+              "properties": {
+                "key": {
+                  "const": "sell_locations",
+                  "description": "This key."
+                }
+              },
+              "required": [
+                "key"
+              ]
+            },
+            "then": {
+              "properties": {
+                "kind": {
+                  "const": "fact",
+                  "description": "sell_locations is always a fact."
+                },
+                "value": {
+                  "description": "The location ids the online shop sells from, as the shop lists them. No entry: the capability's own default.",
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "One id or word."
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "key": {
+                  "const": "serve_locations",
+                  "description": "This key."
+                }
+              },
+              "required": [
+                "key"
+              ]
+            },
+            "then": {
+              "properties": {
+                "kind": {
+                  "const": "fact",
+                  "description": "serve_locations is always a fact."
+                },
+                "value": {
+                  "description": "For each destination the client set by hand, the location ids that ship there. No row for a destination: the shop's delivery settings decide.",
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "description": "One destination.",
+                    "required": [
+                      "geo",
+                      "locations"
+                    ],
+                    "properties": {
+                      "geo": {
+                        "description": "A country or region code (AU, AU-NSW).",
+                        "type": "string",
+                        "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?$"
+                      },
+                      "locations": {
+                        "description": "The location ids that ship there.",
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "One id or word."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "key": {
+                  "const": "key_values",
+                  "description": "This key."
+                }
+              },
+              "required": [
+                "key"
+              ]
+            },
+            "then": {
+              "properties": {
+                "kind": {
+                  "const": "fact",
+                  "description": "key_values is always a fact."
+                },
+                "value": {
+                  "description": "The option values whose absence makes a product unsellable; an empty list: the client says no value is. No entry: computed from sales.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "One option.",
+                    "required": [
+                      "option",
+                      "values"
+                    ],
+                    "properties": {
+                      "option": {
+                        "description": "The option's name as the shop writes it.",
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "values": {
+                        "description": "The key values of that option.",
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "One id or word."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    }
+  }
+}

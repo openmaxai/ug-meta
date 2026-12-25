@@ -1,0 +1,465 @@
+{
+ "@context": {
+  "skos": "http://www.w3.org/2004/02/skos/core#",
+  "dct": "http://purl.org/dc/terms/",
+  "ug": "https://git.coco.xyz/ug/ns/ug/1#",
+  "id": "@id",
+  "type": "@type",
+  "included": "@included",
+  "ConceptScheme": "skos:ConceptScheme",
+  "Concept": "skos:Concept",
+  "Collection": "skos:Collection",
+  "notation": "skos:notation",
+  "prefLabel": {
+   "@id": "skos:prefLabel",
+   "@container": "@language"
+  },
+  "altLabel": {
+   "@id": "skos:altLabel",
+   "@container": "@language"
+  },
+  "definition": {
+   "@id": "skos:definition",
+   "@container": "@language"
+  },
+  "example": {
+   "@id": "skos:example",
+   "@container": "@language"
+  },
+  "hasTopConcept": {
+   "@id": "skos:hasTopConcept",
+   "@type": "@id"
+  },
+  "member": {
+   "@id": "skos:member",
+   "@type": "@id"
+  },
+  "source": "dct:source",
+  "maintainer": "ug:maintainer",
+  "readers": {
+   "@id": "ug:readers",
+   "@container": "@set"
+  },
+  "publish": "ug:publish",
+  "blockLevel": "ug:blockLevel",
+  "usuallyOn": {
+   "@id": "ug:usuallyOn",
+   "@container": "@set"
+  },
+  "risk": "ug:risk",
+  "owl": "http://www.w3.org/2002/07/owl#",
+  "deprecated": "owl:deprecated",
+  "isReplacedBy": {
+   "@id": "dct:isReplacedBy",
+   "@type": "@id",
+   "@container": "@set"
+  },
+  "keeps": {
+   "@id": "ug:keeps",
+   "@type": "@id"
+  },
+  "says": "ug:says"
+ },
+ "id": "https://git.coco.xyz/ug/ns/vocab/claim-types",
+ "type": "ConceptScheme",
+ "prefLabel": {
+  "en": "Claim types: the kinds of claim an ad's words, frames, voice or page make",
+  "zh": "宣称类型：广告的文字、画面、口播或落地页说出的宣称种类"
+ },
+ "maintainer": "adcopy",
+ "source": "adcopy-skill-pack@239cf9fe:ssot/claims/types.tsv (type, block_level, usually_on, definition, examples); risk from meta-ads-skill-pack@a77c15f7:ssot/claim_types.tsv (its block column is the same as block_level for every type)",
+ "hasTopConcept": [
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/claim-types#price",
+   "type": "Concept",
+   "notation": "price",
+   "definition": {
+    "en": "A stated amount to pay"
+   },
+   "example": {
+    "en": [
+     "$199",
+     "from 49 EUR"
+    ]
+   },
+   "blockLevel": "warn",
+   "usuallyOn": [
+    "text",
+    "frame",
+    "voice"
+   ],
+   "risk": "low"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/claim-types#discount",
+   "type": "Concept",
+   "notation": "discount",
+   "definition": {
+    "en": "A reduction against a reference price, or an end date"
+   },
+   "example": {
+    "en": [
+     "50% off",
+     "ends tonight"
+    ]
+   },
+   "blockLevel": "warn",
+   "usuallyOn": [
+    "text",
+    "frame",
+    "voice"
+   ],
+   "risk": "low"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/claim-types#scarcity",
+   "type": "Concept",
+   "notation": "scarcity",
+   "definition": {
+    "en": "Limited units or places"
+   },
+   "example": {
+    "en": [
+     "Only 3 left"
+    ]
+   },
+   "blockLevel": "warn",
+   "usuallyOn": [
+    "text",
+    "frame"
+   ],
+   "risk": "low"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/claim-types#spec",
+   "type": "Concept",
+   "notation": "spec",
+   "definition": {
+    "en": "A number or a capability of the product"
+   },
+   "example": {
+    "en": [
+     "250 W motor",
+     "stretch to 4XL"
+    ]
+   },
+   "blockLevel": "warn",
+   "usuallyOn": [
+    "text",
+    "frame",
+    "voice"
+   ],
+   "risk": "low"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/claim-types#material",
+   "type": "Concept",
+   "notation": "material",
+   "definition": {
+    "en": "Fabric, finish or comfort"
+   },
+   "example": {
+    "en": [
+     "breathable cotton",
+     "second-skin soft"
+    ]
+   },
+   "blockLevel": "warn",
+   "usuallyOn": [
+    "text",
+    "frame"
+   ],
+   "risk": "low"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/claim-types#effect",
+   "type": "Concept",
+   "notation": "effect",
+   "definition": {
+    "en": "The product causes a result on the body, health or performance"
+   },
+   "example": {
+    "en": [
+     "relieves back pain",
+     "boosts circulation",
+     "range up to 120 km"
+    ]
+   },
+   "blockLevel": "phrase",
+   "usuallyOn": [
+    "text",
+    "frame",
+    "voice"
+   ],
+   "risk": "high"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/claim-types#body_shaping",
+   "type": "Concept",
+   "notation": "body_shaping",
+   "definition": {
+    "en": "A change of body size, shape or weight"
+   },
+   "example": {
+    "en": [
+     "lose 2 sizes instantly",
+     "slim waist",
+     "burn fat"
+    ]
+   },
+   "blockLevel": "phrase",
+   "usuallyOn": [
+    "text",
+    "frame",
+    "voice",
+    "visual"
+   ],
+   "risk": "high"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/claim-types#ranking",
+   "type": "Concept",
+   "notation": "ranking",
+   "definition": {
+    "en": "A superlative, a count or a rating"
+   },
+   "example": {
+    "en": [
+     "#1 bestseller",
+     "50,000 reviews",
+     "4.9 stars"
+    ]
+   },
+   "blockLevel": "warn",
+   "usuallyOn": [
+    "text",
+    "frame"
+   ],
+   "risk": "medium"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/claim-types#service_terms",
+   "type": "Concept",
+   "notation": "service_terms",
+   "definition": {
+    "en": "Delivery, free shipping, returns or a guarantee"
+   },
+   "example": {
+    "en": [
+     "free returns for 30 days",
+     "arrives in 2 days"
+    ]
+   },
+   "blockLevel": "warn",
+   "usuallyOn": [
+    "text",
+    "frame"
+   ],
+   "risk": "low"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/claim-types#before_after",
+   "type": "Concept",
+   "notation": "before_after",
+   "definition": {
+    "en": "A side-by-side or implied transformation"
+   },
+   "example": {
+    "en": [
+     "split image of a body",
+     "day 1 against day 30"
+    ]
+   },
+   "blockLevel": "phrase",
+   "usuallyOn": [
+    "visual",
+    "frame"
+   ],
+   "risk": "high"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/claim-types#personal_attribute",
+   "type": "Concept",
+   "notation": "personal_attribute",
+   "definition": {
+    "en": "You or your together with a personal attribute, or implying the advertiser knows it"
+   },
+   "example": {
+    "en": [
+     "Are you overweight?",
+     "your bad knees"
+    ]
+   },
+   "blockLevel": "phrase",
+   "usuallyOn": [
+    "text",
+    "frame",
+    "voice"
+   ],
+   "risk": "high"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/claim-types#body_exposure",
+   "type": "Concept",
+   "notation": "body_exposure",
+   "definition": {
+    "en": "Nudity, a suggestive pose or a focus on one body part"
+   },
+   "example": {
+    "en": [
+     "close-up of buttocks",
+     "bare back in lingerie"
+    ]
+   },
+   "blockLevel": "frame",
+   "usuallyOn": [
+    "visual"
+   ],
+   "risk": "medium"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/claim-types#certification",
+   "type": "Concept",
+   "notation": "certification",
+   "definition": {
+    "en": "A standard, a test or a regulator"
+   },
+   "example": {
+    "en": [
+     "UL certified",
+     "CE approved",
+     "clinically proven"
+    ]
+   },
+   "blockLevel": "warn",
+   "usuallyOn": [
+    "text",
+    "frame",
+    "voice"
+   ],
+   "risk": "medium"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/claim-types#origin_eco",
+   "type": "Concept",
+   "notation": "origin_eco",
+   "definition": {
+    "en": "Where it is made, or an environmental claim"
+   },
+   "example": {
+    "en": [
+     "made in Italy",
+     "100% recycled"
+    ]
+   },
+   "blockLevel": "warn",
+   "usuallyOn": [
+    "text",
+    "frame"
+   ],
+   "risk": "low"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/claim-types#endorsement",
+   "type": "Concept",
+   "notation": "endorsement",
+   "definition": {
+    "en": "A named person, an expert or a press logo standing behind the product"
+   },
+   "example": {
+    "en": [
+     "as seen on a news show",
+     "doctor recommended"
+    ]
+   },
+   "blockLevel": "phrase",
+   "usuallyOn": [
+    "visual",
+    "frame",
+    "voice"
+   ],
+   "risk": "high"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/claim-types#competitor",
+   "type": "Concept",
+   "notation": "competitor",
+   "definition": {
+    "en": "Another brand's name or logo, Meta's own included"
+   },
+   "example": {
+    "en": [
+     "better than another named brand",
+     "a Facebook logo"
+    ]
+   },
+   "blockLevel": "warn",
+   "usuallyOn": [
+    "text",
+    "visual"
+   ],
+   "risk": "medium"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/claim-types#credit",
+   "type": "Concept",
+   "notation": "credit",
+   "definition": {
+    "en": "Instalments, nothing down or pay later"
+   },
+   "example": {
+    "en": [
+     "0 down",
+     "pay later"
+    ]
+   },
+   "blockLevel": "phrase",
+   "usuallyOn": [
+    "text",
+    "frame",
+    "voice"
+   ],
+   "risk": "medium"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/claim-types#legal_safety",
+   "type": "Concept",
+   "notation": "legal_safety",
+   "definition": {
+    "en": "A claim of being legal, safe or free of a licence"
+   },
+   "example": {
+    "en": [
+     "no licence needed",
+     "road legal everywhere",
+     "fireproof battery"
+    ]
+   },
+   "blockLevel": "phrase",
+   "usuallyOn": [
+    "text",
+    "frame",
+    "voice"
+   ],
+   "risk": "high"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/claim-types#landing_mismatch",
+   "type": "Concept",
+   "notation": "landing_mismatch",
+   "definition": {
+    "en": "The landing page differs from the ad in price, offer or claim strength"
+   },
+   "example": {
+    "en": [
+     "ad says free trial, the page has none"
+    ]
+   },
+   "blockLevel": "page",
+   "usuallyOn": [
+    "page"
+   ],
+   "risk": "medium"
+  }
+ ]
+}

@@ -1,0 +1,131 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$comment": "Ideas, the client’s wording, and reference pictures for creative work.",
+ "$id": "handoff.ideas-1.schema.json",
+ "title": "handoff.ideas/1",
+ "description": "The client's ideas: per idea its folder name, the day it was first read, the client's words unchanged and its reference pictures (sha256, where to find each, pixels). Never the bytes.",
+ "x-contract": "handoff.ideas/1",
+ "x-label": "客户的点子",
+ "x-status": "draft",
+ "x-format": "json",
+ "x-personal-data": "none",
+ "x-producer": [
+    "asset:planned"
+  ],
+ "x-consumers": [
+    "image:planned"
+  ],
+ "x-evidence": [
+  "asset-skill-pack@3c0559c2:scripts/_lib/idea_core.py:27,107-117 document() writes {contract, producer, produced_at, ideas}; scripts/export_ideas.py:70 writes it as bare JSON",
+  "image-recipes-skill-pack@491b2fc8:scripts/_lib/ideas_io.py:27,47-77 reads it (whole file as JSON), refuses a document without contract or with a status outside the three, and a ref without sha256 or width and height; scripts/pull_ideas.py",
+  "image-creatives-skill-pack@6a40c8b7:scripts/_lib/ideas_io.py:4,27 the same reader"
+ ],
+ "x-rules": [
+  "`words` is the client's own text, unchanged: client data, kept in the data folder and never committed; a reader that stores it keeps it there too.",
+  "`status`: new (listed by the newest read), withdrawn (the folder is gone from the knowledge base: take nothing more from it), read (the reader's own word for an idea it has taken apart; the producer never writes it).",
+  "A reference's identity is its sha256; `origin_ref` is where a person finds the file (the knowledge base node id, else the path below the ideas folder). A changed picture is a new sha256.",
+  "An absent optional key means unknown, never null and never an empty string: an idea with no `items` is for every item of the shop.",
+  "Transport today: asset writes the bare JSON (no first line `# handoff.ideas/1`) and the readers parse the whole file as JSON; the contract key inside carries the mark. A writer that adds the first line must wait until the readers strip it.",
+  "Today's readers also refuse a reference without width and height (they read the ratio from them); a writer sends both."
+ ],
+ "type": "object",
+ "required": [
+  "contract",
+  "producer",
+  "produced_at",
+  "ideas"
+ ],
+ "properties": {
+  "contract": {
+   "const": "handoff.ideas/1",
+   "description": "The contract's own mark, handoff.ideas/1, repeated inside the document."
+  },
+  "producer": {
+   "type": "string",
+   "minLength": 1,
+   "description": "The pack that wrote the document."
+  },
+  "produced_at": {
+   "description": "When the document was written, ISO 8601 with its zone.",
+   "type": "string"
+  },
+  "ideas": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "idea",
+     "received",
+     "words",
+     "refs",
+     "status"
+    ],
+    "properties": {
+     "idea": {
+      "description": "The idea's folder name: its identity, it never changes.",
+      "type": "string",
+      "minLength": 1
+     },
+     "received": {
+      "description": "The day (YYYY-MM-DD) the first read that listed the folder was made.",
+      "type": "string"
+     },
+     "words": {
+      "description": "The client's words from idea.md, unchanged (the `items:` line is not part of them).",
+      "type": "string"
+     },
+     "items": {
+      "description": "The items it is for (items[].item of handoff.originals/1); absent: every item.",
+      "type": "array",
+      "items": {
+       "type": "string",
+       "minLength": 1
+      }
+     },
+     "status": {
+      "enum": [
+       "new",
+       "read",
+       "withdrawn"
+      ],
+      "description": "new, read (the reader's own word; the producer never writes it) or withdrawn."
+     },
+     "refs": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "sha256",
+        "origin_ref"
+       ],
+       "properties": {
+        "sha256": {
+         "type": "string",
+         "pattern": "^[0-9a-f]{64}$",
+         "description": "The picture's sha256: its identity."
+        },
+        "origin_ref": {
+         "description": "The knowledge base node id, else the path below the ideas folder.",
+         "type": "string",
+         "minLength": 1
+        },
+        "width": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Width in pixels (today's reader needs it to read the ratio)."
+        },
+        "height": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "Height in pixels (today's reader needs it to read the ratio)."
+        }
+       }
+      },
+      "description": "The idea's reference pictures, never their bytes."
+     }
+    }
+   },
+   "description": "The client's ideas, the whole state each time."
+  }
+ }
+}

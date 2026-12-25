@@ -1,0 +1,21 @@
+# shop.costs/1
+{
+  "producer": "shopify",
+  "produced_at": "2026-12-12T02:10:00+08:00",
+  "costs": [
+    {
+      "sku": "DEMO-TEE-S",
+      "market": "SG",
+      "group": "demo-tee-black",
+      "currency": "SGD",
+      "unit_cost": 8.0
+    },
+    {
+      "sku": "DEMO-TEE-M",
+      "market": "SG",
+      "group": "demo-tee-black",
+      "currency": "SGD",
+      "unit_cost": 8.0
+    }
+  ]
+}

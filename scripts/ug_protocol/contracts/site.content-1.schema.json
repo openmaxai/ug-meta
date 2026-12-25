@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.9.13: what an online store's own pages say, for the roles seo and website, the counterpart of site.pages/1 for a site whose source is a shop system and not files. The keys are those of the capability's `pull` (ug/capabilities/website-shopify scripts/store_pages/read.py), which does not export them yet.",
+  "$id": "site.content-1.schema.json",
+  "title": "site.content/1",
+  "description": "What the products, collections, pages, articles and files of the client's online store say now: title, body, search title and description, picture text. Read from the shop system, no price, stock or theme.",
+  "x-contract": "site.content/1",
+  "x-label": "网店现有内容",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "website-shopify:planned"
+  ],
+  "x-consumers": [
+    "seo:planned",
+    "website:planned"
+  ],
+  "x-rules": [
+    "A field of an item is in exactly one place: in `fields` with its text as it stands (\"\" was read and is empty), or in `unread` with the reason. A value the shop system gives as null is read and empty: \"\". Nothing is guessed, and a field that could not be read is never written as empty.",
+    "Which fields an item has goes by its kind: product, collection and page `title`, `body_html`, `seo_title`, `seo_description`; article these and `summary_html`; file `alt` only.",
+    "The document covers the kinds in `kinds`, each read whole to its last page; a kind the connection may not read is in the document's own `unread` and has no items. A kind in neither was not asked for: nothing is known about it.",
+    "The texts are unchanged, contact details the shop publishes included, because the `before` of a site.edits/1 line is copied from here and compared with the shop.",
+    "Each document is a whole reading of one site; per `site` a reader takes the one with the latest `read_at`.",
+    "The first line of the file is `# site.content/1`."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "read_at",
+    "site",
+    "kinds",
+    "unread",
+    "items"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "produced_at": {
+      "description": "When the document was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "read_at": {
+      "description": "When the shop was read (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "site": {
+      "description": "The site's home address.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^https?://"
+    },
+    "kinds": {
+      "description": "The kinds that were read whole, each once.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "article",
+          "collection",
+          "file",
+          "page",
+          "product"
+        ]
+      }
+    },
+    "unread": {
+      "description": "The kinds that were asked for and could not be read, each with the reason (no_permission); empty when none.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "items": {
+      "description": "One entry per object of the shop.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "One product, collection, page, article or file.",
+        "required": [
+          "kind",
+          "id",
+          "updated_at",
+          "published",
+          "fields",
+          "unread"
+        ],
+        "properties": {
+          "kind": {
+            "description": "What it is.",
+            "type": "string",
+            "enum": [
+              "article",
+              "collection",
+              "file",
+              "page",
+              "product"
+            ]
+          },
+          "id": {
+            "description": "Its id in the shop system, unique within its kind.",
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "description": "Its public address; null when it has none or it is not known.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^https?://"
+          },
+          "updated_at": {
+            "description": "When the shop system last changed it (RFC 3339); null when not told.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "published": {
+            "description": "Whether visitors can see it (a file: whether it is ready).",
+            "type": "boolean"
+          },
+          "handle": {
+            "description": "The last part of its address.",
+            "type": "string",
+            "minLength": 1
+          },
+          "fields": {
+            "description": "The fields that were read, each with its whole text.",
+            "type": "object",
+            "properties": {
+              "title": {
+                "description": "Its title.",
+                "type": "string"
+              },
+              "body_html": {
+                "description": "Its body, HTML.",
+                "type": "string"
+              },
+              "summary_html": {
+                "description": "An article's summary, HTML.",
+                "type": "string"
+              },
+              "seo_title": {
+                "description": "The title for search engines.",
+                "type": "string"
+              },
+              "seo_description": {
+                "description": "The description for search engines.",
+                "type": "string"
+              },
+              "alt": {
+                "description": "A file's text for people who cannot see it.",
+                "type": "string"
+              }
+            }
+          },
+          "unread": {
+            "description": "The fields that could not be read, each with the reason (not_returned: the connection gives no such field); empty when none.",
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "images": {
+            "description": "A product's pictures.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "One picture.",
+              "required": [
+                "id",
+                "src"
+              ],
+              "properties": {
+                "id": {
+                  "description": "The picture's id on the product.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "file": {
+                  "description": "The id of the `file` item that is this same picture: its alt is changed by a site.edits/1 line on that file. Absent when the two cannot be matched, and then no line changes it.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "src": {
+                  "description": "Its address; null when not told.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "alt": {
+                  "description": "Its alt text; null when it has none.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "blog": {
+            "description": "An article: the id of the blog it is in.",
+            "type": "string",
+            "minLength": 1
+          },
+          "src": {
+            "description": "A file: its address.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

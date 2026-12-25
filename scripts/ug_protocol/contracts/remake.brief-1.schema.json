@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Base version from skill-pack-playbook@a7e14606:contracts/remake.brief-1.schema.json (playbook issue #527, ROADMAP X43, the owner's answers R34 to R38; method docs/user-insight.md, research docs/research/2026-11-04-single-reference-remake.md in the playbook repo). Every system-1 pack that writes or reads it vendors that same file byte for byte (scripts/kit/contracts.d/remake.brief-1.schema.json, md5 1cbb4588 in video-recipes, social-video and meta-ads), so there is no diverged copy to merge; properties, $defs, required and x-rules are unchanged. Changed vs the source: pack names mapped to the new short names; video-recipes (now `video`) added as a producer, because its `vrec brief write` writes the brief to the hub's exchange folder (scripts/brief_write.py) and meta-ads reads it from there, which the playbook table did not list; video-creatives:planned became creative:planned (the role part of video-creatives takes orders and briefs); status draft -> agreed on field-level evidence (x-evidence). `producer` stays the writer's CLI word (vrec, social-video) because meta-ads keys its recipe-pack lookup on it. D4: the brief carries facts and hypotheses; options[].recommended is the producer's suggestion only and chosen is a person's pick, so no business decision is taken inside the capability. D5: no platform spec is kept here (brand_by_s is a property of the remake, not a placement rule). v0.5.0 (protocol#18 note 479248, item 1): the role `creative` is renamed `video-creative` (GitLab project 441, now ug/roles/content/video-creative) and the role part of image-creatives is the new role `image-creative` (project 460); no alias is kept. The planned consumer `creative:planned` became `video-creative:planned`; no code reads it there yet. v0.5.67 (ug/base/protocol#115): a reference may be a video file the client sent (video_sha256) instead of a public link; optional shots, text_styles and cuts_s added. A reference with a link asks for the same keys as before.",
+  "$comment": "The role’s brief for making a client’s own version of a reference video. The brief records observable structure and references the media without copying its message.",
   "$id": "remake.brief-1.schema.json",
   "title": "remake.brief/1",
   "description": "A brief for remaking one reference short video for a client's product: the reference by its public link and numbers or by the hash of the file the client sent, whom it speaks to and the job it shows, every layer with whether it carries the value and the evidence for that, whether the product can do the reference's job, the one or two options a person picks from, and the state of the proof part. No media; the source's lines only in a verbatim replica the client ordered.",
@@ -17,9 +17,9 @@
     "video-creative"
   ],
   "x-evidence": [
-    "video-recipes-skill-pack:scripts/_lib/brief_write.py:106 writes producer (CLI word) and produced_at over the agent's body",
-    "video-recipes-skill-pack:scripts/brief_write.py:67 checks the whole document against the vendored remake.brief-1 schema (identical to this one) before writing",
-    "video-recipes-skill-pack:scripts/brief_write.py:81 writes it once to <hub>/exchange/remake.brief/1/vrec/<day>.json",
+    "video@8283091a:scripts/videolib/brief.py:83 sets producer and produced_at over the agent's body. video@8283091a:scripts/videolib/contracts.py:22 sets the pack's short name to video",
+    "video@8283091a:scripts/videolib/brief.py:83-87 validates the assembled brief. video@8283091a:scripts/videolib/contracts.py:35-49 checks the rendered document before writing",
+    "video@8283091a:scripts/videolib/brief.py:103-107 delivers the brief using the source SHA as the key and also writes brief.json in the working directory. video@8283091a:scripts/videolib/contracts.py:128-162 writes to --out or <hub>/exchange/remake.brief/1/video.<sha>/<day>.json, with -rNN revisions when needed",
     "social-video-skill-pack:scripts/studio/remake_brief.py:333 builds producer, produced_at, product, market, reference plus the judged body; :82 checks it against the same schema and refuses undeclared keys",
     "meta-ads-skill-pack:scripts/_lib/demand_recipes.py:44 parses the brief through kit.contracts (mark, version, schema)",
     "meta-ads-skill-pack:scripts/_lib/demand_recipes.py:49 reads producer, reference.link and fit.can_do",
@@ -72,10 +72,10 @@
     "If the product cannot do the reference's job (fit.can_do no or partly), product_job names the nearest job it can do and differs from reference_job: the remake swaps the job, it does not fake it.",
     "options has one or two items: the first is the replica (the reference with the client's product), the second, when present, a variant that changes exactly one layer of the list, named in `changes`. A verbatim option stands alone. Exactly one option is recommended, and each says what a no means.",
     "chosen, when present, names an option of the brief and the person who picked it.",
-    "No AI person speaks a review or an endorsement, in any framing (R36), except in a verbatim brief, where the lines are the source's own, ordered by the client. A proof part played by an AI stand-in (state stand_in) may be delivered and run as an ad (R37, R38); it is made again once a real customer has signed a release, and state real names the consent record that holds it.",
+    "No AI person speaks a review or an endorsement, in any framing, except in a verbatim brief, where the lines are the source's own, ordered by the client. A proof part played by an AI stand-in (state stand_in) may be delivered and run as an ad; it is made again once a real customer has signed a release, and state real names the consent record that holds it.",
     "insight_ids name rows of the product's messages/1 document; the brief does not copy their words.",
     "An absent optional key means unknown, never null and never an empty string.",
-    "`shots` is the replica shot by shot, `n` from 1 in order; `cuts_s` is in a verbatim brief only; the same things need not be written into an option's `plan` as well."
+    "`shots` is the replica shot by shot, `n` from 1 in order; `cuts_s` is in a verbatim brief only; the same things need not be written into an option's `plan` as well. `moves`, `camera`, `changed` and `continues` of a shot are optional: what the replica does in each shot, how the camera goes, the action swapped for one the product can do, and that two shots are one take; a shot with none of them is read as before. creative.order/1 `generate.continues` is how a role orders such a take from the video capability."
   ],
   "type": "object",
   "required": [
@@ -93,7 +93,7 @@
   ],
   "properties": {
     "producer": {
-      "description": "The pack that wrote the brief (its CLI word).",
+      "description": "The short name of the pack that wrote the brief. The video pack writes video.",
       "type": "string",
       "minLength": 1
     },
@@ -568,6 +568,28 @@
               "graphic_motion",
               "screen_capture"
             ]
+          },
+          "moves": {
+            "description": "What moves in the shot: the actions of the people and things, in our own words, never the source's lines.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "camera": {
+            "description": "How the camera is placed and moves in the shot, in our own words.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "changed": {
+            "description": "When an action of the reference is swapped because the product has no such part or does not do that: what it is swapped for and why, in our own words. Absent: nothing is swapped.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "continues": {
+            "description": "True: the shot goes on from the shot before it with no cut, the two being one take in the reference. Absent or false: it starts with a cut.",
+            "type": "boolean"
           }
         }
       }

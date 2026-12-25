@@ -1,0 +1,255 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The website role returns a receipt for site.page_task/1. The waiting status represents work in progress and remains part of v1.",
+  "$id": "site.page_result-1.schema.json",
+  "title": "site.page_result/1",
+  "description": "The website role's answer to one page task: a preview is ready, the site is as asked, part of a batch is, the task is returned with the reason, or it is still waiting and says on what.",
+  "x-contract": "site.page_result/1",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "website"
+  ],
+  "x-consumers": [
+    "geo:planned",
+    "seo"
+  ],
+  "x-rules": [
+    "Answers are under the asking role's `task` id, and each hand-in of a task has one final answer: `preview` once its preview is ready (a hand-in without `approved_sha256`), `live` once the site is as asked, `partial` once every line of a batch is settled and at least one is live and one is not, or `returned` once it is given up. A write that did not come out right is undone first and then `returned` (in a batch only its own line is undone), with what happened in `reason`. A task with a final answer may be handed in again under the same `task`; that starts a new hand-in.",
+    "`lines` is for a `batch`, one entry per line of its site.edits/1, by the line's `id`. A `preview` says which lines can be written (`ready`) and which cannot (`stale`, or `not_written` for another reason), and may carry `lines` instead of an address or a picture; a `live` or a `partial` says what became of each. `live` means every line is live. When no line is, the batch is `returned`.",
+    "Lines of a `partial` that are not live are the asking role's again: it hands them in, with new values, as a new site.edits/1. An `unresolved` line may have been written: a person of the website role looks at it, and it is not handed in again before that is settled.",
+    "`preview` ends the hand-in: the website role does not ask the client. The asking role shows the preview, takes the approval, and hands the task in again with `approved_sha256` set to `version_sha256`.",
+    "A task with no result when the website role's receipt term runs out gets a `waiting` answer that says what holds it up. It ends nothing: the task stays with the website role and the final answer follows.",
+    "One answer per file, so the newest file is not the whole picture: a reader reads every file of the contract and, per `task`, counts only the answers whose `decided_at` is later than the `produced_at` of the latest site.page_task/1 of that `task` (an answer decided at the same instant or before belongs to the earlier hand-in: an answer cannot be given in the moment the task arrives); among these it takes the final answer when there is one, else the `waiting` with the latest `decided_at`.",
+    "A task may be handed in again under the same `task` after `preview`, after `returned`, after `partial` and also after `live` (a page that is to be changed again): the later `produced_at` starts a new hand-in, and the answers to the earlier one, a `live` included, no longer count.",
+    "A different `task` is a different task, whatever its title says: nothing links it to an older one. A `waiting` left on the older `task` stays what it was and the website role still holds that task until it answers it; to have the same job done again, hand it in again under the same `task`.",
+    "A returned task is the asking role's again: the website role does not keep it.",
+    "The readers are the roles that hand in site.page_task/1: a role that starts handing tasks in is added to both lists.",
+    "A preview is never the live site and search engines are kept out of it. A `preview_file` lies beside the document, put there before it; a reader checks it against the sha256 in its name."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "task",
+    "result",
+    "decided_at"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "task": {
+      "description": "The `task` of the site.page_task/1 answered.",
+      "type": "string",
+      "minLength": 1
+    },
+    "result": {
+      "description": "preview: a preview is ready, nothing is published; live: the site is as asked (for `remove` and `redirect`: the page is gone or leads on); partial: some lines of a batch are live, the others are not; returned: the task goes back; waiting: no result yet.",
+      "type": "string",
+      "enum": [
+        "preview",
+        "live",
+        "partial",
+        "returned",
+        "waiting"
+      ]
+    },
+    "url": {
+      "description": "The page's public address (for `remove` and `redirect`, the address the task named); present when `result` is live, except for a batch, whose `lines` have their own.",
+      "type": "string",
+      "pattern": "^https?://"
+    },
+    "reason": {
+      "description": "Why it goes back or what holds it up, in words the asking role can show a person; present when `result` is returned or waiting.",
+      "type": "string",
+      "minLength": 1
+    },
+    "decided_at": {
+      "description": "When the preview was ready, the page went live, the task was given up, or `waiting` was reported (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "preview_url": {
+      "description": "Where the preview can be opened; a `preview` has this, `preview_file` or `lines`.",
+      "type": "string",
+      "pattern": "^https?://"
+    },
+    "preview_file": {
+      "description": "A picture of the whole page when no address can be given: its name in the document's folder, its sha256 and its extension.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}\\.(png|jpg|webp)$"
+    },
+    "version_sha256": {
+      "description": "The version the preview shows; what the client approves is this version and no other. For a batch, the sha256 of its site.edits/1. Present when `result` is preview.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "lines": {
+      "description": "A batch: what became of each line (x-rules).",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "description": "One line.",
+        "required": [
+          "id",
+          "result"
+        ],
+        "properties": {
+          "id": {
+            "description": "The line's `id` in the site.edits/1.",
+            "type": "string",
+            "minLength": 1
+          },
+          "result": {
+            "description": "ready: can be written; live: written, read back and seen on the page; stale: the field no longer says what `before` says, not written; not_written: not written for another reason; undone: written, not right, put back; unresolved: may have been written, a person looks.",
+            "type": "string",
+            "enum": [
+              "ready",
+              "live",
+              "stale",
+              "not_written",
+              "undone",
+              "unresolved"
+            ]
+          },
+          "reason": {
+            "description": "Why, in words the asking role can show a person; present unless the line is ready or live.",
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "description": "The page's public address, when it has one.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^https?://"
+          }
+        },
+        "if": {
+          "properties": {
+            "result": {
+              "enum": [
+                "ready",
+                "live"
+              ],
+              "description": "Nothing to explain."
+            }
+          },
+          "required": [
+            "result"
+          ]
+        },
+        "else": {
+          "required": [
+            "reason"
+          ]
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "result": {
+            "description": "The result is live.",
+            "const": "live"
+          }
+        }
+      },
+      "then": {
+        "anyOf": [
+          {
+            "required": [
+              "url"
+            ]
+          },
+          {
+            "required": [
+              "lines"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "result": {
+            "description": "The result is not live.",
+            "enum": [
+              "returned",
+              "waiting"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "reason"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "result": {
+            "const": "preview",
+            "description": "The result is a preview."
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "version_sha256"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "preview_url"
+            ]
+          },
+          {
+            "required": [
+              "preview_file"
+            ]
+          },
+          {
+            "required": [
+              "lines"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "result": {
+            "const": "partial",
+            "description": "Part of a batch is live."
+          }
+        },
+        "required": [
+          "result"
+        ]
+      },
+      "then": {
+        "required": [
+          "lines"
+        ]
+      }
+    }
+  ]
+}

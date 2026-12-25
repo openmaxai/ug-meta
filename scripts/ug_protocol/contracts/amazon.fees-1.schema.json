@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in v0.5.25 (#54). Names and first fields only: the two repos settle the fields together when the code is written.",
+  "$comment": "New in v0.5.25. Names and first fields only: the two repos settle the fields together when the code is written.",
   "$id": "amazon.fees-1.schema.json",
   "title": "amazon.fees/1",
   "description": "The marketplace's estimated fees per product at a price: referral and fulfilment.",
@@ -10,10 +10,10 @@
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
-    "amazon-store:planned"
+    "amazon-store"
   ],
   "x-consumers": [
-    "amazon:planned"
+    "amazon-consult"
   ],
   "x-rules": [
     "An estimate is the marketplace's own for that price; a reader does not scale it to another price.",

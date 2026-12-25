@@ -1,0 +1,24 @@
+# beats/1
+{
+ "schema": "beats/1",
+ "videos": [
+  {
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "link": "https://example.com/p/1",
+   "account": "demo-account",
+   "beats": [
+    {
+     "kind": "hook_text",
+     "start_s": 0,
+     "end_s": 2.5,
+     "camera": "static"
+    },
+    {
+     "kind": "demo",
+     "start_s": 2.5,
+     "end_s": 9
+    }
+   ]
+  }
+ ]
+}

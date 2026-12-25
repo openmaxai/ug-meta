@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "A platform review receipt for advertising copy. Readers can accept the former contract name copy.review/1 during migration from versions before v0.5.4.",
+  "$id": "adcopy.review-1.schema.json",
+  "title": "adcopy.review/1",
+  "description": "A channel's platform review answers about its ads, one row per ad, verdict and reason (why the platform rejected or limited it, with the ad's text), which a channel role hands to the adcopy capability, so adcopy can group the reasons and settle them into rules, and to the creative role that made the rejected piece, so it can stop what the reason hits and redo it.",
+  "x-contract": "adcopy.review/1",
+  "x-label": "平台审核结果",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "meta:planned"
+  ],
+  "x-consumers": [
+    "adcopy:planned",
+    "video-creative"
+  ],
+  "x-evidence": [
+    "meta-ads-skill-pack:scripts/_lib/reviews.py:31-35 TABLE copy_review, CONTRACT copy.review/1, PLATFORM meta, verdicts disapproved and limited, reason code unknown",
+    "meta-ads-skill-pack:scripts/_lib/reviews.py:119-140 ingest writes one row per ad, verdict and reason code once (:126), with the policy topic or null (:128-130) and read_at human.now()",
+    "meta-ads-skill-pack:scripts/_lib/reviews.py:143-153 rows renders {ad_id, platform, market, text {headline, primary_text}, verdict, reason_code, reason_text, policy_topic, claim_types, read_at} oldest first",
+    "meta-ads-skill-pack:scripts/compute_reviews.py:34 `mads compute reviews --json` prints {contract: copy.review/1, rows, ads, stops, meta}"
+  ],
+  "x-vocabulary": {
+    "platform": [
+      "meta"
+    ]
+  },
+  "x-rules": [
+    "`creative`, optional, is the creative id of the ad (shelf.delivery/1 `creative`) when the writer knows it; a creative role finds what to redo by it and matches the text where it is absent. A rejection a client brings in by hand is not this document: the creative role takes the screenshot or words in its own inbox.",
+    "Renamed from copy.review/1 (v0.5.4): a writer writes the name adcopy.review/1 (first line, `contract` key, exchange/adcopy.review/1/). Transition: until the old-tree writers are migrated (meta-ads-skill-pack (`mads compute reviews --json`)), a reader also accepts the same document named copy.review/1, read from exchange/copy.review/1/.",
+    "One row is one answer: one ad, one verdict and one reason code of one platform in one market. A writer keeps a row once and never changes it (append-only); an ad rejected for two reasons is two rows, and the same answer read again is no new row.",
+    "verdict disapproved: the platform rejected the ad; limited: the platform said something about the ad and it still delivers. An approved ad with no words from the platform is no row.",
+    "reason_code is the platform's own policy code as it gave it (for Meta the key of ad_review_feedback {place: {POLICY: words}}; the place is not kept); unknown when the platform gave no code: a rejected ad with no words (reason_text empty) or words not in that shape (reason_text holds them as given).",
+    "policy_topic and claim_types are the writer's own placing of the reason (meta: the first row of its ssot/review_topics.tsv whose pattern matches the code, else the words, kept with the row; claim_types are the types that topic row names in the writer's table when the document is printed, * meaning every regulated type); null and an empty list when nothing places it. A reader may group by them but must not assume another writer uses the same topic ids; the claim type words become those of the claims vocabulary once it is in the protocol (vocab/).",
+    "text is the ad's headline and primary text as the writer read them when it kept the answer; a reader shows them as the texts behind the reason, and a key that is null was not read.",
+    "Transport today: meta-ads prints the document as the JSON of `mads compute reviews --json` (all rows of one market, oldest first) with the name in the `contract` key and no first-line mark, beside its own keys ads, stops and meta, which a reader ignores. A reader accepts both the bare JSON with contract = adcopy.review/1 and a file whose first line is `# adcopy.review/1`; the writer adds the mark when it writes the file for adcopy."
+  ],
+  "$defs": {
+    "time": {
+      "description": "A moment, ISO 8601 with its zone.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    }
+  },
+  "type": "object",
+  "required": [
+    "rows"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's name, adcopy.review/1, in a document that has no first-line mark (copy.review/1 from an old-tree writer during the transition).",
+      "enum": [
+        "adcopy.review/1",
+        "copy.review/1"
+      ]
+    },
+    "rows": {
+      "description": "The kept review answers of one market, oldest first.",
+      "type": "array",
+      "items": {
+        "description": "One review answer about one ad.",
+        "type": "object",
+        "required": [
+          "ad_id",
+          "platform",
+          "market",
+          "text",
+          "verdict",
+          "reason_code",
+          "reason_text",
+          "policy_topic",
+          "claim_types",
+          "read_at"
+        ],
+        "properties": {
+          "ad_id": {
+            "description": "The platform's id of the ad the answer is about.",
+            "type": "string",
+            "minLength": 1
+          },
+          "creative": {
+            "description": "The creative id of the ad, when the writer knows it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "platform": {
+            "description": "The platform that reviewed the ad (meta).",
+            "type": "string",
+            "minLength": 1
+          },
+          "market": {
+            "description": "The writer's market word the ad runs in.",
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "description": "The ad's own words when the answer was kept.",
+            "type": "object",
+            "properties": {
+              "headline": {
+                "description": "The ad's headline, or null when it was not read.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "primary_text": {
+                "description": "The ad's primary text, or null when it was not read.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "verdict": {
+            "description": "disapproved (rejected) or limited (still delivers, with the platform's words).",
+            "enum": [
+              "disapproved",
+              "limited"
+            ]
+          },
+          "reason_code": {
+            "description": "The platform's policy code for the reason, or unknown when it gave none.",
+            "type": "string",
+            "minLength": 1
+          },
+          "reason_text": {
+            "description": "The platform's own words for the reason, empty when it gave none.",
+            "type": "string"
+          },
+          "policy_topic": {
+            "description": "The writer's topic id the reason was placed under, or null when none placed it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "claim_types": {
+            "description": "The claim types the topic can be about, empty when no topic placed the reason.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "read_at": {
+            "description": "When the writer read and kept the answer.",
+            "$ref": "#/$defs/time"
+          }
+        }
+      }
+    }
+  }
+}

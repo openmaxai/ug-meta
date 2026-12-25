@@ -1,0 +1,106 @@
+# competitors.list/1
+{
+ "batches": [
+  {
+   "ids": [
+    "SG:Demo Studio"
+   ],
+   "role": "competitor"
+  },
+  {
+   "ids": [
+    "SG:Demo Basics",
+    "SG:Demo Partner"
+   ],
+   "role": "benchmark"
+  },
+  {
+   "ids": [
+    "SG:Demo Luxe"
+   ],
+   "role": "retired"
+  }
+ ],
+ "brands": [
+  {
+   "ad_library": {
+    "id": "SG:Demo Studio",
+    "kind": "business",
+    "role": "competitor"
+   },
+   "class": "direct",
+   "decided_by": "owner@relay",
+   "decided_on": "2026-11-15",
+   "domains": [
+    "studio-demo.test"
+   ],
+   "handles": [],
+   "key": "demostudio",
+   "name": "Demo Studio",
+   "reason": "6 core products of 11, median 48 (1.0x the client's)"
+  },
+  {
+   "ad_library": {
+    "id": "SG:Demo Basics",
+    "kind": "business",
+    "role": "benchmark"
+   },
+   "class": "adjacent",
+   "decided_by": "owner@relay",
+   "decided_on": "2026-11-15",
+   "domains": [],
+   "handles": [],
+   "key": "demobasics",
+   "name": "Demo Basics",
+   "reason": "same band, no core product",
+   "role": "peer"
+  },
+  {
+   "ad_library": {
+    "id": "SG:Demo Partner",
+    "kind": "business",
+    "role": "benchmark"
+   },
+   "class": "adjacent",
+   "decided_by": "owner@relay",
+   "decided_on": "2026-11-15",
+   "domains": [
+    "partner-demo.test"
+   ],
+   "handles": [],
+   "key": "demopartner",
+   "name": "Demo Partner",
+   "partner": true,
+   "reason": "a partner of the client: sells almost the same goods under its own name",
+   "seen_from": [
+    "demo-search-results"
+   ],
+   "seen_on": "2026-11-14"
+  },
+  {
+   "ad_library": {
+    "id": "SG:Demo Luxe",
+    "kind": "business",
+    "role": "retired"
+   },
+   "class": "not",
+   "decided_by": "owner@relay",
+   "decided_on": "2026-11-15",
+   "domains": [
+    "luxe-demo.test"
+   ],
+   "handles": [],
+   "key": "demoluxe",
+   "name": "Demo Luxe",
+   "reason": "another price tier: 3.1x the client's"
+  }
+ ],
+ "counts": {
+  "adjacent": 2,
+  "direct": 1,
+  "not": 1
+ },
+ "market": "SG",
+ "produced_at": "2026-11-15T08:00:00",
+ "producer": "competitor-research"
+}

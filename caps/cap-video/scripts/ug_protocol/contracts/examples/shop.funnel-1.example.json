@@ -1,0 +1,57 @@
+# shop.funnel/1
+{
+ "contract": "shop.funnel/1",
+ "meta": {
+  "from": "2026-12-03",
+  "sources": {
+   "orders": "the shop's counted orders by the landing page's utm_content and utm_term",
+   "visits": "ShopifyQL sessions, human visits, by the landing page's utm_content and utm_term"
+  },
+  "timezone": "Asia/Demo",
+  "to": "2026-12-04"
+ },
+ "produced_at": "2026-12-05T02:10:00Z",
+ "producer": "shop",
+ "rows": [
+  {
+   "day": "2026-12-03",
+   "orders": 11,
+   "sessions": 412,
+   "sessions_completed_checkout": 9,
+   "sessions_reached_checkout": 17,
+   "sessions_with_cart": 38,
+   "utm_content": "",
+   "utm_term": ""
+  },
+  {
+   "day": "2026-12-03",
+   "orders": 3,
+   "sessions": 120,
+   "sessions_completed_checkout": 3,
+   "sessions_reached_checkout": 6,
+   "sessions_with_cart": 14,
+   "utm_content": "DEMO-AD-0001",
+   "utm_term": "demo-adset-a"
+  },
+  {
+   "day": "2026-12-04",
+   "orders": 2,
+   "sessions": 98,
+   "sessions_completed_checkout": 2,
+   "sessions_reached_checkout": 4,
+   "sessions_with_cart": 9,
+   "utm_content": "DEMO-AD-0001",
+   "utm_term": "demo-adset-a"
+  },
+  {
+   "day": "2026-12-04",
+   "orders": 1,
+   "sessions": 0,
+   "sessions_completed_checkout": 0,
+   "sessions_reached_checkout": 0,
+   "sessions_with_cart": 0,
+   "utm_content": "DEMO-AD-0002",
+   "utm_term": ""
+  }
+ ]
+}

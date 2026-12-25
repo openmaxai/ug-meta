@@ -1,0 +1,32 @@
+# reference.handoff/1
+{
+ "contract": "reference.handoff/1",
+ "producer": "competitor-research",
+ "produced_at": "2026-12-07T09:00:00Z",
+ "references": [
+  {
+   "source_id": "tiktok-7300000000000000001",
+   "platform": "tiktok",
+   "url": "https://www.tiktok.com/@demo/video/7300000000000000001",
+   "brand": {
+    "name": "DEMO Brand"
+   },
+   "title": "DEMO caption",
+   "captured_at": "2026-12-06T21:00:00Z",
+   "duration_s": 18.2,
+   "market": "us",
+   "files": {
+    "video": {
+     "path": "/srv/demo/media/reference/tiktok-7300000000000000001/video.mp4",
+     "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+     "bytes": 2048000
+    },
+    "cover": {
+     "path": "/srv/demo/media/reference/tiktok-7300000000000000001/cover.jpg",
+     "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "bytes": 81920
+    }
+   }
+  }
+ ]
+}

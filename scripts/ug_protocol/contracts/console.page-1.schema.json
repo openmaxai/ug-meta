@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Code read at meta-ads-skill-pack@a77c15f7, ads-hub-skill-pack@40e3a5fe and shopify-skill-pack@e7ed590d (the old repos; the new ug/roles/paid-media/meta and shared repos have no code that exchanges these contracts yet). Into the protocol for v0.5.0 (ug/base/protocol#18; ug/roles/paid-media/meta#13 note 479167 item 8): two packs read and write it, so it lives here (3.5), role to role. Base: ads-hub-skill-pack@40e3a5fe:contracts/console.page-1.schema.json (ads-hub #4), byte-identical to meta-ads-skill-pack@a77c15f7:tests/fixtures/console.page-1.schema.json, the only copies. Changes: $schema, x-status and x-evidence added (the source had none); x-producer and x-consumers are packs.yaml names (a member pack -> meta and shopify, the two whose code answers it today; ads-hub -> shared); the description of data_as_of says shopify gives a time; a first x-rule on the mark: the verb's stdout is one bare JSON document whose `contract` key names it, which both writers write and the reader requires, so the transition of contracts/README.md applies; no field, type, required list or other rule changed (in the rules 'ads-hub's' became 'shared's'). Status in-use: meta and shopify write it and shared reads it today. Checked field by field: the reader requires contract console.page/1, module and page equal to its row of ssot/console_pages.tsv, title an object of non-empty text with en, html non-empty text, data_as_of text or null, problems a list of text; meta writes all of them plus lang and problem_codes; shopify writes all of them plus lang, problem_codes and keys of its own page (counts, styles, meta). Extra keys are ignored. v0.5.5 (ug/base/protocol#35 C, 2026-12-08): shared is a capability now, handing out products only and choosing nothing; taking on a client, choosing markets, splitting the budget across channels and the automation level belong to the channel role (meta today). So shared's side is shared:planned, the contract has no consumer whose code reads it today, and it is draft (protocol 12.2: in-use and agreed need a real producer and a real consumer); x-evidence still names the old code the fields were checked against. #95 (2026-12-10, owner R420 and the 2026-12-09 ruling on #95): the draft is finalised for meta flow 11. The page is the client console of the old line at v0.56.8 (meta R420): a first card of the ads stopped today (R418) and the 15 cards 0.1 to 5.3, each with its question, one of four states, a one-line conclusion, figures that say whether they were read or computed, a chart or a note of what is missing, the next step and its drill-down. Added, all in `cards`, `refreshed_at` and `timezone`: they are required (the document is draft, 12.2 lets a draft change shape; no code writes the new shape yet); `html`, `data_as_of`, `problems` and the rest are as they were, so shared's frame keeps working. Producer: meta writes the page (p11_c) and only meta (shopify's stock page is no longer a producer: the console is one page of one role); kb stores the text summary (p11_n, kb#11) and shared reads the page. All sides stay :planned and the status draft: no code writes the new shape, and it becomes agreed with the first document p11_c writes (x-evidence then names it). Weekday weights and the day's split of money are not cards and not here (they stay in meta, R420 item 3).",
+  "$comment": "Code read at meta-ads-skill-pack@a77c15f7, ads-hub-skill-pack@40e3a5fe and shopify-skill-pack@e7ed590d (the old repos; the new ug/roles/paid-media/meta and shared repos have no code that exchanges these contracts yet). Into the protocol for v0.5.0: two packs read and write it, so it lives here (3.5), role to role. Base: ads-hub-skill-pack@40e3a5fe:contracts/console.page-1.schema.json, byte-identical to meta-ads-skill-pack@a77c15f7:tests/fixtures/console.page-1.schema.json, the only copies. Changes: $schema, x-status and x-evidence added (the source had none); x-producer and x-consumers are packs.yaml names (a member pack -> meta and shopify, the two whose code answers it today; ads-hub -> shared); the description of data_as_of says shopify gives a time; a first x-rule on the mark: the verb's stdout is one bare JSON document whose `contract` key names it, which both writers write and the reader requires, so the transition of contracts/README.md applies; no field, type, required list or other rule changed (in the rules 'ads-hub's' became 'shared's'). Status in-use: meta and shopify write it and shared reads it today. Checked field by field: the reader requires contract console.page/1, module and page equal to its row of ssot/console_pages.tsv, title an object of non-empty text with en, html non-empty text, data_as_of text or null, problems a list of text; meta writes all of them plus lang and problem_codes; shopify writes all of them plus lang, problem_codes and keys of its own page (counts, styles, meta). Extra keys are ignored. v0.5.5: shared is a capability now, handing out products only and choosing nothing; taking on a client, choosing markets, splitting the budget across channels and the automation level belong to the channel role (meta today). So shared's side is shared:planned, the contract has no consumer whose code reads it today, and it is draft (protocol 12.2: in-use and agreed need a real producer and a real consumer); x-evidence still names the old code the fields were checked against. The draft is finalised for meta flow 11. The page is the client console of the old line at v0.56.8: a first card of the ads stopped today and the 15 cards 0.1 to 5.3, each with its question, one of four states, a one-line conclusion, figures that say whether they were read or computed, a chart or a note of what is missing, the next step and its drill-down. Added, all in `cards`, `refreshed_at` and `timezone`: they are required (the document is draft, 12.2 lets a draft change shape; no code writes the new shape yet); `html`, `data_as_of`, `problems` and the rest are as they were, so shared's frame keeps working. Producer: meta writes the page (p11_c) and only meta (shopify's stock page is no longer a producer: the console is one page of one role); kb stores the text summary (p11_n, kb#11) and shared reads the page. All sides stay :planned and the status draft: no code writes the new shape, and it becomes agreed with the first document p11_c writes (x-evidence then names it). Weekday weights and the day's split of money are not cards and not here (they stay in meta). v0.9.6: inbound writes pages too, `inbound:planned`; `cards` is required of a page of module meta only (an `if` on `module`), so every document written so far is still valid and a reader that needs the cards asks for module meta; no key changed, so still /1.",
   "$id": "console.page-1.schema.json",
   "title": "console.page/1",
   "description": "One page of one module, drawn by the pack that owns it.",
@@ -10,7 +10,9 @@
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
-    "meta:planned"
+    "inbound:planned",
+    "meta:planned",
+    "metaleads:planned"
   ],
   "x-consumers": [
     "kb:planned",
@@ -22,7 +24,7 @@
     "shopify-skill-pack:scripts/console_page.py:43-54 `shop console page stock --json` prints {contract, module shop, page, title {en, zh}, lang, data_as_of, problems, problem_codes, html, ...}",
     "ads-hub-skill-pack:scripts/_lib/ads_modules.py:143-159 _page_problem refuses a document whose contract, module, page, title (with en), html, data_as_of or problems do not fit",
     "ads-hub-skill-pack:scripts/_lib/ads_modules.py:167-197 pages_of runs `<cli> console page <page> --lang <lang> --json`, refuses html over MAX_PAGE_BYTES (4 MiB, :31) and keeps title, html, data_as_of, problems",
-    "meta-ads-skill-pack@v0.56.8:docs/design/client-console.md (the 15 cards 0.1 to 5.3) and meta R420 (docs/decisions/R420-console-is-the-client-console-cards-with-a-stopped-card-first.md): the cards and the stopped-today card put first, from which `cards` is written; ug/roles/paid-media/meta processes/11-console.bpmn p11_c (writes), p11_d (publishes), p11_n (summary to the kb)"
+    "meta-ads-skill-pack@v0.56.8:docs/design/client-console.md (the 15 cards 0.1 to 5.3) and the design reference docs/decisions/R420-console-is-the-client-console-cards-with-a-stopped-card-first.md: the cards and the stopped-today card put first, from which `cards` is written; ug/roles/paid-media/meta processes/11-console.bpmn p11_c (writes), p11_d (publishes), p11_n (summary to the kb)"
   ],
   "x-rules": [
     "Mark transition: the base rule is a first line '# console.page/1'. The document travels on a verb's stdout, and both writers (meta, shopify) print bare JSON with the name only in the `contract` key, which the reader (shared) requires; a file copy (this example) starts with the mark line. A new-layout reader accepts both and still requires `contract`; a writer adds the mark only once every reader in use accepts both.",
@@ -32,11 +34,12 @@
     "So a page asks nothing of a person itself. What waits on a person is the pack's `pending --hub --json`, which the console shows on its own actions panel.",
     "A click there runs a gate verb only when it is in shared's ssot/page_actions.tsv and, when the pack ships its own ssot/page_actions.tsv, in that too.",
     "html is at most 4 MiB; all pages together must fit one console page, else the later ones are listed as too large.",
-    "cards is the page as data, in the order the page shows them: the first card (id 0.0) is the ads stopped today and why (R418) and the only card with stopped; its list is empty, and the conclusion says nothing was stopped, when none was. The other cards carry the ids 0.1 to 5.3 of the client console, each once.",
+    "cards is the page as data, in the order the page shows them: the first card (id 0.0) is the ads stopped today and why and the only card with stopped; its list is empty, and the conclusion says nothing was stopped, when none was. The other cards carry the ids 0.1 to 5.3 of the client console, each once.",
     "state says what the card concludes: good, watch (the page marks it yellow), bad, or none (no data). A card in state none names in missing what is lacking. Every card has a chart or a missing note.",
     "Every figure says where it comes from: source read (a number the platform or the shop gave) or computed (the role worked it out from those).",
     "next is the step after the conclusion and who takes it: agent (the role does it) or person (the client or the owner is asked). The card's drill is the fold with the detail (a per-ad or per-market table); the page names no ad id outside a fold, but the first card.",
-    "refreshed_at is when the page was written, with its offset; timezone is the account's (the day of data_as_of is a day in it). data_as_of is the last day of data the page shows, as before; the page is yesterday's when it is the day before refreshed_at's day."
+    "refreshed_at is when the page was written, with its offset; timezone is the account's (the day of data_as_of is a day in it). data_as_of is the last day of data the page shows, as before; the page is yesterday's when it is the day before refreshed_at's day.",
+    "`cards` is the page as data and is written by the pages of the client console (module meta, which must carry it). A page of another module, such as inbound's (the standard, the record of the questions, words to copy), is shown by its `html` alone and may leave `cards` out; written, `cards` follows the rules above."
   ],
   "type": "object",
   "required": [
@@ -48,8 +51,7 @@
     "data_as_of",
     "problems",
     "refreshed_at",
-    "timezone",
-    "cards"
+    "timezone"
   ],
   "properties": {
     "contract": {
@@ -59,7 +61,7 @@
       ]
     },
     "module": {
-      "description": "The module name of the pack's rows in ssot/console_pages.tsv (meta, shop).",
+      "description": "The module name of the pack's rows in ssot/console_pages.tsv (meta, shop, inbound).",
       "type": "string",
       "minLength": 1
     },
@@ -358,5 +360,28 @@
         }
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "description": "A meta page carries its cards.",
+      "if": {
+        "description": "The module is meta.",
+        "required": [
+          "module"
+        ],
+        "properties": {
+          "module": {
+            "description": "meta.",
+            "const": "meta"
+          }
+        }
+      },
+      "then": {
+        "description": "It has `cards`.",
+        "required": [
+          "cards"
+        ]
+      }
+    }
+  ]
 }

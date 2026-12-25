@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "skos-vocab-1.schema.json",
  "title": "skos-vocab/1",
- "$comment": "v0.5.0 (#18 items 3 and 5, note 479078): the shape of a shared controlled vocabulary of the protocol, vocab/<name>.jsonld. The content is W3C SKOS (Recommendation 2009-08-18) serialised as W3C JSON-LD 1.1 (Recommendation 2020-07-16) with the one fixed @context below, so a pack reads it as plain JSON with no RDF library and an RDF tool reads it as SKOS. Properties outside SKOS are Dublin Core dct:source and the ug: extension properties, each defined here; a new one is a change to this schema. Only the keywords of protocol 12.2 (contract_check.validate checks every one). Unlike a contract, a key this profile does not define is refused (additionalProperties false): the fixed context gives it no IRI, so a JSON-LD processor would drop it without a word.",
+ "$comment": "v0.5.0: the shape of a shared controlled vocabulary of the protocol, vocab/<name>.jsonld. The content is W3C SKOS (Recommendation 2009-08-18) serialised as W3C JSON-LD 1.1 (Recommendation 2020-07-16) with the one fixed @context below, so a pack reads it as plain JSON with no RDF library and an RDF tool reads it as SKOS. Properties outside SKOS are Dublin Core dct:source and the ug: extension properties, each defined here; a new one is a change to this schema. Only the keywords of protocol 12.2 (contract_check.validate checks every one). Unlike a contract, a key this profile does not define is refused (additionalProperties false): the fixed context gives it no IRI, so a JSON-LD processor would drop it without a word.",
  "description": "One SKOS concept scheme: its concepts as top concepts, and optional SKOS collections (named subsets a contract can point to).",
  "type": "object",
  "required": [
@@ -176,7 +176,7 @@
    ],
    "properties": {
     "id": {
-     "description": "<scheme id>#<notation>, or <scheme id>#<collection>.<notation> when two collections of the scheme use the same notation (v0.5.13, #26).",
+     "description": "<scheme id>#<notation>, or <scheme id>#<collection>.<notation> when two collections of the scheme use the same notation (v0.5.13).",
      "type": "string",
      "minLength": 1
     },
@@ -269,10 +269,12 @@
      "minLength": 1
     },
     "says": {
-     "description": "ug:says, what material of this kind itself states: an opinion or a result; absent: nothing.",
+     "description": "ug:says, what material of this kind itself states: an opinion, a result, a quote (words somebody wrote or said) or a figure (a number or a case); absent: nothing.",
      "enum": [
       "opinion",
-      "result"
+      "result",
+      "quote",
+      "figure"
      ]
     }
    },

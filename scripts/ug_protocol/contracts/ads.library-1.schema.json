@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "ads.library-1.schema.json",
   "title": "ads.library/1",
-  "description": "Other advertisers' public ads as the media's own ad libraries and creative centres publish them: the source's ad id, the words as published, the landing page, the days the pack saw the ad, how often, and the files' sha256 when bytes were kept. ad-library-skill-pack writes it from what it read; the makers and operators read it. It collects; it never analyses.",
-  "$comment": "Base version taken from ad-library-skill-pack@a7e39df8:contracts/ads.library-1.schema.json (the producer's copy, pack 0.7.0). Two other copies exist, image-creatives-skill-pack@6a40c8b7:contracts/ads.library-1.schema.json and image-recipes-skill-pack:contracts/ads.library-1.schema.json, byte-identical to each other; they are the producer's copy before 0.7.0 and differ from it in exactly three places: they lack the optional `coverage[].reads[]` list (advertiser, advertiser_id, cards_read, ads_kept, results_about), their x-rules say an ad is the source's id inside one source (the producer's copy: inside one source and one market, so the same ad read in two markets is a row each), and they lack the x-rule about per-read counts. The merge keeps the producer's copy, a strict superset (the only extra key is optional), so every file ad-library writes and every reader of the older copies still passes; no other copy exists outside scripts/kit/ (video-creatives and video-recipes keep only test fixtures, social-library writes social.posts and defers ads.library/1 to ad-library). Changed vs the source: $schema kept (2020-12); x-producer and x-consumers were prose and are now pack lists (ad-library-skill-pack -> ad-library; the readers found in code: competitor-research, image (image-creatives, image-recipes), meta, video (video-recipes and the recipes part of video-creatives); the prose consumer 'ad-copy (a copy baseline)' has no reader in adcopy code and is copy:planned); x-status draft -> agreed with x-evidence after checking the writer and the readers field by field; the old note that the schema lives in the producer until the playbook takes it is obsolete (D6: it lives here). D4: the contract carries facts only (what a source showed, when, how often); deciding which ad is a winner stays with the reader (meta's competitor_ideas thresholds are meta's own). Open: video's reader reads an optional `active` key that no writer writes and this schema does not name; it is not added until ad-library writes it. v0.6.9 (#166 items 3 and 4): source_url may carry the one query parameter that names the ad in Meta's Ad Library (without it the link opens the library's front page), and a coverage entry can say a market was not read (`state`). A reader takes the new copy before the producer writes either.",
+  "description": "Other advertisers' public ads as the media's own ad libraries and creative centres publish them: the source's ad id, the words as published, the landing page, the days the pack saw the ad, how often, and the files' sha256 when bytes were kept. ad-lib-meta writes it from what it read. The makers and operators read it. It collects without analysing.",
+  "$comment": "A library of publicly visible ads. The active producer is ad-lib-meta. Archived library access is recorded in x-evidence. ad-lib-meta records observed ads and read coverage. The creative-strategist role decides which ads are worth studying from those observations and the client’s picks.",
   "type": "object",
   "x-contract": "ads.library/1",
   "x-label": "别家广告主的公开广告",
@@ -11,13 +11,13 @@
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
-    "ad-lib-meta:planned",
-    "ad-library"
+    "ad-lib-meta"
   ],
   "x-consumers": [
     "adcopy:planned",
+    "competitive-analyst:planned",
     "competitor-research:planned",
-    "creative-strategist:planned",
+    "creative-strategist",
     "image-recipes:planned",
     "image:planned",
     "meta:planned",
@@ -227,7 +227,7 @@
             ]
           },
           "reference": {
-            "description": "The client's verdict on this ad as a reference, in force only after a person confirmed it (X25): `learn_from` (take something from it), `not_for_us` (not our style, or we cannot do it) or `unclear` (asked again). Absent means nobody confirmed a verdict; a proposal still waiting is not exported.",
+            "description": "The client's verdict on this ad as a reference, in force only after a person confirmed it: `learn_from` (take something from it), `not_for_us` (not our style, or we cannot do it) or `unclear` (asked again). Absent means nobody confirmed a verdict; a proposal still waiting is not exported.",
             "type": "string",
             "enum": [
               "learn_from",
@@ -353,7 +353,7 @@
             "minLength": 1
           },
           "reads": {
-            "description": "One line per read of one advertiser in this market on this day, for a source that reads one advertiser at a time (X36); absent for a source that does not. A read that found no ad is a line with `cards_read` 0 (read, none running); an advertiser with no line was not read.",
+            "description": "One line per read of one advertiser in this market on this day, for a source that reads one advertiser at a time; absent for a source that does not. A read that found no ad is a line with `cards_read` 0 (read, none running); an advertiser with no line was not read.",
             "type": "array",
             "items": {
               "type": "object",

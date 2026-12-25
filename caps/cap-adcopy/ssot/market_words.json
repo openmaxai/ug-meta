@@ -1,0 +1,249 @@
+{
+ "$schema": "../schemas/adcopy.market_words-1.schema.json",
+ "words": [
+  {
+   "word": "台灣",
+   "market": "tw"
+  },
+  {
+   "word": "台湾",
+   "market": "tw"
+  },
+  {
+   "word": "臺灣",
+   "market": "tw"
+  },
+  {
+   "word": "全台",
+   "market": "tw"
+  },
+  {
+   "word": "Taiwan",
+   "market": "tw"
+  },
+  {
+   "word": "香港",
+   "market": "hk"
+  },
+  {
+   "word": "全港",
+   "market": "hk"
+  },
+  {
+   "word": "港",
+   "market": "hk"
+  },
+  {
+   "word": "Hong Kong",
+   "market": "hk"
+  },
+  {
+   "word": "內地",
+   "market": "cn"
+  },
+  {
+   "word": "内地",
+   "market": "cn"
+  },
+  {
+   "word": "大陸",
+   "market": "cn"
+  },
+  {
+   "word": "大陆",
+   "market": "cn"
+  },
+  {
+   "word": "mainland China",
+   "market": "cn"
+  },
+  {
+   "word": "United Kingdom",
+   "market": "gb"
+  },
+  {
+   "word": "UK",
+   "market": "gb"
+  },
+  {
+   "word": "Great Britain",
+   "market": "gb"
+  },
+  {
+   "word": "Britain",
+   "market": "gb"
+  },
+  {
+   "word": "England",
+   "market": "gb"
+  },
+  {
+   "word": "Germany",
+   "market": "de"
+  },
+  {
+   "word": "Deutschland",
+   "market": "de"
+  },
+  {
+   "word": "德国",
+   "market": "de"
+  },
+  {
+   "word": "France",
+   "market": "fr"
+  },
+  {
+   "word": "法国",
+   "market": "fr"
+  },
+  {
+   "word": "Italy",
+   "market": "it"
+  },
+  {
+   "word": "Italia",
+   "market": "it"
+  },
+  {
+   "word": "意大利",
+   "market": "it"
+  },
+  {
+   "word": "英国",
+   "market": "gb"
+  },
+  {
+   "word": "新加坡",
+   "market": "sg"
+  },
+  {
+   "word": "Singapore",
+   "market": "sg"
+  },
+  {
+   "word": "澳大利亚",
+   "market": "au"
+  },
+  {
+   "word": "澳洲",
+   "market": "au"
+  },
+  {
+   "word": "Australia",
+   "market": "au"
+  },
+  {
+   "word": "美国",
+   "market": "us"
+  },
+  {
+   "word": "United States",
+   "market": "us"
+  },
+  {
+   "word": "USA",
+   "market": "us"
+  },
+  {
+   "word": "加拿大",
+   "market": "ca"
+  },
+  {
+   "word": "Canada",
+   "market": "ca"
+  },
+  {
+   "word": "新西兰",
+   "market": "nz"
+  },
+  {
+   "word": "New Zealand",
+   "market": "nz"
+  },
+  {
+   "word": "马来西亚",
+   "market": "my"
+  },
+  {
+   "word": "Malaysia",
+   "market": "my"
+  },
+  {
+   "word": "日本",
+   "market": "jp"
+  },
+  {
+   "word": "Japan",
+   "market": "jp"
+  },
+  {
+   "word": "韩国",
+   "market": "kr"
+  },
+  {
+   "word": "South Korea",
+   "market": "kr"
+  },
+  {
+   "word": "爱尔兰",
+   "market": "ie"
+  },
+  {
+   "word": "Ireland",
+   "market": "ie"
+  },
+  {
+   "word": "西班牙",
+   "market": "es"
+  },
+  {
+   "word": "Spain",
+   "market": "es"
+  },
+  {
+   "word": "荷兰",
+   "market": "nl"
+  },
+  {
+   "word": "Netherlands",
+   "market": "nl"
+  },
+  {
+   "word": "泰国",
+   "market": "th"
+  },
+  {
+   "word": "Thailand",
+   "market": "th"
+  },
+  {
+   "word": "菲律宾",
+   "market": "ph"
+  },
+  {
+   "word": "Philippines",
+   "market": "ph"
+  },
+  {
+   "word": "印度尼西亚",
+   "market": "id"
+  },
+  {
+   "word": "印尼",
+   "market": "id"
+  },
+  {
+   "word": "Indonesia",
+   "market": "id"
+  },
+  {
+   "word": "越南",
+   "market": "vn"
+  },
+  {
+   "word": "Vietnam",
+   "market": "vn"
+  }
+ ]
+}

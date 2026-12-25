@@ -1,0 +1,38 @@
+# site.edits/1
+{
+  "producer": "website",
+  "produced_at": "2026-12-22T10:00:00+08:00",
+  "plan_id": "demo-20261222-01",
+  "target": "shopify",
+  "site": "https://shop.example.test/",
+  "changes": [
+    {
+      "id": "e1",
+      "action": "set",
+      "kind": "product",
+      "object": "1001",
+      "field": "body_html",
+      "before": "<p>A canvas tote, 20 L.</p>",
+      "after": "<p>A canvas tote that holds 20 L: a laptop, a jacket and lunch.</p>",
+      "keep": ["20 L"],
+      "why": "Says what fits in it."
+    },
+    {
+      "id": "e2",
+      "action": "set",
+      "kind": "page",
+      "object": "2001",
+      "field": "seo_title",
+      "before": "",
+      "after": "How to care for a canvas bag"
+    },
+    {
+      "id": "e3",
+      "action": "create",
+      "kind": "article",
+      "before": null,
+      "after": {"title": "Canvas or nylon?", "body_html": "<p>Which one lasts longer.</p>", "blog": "3001"},
+      "published": false
+    }
+  ]
+}

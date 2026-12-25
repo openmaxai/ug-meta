@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "inquiry.event-1.schema.json",
+  "title": "inquiry.event/1",
+  "description": "One line of an inquiry snapshot: an inquiry a client's site form or the host's mail parser received (or a later change to it, or a line saying which days the file covers), one JSON object per line of `exchange/inquiry.event/1/<producer>/<reading day>.json` in the client hub (protocol 3.5); the schema describes one line.",
+  "$comment": "The SEO role reads inquiry events from the site or mail intake. Its reader is seo-skill-pack@ebd59e98:scripts/_lib/csv_maps.py:1030 inquiry_events(). A row represents receipt, an update or a withdrawal and carries no direct personal data. The JSON-lines stream omits the contract mark because the SEO reader treats it as an invalid record.",
+  "type": "object",
+  "x-contract": "inquiry.event/1",
+  "x-label": "一条询盘事件",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "website-astro"
+  ],
+  "x-consumers": [
+    "seo",
+    "website"
+  ],
+  "x-evidence": [
+    "seo-skill-pack:scripts/_lib/csv_maps.py:1030 inquiry_events() reads each line: schema, event_id, received_at, channel, landing_page, referrer_host, utm_source, utm_medium, country, language, product, valid, amount_usd, pages_viewed, period, and for sdr person, company, message, page_url, campaign, agreement_text, email_confirmed",
+    "seo-skill-pack:scripts/_lib/csv_maps.py:715 inquiry_cell() holds the value rules (no email or phone in a cell, landing page a path, referrer a host, country ISO 3166-1, channel, valid, amount)",
+    "seo-skill-pack:scripts/_lib/ingest_sources/gsc.py:301 and scripts/export_inquiries.py:65 read <data dir>/inbound/inquiry-events/*.jsonl"
+  ],
+  "x-rules": [
+    "A file is UTF-8 JSON lines (x-format json, the name ends .json) at `exchange/inquiry.event/1/<producer>/<reading day>.json` of the client hub (protocol 3.5), written once by whoever reads the inquiries; it has no mark line, every line carries `schema` `inquiry.event/1`, an empty line is skipped, a line is at most 200,000 characters.",
+    "The capability was called website before v0.8.9 and wrote under that folder: until every install has the new name a reader takes the files of `website` and `website-astro` as one producer's, and the newest of the two folders counts.",
+    "Each file is a whole snapshot: every inquiry the producer has read, not what is new since the last file. A reader takes the newest file of each producer (3.5, `-rNN` folders included) and never adds files up. Within a file the first line of an `event_id` carries `received_at` and `channel`, and a later line of the same `event_id` changes only the keys it names (the client's verdict arrives as {schema, event_id, valid, amount_usd}).",
+    "An `event_id` is a plain id (letters, digits and . _ : -, no spaces, not a bare long number) and the same inquiry keeps the same id for ever. It is taken for a phone number only when the whole id is a bare long number, never because a run of digits sits inside it (a UUID has such runs): the old reader's test of any 9 digits is not the contract's, and a new reader does not copy it.",
+    "A line with no `event_id` is a period line: `period` is two days [FROM, TO], FROM not after TO, and says which days the file covers; without one a file covers its first to its last new event's day.",
+    "No person in a line: no email address and no phone-like number in any cell; `landing_page` and `pages_viewed` are paths (a full address is cut to its path), `referrer_host` a host name. The person who wrote, her contact, her words and her company stay in the receiving system on the client's host: a contract carries no direct personal data (protocol 12.2 `x-personal-data`), so the seven keys seo's reader also takes for its sdr export (`person`, `company`, `message`, `page_url`, `campaign`, `agreement_text`, `email_confirmed`) are not part of this contract and a writer writes none of them; a lead is not handed to the outbound role: the role website hands the site's inquiries to the inbound role in inquiries/1.",
+    "A key outside this schema and those seven makes seo leave the line out (`inquiry_events_skipped`), and so does a line that breaks any rule here; the rest of the file still counts.",
+    "What counts as an inquiry and what it weighs is the reader's rule; this line only says what was received."
+  ],
+  "required": [
+    "schema"
+  ],
+  "properties": {
+    "schema": {
+      "const": "inquiry.event/1",
+      "description": "The contract name on every line, the line's mark."
+    },
+    "event_id": {
+      "type": [
+        "string",
+        "number",
+        "null"
+      ],
+      "description": "The inquiry's own id in the receiving system, the same for every line about it; absent only on a period line."
+    },
+    "received_at": {
+      "type": [
+        "string",
+        "number",
+        "null"
+      ],
+      "description": "When the inquiry was received: YYYY-MM-DD, or a date and time (an offset is ignored: the day is the client's calendar day); required on an id's first line."
+    },
+    "channel": {
+      "type": "string",
+      "description": "How the inquiry came in (required on an id's first line; signup makes it a sign-up, not an inquiry); read case-insensitively.",
+      "x-vocabulary": [
+        "form",
+        "email",
+        "whatsapp",
+        "phone",
+        "trade_show",
+        "other",
+        "signup",
+        "chat",
+        "marketplace",
+        "lead_ad"
+      ]
+    },
+    "landing_page": {
+      "type": [
+        "string",
+        "number",
+        "null"
+      ],
+      "description": "The path of the page the visitor landed on (a full address is cut to its path)."
+    },
+    "referrer_host": {
+      "type": [
+        "string",
+        "number",
+        "null"
+      ],
+      "description": "The host the visitor came from; (direct), (none) and (not set) mean none."
+    },
+    "utm_source": {
+      "type": [
+        "string",
+        "number",
+        "null"
+      ],
+      "description": "The campaign source tag, plain words."
+    },
+    "utm_medium": {
+      "type": [
+        "string",
+        "number",
+        "null"
+      ],
+      "description": "The campaign medium tag, plain words."
+    },
+    "country": {
+      "type": [
+        "string",
+        "number",
+        "null"
+      ],
+      "description": "The visitor's country, ISO 3166-1 alpha-2."
+    },
+    "language": {
+      "type": [
+        "string",
+        "number",
+        "null"
+      ],
+      "description": "The inquiry's language code (en, zh-hans ...)."
+    },
+    "product": {
+      "type": [
+        "string",
+        "number",
+        "null"
+      ],
+      "description": "The product the inquiry is about, plain words."
+    },
+    "valid": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The client's verdict on the inquiry; empty or absent is unknown.",
+      "x-vocabulary": [
+        "yes",
+        "no",
+        "unknown"
+      ]
+    },
+    "amount_usd": {
+      "type": [
+        "string",
+        "number",
+        "null"
+      ],
+      "description": "The deal's amount in US dollars when the client gives one (1200.50 or 1,200.50; under ten million)."
+    },
+    "pages_viewed": {
+      "type": "array",
+      "description": "Up to 20 paths the visitor read before writing, in order.",
+      "maxItems": 20,
+      "items": {
+        "type": "string"
+      }
+    },
+    "period": {
+      "type": "array",
+      "description": "Only on a period line: the first and last day the file covers.",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      }
+    }
+  },
+  "if": {
+    "required": [
+      "event_id"
+    ]
+  },
+  "else": {
+    "required": [
+      "period"
+    ]
+  }
+}

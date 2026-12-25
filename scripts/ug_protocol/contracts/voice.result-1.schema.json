@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in protocol v0.5.71 (ug/base/protocol#121; the owner's decision of 2026-12-10: the generating capabilities of the old video pack are split into video, image, voice and gpu, a role orders from each, and money goes only through spend.grant/1); no earlier schema. The answer to one voice.order/1 order. It follows adcut.delivery/1 for where the files lie (beside the document in its exchange folder, written once) and image.edit_result/1 for done or refused with why; it carries the spend by grant id, as spend.grant/1 x-rules 4 asks. v0.5.73 (ug/base/protocol#126): optional `ai_generated` (absent: not declared), the same field in voice.result/1, image.edit_result/1 and shelf.delivery/1 (the ruling of 2026-12-10 on #126); added keys only, so still /1.",
+  "$comment": "The voice capability records the result of a voice.order/1 order, with the produced audio or the reason it was not made.",
   "$id": "voice.result-1.schema.json",
   "title": "voice.result/1",
   "description": "What the voice capability hands back for one voice.order/1 order: the audio file and where each line falls in it, or why it was not made, and what was paid under which grant.",
@@ -14,8 +14,7 @@
   ],
   "x-consumers": [
     "video-creative",
-    "video:planned",
-    "white-board:planned"
+    "video:planned"
   ],
   "x-rules": [
     "One document answers one order, partitioned by it (protocol 3.5): exchange/voice.result/1/voice.<order>/<day>.json, the order id being the key as it stands. The files it names lie beside it with exactly the bytes and sha256 it states and, like it, are written once; a redone one is a new day or -rNN folder, never an overwrite.",

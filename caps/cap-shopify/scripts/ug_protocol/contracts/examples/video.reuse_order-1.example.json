@@ -1,0 +1,41 @@
+# video.reuse_order/1
+{
+ "contract": "video.reuse_order/1",
+ "producer": "video-creative",
+ "produced_at": "2026-12-11T09:00:00+08:00",
+ "check": "demo-batch-1",
+ "shot_reuse_max_share": 0.1,
+ "batch": [
+  {
+   "film": "demo-001",
+   "shots": [
+    "take-a",
+    "take-b",
+    "take-c"
+   ]
+  },
+  {
+   "film": "demo-001",
+   "shots": [
+    "take-a",
+    "take-b"
+   ]
+  },
+  {
+   "film": "demo-002",
+   "shots": [
+    "take-a",
+    "take-d"
+   ]
+  }
+ ],
+ "delivered": [
+  {
+   "film": "demo-000",
+   "shots": [
+    "take-d",
+    "take-e"
+   ]
+  }
+ ]
+}

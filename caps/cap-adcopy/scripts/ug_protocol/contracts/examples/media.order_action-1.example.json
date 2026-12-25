@@ -1,0 +1,28 @@
+# media.order_action/1
+{
+ "producer": "geo",
+ "produced_at": "2026-12-24T10:30:00+08:00",
+ "plan_id": "act-20261224-1",
+ "target": "meijiehezi",
+ "currency": "CNY",
+ "changes": [
+  {
+   "id": "c1",
+   "order_ref": "202612230002",
+   "media_kind": "news",
+   "title": "示例标题二",
+   "action": "urge",
+   "before": "publishing"
+  },
+  {
+   "id": "c2",
+   "order_ref": "202612230001",
+   "media_kind": "account",
+   "title": "示例标题",
+   "action": "correct",
+   "before": "published",
+   "fee_max": 0,
+   "note": "第二段的型号写错了，请改成稿件里的写法。"
+  }
+ ]
+}

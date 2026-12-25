@@ -1,0 +1,651 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "result-1.schema.json",
+ "title": "invocation.result/1",
+ "$comment": "v0.5.0: the one document a pack verb of the protocol prints on stdout under --json, for export, import, pull, apply and doctor (protocol 12.9). The failure half is the old kit's output contract (playbook kit/contract.py: {error, next, code, params}, exit 2 for a named refusal, 1 for anything else) with ok and verb added, so a caller branches on one key. Only the keywords of protocol 12.2; a reader ignores a key it does not know (a verb may add its own keys).",
+ "description": "What one run of export, import, pull, apply, doctor or a verb of the pack's own says, success or failure, as one JSON document on stdout; nothing else is printed on stdout.",
+ "type": "object",
+ "required": [
+  "ok",
+  "verb",
+  "pack"
+ ],
+ "properties": {
+  "ok": {
+   "description": "true: the verb did what it was asked (doctor: every check passed); false: a refusal or a failed check, with code.",
+   "type": "boolean"
+  },
+  "verb": {
+   "description": "Which verb ran: export, import, pull, apply or doctor (protocol 12.9), or a verb of the pack's own, which its skill-pack.toml lists in [contracts] verbs (P14).",
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9-]*$"
+  },
+  "pack": {
+   "description": "The pack's short name (contracts/packs.yaml).",
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9-]*$"
+  },
+  "contract": {
+   "description": "export and import: the contract id, <name>/<version>.",
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*/[1-9][0-9]*$"
+  },
+  "files": {
+   "description": "export: the files written (or found already written), each once.",
+   "type": "array",
+   "items": {
+    "description": "One file of the contract.",
+    "type": "object",
+    "required": [
+     "path",
+     "sha256"
+    ],
+    "properties": {
+     "path": {
+      "description": "Where the file is: absolute, or relative to the hub (exchange/<kind>/<major>/<producer>/<day>.json, protocol 3.5).",
+      "type": "string",
+      "minLength": 1
+     },
+     "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "The file's sha256."
+     },
+     "bytes": {
+      "description": "Its size in bytes.",
+      "type": "integer",
+      "minimum": 0
+     },
+     "written": {
+      "description": "export: true when this run wrote it, false when the same bytes were already there (a file is written once).",
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "file": {
+   "description": "import: the file read and kept.",
+   "type": "object",
+   "required": [
+    "path",
+    "sha256"
+   ],
+   "properties": {
+    "path": {
+     "description": "Where the file is: absolute, or relative to the hub (exchange/<kind>/<major>/<producer>/<day>.json, protocol 3.5).",
+     "type": "string",
+     "minLength": 1
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$",
+     "description": "The file's sha256."
+    },
+    "bytes": {
+     "description": "Its size in bytes.",
+     "type": "integer",
+     "minimum": 0
+    },
+    "written": {
+     "description": "export: true when this run wrote it, false when the same bytes were already there (a file is written once).",
+     "type": "boolean"
+    }
+   }
+  },
+  "source": {
+   "description": "pull: the source's name, as the pack declares it in skill-pack.toml [pull.<source>].",
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_-]*$"
+  },
+  "fetched": {
+   "description": "pull: what was read from the source and kept in the pack's own data folder.",
+   "type": "array",
+   "items": {
+    "description": "One kept file.",
+    "type": "object",
+    "required": [
+     "path",
+     "sha256"
+    ],
+    "properties": {
+     "path": {
+      "description": "Where the file is: absolute, or relative to the hub (exchange/<kind>/<major>/<producer>/<day>.json, protocol 3.5).",
+      "type": "string",
+      "minLength": 1
+     },
+     "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "The file's sha256."
+     },
+     "bytes": {
+      "description": "Its size in bytes.",
+      "type": "integer",
+      "minimum": 0
+     },
+     "written": {
+      "description": "export: true when this run wrote it, false when the same bytes were already there (a file is written once).",
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "as_of": {
+   "description": "export and pull: the day or time the data stands at, ISO 8601.",
+   "type": "string",
+   "minLength": 10
+  },
+  "checks": {
+   "description": "doctor: every check run, in order.",
+   "type": "array",
+   "items": {
+    "description": "One check.",
+    "type": "object",
+    "required": [
+     "id",
+     "ok"
+    ],
+    "properties": {
+     "id": {
+      "description": "The check's id, lower case with dots or underscores.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_.]*$"
+     },
+     "ok": {
+      "description": "Whether it passed.",
+      "type": "boolean"
+     },
+     "detail": {
+      "description": "What was found, one line; never a credential's value.",
+      "type": "string"
+     }
+    }
+   }
+  },
+  "warnings": {
+   "description": "Things worth saying that did not stop the verb.",
+   "type": "array",
+   "items": {
+    "description": "One warning.",
+    "type": "object",
+    "required": [
+     "code"
+    ],
+    "properties": {
+     "code": {
+      "description": "The warning's message code.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+     },
+     "params": {
+      "description": "The values the message names.",
+      "type": "object"
+     }
+    }
+   }
+  },
+  "code": {
+   "description": "On ok false: the message code of the refusal (snake_case), what a caller branches on; doctor_failed when a doctor check failed.",
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_]*$"
+  },
+  "error": {
+   "description": "On ok false: the refusal in words, one line, for a person.",
+   "type": "string",
+   "minLength": 1
+  },
+  "params": {
+   "description": "On ok false: the values the message names.",
+   "type": "object"
+  },
+  "next": {
+   "description": "On ok false: the command or commands that fix it.",
+   "type": "array",
+   "items": {
+    "description": "One command line.",
+    "type": "string",
+    "minLength": 1
+   }
+  },
+  "target": {
+   "description": "apply: the external system the plan was written to, as the pack declares it in skill-pack.toml [apply.<target>].",
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9_-]*$"
+  },
+  "plan_id": {
+   "description": "apply: the plan's id (the plan file's own plan_id). The same plan_id is never written twice (12.9).",
+   "type": "string",
+   "minLength": 1
+  },
+  "plan_sha256": {
+   "description": "apply: sha256 of the plan file the role approved; a real write is confirmed with --approved <this sha256> and nothing else.",
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "dry_run": {
+   "description": "apply: true when nothing was written (the default); false only when the run was confirmed with --approved equal to plan_sha256.",
+   "type": "boolean"
+  },
+  "replayed": {
+   "description": "apply: true when this plan_id had already been applied and the earlier result is returned without writing again.",
+   "type": "boolean"
+  },
+  "limit": {
+   "description": "apply: the `--limit <n>` of the call, on a contract that may be written in several calls (12.9); absent when the call had none. Only with it may a success leave changes `skipped`.",
+   "type": "integer",
+   "minimum": 1
+  },
+  "changes": {
+   "description": "apply: one entry per change of the plan, in plan order; a partial success lists every one, never a summary.",
+   "type": "array",
+   "items": {
+    "description": "One change of the plan.",
+    "type": "object",
+    "required": [
+     "id",
+     "status"
+    ],
+    "properties": {
+     "id": {
+      "description": "The change's id in the plan.",
+      "type": "string",
+      "minLength": 1
+     },
+     "status": {
+      "description": "would_apply: dry run, would be written; applied: written and read back equal; stale: the current value is not the one the plan carries, not written; failed: the write did not happen; unverified: written but the read-back does not match, the external system may have changed; skipped: not tried, because an earlier change did not succeed or because the call's `limit` left it for a later one.",
+      "enum": [
+       "would_apply",
+       "applied",
+       "stale",
+       "failed",
+       "unverified",
+       "skipped"
+      ]
+     },
+     "before": {
+      "description": "The value read just before writing (it equals the plan's current value for an applied change)."
+     },
+     "after": {
+      "description": "The value read back after writing."
+     },
+     "error": {
+      "description": "Why a stale, failed or skipped change was not applied, one sentence.",
+      "type": "string"
+     }
+    }
+   }
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "ok": {
+      "const": false,
+      "description": "The run's outcome."
+     }
+    },
+    "required": [
+     "ok"
+    ]
+   },
+   "then": {
+    "required": [
+     "code",
+     "error",
+     "next"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "ok": {
+      "const": true,
+      "description": "The run's outcome."
+     },
+     "verb": {
+      "const": "export",
+      "description": "The verb."
+     }
+    },
+    "required": [
+     "ok",
+     "verb"
+    ]
+   },
+   "then": {
+    "required": [
+     "contract",
+     "files"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "ok": {
+      "const": true,
+      "description": "The run's outcome."
+     },
+     "verb": {
+      "const": "import",
+      "description": "The verb."
+     }
+    },
+    "required": [
+     "ok",
+     "verb"
+    ]
+   },
+   "then": {
+    "required": [
+     "contract",
+     "file"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "ok": {
+      "const": true,
+      "description": "The run's outcome."
+     },
+     "verb": {
+      "const": "pull",
+      "description": "The verb."
+     }
+    },
+    "required": [
+     "ok",
+     "verb"
+    ]
+   },
+   "then": {
+    "required": [
+     "source"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "verb": {
+      "const": "doctor",
+      "description": "The verb."
+     }
+    },
+    "required": [
+     "verb"
+    ]
+   },
+   "then": {
+    "required": [
+     "checks"
+    ]
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "ok": {
+      "const": true,
+      "description": "The run's outcome."
+     },
+     "verb": {
+      "const": "apply",
+      "description": "The verb."
+     }
+    },
+    "required": [
+     "ok",
+     "verb"
+    ]
+   },
+   "then": {
+    "required": [
+     "target",
+     "plan_id",
+     "plan_sha256",
+     "dry_run",
+     "replayed",
+     "changes"
+    ],
+    "properties": {
+     "changes": {
+      "minItems": 1,
+      "items": {
+       "type": "object",
+       "properties": {
+        "status": {
+         "enum": [
+          "would_apply",
+          "applied",
+          "skipped"
+         ],
+         "description": "Only would_apply or applied on a success, and skipped for what a limit left out."
+        }
+       }
+      },
+      "description": "The plan's changes, in plan order."
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "ok": {
+      "const": true,
+      "description": "The run's outcome."
+     },
+     "verb": {
+      "const": "apply",
+      "description": "The verb."
+     },
+     "dry_run": {
+      "const": true,
+      "description": "Dry run."
+     }
+    },
+    "required": [
+     "ok",
+     "verb",
+     "dry_run"
+    ]
+   },
+   "then": {
+    "properties": {
+     "changes": {
+      "items": {
+       "type": "object",
+       "properties": {
+        "status": {
+         "const": "would_apply",
+         "description": "A dry run only says would_apply, a real write only applied."
+        }
+       }
+      },
+      "description": "The plan's changes, in plan order."
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "ok": {
+      "const": true,
+      "description": "The run's outcome."
+     },
+     "verb": {
+      "const": "apply",
+      "description": "The verb."
+     },
+     "dry_run": {
+      "const": false,
+      "description": "A real write."
+     }
+    },
+    "required": [
+     "ok",
+     "verb",
+     "dry_run"
+    ]
+   },
+   "then": {
+    "if": {
+     "required": [
+      "limit"
+     ]
+    },
+    "then": {
+     "properties": {
+      "changes": {
+       "items": {
+        "type": "object",
+        "properties": {
+         "status": {
+          "enum": [
+           "applied",
+           "skipped"
+          ],
+          "description": "What the limit left out is skipped."
+         }
+        }
+       },
+       "description": "The plan's changes, in plan order."
+      }
+     }
+    },
+    "else": {
+     "properties": {
+      "changes": {
+       "items": {
+        "type": "object",
+        "properties": {
+         "status": {
+          "const": "applied",
+          "description": "A dry run only says would_apply, a real write only applied."
+         }
+        }
+       },
+       "description": "The plan's changes, in plan order."
+      }
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "code": {
+      "const": "apply_partial",
+      "description": "Some of the plan was not written."
+     }
+    },
+    "required": [
+     "code"
+    ]
+   },
+   "then": {
+    "required": [
+     "verb",
+     "target",
+     "plan_id",
+     "plan_sha256",
+     "dry_run",
+     "changes"
+    ],
+    "properties": {
+     "verb": {
+      "const": "apply",
+      "description": "The verb."
+     },
+     "changes": {
+      "minItems": 1,
+      "description": "The plan's changes, in plan order."
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "verb": {
+      "const": "apply",
+      "description": "The verb."
+     },
+     "dry_run": {
+      "const": true,
+      "description": "Dry run."
+     }
+    },
+    "required": [
+     "verb",
+     "dry_run"
+    ]
+   },
+   "then": {
+    "properties": {
+     "changes": {
+      "items": {
+       "type": "object",
+       "properties": {
+        "status": {
+         "enum": [
+          "would_apply",
+          "stale"
+         ],
+         "description": "A dry run only says would_apply or stale."
+        }
+       }
+      },
+      "description": "The plan's changes, in plan order."
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "verb": {
+      "const": "apply",
+      "description": "The verb."
+     },
+     "dry_run": {
+      "const": false,
+      "description": "A real write."
+     }
+    },
+    "required": [
+     "verb",
+     "dry_run"
+    ]
+   },
+   "then": {
+    "properties": {
+     "changes": {
+      "items": {
+       "type": "object",
+       "properties": {
+        "status": {
+         "enum": [
+          "applied",
+          "stale",
+          "failed",
+          "unverified",
+          "skipped"
+         ],
+         "description": "A real write never says would_apply."
+        }
+       }
+      },
+      "description": "The plan's changes, in plan order."
+     }
+    }
+   }
+  }
+ ]
+}

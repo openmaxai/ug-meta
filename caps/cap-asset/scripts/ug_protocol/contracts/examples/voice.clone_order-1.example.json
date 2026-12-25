@@ -1,0 +1,22 @@
+# voice.clone_order/1
+{
+ "contract": "voice.clone_order/1",
+ "producer": "video-creative",
+ "produced_at": "2026-12-10T09:30:00+08:00",
+ "orders": [
+  {
+   "order": "demo_clone_0001",
+   "request": {
+    "producer": "video-creative",
+    "request_id": "demo-person-card-1"
+   },
+   "provider": "minimax-speech-2.8-turbo",
+   "consent": {
+    "record": "consent-demo-0001",
+    "person_ref": "cr-0a1b2c3d"
+   },
+   "sample": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+   "language": "zh-CN"
+  }
+ ]
+}

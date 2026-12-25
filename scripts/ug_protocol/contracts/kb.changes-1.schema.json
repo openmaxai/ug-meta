@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in protocol v0.6.9 (#165, asked by ug/capabilities/kb#23; the layout and the owner's consent to write the client's default knowledge base: meta ruling R459, 2026-12-11). A contract of its own, not a wider source.files/1: that hands files to be kept, this writes into the client's own knowledge base, with renaming, moving, pages and receipts. The fields are those the code of kb!20-!22 reads and writes (not merged, never run against a real knowledge base). Status draft.",
+  "$comment": "The observed changes to the client's knowledge base after a kb.writes/1 order.",
   "$id": "kb.changes-1.schema.json",
   "title": "kb.changes/1",
   "description": "What changed below a registered folder of the client's knowledge base since the document before: the files and the pages that are new, changed, moved or gone.",
@@ -13,7 +13,9 @@
     "kb:planned"
   ],
   "x-consumers": [
-    "meta:planned"
+    "meta:planned",
+    "seo",
+    "video-creative"
   ],
   "x-rules": [
     "One document is about one root and holds only what changed since the one before it, never the state of the folder. A reader reads every document of the root it has not read yet, in the order of `seq` (1, 2, 3, … per root), and never only the newest.",

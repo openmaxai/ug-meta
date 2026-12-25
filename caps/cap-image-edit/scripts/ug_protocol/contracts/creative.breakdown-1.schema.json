@@ -1,0 +1,330 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$comment": "New: what one competitor post or ad shows, picture by picture and shot by shot, so a recipe can be rebuilt without opening the post. No earlier schema.",
+ "$id": "creative.breakdown-1.schema.json",
+ "title": "creative.breakdown/1",
+ "description": "What each post or ad of a library shows, written down picture by picture or shot by shot, for the role that puts pieces that work the same way together. It says what is there, not whether it works.",
+ "x-contract": "creative.breakdown/1",
+ "x-label": "逐张逐镜头拆解记录",
+ "x-format": "json",
+ "x-status": "draft",
+ "x-producer": [
+  "video-recipes"
+ ],
+ "x-consumers": [
+  "creative-strategist"
+ ],
+ "x-personal-data": "none",
+ "x-rules": [
+  "The file holds the pieces asked for in one go; a reader matches a piece to the library by `of` and `piece_id`.",
+  "People are written as a type, never by name, and neither race, age nor body is described.",
+  "A part says what is seen; a judgement of what works is the reader's.",
+  "What the read left empty is not written; it is never guessed.",
+  "The first line of the file is `# creative.breakdown/1`."
+ ],
+ "type": "object",
+ "required": [
+  "producer",
+  "produced_at",
+  "language",
+  "pieces"
+ ],
+ "properties": {
+  "producer": {
+   "description": "Short name of the pack that wrote the file.",
+   "type": "string",
+   "minLength": 1
+  },
+  "produced_at": {
+   "description": "When it was written, with its offset.",
+   "$ref": "#/$defs/time"
+  },
+  "language": {
+   "description": "The language the notes are written in (BCP 47); text_on_picture keeps the language of the picture.",
+   "type": "string",
+   "minLength": 1,
+   "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+  },
+  "pieces": {
+   "description": "The pieces read.",
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "piece_id",
+     "of",
+     "account",
+     "format",
+     "source_url",
+     "parts",
+     "first_look",
+     "order",
+     "read_by"
+    ],
+    "properties": {
+     "piece_id": {
+      "description": "The post_id or ad_id in the library file it was taken from.",
+      "type": "string",
+      "minLength": 1
+     },
+     "of": {
+      "description": "Which library it is in.",
+      "enum": [
+       "posts.library/1",
+       "ads.library/1"
+      ]
+     },
+     "account": {
+      "description": "The account or advertiser, as the library names it.",
+      "type": "string",
+      "minLength": 1
+     },
+     "format": {
+      "description": "video: one video; image: one picture; carousel: several pictures or videos in order.",
+      "enum": [
+       "video",
+       "image",
+       "carousel"
+      ]
+     },
+     "source_url": {
+      "description": "The public link of the post or ad, as the library gives it.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^https://"
+     },
+     "parts": {
+      "description": "Every picture of a carousel, or every shot of a video, in order; none left out, none put together.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "object",
+       "required": [
+        "n",
+        "kind",
+        "shows",
+        "framing",
+        "who",
+        "job"
+       ],
+       "properties": {
+        "n": {
+         "description": "Its place in the piece, from 1 with no gap.",
+         "type": "integer",
+         "minimum": 1
+        },
+        "kind": {
+         "description": "image: a still picture; video: a moving one (one shot of a video, or a moving slide of a carousel).",
+         "enum": [
+          "image",
+          "video"
+         ]
+        },
+        "start_s": {
+         "description": "Where the shot starts, seconds. Only in a video piece.",
+         "type": "number",
+         "minimum": 0
+        },
+        "end_s": {
+         "description": "Where the shot ends, seconds. Only in a video piece.",
+         "type": "number",
+         "exclusiveMinimum": 0
+        },
+        "picture": {
+         "description": "The picture of this part as it was looked at, on the host that wrote the file.",
+         "type": "object",
+         "required": [
+          "path",
+          "sha256"
+         ],
+         "properties": {
+          "path": {
+           "description": "Absolute path on the writing host; kept by the writer.",
+           "type": "string",
+           "minLength": 1,
+           "pattern": "^/"
+          },
+          "sha256": {
+           "description": "The picture file's sha256.",
+           "type": "string",
+           "minLength": 1,
+           "pattern": "^[0-9a-f]{64}$"
+          }
+         }
+        },
+        "shows": {
+         "description": "What is in the picture, in concrete words: garment, colour, pose, action, objects, place.",
+         "type": "string",
+         "minLength": 1
+        },
+        "text_on_picture": {
+         "description": "The words laid over or printed in the picture, as written, shortened when long. Not written when there are none.",
+         "type": "string",
+         "minLength": 1
+        },
+        "framing": {
+         "description": "How much of the person or thing is in the frame.",
+         "enum": [
+          "full_body",
+          "three_quarter",
+          "waist_up",
+          "face_close",
+          "product_close",
+          "flat_lay",
+          "group",
+          "plain_background",
+          "wide_place",
+          "graphic",
+          "screenshot",
+          "other"
+         ]
+        },
+        "who": {
+         "description": "The type of person shown, never a name.",
+         "enum": [
+          "model",
+          "founder_or_staff",
+          "creator_or_customer",
+          "celebrity",
+          "crowd",
+          "none",
+          "unclear"
+         ]
+        },
+        "job": {
+         "description": "What this part does for the viewer at this point of the piece, one sentence.",
+         "type": "string",
+         "minLength": 1
+        },
+        "beat": {
+         "description": "What the shot does, in the words of beats/1. Only in a video piece.",
+         "enum": [
+          "hook_text",
+          "scene",
+          "closeup",
+          "intro_card",
+          "name_card",
+          "end_card",
+          "emotion_end",
+          "talking",
+          "demo",
+          "proof",
+          "other"
+         ]
+        }
+       }
+      }
+     },
+     "products": {
+      "description": "The products that are the point of the piece, and in which parts they show.",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "what"
+       ],
+       "properties": {
+        "what": {
+         "description": "The product, its colour and material as seen or as the text says.",
+         "type": "string",
+         "minLength": 1
+        },
+        "parts": {
+         "description": "The numbers of the parts it shows in.",
+         "type": "array",
+         "items": {
+          "type": "integer",
+          "minimum": 1
+         }
+        }
+       }
+      }
+     },
+     "caption_says": {
+      "description": "What the text under it says and how it opens, in the reader's own words.",
+      "type": "string",
+      "minLength": 1
+     },
+     "asks": {
+      "description": "What it asks the viewer to do (comment, save, shop, join). Not written when it asks nothing.",
+      "type": "string",
+      "minLength": 1
+     },
+     "first_look": {
+      "description": "What the first picture or the first three seconds make a viewer see, and why someone would stop.",
+      "type": "string",
+      "minLength": 1
+     },
+     "order": {
+      "description": "The order of the piece in one sentence.",
+      "type": "string",
+      "minLength": 1
+     },
+     "styling": {
+      "description": "How the product is shown together with other things.",
+      "type": "string",
+      "minLength": 1
+     },
+     "place": {
+      "description": "Where it is shot and the light.",
+      "type": "string",
+      "minLength": 1
+     },
+     "looks_like": {
+      "description": "How it was made: studio, street, phone video, event, graphic.",
+      "type": "string",
+      "minLength": 1
+     },
+     "offer": {
+      "description": "A price, a discount, a giveaway or a date shown or said.",
+      "type": "string",
+      "minLength": 1
+     },
+     "partner": {
+      "description": "Another brand or a credited type of person it was made with.",
+      "type": "string",
+      "minLength": 1
+     },
+     "sound": {
+      "description": "What the voice does: who talks to whom about what, how it opens, where it turns, how it ends. Not the words themselves.",
+      "type": "string",
+      "minLength": 1
+     },
+     "pace": {
+      "description": "How fast it cuts and where it slows down.",
+      "type": "string",
+      "minLength": 1
+     },
+     "unsure": {
+      "description": "What could not be seen or is not sure.",
+      "type": "string",
+      "minLength": 1
+     },
+     "cuts_left_out": {
+      "description": "Shots of a long video that are not in parts, because only so many are looked at. Not written when there are none.",
+      "type": "integer",
+      "minimum": 1
+     },
+     "read_by": {
+      "description": "model: a model called by the writer; agent: the host's Agent looked at the pictures and filled in the form.",
+      "enum": [
+       "model",
+       "agent"
+      ]
+     },
+     "model": {
+      "description": "The model that read it, when read_by is model.",
+      "type": "string",
+      "minLength": 1
+     }
+    }
+   }
+  }
+ },
+ "$defs": {
+  "time": {
+   "type": "string",
+   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+  }
+ }
+}

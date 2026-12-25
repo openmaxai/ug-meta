@@ -71,7 +71,7 @@
   "zh": "一个市场的一个行业一组；成员是 client.facts/1 里必须有的事实键。清单外的缺项不拦。"
  },
  "maintainer": "video-creative",
- "source": "protocol ruling R18 (the owner, 2026-12-10): a drug needs its ad approval number; contracts/client.facts-1.schema.json key ad_approvals",
+ "source": "A drug needs its ad approval number. See ad_approvals in contracts/client.facts-1.schema.json.",
  "hasTopConcept": [
   {
    "id": "https://git.coco.xyz/ug/ns/vocab/industry-materials#ad_approvals",

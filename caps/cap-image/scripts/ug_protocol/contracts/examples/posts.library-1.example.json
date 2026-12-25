@@ -1,0 +1,120 @@
+# posts.library/1
+{
+  "coverage": [
+    {
+      "accounts_looked": 1,
+      "market": "SG",
+      "not_covered": "Only the posts a person saved from public pages on the day they looked, while logged out; nothing is read by the pack itself, only the account's own posts are kept, and a post not saved is not a post not made.",
+      "posts_kept": 1,
+      "read_on": "2026-11-10",
+      "source": "person_drop"
+    },
+    {
+      "accounts_looked": 2,
+      "dropped": {
+        "person_not_confirmed": 1,
+        "private_person": 1
+      },
+      "market": "SG",
+      "not_covered": "Only the posts a person saved from public pages on the day they looked, while logged out; nothing is read by the pack itself, only the account's own posts are kept, and a post not saved is not a post not made.",
+      "posts_kept": 2,
+      "read_on": "2026-11-17",
+      "source": "person_drop",
+      "unread_accounts": [
+        {
+          "account": "demo_old",
+          "reason": "account_private"
+        },
+        {
+          "account": "demo_renamed",
+          "reason": "post_budget_short"
+        }
+      ]
+    },
+    {
+      "accounts_looked": 1,
+      "market": "AU",
+      "not_covered": "Only the posts a person saved from public pages on the day they looked, while logged out; nothing is read by the pack itself, only the account's own posts are kept, and a post not saved is not a post not made.",
+      "posts_kept": 1,
+      "read_on": "2026-11-17",
+      "source": "person_drop"
+    }
+  ],
+  "posts": [
+    {
+      "account": "demo_brand",
+      "account_kind": "brand",
+      "caption": "DEMO made-up caption about a weekend ride. #demo",
+      "first_seen": "2026-11-10",
+      "format": "video",
+      "last_seen": "2026-11-17",
+      "market": "SG",
+      "medium": "instagram",
+      "media": [
+        {
+          "bytes": 18,
+          "kind": "video",
+          "path": "/srv/demo-pack/media/ab/ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12",
+          "sha256": "ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12cd34ef56ab12"
+        }
+      ],
+      "metrics": [
+        {
+          "lower": 12000,
+          "name": "views",
+          "published_as": "12K views",
+          "read_on": "2026-11-17",
+          "unit": "count",
+          "upper": 12999
+        }
+      ],
+      "post_id": "DEMO-POST-1001",
+      "post_url": "https://www.instagram.demo-social.test/reel/DEMO1001/",
+      "posted_at": "2026-11-02",
+      "posted_time": "2026-11-02T18:30:00+08:00",
+      "role": "competitor",
+      "source": "person_drop",
+      "times_seen": 2,
+      "vs_usual": {
+        "metric": "views",
+        "percent": 320.5,
+        "usual_posts": 12,
+        "usual_value": 3744
+      }
+    },
+    {
+      "account": "demo_dealer",
+      "account_kind": "brand",
+      "caption": "DEMO made-up caption: new stock in store.",
+      "first_seen": "2026-11-17",
+      "format": "image",
+      "last_seen": "2026-11-17",
+      "market": "SG",
+      "medium": "instagram",
+      "post_id": "DEMO-POST-1002",
+      "post_url": "https://www.instagram.demo-social.test/p/DEMO1002/",
+      "posted_at": "2026-11-12",
+      "role": "benchmark",
+      "source": "person_drop",
+      "times_seen": 1
+    },
+    {
+      "account": "demo_creator",
+      "account_kind": "creator",
+      "caption": "DEMO made-up caption, 15 seconds.",
+      "first_seen": "2026-11-17",
+      "format": "video",
+      "last_seen": "2026-11-17",
+      "market": "AU",
+      "medium": "tiktok",
+      "post_id": "DEMO-POST-2001",
+      "post_url": "https://www.tiktok.demo-social.test/@demo_creator/video/2001",
+      "posted_at": "2026-11-14",
+      "role": "benchmark",
+      "source": "person_drop",
+      "times_seen": 1
+    }
+  ],
+  "produced_at": "2026-11-17T08:00:00+00:00",
+  "producer": "slib"
+}

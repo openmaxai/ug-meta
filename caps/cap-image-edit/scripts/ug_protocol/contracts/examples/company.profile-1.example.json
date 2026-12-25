@@ -1,0 +1,279 @@
+# company.profile/1
+{
+  "producer": "company-research",
+  "produced_at": "2026-12-19T09:10:00Z",
+  "profiles": [
+    {
+      "request": "DEMO-Q1",
+      "candidates": [
+        {
+          "company": "Demo Distribution GmbH",
+          "country": "DE",
+          "site": "https://example.test",
+          "matched_on": [
+            "name",
+            "domain",
+            "business"
+          ],
+          "pages": [
+            {
+              "kind": "site",
+              "quote": "Demo Distribution GmbH, Munich",
+              "source": "https://example.test/imprint",
+              "year": 2026,
+              "year_from": "read",
+              "read": "page"
+            }
+          ],
+          "site_facts": {
+            "sells": {
+              "outcome": "found",
+              "statements": [
+                {
+                  "claim": "sells cleaning machines",
+                  "quote": "we sell cleaning machines",
+                  "source": "https://example.test/about",
+                  "year": 2025,
+                  "year_from": "stated",
+                  "read": "page"
+                }
+              ]
+            },
+            "brands": {
+              "outcome": "found",
+              "statements": [
+                {
+                  "claim": "represents one brand",
+                  "quote": "official partner of DemoBrand",
+                  "source": "https://example.test/about",
+                  "year": 2025,
+                  "year_from": "stated",
+                  "read": "page",
+                  "brands": [
+                    "DemoBrand"
+                  ]
+                }
+              ]
+            },
+            "customers": {
+              "outcome": "not_stated"
+            },
+            "coverage": {
+              "outcome": "found",
+              "statements": [
+                {
+                  "claim": "covers southern Germany",
+                  "quote": "serving southern Germany",
+                  "source": "https://example.test/about",
+                  "year": 2025,
+                  "year_from": "stated",
+                  "read": "page"
+                }
+              ]
+            },
+            "service": {
+              "outcome": "not_stated"
+            }
+          },
+          "size": {
+            "headcount": {
+              "outcome": "found",
+              "statements": [
+                {
+                  "min": 11,
+                  "max": 50,
+                  "kind": "stated_band",
+                  "quote": "11-50 employees",
+                  "source": "https://example.test/company",
+                  "year": 2026,
+                  "year_from": "read",
+                  "read": "page"
+                }
+              ]
+            },
+            "technicians": {
+              "outcome": "not_read",
+              "note": "the careers page did not open"
+            }
+          },
+          "downstream": {
+            "outcome": "found",
+            "statements": [
+              {
+                "kind": "warehouses",
+                "count": 12,
+                "buys": "cleaning machines and service",
+                "quote": "we look after 12 warehouses",
+                "source": "https://example.test/references",
+                "year": 2025,
+                "year_from": "stated",
+                "read": "page"
+              }
+            ]
+          },
+          "brand_listings": {
+            "outcome": "found",
+            "statements": [
+              {
+                "claim": "listed as a dealer by a brand",
+                "quote": "Demo Distribution GmbH, Munich",
+                "brands": [
+                  "OtherDemoBrand"
+                ],
+                "source": "https://brand.example.test/dealers",
+                "year": 2025,
+                "year_from": "stated",
+                "read": "page"
+              }
+            ]
+          },
+          "exclusive": {
+            "outcome": "found",
+            "statements": [
+              {
+                "claim": "sole partner of one brand in its area",
+                "quote": "exclusive partner of DemoBrand",
+                "source": "https://example.test/references",
+                "year": 2025,
+                "year_from": "stated",
+                "read": "page"
+              }
+            ]
+          },
+          "register": {
+            "outcome": "found",
+            "statements": [
+              {
+                "register": "Handelsregister, Amtsgericht München",
+                "number": "HRB 000000",
+                "country": "DE",
+                "legal_name": "Demo Distribution GmbH",
+                "quote": "Amtsgericht München, HRB 000000",
+                "source": "https://example.test/imprint",
+                "year": 2026,
+                "year_from": "read",
+                "read": "page"
+              }
+            ]
+          },
+          "in_charge": {
+            "outcome": "found",
+            "statements": [
+              {
+                "contact_id": "c_1a2b",
+                "title": "Geschäftsführer",
+                "role": "represents",
+                "record": "people/demo_1.json#c_1a2b",
+                "source": "https://example.test/imprint",
+                "year": 2026,
+                "year_from": "read",
+                "read": "page"
+              }
+            ]
+          },
+          "ways_in": [
+            {
+              "kind": "legal_page",
+              "value": "https://example.test/imprint",
+              "page": "https://example.test/imprint"
+            },
+            {
+              "kind": "email",
+              "value": "info@example.test",
+              "page": "https://example.test/imprint"
+            }
+          ],
+          "linkedin_pages": [
+            {
+              "url": "https://www.linkedin.com/company/example-demo",
+              "name": "Demo Distribution GmbH",
+              "from": "site"
+            }
+          ]
+        },
+        {
+          "company": "Demo Cleaning Shop",
+          "country": "DE",
+          "site": "https://shop.example.test",
+          "matched_on": [
+            "name"
+          ],
+          "pages": [
+            {
+              "kind": "site",
+              "quote": "Demo Cleaning Shop",
+              "source": "https://shop.example.test/",
+              "year": 2026,
+              "year_from": "read",
+              "read": "page"
+            }
+          ],
+          "register": {
+            "outcome": "not_read",
+            "note": "the legal page did not open"
+          },
+          "in_charge": {
+            "outcome": "not_stated",
+            "note": "the pages read name nobody"
+          }
+        }
+      ],
+      "searched": [
+        {
+          "source": "company site",
+          "url": "https://example.test",
+          "outcome": "found"
+        },
+        {
+          "source": "paid company data",
+          "outcome": "not_called"
+        }
+      ]
+    },
+    {
+      "request": "DEMO-Q2",
+      "candidates": [],
+      "searched": [
+        {
+          "source": "web search",
+          "outcome": "nothing"
+        }
+      ]
+    }
+  ],
+  "batch": "demo_1",
+  "told": [
+    {
+      "request": "DEMO-Q1",
+      "item": "downstream",
+      "claim": "serves office buildings",
+      "on": "2026-12-19",
+      "kind": "office buildings",
+      "area_m2": 8000,
+      "lead_id": "L-1001"
+    },
+    {
+      "request": "DEMO-Q1",
+      "item": "headcount",
+      "claim": "about 20 people",
+      "on": "2026-12-19",
+      "min": 20,
+      "max": 20,
+      "lead_id": "L-1001"
+    }
+  ],
+  "asked_for": [
+    {
+      "batch": "demo_1",
+      "request": "DEMO-Q1",
+      "lead_ids": [
+        "L-1001",
+        "L-1002"
+      ]
+    }
+  ],
+  "spent": {
+    "amount": 0.003,
+    "currency": "USD"
+  }
+}

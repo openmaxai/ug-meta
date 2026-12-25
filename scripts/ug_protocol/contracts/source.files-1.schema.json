@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in v0.5.80 (#130, and #141 items 1 and 2): until now no contract carried files from a role to the capabilities that keep them; no earlier schema, no code writes or reads it yet.",
+  "$comment": "A role hands files to the capabilities that keep them, with the relative names needed to find each file.",
   "$id": "source.files-1.schema.json",
   "title": "source.files/1",
   "description": "The files a role hands to a capability to keep: what the client sent (data sheets, certificates, test reports, old catalogs, photos), the role's record of confirmed product facts, and the finished files the client signed off. kb keeps them and reads the ones asked; asset puts the pictures and videos on its shelf.",

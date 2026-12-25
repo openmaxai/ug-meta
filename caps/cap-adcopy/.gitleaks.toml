@@ -1,0 +1,4 @@
+# 发版的密钥扫描读本文件（engine docs/consuming-as-package.md 第 6 节「密钥扫描」）。
+# 发版工具把 path 指向所在引擎的基础规则。本包不接任何带凭据的服务（pull storefront 只读公开 JSON），没有要另加的形状。
+[extend]
+path = "engines/release/gitleaks.toml"

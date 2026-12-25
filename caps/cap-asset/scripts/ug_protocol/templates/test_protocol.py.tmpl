@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""The contract protocol holds in this pack (template: templates/test_protocol.py.tmpl of ug/base/protocol, v0.6.0).
+
+Copy this file to tests/test_protocol.py of a role or capability pack. It finds the protocol either way a pack can take it:
+  * a vendored copy in protocol/ (vendor.py; the transition way): the copy must match its MANIFEST.sha256 (tools/vendor_check.py),
+    a local edit to the copy fails here;
+  * the installed package ug-protocol (a git dependency pinned to a release tag, README "包怎么用"): uv.lock pins the bytes, so
+    there is nothing to compare; the test says which version it found.
+Then, either way:
+  * contract_check --pack-root: the pack's [contracts] list against the protocol's contracts (P1–P12), no failure;
+  * a seed proves the check is not vacuous: a contract the pack does not have, added to its accepts, fails P2.
+Stdlib plus PyYAML (contract_check reads packs.yaml). Last line `RESULT: N passed` (or `…, M failed`), exit 1 on a failure.
+Imported instead of run (`python -m unittest discover`, pytest), a failure raises, so it never ends the other tests' run.
+v0.6.0 removed the format checks this template used to run (format_check, format_tables, C6–C9); CHANGELOG 0.6.0.
+"""
+
+import shutil
+import sys
+import tempfile
+import tomllib
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+PACK = Path(__file__).resolve().parents[1]
+PROTOCOL = PACK / "protocol"
+VENDORED = (PROTOCOL / "VERSION").is_file()
+if not VENDORED:
+    import ug_protocol  # the installed package; README "包怎么用"
+
+    PROTOCOL = ug_protocol.ROOT
+sys.path.insert(0, str(PROTOCOL / "tools"))
+
+import contract_check  # noqa: E402
+
+passed = failed = 0
+
+
+def check(name, ok, detail=""):
+    global passed, failed
+    if ok:
+        passed += 1
+        print(f"  PASS  {name}")
+    else:
+        failed += 1
+        print(f"  FAIL  {name}" + (f" -- {detail}" if detail not in ("", None) else ""))
+
+
+version = (PROTOCOL / "VERSION").read_text(encoding="utf-8").strip()
+if VENDORED:
+    import vendor_check  # noqa: E402
+
+    drift = vendor_check.check(PROTOCOL)
+    check(f"the vendored protocol {version} matches its MANIFEST.sha256", drift == [], drift)
+else:
+    check(f"the installed protocol package {version} is found", (PROTOCOL / "contracts" / "packs.yaml").is_file(), PROTOCOL)
+
+found = contract_check.check_pack(PACK, PROTOCOL / "contracts")
+check("contract_check --pack-root: no failure (P1–P12)", found.items == [], found.items[:20])
+
+tmp = Path(tempfile.mkdtemp(prefix="protocol-seed-"))
+try:
+    copy = tmp / "pack"
+    shutil.copytree(PACK, copy, ignore=shutil.ignore_patterns(".git", ".venv", "protocol", "__pycache__"))
+    toml = copy / "skill-pack.toml"
+    text = toml.read_text(encoding="utf-8")
+    accepts = tomllib.loads(text).get("contracts", {}).get("accepts", [])
+    seeded = sorted(set(accepts) | {"seed.not_a_contract/1"})
+    marker = "accepts = " + repr(accepts).replace("'", '"')
+    if marker in text:
+        toml.write_text(text.replace(marker, "accepts = " + repr(seeded).replace("'", '"'), 1), encoding="utf-8")
+        got = {code for code, _, _ in contract_check.check_pack(copy, PROTOCOL / "contracts").items}
+        check("seed: a contract the protocol does not have, in accepts, fails P2", "P2" in got, got)
+    else:
+        print("  NOTE  seed skipped: [contracts] accepts is not written on one line")
+finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+
+print(f"RESULT: {passed} passed" + (f", {failed} failed" if failed else ""))
+if __name__ == "__main__":
+    sys.exit(1 if failed or not passed else 0)
+if failed or not passed:
+    raise AssertionError(f"the protocol checks of this pack: {passed} passed, {failed} failed")

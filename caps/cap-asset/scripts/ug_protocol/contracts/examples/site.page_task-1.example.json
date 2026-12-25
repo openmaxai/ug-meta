@@ -1,0 +1,14 @@
+# site.page_task/1
+{
+  "producer": "geo",
+  "produced_at": "2026-12-08T09:00:00Z",
+  "task": "DEMO-T1",
+  "kind": "new",
+  "title": "How long our pump lasts",
+  "body": "Copy of the page.",
+  "ai_disclosure_on": true,
+  "language": "en",
+  "questions": [
+    "q1"
+  ]
+}

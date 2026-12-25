@@ -2,7 +2,7 @@
 
   validate(value, schema, root)   the errors of a value against a schema in the protocol 12.2 keyword subset of JSON Schema 2020-12,
                                   plus three asserted formats (date, date-time, uuid) and the Money checks of 4.4.2 (1)-(3) on every
-                                  value reached through MONEY_REF
+                                  value reached through MONEY_REF or MONEY_PRECISE_REF
   drop_optional_nulls(v, s, root) 4.4.1: an optional key whose value is null and whose schema does not take null is left out, at every
                                   level (contract parts too), before validating and hashing
   jcs(value)                      RFC 8785 (JCS) canonical JSON text (the `rfc8785` library); ValueError for what JCS cannot carry
@@ -79,6 +79,21 @@ MONEY = {
         },
     },
 }
+
+MONEY_PRECISE_REF = "#/$defs/MoneyPrecise"  # a price, or the amount of one call: may be finer than the currency's decimals (4.4.2 (7))
+MONEY_PRECISE = {
+    **MONEY,
+    "description": "A price or the amount of a metered call: a decimal number in the currency's major unit, which may be finer than the "
+    "currency's own decimals, and its ISO 4217 code.",
+    "properties": {
+        **MONEY["properties"],
+        "amount": {
+            **MONEY["properties"]["amount"],
+            "description": f"The amount in the currency's major unit, with at most {money.PRECISE_DECIMALS} decimal places.",
+        },
+    },
+}
+MONEY_CHECKS = {MONEY_REF: money.check, MONEY_PRECISE_REF: money.check_precise}
 
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _DATE_TIME = re.compile(r"^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:\d{2})$")
@@ -175,8 +190,8 @@ def validate(value: object, schema: object, root: dict | None = None, path: str 
             return [f"{path}: the schema reference does not resolve"]
         sub = validate(value, target, root, path)
         errs += sub
-        if schema["$ref"] == MONEY_REF and not sub:
-            errs += [f"{path}: {e}" for e in money.check(value)]
+        if schema["$ref"] in MONEY_CHECKS and not sub:
+            errs += [f"{path}: {e}" for e in MONEY_CHECKS[schema["$ref"]](value)]
     if "type" in schema:
         types = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
         if not any(_type_ok(value, t) for t in types):

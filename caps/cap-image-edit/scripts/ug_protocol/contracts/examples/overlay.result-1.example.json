@@ -1,0 +1,53 @@
+# overlay.result/1
+{
+  "producer": "video-overlay",
+  "produced_at": "2026-12-21T10:00:00Z",
+  "request_id": "demo_1",
+  "items": [
+    {
+      "id": "film-1",
+      "ok": true,
+      "film": {
+        "name": "film-1.pasted.mp4",
+        "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "seconds": 8.5
+      },
+      "elements": [
+        {
+          "id": "t1",
+          "pasted": true,
+          "box": [
+            372,
+            692,
+            708,
+            772
+          ],
+          "moved": [
+            0,
+            312
+          ]
+        },
+        {
+          "id": "s1",
+          "pasted": true,
+          "box": [
+            780,
+            200,
+            940,
+            380
+          ]
+        },
+        {
+          "id": "b1",
+          "pasted": false,
+          "reason": "after_the_end"
+        }
+      ]
+    },
+    {
+      "id": "film-2",
+      "ok": false,
+      "reason": "no_film"
+    }
+  ]
+}

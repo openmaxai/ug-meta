@@ -1,0 +1,99 @@
+{
+ "@context": {
+  "skos": "http://www.w3.org/2004/02/skos/core#",
+  "dct": "http://purl.org/dc/terms/",
+  "ug": "https://git.coco.xyz/ug/ns/ug/1#",
+  "id": "@id",
+  "type": "@type",
+  "included": "@included",
+  "ConceptScheme": "skos:ConceptScheme",
+  "Concept": "skos:Concept",
+  "Collection": "skos:Collection",
+  "notation": "skos:notation",
+  "prefLabel": {
+   "@id": "skos:prefLabel",
+   "@container": "@language"
+  },
+  "altLabel": {
+   "@id": "skos:altLabel",
+   "@container": "@language"
+  },
+  "definition": {
+   "@id": "skos:definition",
+   "@container": "@language"
+  },
+  "example": {
+   "@id": "skos:example",
+   "@container": "@language"
+  },
+  "hasTopConcept": {
+   "@id": "skos:hasTopConcept",
+   "@type": "@id"
+  },
+  "member": {
+   "@id": "skos:member",
+   "@type": "@id"
+  },
+  "source": "dct:source",
+  "maintainer": "ug:maintainer",
+  "readers": {
+   "@id": "ug:readers",
+   "@container": "@set"
+  },
+  "publish": "ug:publish",
+  "blockLevel": "ug:blockLevel",
+  "usuallyOn": {
+   "@id": "ug:usuallyOn",
+   "@container": "@set"
+  },
+  "risk": "ug:risk",
+  "owl": "http://www.w3.org/2002/07/owl#",
+  "deprecated": "owl:deprecated",
+  "isReplacedBy": {
+   "@id": "dct:isReplacedBy",
+   "@type": "@id",
+   "@container": "@set"
+  },
+  "keeps": {
+   "@id": "ug:keeps",
+   "@type": "@id"
+  },
+  "says": "ug:says"
+ },
+ "id": "https://git.coco.xyz/ug/ns/vocab/industry-materials",
+ "type": "ConceptScheme",
+ "prefLabel": {
+  "en": "Materials an industry needs before ads are made",
+  "zh": "行业必备资料：出广告前缺了就不做"
+ },
+ "definition": {
+  "en": "One collection per market and industry; each member is a client.facts/1 fact key that must be there. Nothing else blocks.",
+  "zh": "一个市场的一个行业一组；成员是 client.facts/1 里必须有的事实键。清单外的缺项不拦。"
+ },
+ "maintainer": "video-creative",
+ "source": "A drug needs its ad approval number. See ad_approvals in contracts/client.facts-1.schema.json.",
+ "hasTopConcept": [
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/industry-materials#ad_approvals",
+   "type": "Concept",
+   "notation": "ad_approvals",
+   "prefLabel": {
+    "en": "ad review approval number",
+    "zh": "广审号"
+   }
+  }
+ ],
+ "included": [
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/industry-materials#cn_otc_drug",
+   "type": "Collection",
+   "prefLabel": {
+    "en": "over-the-counter drug, China",
+    "zh": "中国非处方药"
+   },
+   "member": [
+    "https://git.coco.xyz/ug/ns/vocab/industry-materials#ad_approvals"
+   ]
+  }
+ ]
+}

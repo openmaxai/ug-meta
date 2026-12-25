@@ -1,0 +1,259 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.5.25. Names and first fields only: the two repos settle the fields together when the code is written. v0.5.54: status, surface, round, model and citations_shown added and citations became {url, title}; edited in place, draft with no code on either side. v0.5.63: method added and required, citations_read added; edited in place, draft, the only writer (ug/capabilities/ai-answers) already writes both.",
+  "$id": "ai.answers-1.schema.json",
+  "title": "ai.answers/1",
+  "description": "What AI assistants answered to a question set: who was named and in what place, which pages were cited, and where the full answer is kept.",
+  "x-contract": "ai.answers/1",
+  "x-label": "AI 助手对问题集的回答",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "ai-answers"
+  ],
+  "x-consumers": [
+    "geo:planned"
+  ],
+  "x-rules": [
+    "A question not answered because of a technical failure has no entry; a refusal is an entry with `status` refused and an empty mentions list, and a reader leaves it out of the denominator of a naming rate.",
+    "An answer that names no brand has an empty mentions list.",
+    "One entry per `question`, `assistant`, `surface`, `method` and `round`; a reader counts different surfaces apart and different methods apart, and does not compare a change across them.",
+    "`citations[].url` is normalised (tracking parameters and language variants taken off, one page counted once); the address as read stays in `record`.",
+    "The capability reports what was answered and judges nothing.",
+    "`method` browser asks on `surface` web, api on `surface` api; manual (a person asked and filled in a record card) is `surface` web or app."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "questions_version",
+    "answers"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "questions_version": {
+      "description": "The questions.set/1 version asked.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "answers": {
+      "description": "One per question, assistant and asking.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "question",
+          "assistant",
+          "surface",
+          "method",
+          "round",
+          "status",
+          "asked_at",
+          "mentions",
+          "record"
+        ],
+        "properties": {
+          "question": {
+            "description": "The question's id.",
+            "type": "string",
+            "minLength": 1
+          },
+          "assistant": {
+            "description": "The assistant asked; where it was asked is `surface`.",
+            "type": "string",
+            "minLength": 1
+          },
+          "surface": {
+            "description": "Where it was asked: web, app or api.",
+            "type": "string",
+            "enum": [
+              "web",
+              "app",
+              "api"
+            ]
+          },
+          "method": {
+            "description": "How the answer was collected: browser (asked and read automatically in a signed-in browser), api (asked through a paid interface) or manual (a person asked and filled in a record card).",
+            "type": "string",
+            "enum": [
+              "browser",
+              "api",
+              "manual"
+            ]
+          },
+          "round": {
+            "description": "Which asking of this question to this assistant on this surface it is, from 1.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "description": "answered, or refused (the assistant declined to answer).",
+            "type": "string",
+            "enum": [
+              "answered",
+              "refused"
+            ]
+          },
+          "model": {
+            "description": "The model name the page shows; absent when it was not read.",
+            "type": "string",
+            "minLength": 1
+          },
+          "asked_at": {
+            "description": "When it was asked (RFC 3339).",
+            "type": "string",
+            "minLength": 1,
+            "format": "date-time"
+          },
+          "mentions": {
+            "description": "Brands named, in the order they appear.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "brand",
+                "place"
+              ],
+              "properties": {
+                "brand": {
+                  "description": "The brand.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "place": {
+                  "description": "1 is named first.",
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "citations": {
+            "description": "Pages the answer cites, as many as were read.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "One cited page.",
+              "required": [
+                "url"
+              ],
+              "properties": {
+                "url": {
+                  "description": "The page's address, normalised.",
+                  "type": "string",
+                  "pattern": "^https?://"
+                },
+                "title": {
+                  "description": "The title shown for it, when one is read.",
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "citations_shown": {
+            "description": "How many citations the page says the answer has. Absent when the page says none.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "citations_read": {
+            "description": "How many citations were read off the answer before the same page was counted once; `citations_shown` minus this is what is missing.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "searches": {
+            "description": "Searches the assistant showed it ran.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "follow_ups": {
+            "description": "Follow-up questions it offered.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "record": {
+            "description": "Where the full answer is on this installation.",
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "method": {
+                  "description": "Collected the browser way.",
+                  "const": "browser"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "surface": {
+                  "description": "The surfaces a browser collection asks on.",
+                  "const": "web"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "method": {
+                  "description": "Collected the api way.",
+                  "const": "api"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "surface": {
+                  "description": "The surfaces a api collection asks on.",
+                  "const": "api"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "method": {
+                  "description": "Collected the manual way.",
+                  "const": "manual"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "surface": {
+                  "description": "The surfaces a manual collection asks on.",
+                  "enum": [
+                    "web",
+                    "app"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

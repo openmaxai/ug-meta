@@ -1,0 +1,61 @@
+{
+  "format": "agent-flow.host/1",
+  "install_name": "cap-shopify",
+  "short": "shopify",
+  "kind": "capability",
+  "version": "0.7.5",
+  "engine": "0.10.0",
+  "cli": {
+    "bin": "openmax-shopify",
+    "entry": "bin/openmax-shopify",
+    "doctor": ["doctor", "--json"]
+  },
+  "data": {"env": "SHOPIFY_DATA_DIR", "exchange": "UG_HUB_DIR"},
+  "verbs": [
+    {"name": "pull", "means": "读店铺：订单、商品、库存、地点、价格规则；漏斗；应用权限。带 --export 时读成功才交合约文件", "writes": false},
+    {"name": "export", "means": "交出一份合约文件到交换目录（或 --out）", "writes": false,
+     "contracts": ["catalog/1", "onboard.reads/1", "promo.calendar/1", "shop.cohorts/1", "shop.connection/1", "shop.costs/1", "shop.funnel/1", "shop.orders/1", "stock.verdict/1"]},
+    {"name": "doctor", "means": "自检", "writes": false}
+  ],
+  "connections": [
+    {"env": "SHOPIFY_CONN_APP", "kind": "setting", "means": "主机上 Shopify 连接的应用名；不设是 shopify-oauth。店铺令牌留在连接器那边", "required": false},
+    {"env": "SHOPIFY_OPENMAX_CLI", "kind": "setting", "means": "OpenMax 连接器命令；不设用本机 openmax 技能的 conn.js", "required": false},
+    {"env": "SHOPIFY_READ_CMD", "kind": "connector", "means": "另外指定的只读连接器命令；设了就用它，不设用本包自带的", "required": false},
+    {"env": "SHOPIFY_SERVE", "kind": "setting", "means": "各国从哪些地点发货：SG=地点ID+地点ID;AU=地点ID。读不到配送范围、又有几个地点的店要设", "required": false}
+  ],
+  "card": {
+    "needs": [
+      "主机装了 openmax 技能并接好 Shopify 连接（或另设 SHOPIFY_READ_CMD）",
+      "分批和客户第几单要先对这家店跑过一次 pull shop --all",
+      "读超过 60 天的订单，连接器要有 read_all_orders 权限",
+      "读漏斗，连接器要有 read_reports 权限"
+    ],
+    "not": [
+      "只读店铺，不改商品、库存、价格和订单，也不写任何外部系统",
+      "不读店面网页，只用连接器读 Admin 数据",
+      "不决定停不停广告、恢复哪条广告：stock.verdict/1 只交库存状态，停投由岗位定",
+      "不猜网店从哪些地点发货、哪些尺码是关键选项值，这些要岗位给",
+      "不判断图片能不能拿去投广告，catalog/1 只带图片地址",
+      "shop.costs/1 的进货成本只交给岗位算账，本包不把它写进广告、目录或公开页面"
+    ]
+  },
+  "recipients": [
+    {"word": "operator", "means": "装这个包的人：定时拉数失败时告诉他"}
+  ],
+  "tasks": [
+    {"name": "stock-hourly", "cron": "20 * * * *",
+     "run": ["pull", "shop", "--no-orders", "--export", "catalog/1", "--export", "stock.verdict/1", "--scheduled", "--json"],
+     "notify": ["operator"], "miss_threshold": 1800, "expect_within": 7200, "timeout_minutes": 20,
+     "data": {"produces": ["catalog/1", "stock.verdict/1"]}},
+    {"name": "pull-connection", "cron": "50 1 * * *", "run": ["pull", "connection", "--export", "shop.connection/1", "--scheduled", "--json"],
+     "notify": ["operator"], "miss_threshold": 21600, "expect_within": 108000, "timeout_minutes": 10,
+     "data": {"produces": ["shop.connection/1"]}},
+    {"name": "pull-shop", "cron": "5 2 * * *",
+     "run": ["pull", "shop", "--export", "shop.orders/1", "--export", "shop.cohorts/1", "--export", "promo.calendar/1", "--export", "onboard.reads/1", "--export", "shop.costs/1", "--scheduled", "--json"],
+     "notify": ["operator"], "miss_threshold": 21600, "expect_within": 108000, "timeout_minutes": 120,
+     "data": {"produces": ["shop.orders/1", "shop.cohorts/1", "promo.calendar/1", "onboard.reads/1", "shop.costs/1"]}},
+    {"name": "pull-funnel", "cron": "35 2 * * *", "run": ["pull", "funnel", "--export", "shop.funnel/1", "--scheduled", "--json"],
+     "notify": ["operator"], "miss_threshold": 21600, "expect_within": 108000, "timeout_minutes": 60,
+     "data": {"produces": ["shop.funnel/1"]}}
+  ]
+}

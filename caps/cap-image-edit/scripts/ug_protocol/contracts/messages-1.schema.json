@@ -1,0 +1,514 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Retired since protocol v0.5.4. The sole producer was user-insight, archived at ug/capabilities/user-insight@5e6e6c98c78341d4cd964150dca80afb1449b4ff. The schema remains as a record and the name is reserved.",
+  "$id": "messages-1.schema.json",
+  "title": "messages/1",
+  "description": "What may be said, to whom: per segment, the pain, the objection and the facts that can be said about it, with the claims scope that bounds all copy for the product. The messaging owner (user-insight) writes it; the makers, the copy capability, search ad assets and creator briefs read it. A matrix beside the sayable rows lists every row the owner holds, so a reader can place a creative or an ad on a row and can tell a dropped or held row from one that never existed.",
+  "x-contract": "messages/1",
+  "x-status": "retired",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [],
+  "x-consumers": [],
+  "x-evidence": [
+    "user-insight-skill-pack@7d312755:scripts/_lib/messagesfile.py:154-197 build writes {producer, produced_at, product, market, card_version, claims_scope, insights [{insight_id, segment, pain, objection?, sayable_facts, source, status, evidence_n?, source_class?}], matrix}; :123-151 the claims scope (default_safe with status pending and scope_class, or the confirmed record with confirmed_on, status, confirmed_by, confirmed_at, content_sha, lexicon_sha); :200-248 matrix (segments {id, name, relation, life_stage, hold}, jobs {id, kind}, moments {id, stage, kind, ad_must, ad_must_not}, rows {insight_id, state, segment_id, job_id, moment_id, pain, objection, say_count, status, may_say, ours_codes, flags}, objections {value, text, rows}); :251-273 export writes `# messages/1` then the JSON once (kit.contracts.write)",
+    "adcopy-skill-pack@239cf9fe:scripts/_lib/insight_wording.py:52,66-76 reads the newest messages/1 of each producer in the hub's exchange; :130-145 reads product, market, claims_scope.status, insights[].insight_id/segment/pain/sayable_facts/status, matrix.rows[].insight_id/state/moment_id/pain/status, matrix.moments[].id/ad_must/ad_must_not; scripts/_lib/matrix_proposals.py:91-114 reads matrix.segments[].id/hold, matrix.jobs[].id/kind, matrix.rows[].segment_id/job_id/state/objection, insights[].insight_id/segment/pain/objection/sayable_facts",
+    "asset-skill-pack@3c0559c2:scripts/export_offering.py:53-60 (kb's after the split) parses a messages/1 file given as --messages; scripts/kit/offering.py:196-203 buyer_problems reads matrix.segments[].id"
+  ],
+  "x-rules": [
+    "A document is for one product and one market.",
+    "Copy may name only what claims_scope.allowed names; a sayable fact is a fact the owner has confirmed, not a claim.",
+    "An absent optional key means unknown, never null and never an empty string.",
+    "A writer of words reads `insights` only: the matrix, a row's status and its tags are for placing, counting and asking, and the pain and the objection are the user's own situation, which may lie outside claims_scope.",
+    "An insight_id is never reused or renumbered for one product and market, whatever becomes of its row.",
+    "With a `matrix`, matrix.rows lists every id the producer has issued, a dropped one too (state dropped), and every id of `insights` is in it; an id in neither never existed. Without a `matrix`, an id missing from `insights` is not known to be missing: its row may be dropped, held or have nothing sayable yet.",
+    "may_say is true only for a live row that names a segment_id of the matrix whose segment has no hold and that says at least one fact (say_count above 0); exactly the rows with may_say true are in `insights`, and a dropped row is never in `insights`.",
+    "A pending scope is never acted on beyond the shop's own text: while claims_scope.status is pending, a row is in `insights` (and may_say is true) only with facts that are the shop's own listing text, which is all the default_safe scope (scope_class default_safe, allowed empty) lets an ad say; a reader that finds any other fact under a pending scope does not use it. (The base draft said `insights` is empty under a pending scope; video-creatives' writer still writes nothing then. Open, see $comment.)",
+    "A scope is acted on only when claims_scope.status is confirmed. status is absent only in a document with neither card_version nor matrix (one written before 2026-11-03), and reads as confirmed there, because such a document was written only after a person confirmed the scope; a document with either carries status, and status confirmed comes with confirmed_by, confirmed_at and content_sha. A confirmation by an automatic mode is not a person's and is not written as confirmed.",
+    "A reader that must prove the confirmation reads claims_scope as confirmed only when all four hold: status is \"confirmed\", confirmed_by is not empty, confirmed_at is not empty, and content_sha equals the hash computed now. A scope written without them reads as a draft. The hash: take claims_scope as parsed; drop the keys confirmed_on, status, confirmed_by, confirmed_at, confirm_reason, content_sha and every key that starts with \"_\"; write what is left as one JSON object with keys sorted by code point, no space between tokens (separators \",\" and \":\"), characters outside ASCII written as themselves and only the escapes JSON requires; take the SHA-256 of those UTF-8 bytes as 64 lower-case hex digits. What is hashed holds only strings and lists of strings. Worked example: {\"allowed\":[\"moisturising\",\"控油\"],\"scope_text\":\"保湿类化妆品\",\"source\":\"filing\",\"subject\":\"serum\"} gives ba74d674a63be6235557322293768caa45954bc2ebb91438573c3f4a9555423c. The hash shows that nobody changed the object after the producer wrote it; that a person confirmed the record is the word of the producer's own gate. (Source of the algorithm: skill-pack-playbook@ca5497e3:kit/claimscope.py content_sha and confirmed.)",
+    "confirmed_on is the day part of confirmed_at as written, kept for readers that predate the confirmation fields; it is not part of the confirmed content, so content_sha is computed without it (lexicon_sha is part of what it covers).",
+    "A writer of words reads ad_must and ad_must_not of a row's moment (matrix.rows[].moment_id -> matrix.moments) as the card words them, whether or not a person has confirmed that moment: a must-not only restricts.",
+    "evidence_n and source_class say what stands behind a drafted row (customer words counted, or the class of the seed it came from); neither makes the row more than its status says.",
+    "Transport: the producer writes the first line `# messages/1`, then the JSON, once (the same bytes again are no change, other bytes under that name are refused); readers take the newest file of each producer."
+  ],
+  "x-vocabulary": {
+    "status": [
+      "guess",
+      "unchecked",
+      "confirmed",
+      "corrected"
+    ],
+    "relation": [
+      "self",
+      "for_parent",
+      "for_child",
+      "for_partner",
+      "gift"
+    ],
+    "life_stage": [
+      "pregnant",
+      "postpartum",
+      "child",
+      "elderly"
+    ],
+    "hold": [
+      "park",
+      "next_batch",
+      "never"
+    ],
+    "job_kind": [
+      "look_energy",
+      "symptom_relief",
+      "show_care",
+      "genuine_deal",
+      "no_risk_try",
+      "other"
+    ],
+    "moment_stage": [
+      "trigger",
+      "explore",
+      "doubt",
+      "act",
+      "use"
+    ],
+    "moment_kind": [
+      "symptom_onset",
+      "test_result",
+      "season",
+      "sale_event",
+      "festival",
+      "life_event",
+      "daily_routine"
+    ],
+    "flag_code": [
+      "insight_out_of_bounds"
+    ],
+    "source_class": [
+      "customer_words",
+      "category_knowledge",
+      "public_survey",
+      "review_analysis",
+      "vendor_report"
+    ]
+  },
+  "$defs": {
+    "date": {
+      "description": "A day, YYYY-MM-DD.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "time": {
+      "description": "A moment, ISO 8601 with its zone.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    },
+    "sha": {
+      "description": "A SHA-256, 64 lower-case hex.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "product",
+    "market",
+    "claims_scope",
+    "insights"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document (its CLI word or name).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written: ISO 8601 with its zone.",
+      "$ref": "#/$defs/time"
+    },
+    "product": {
+      "description": "The product the document is for: a sku of catalog/1 when there is one.",
+      "type": "string",
+      "minLength": 1
+    },
+    "market": {
+      "description": "The market and language the words are for (the hub's market word).",
+      "type": "string",
+      "minLength": 1
+    },
+    "card_version": {
+      "description": "The version of the producer's own record (the insight card) this document was built from; it goes up by 1 on every write of that record, so two documents of one product compare by it.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "claims_scope": {
+      "description": "The wording that bounds all copy for the product: as a person approved it, or a draft while status is pending.",
+      "type": "object",
+      "required": [
+        "subject",
+        "scope_text",
+        "allowed",
+        "source"
+      ],
+      "properties": {
+        "subject": {
+          "description": "The product, as the person is shown it at the gate.",
+          "type": "string",
+          "minLength": 1
+        },
+        "category": {
+          "description": "The category word that picks the rules.",
+          "type": "string",
+          "minLength": 1
+        },
+        "scope_text": {
+          "description": "The approved document's wording, verbatim.",
+          "type": "string",
+          "minLength": 1
+        },
+        "allowed": {
+          "description": "The canonical names of the claims that wording allows.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "source": {
+          "description": "Where the wording was read (a photo, a page, a filing).",
+          "type": "string",
+          "minLength": 1
+        },
+        "confirmed_on": {
+          "description": "The day a person confirmed the record, YYYY-MM-DD.",
+          "$ref": "#/$defs/date"
+        },
+        "status": {
+          "description": "confirmed: a person confirmed exactly this content (an automatic mode's confirmation is not a person's); pending: a draft that no copy may rest on; absent reads as confirmed only in a document with neither card_version nor matrix (x-rules).",
+          "enum": [
+            "confirmed",
+            "pending"
+          ]
+        },
+        "confirmed_by": {
+          "description": "Who confirmed the record, as the producer's gate wrote it (the account and the channel the confirmation came through); written with status confirmed.",
+          "type": "string",
+          "minLength": 1
+        },
+        "confirmed_at": {
+          "description": "When the record was confirmed: ISO 8601 with its zone.",
+          "$ref": "#/$defs/time"
+        },
+        "content_sha": {
+          "description": "SHA-256 of this object as written, less confirmed_on and the confirmation's own fields, computed as x-rules says (lexicon_sha is in it), so a change made after the producer wrote it is seen.",
+          "$ref": "#/$defs/sha"
+        },
+        "lexicon_sha": {
+          "description": "SHA-256 of the claims lexicon file whose canonical names `allowed` holds, so a reader with another lexicon sees that the names may not mean the same.",
+          "$ref": "#/$defs/sha"
+        },
+        "scope_class": {
+          "description": "Which draft a pending scope is: default_safe (no person confirmed a scope: allowed is empty and only the shop's own listing text may be said). Absent on a confirmed scope.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "insights": {
+      "description": "The rows that may be said now, one per segment and pain; empty when none can be said yet, and always while the scope is pending.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "insight_id",
+          "segment",
+          "pain",
+          "sayable_facts"
+        ],
+        "properties": {
+          "insight_id": {
+            "description": "Unique and stable, never reused or renumbered: a creative or an ad can name the insight it serves.",
+            "type": "string",
+            "minLength": 1
+          },
+          "segment": {
+            "description": "Who this is for, in the client's words.",
+            "type": "string",
+            "minLength": 1
+          },
+          "pain": {
+            "description": "What troubles them, in their words.",
+            "type": "string",
+            "minLength": 1
+          },
+          "objection": {
+            "description": "What stops them buying, in their words.",
+            "type": "string",
+            "minLength": 1
+          },
+          "sayable_facts": {
+            "description": "The facts that answer the pain or the objection and may be said, each one sentence.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "status": {
+            "description": "Whether a person has answered this row, one of x-vocabulary.status (guess: nobody has; unchecked: the producer could not read the log of answers); a guess is a hypothesis.",
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "description": "What the row was written from, in the producer's words (a brief, a chat, a report).",
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence_n": {
+            "description": "On a row drafted by the producer's agent: how many customer words stand behind it (0 when none do).",
+            "type": "integer",
+            "minimum": 0
+          },
+          "source_class": {
+            "description": "On a row drafted by the producer's agent: customer_words when customer words stand behind it, else the class of the seed row it came from (x-vocabulary.source_class).",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "matrix": {
+      "description": "Every row the producer holds, sayable or not, with the tags a reader places a creative or an ad by; `insights` is its sayable part.",
+      "type": "object",
+      "required": [
+        "rows"
+      ],
+      "properties": {
+        "segments": {
+          "description": "The segments the rows name, by id.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "description": "The segment's id, as rows[].segment_id names it.",
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "description": "Who the segment is, in the client's words (the segment of an insights row).",
+                "type": "string",
+                "minLength": 1
+              },
+              "relation": {
+                "description": "How the buyer relates to the user, one of x-vocabulary.relation; absent when the segment does not say.",
+                "type": "string",
+                "minLength": 1
+              },
+              "life_stage": {
+                "description": "The user's life stage when it matters to what may be said, one of x-vocabulary.life_stage.",
+                "type": "string",
+                "minLength": 1
+              },
+              "hold": {
+                "description": "Present when a person put the segment on hold, one of x-vocabulary.hold: its rows are listed here and are not spoken to.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "jobs": {
+          "description": "The jobs the rows name, by id.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "description": "The job's id, as rows[].job_id names it.",
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "description": "What kind of job it is, one of x-vocabulary.job_kind.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "moments": {
+          "description": "The moments of the buyer's journey the rows name, by id.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "description": "The moment's id, as rows[].moment_id names it.",
+                "type": "string",
+                "minLength": 1
+              },
+              "stage": {
+                "description": "Where in the journey it falls, one of x-vocabulary.moment_stage.",
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "description": "What kind of moment it is, one of x-vocabulary.moment_kind.",
+                "type": "string",
+                "minLength": 1
+              },
+              "ad_must": {
+                "description": "What an ad must do at this moment, the card's own words (at most 80 characters); absent when the card states none.",
+                "type": "string",
+                "minLength": 1
+              },
+              "ad_must_not": {
+                "description": "What an ad must not do at this moment, the card's own words (at most 80 characters); absent when the card states none. A writer of words checks its text against it.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "rows": {
+          "description": "One entry for every row the producer has issued for the product and market, a dropped one too, in the producer's order.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "insight_id",
+              "state"
+            ],
+            "properties": {
+              "insight_id": {
+                "description": "The row's id, the same as in `insights`; never reused or renumbered.",
+                "type": "string",
+                "minLength": 1
+              },
+              "state": {
+                "description": "live: the row stands; dropped: a person or the producer's agent lowered it, so nothing is made for it.",
+                "enum": [
+                  "live",
+                  "dropped"
+                ]
+              },
+              "segment_id": {
+                "description": "The segment of the row: an id of matrix.segments.",
+                "type": "string",
+                "minLength": 1
+              },
+              "job_id": {
+                "description": "The job the row is about: an id of matrix.jobs.",
+                "type": "string",
+                "minLength": 1
+              },
+              "moment_id": {
+                "description": "The moment the row is about: an id of matrix.moments.",
+                "type": "string",
+                "minLength": 1
+              },
+              "pain": {
+                "description": "What troubles them, in their words (internal: it may lie outside claims_scope and is never an ad's line).",
+                "type": "string",
+                "minLength": 1
+              },
+              "objection": {
+                "description": "What stops them buying, in their words (internal, as pain).",
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "description": "Whether a person has answered this row, as insights[].status says.",
+                "type": "string",
+                "minLength": 1
+              },
+              "may_say": {
+                "description": "True when the row is in `insights`: live, its segment without a hold, and at least one of its facts may be said now.",
+                "type": "boolean"
+              },
+              "say_count": {
+                "description": "How many sayable facts the row names, whether or not they may be said yet; 0 means nothing is written for it.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "ours_codes": {
+                "description": "The codes (ads.creatives/1) of our creatives that were made to serve the row.",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "flags": {
+                "description": "What the producer's own check found on the row that a person decides; empty or absent when nothing.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "code"
+                  ],
+                  "properties": {
+                    "code": {
+                      "description": "The producer's code for the finding, usually one of x-vocabulary.flag_code.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "rule": {
+                      "description": "The id of the rule that matched, in the producer's table of rules.",
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "objections": {
+          "description": "The objections a coder may tag an ad with, one per distinct objection of the live rows, in row order; `none` (the ad answers no concern) and `other` are always allowed besides.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "value",
+              "text"
+            ],
+            "properties": {
+              "value": {
+                "description": "The tag value: the id of the first row that states the objection.",
+                "type": "string",
+                "minLength": 1
+              },
+              "text": {
+                "description": "The objection in the rows' own words (internal, as pain).",
+                "type": "string",
+                "minLength": 1
+              },
+              "rows": {
+                "description": "The ids of every row, a dropped one too, that states this objection, so a tag naming a later row reads as this value.",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

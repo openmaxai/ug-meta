@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in protocol v0.5.78: video-creative's p3_C3 checks a whole batch for reused shots by calling the video capability's core tool shot_reuse, because no contract carried it. This pair takes that tool's own input and output (ug/capabilities/aigc/video@68a7a03:tools.json) and adds what a file between two packs needs: the mark, who wrote it, when, and a check id the answer repeats. Draft: neither side has the code yet.",
+  "$id": "video.reuse_order-1.schema.json",
+  "title": "video.reuse_order/1",
+  "description": "What a creative role asks before it orders a batch: whether the batch reuses too many shots, among its own films and against delivered ones. The shot keys of every film, the delivered films to compare against, and the client's cap.",
+  "x-contract": "video.reuse_order/1",
+  "x-label": "查重复镜头的请求",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "video-creative"
+  ],
+  "x-consumers": [
+    "video"
+  ],
+  "x-rules": [
+    "A film is one video the role makes, not one of its channel versions: every version carries the same `film` id, what the versions share is not reuse, and a shot of one film counts once.",
+    "Two shots are the same when their keys are equal. The role decides what a key stands for (a take, a clip, whatever the client counts as one shot) and uses the same keys in `batch` and in `delivered`.",
+    "The writer chooses what is judged: it leaves redo orders out of `batch` and puts into `delivered` only the films it wants compared (its own time window). Delivered films are compared against, not judged.",
+    "`shot_reuse_max_share` is the client's cap and is always written: the capability never judges a role's batch by its own default.",
+    "The first line of the file is `# video.reuse_order/1`; each producer writes into exchange/video.reuse_order/1/<producer>/ (protocol 3.5). A check stores nothing: the next one is judged on its own file alone."
+  ],
+  "$defs": {
+    "time": {"description": "A moment, RFC 3339 date-time with its offset (Z or +hh:mm).", "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"},
+    "film": {"description": "One film, or one channel version of it.", "type": "object", "required": ["film", "shots"], "properties": {"film": {"description": "The film's id as the role names it; every channel version of one film carries the same id.", "type": "string", "pattern": "^[^/\\s]+$", "maxLength": 200}, "shots": {"description": "One key per shot.", "type": "array", "minItems": 1, "items": {"description": "The key of one shot.", "type": "string", "minLength": 1}}}}
+  },
+  "type": "object",
+  "required": ["contract", "producer", "produced_at", "check", "shot_reuse_max_share", "batch"],
+  "properties": {
+    "contract": {"description": "The contract's own mark, video.reuse_order/1, repeated inside the document.", "const": "video.reuse_order/1"},
+    "producer": {"description": "The role that wrote the document: its packs.yaml short name.", "type": "string", "minLength": 1},
+    "produced_at": {"description": "When the document was written.", "$ref": "#/$defs/time"},
+    "check": {"description": "The id the role gives this check; the answer repeats it.", "type": "string", "pattern": "^[^/\\s]+$", "maxLength": 200},
+    "shot_reuse_max_share": {"description": "The client's cap on the share of reused shots in this batch.", "type": "number", "minimum": 0, "maximum": 1},
+    "batch": {"description": "The films about to be made.", "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/film"}},
+    "delivered": {"description": "Films delivered before, to compare against. Absent: only the batch against itself.", "type": "array", "items": {"$ref": "#/$defs/film"}}
+  }
+}

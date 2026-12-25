@@ -1,0 +1,57 @@
+# search.ranked/1
+{
+  "contract": "search.ranked/1",
+  "producer": "competitor-research",
+  "produced_at": "2026-12-15T09:30:00Z",
+  "market": {
+    "country": "DE",
+    "language": "de"
+  },
+  "reads": [
+    {
+      "request_id": "pull-demo-1",
+      "words": [
+        "glas lieferant",
+        "isolierglas hersteller"
+      ],
+      "read_at": "2026-12-15T09:28:11Z",
+      "complete": false,
+      "rows": [
+        {
+          "domain": "glass-a.example.com",
+          "keyword": "isolierglas hersteller",
+          "rank": 3
+        },
+        {
+          "domain": "glass-b.example.com",
+          "keyword": "glas lieferant",
+          "rank": 7
+        }
+      ]
+    },
+    {
+      "request_id": "pull-demo-2",
+      "domain": "glass-a.example.com",
+      "read_at": "2026-12-15T09:29:02Z",
+      "complete": true,
+      "rows": [
+        {
+          "domain": "glass-a.example.com",
+          "keyword": "isolierglas hersteller",
+          "rank": 3,
+          "url": "https://glass-a.example.com/isolierglas/",
+          "title": "Isolierglas",
+          "volume": 720,
+          "traffic": 58.4
+        }
+      ]
+    },
+    {
+      "request_id": "pull-demo-2",
+      "domain": "glass-c.example.com",
+      "read_at": "2026-12-15T09:29:05Z",
+      "complete": true,
+      "rows": []
+    }
+  ]
+}

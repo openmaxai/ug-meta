@@ -1,0 +1,11 @@
+# onboard.reads/1
+{
+  "as_of": "2026-11-18",
+  "producer": "shop",
+  "reads": [
+    {"as_of": "2026-11-18", "evidence": "212 counted orders, 2026-08-21..2026-11-18 (90 days)", "param": "avg_order_value", "value": 744, "what": "mean of shop_orders.revenue per order"},
+    {"as_of": "2026-11-18", "evidence": "41 of 58 sold variants state a unit cost", "param": "cogs_share", "value": 0.31, "what": "sum of unit cost x quantity over the net revenue of the costed lines"},
+    {"as_of": "2026-11-18", "evidence": "184 settled orders through 2026-10-19", "param": "return_rate", "value": 0.11, "what": "shop compute returns"}
+  ],
+  "scope": "AA"
+}

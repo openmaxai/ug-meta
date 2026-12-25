@@ -1,0 +1,94 @@
+{
+ "$schema": "../protocol/schemas/pattern-list-1.schema.json",
+ "description": "Words an Agent's text may carry only with a fact behind them, or never: read by scripts/adcopy_lib/formulas.py.",
+ "fields": {
+  "kind": "insider: a word of the trade, never shown to a buyer; identity: says who is speaking or pictured; service: shipping, returns or a gift."
+ },
+ "patterns": [
+  {
+   "id": "insider_en",
+   "pattern": "\\b(?:koc|kol|ugc|sku|spu|dpa|roas|cta|cpm|pdp|influencer seeding|user[- ]generated)s?\\b",
+   "flags": "i",
+   "examples": [
+    "Our KOC look",
+    "UGC style"
+   ],
+   "kind": "insider",
+   "note": "trade words, in English"
+  },
+  {
+   "id": "insider_zh",
+   "pattern": "达人|种草|投放",
+   "flags": "i",
+   "examples": [
+    "达人同款"
+   ],
+   "kind": "insider",
+   "note": "trade words, in Chinese"
+  },
+  {
+   "id": "identity_person_en",
+   "pattern": "\\b(?:real|actual|verified|happy|fellow)\\s+(?:customer|buyer|shopper|user|women|woman|people)s?\\b",
+   "flags": "i",
+   "examples": [
+    "Styled by a real customer"
+   ],
+   "kind": "identity",
+   "note": "says the person is a buyer"
+  },
+  {
+   "id": "identity_by_en",
+   "pattern": "\\b(?:styled|worn|loved|tested|reviewed|approved|recommended|rated)\\s+by\\s+(?:\\w+\\s+){0,3}(?:customers?|buyers?|shoppers?|users?|women|people|girls|mums|moms|you|community|thousands|hundreds|[0-9][0-9,]*)\\b|\\b(?:customer|community|buyer|shopper)s?['’]?s?\\s+(?:style|styled|look|looks|favou?rites?|reviews?|photos?|picks?|approved)\\b",
+   "flags": "i",
+   "examples": [
+    "Community styled look",
+    "Loved by shoppers"
+   ],
+   "kind": "identity",
+   "note": "says who wears or recommends it"
+  },
+  {
+   "id": "identity_zh",
+   "pattern": "真实顾客|顾客实拍|买家秀|顾客同款|顾客好评|博主同款|客人穿搭",
+   "flags": "i",
+   "examples": [
+    "真实顾客上身"
+   ],
+   "kind": "identity",
+   "note": "says who wears it, in Chinese"
+  },
+  {
+   "id": "service_en",
+   "pattern": "\\bfree\\s+(?:\\w+\\s+){0,2}(?:shipping|delivery|returns?|exchanges?|gifts?)\\b|\\b(?:easy|\\d+[- ]days?)\\s+(?:returns?|exchanges?)\\b|\\b(?:same|next)[- ]day\\s+(?:shipping|delivery)\\b",
+   "flags": "i",
+   "examples": [
+    "Free local shipping",
+    "Easy returns"
+   ],
+   "kind": "service",
+   "note": "shipping, returns or a gift"
+  },
+  {
+   "id": "service_word_en",
+   "pattern": "\\b(?:shipping|shipped|ships|deliver(?:y|ies|ed)|returns?|refunds?|exchanges?|money[- ]back|warranty|free\\s+gifts?|gifts?\\s+with)\\b",
+   "flags": "i",
+   "examples": [
+    "Worldwide shipping",
+    "Gift with purchase",
+    "No hassle returns"
+   ],
+   "kind": "service",
+   "note": "any word of shipping, returns or a gift"
+  },
+  {
+   "id": "service_zh",
+   "pattern": "包邮|免邮|免運|免运|免费退换|无理由退|赠品|送礼",
+   "flags": "i",
+   "examples": [
+    "全场包邮"
+   ],
+   "kind": "service",
+   "note": "shipping, returns or a gift, in Chinese"
+  }
+ ]
+}

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "recipe/2 (v0.5.20, #55): recipe/1 with one rule changed, on the owner's word (ug/roles/content/social-video R3): one video is enough for a form, and the same video always gives the same form. Changes against recipe/1: forms[].evidence.videos is 1 or more; forms[].videos_sha256 is new and required; contract is recipe/2. Draft until the video capability writes it and a role reads it; recipe/1 stays as it is for its writers and readers. v0.5.26: the role that asked for it (viral-video) is archived; the formula remake moved to video-creative and the video capability, so video-creative is the reader. v0.5.67 (ug/base/protocol#115): the writer exists (ug/capabilities/video#29), so video is no longer planned; optional keys added: shots[].route, text_styles, hook, appeals, results. v0.6.7 (ug/base/protocol#161): results.n and results.estimate made optional (draft, no code reads them).",
+  "$comment": "recipe/2 (v0.5.20): recipe/1 with one rule changed: one video is enough for a form, and the same video always gives the same form. Changes against recipe/1: forms[].evidence.videos is 1 or more; forms[].videos_sha256 is new and required; contract is recipe/2. Draft until the video capability writes it and a role reads it; recipe/1 stays as it is for its writers and readers. v0.5.26: the role that asked for it (viral-video) is archived; the formula remake moved to video-creative and the video capability, so video-creative is the reader. v0.5.67: the writer exists, so video is no longer planned; optional keys added: shots[].route, text_styles, hook, appeals, results. v0.6.7: results.n and results.estimate made optional (draft, no code reads them).",
   "$id": "recipe-2.schema.json",
   "title": "recipe/2",
   "description": "The forms of public short videos taken apart, one video or more per form: beats in seconds, shots, text and audio rules in our own words, what varies, the counts that back it, the posts it was seen in as links, and the content hash of each video behind it, so a video already taken apart is found before it is taken apart again.",
@@ -11,10 +11,10 @@
   "x-personal-data": "none",
   "x-producer": [
     "video",
-    "video-recipes:planned"
+    "video-recipes"
   ],
   "x-consumers": [
-    "creative-strategist:planned",
+    "creative-strategist",
     "meta:planned",
     "video-creative"
   ],
@@ -32,7 +32,7 @@
     "The document is the producer's local JSON file, its version in `contract`; a reader refuses a body whose `contract` is not recipe/2.",
     "`text_styles` are measured looks (colours, place, size), never a source's words; `text_rules` stays the same rules in words, for a person.",
     "`hook` and `appeals` are our own words about the structure, never the source's lines or a claim about a product.",
-    "`results` says how the client's own films of the form did, from its ad results: `place` is written when `status` is ranked, `estimate` and `n` only when the writer has them (v0.6.7, #161: the ranking tool in ug/base/mcp-server answers rank and state only, so a writer that has no `estimate` or `n` leaves them out); no creative, account or client is named."
+    "`results` says how the client's own films of the form did, from its ad results: `place` is written when `status` is ranked, `estimate` and `n` only when the writer has them (since v0.6.7, the ranking tool in ug/base/mcp-server answers rank and state only, so a writer that has no `estimate` or `n` leaves them out); no creative, account or client is named."
   ],
   "$defs": {
     "time": {

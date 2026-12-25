@@ -1,0 +1,939 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Base version from shopify-skill-pack@e7ed590d:references/stock.verdict-1.schema.json (the shop pack's own schema of `shop compute stock-verdict --json`; no copy in the playbook or in kit/contracts.d, so no merge). Name kept: the document is already almost all facts (shares, key values out, per-variant units and weights, the basis), and its one reader keys on the `contract` value `stock.verdict/1`, so renaming to a `stock.facts/1` would break both sides for no new field; the word verdict stays as a name only. Changes (D4): the shop pack's decision `state` (made in shopify scripts/_lib/stock_decisions.py and shop_stockverdict.state_of against `stock_unavailable_share_max`, `stock_unavailable_share_resume` and `stock_pause_on_key_out`) and everything that only explains it (`reason`, `decided_by`, `stock_rule_unconfirmed`, `rules.pause_on_key_out|share_max|share_resume|sources`, the state counts of `summary`) became optional and are documented as deprecated in x-rules; the facts stay required. Kept rather than dropped because meta-ads' reader requires `state` today. Top-level `required` shrank to what the reader needs (`geo`, `scope`, `read`, `verdicts`); `stock_verdict`, `contract`, `summary`, `warnings`, `warning_codes`, `next`, `meta` stay as optional keys the writer prints. Every property gained a one-sentence description; no field was renamed or retyped. Open: the thresholds move to the role (meta: its own stock decisions in place of shopify's four `stock_*` decisions), meta's decode stops requiring `state`, and both sides move to the mark line. Found while checking: meta-ads `_thresholds` (stock_verdict.py:91-94) reads `rules.sources.share_max`, but the writer names that key `rules.sources.unavailable_share_max`, so meta's `confirmed` is always false; moot once the thresholds are meta's own. v0.5.53: the keys described above as deprecated are not: the thresholds stay in the capability as params with defaults that a role may override, and the document writes the values used and their source. Descriptions and x-rules only, no shape changed.",
+  "$id": "stock.verdict-1.schema.json",
+  "title": "stock.verdict/1",
+  "description": "The stock facts of the shop's products for one destination and the option values an ad pins: per product (one listing, one colour, with its `style`), the demand share of its unavailable variants, the share not read, the key option values with no variant left, every variant's units, availability and demand weight, and the basis of the weights. The shop capability computes the facts and a `state` against its params (defaults a role may override); the role that buys traffic decides whether to pause, hold or resume (D4).",
+  "x-contract": "stock.verdict/1",
+  "x-label": "商品库存判定",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "amazon-store:planned",
+    "shopify"
+  ],
+  "x-consumers": [
+    "google:planned",
+    "meta:planned"
+  ],
+  "x-evidence": [
+    "shopify-skill-pack:scripts/compute_stock_verdict.py:33 `shop compute stock-verdict --json` prints the document (shop_stockverdict_read.read)",
+    "shopify-skill-pack:scripts/_lib/shop_stockverdict_read.py:272 writes stock_verdict, contract, geo, scope, read{stock_taken_at, stock_taken_day, orders_through, window}, verdicts, summary, warnings, warning_codes, next, meta",
+    "shopify-skill-pack:scripts/_lib/shop_stockverdict_read.py:257 writes verdicts[].product, style, title, product_type, rules",
+    "shopify-skill-pack:scripts/_lib/shop_stockverdict.py:219 writes verdicts[].state, reason, unavailable_share, unread_share, key_out, basis, variants, queue, decided_by, stock_rule_unconfirmed",
+    "shopify-skill-pack:scripts/_lib/shop_stockverdict.py:135 state_of: `state` out/short/ok from rules.share_max, share_resume and pause_on_key_out (the D4 decision this schema deprecates)",
+    "meta-ads-skill-pack:scripts/_lib/stock_fetch.py:94 runs `openmax-shop compute stock-verdict [--geo] [--product] [--scope] --json` and keeps stdout through `mads import stock-verdict`",
+    "meta-ads-skill-pack:scripts/_lib/stock_verdict.py:104 refuses a document whose `contract` is not stock.verdict/1 (no first-line mark today)",
+    "meta-ads-skill-pack:scripts/_lib/stock_verdict.py:106 requires geo, read, verdicts; :109 read.stock_taken_day and read.stock_taken_at; :112 geo.asked",
+    "meta-ads-skill-pack:scripts/_lib/stock_verdict.py:117 requires verdicts[].product and verdicts[].state in ok/short/out/unknown (reads the deprecated state)",
+    "meta-ads-skill-pack:scripts/_lib/stock_verdict.py:119 reads verdicts[].unavailable_share, key_out[].name|option/value, basis.kind, reason, title, product_type, style",
+    "meta-ads-skill-pack:scripts/_lib/stock_verdict.py:76 reads verdicts[].rules.key_values[].values and rules.key_origin.origin; :93 rules.share_max, share_resume, pause_on_key_out, sources.share_max (as the shop's thresholds, shown on a card)",
+    "meta-ads-skill-pack:scripts/_lib/stock_verdict.py:124 reads scope[].option|name/value, warnings, warning_codes[].code"
+  ],
+  "x-rules": [
+    "D4: `verdicts[].state` is made with the shop capability's params (`stock_unavailable_share_max`, `stock_unavailable_share_resume`, `stock_pause_on_key_out`), each a default a role may override; `rules` writes the values used and `rules.sources` where each came from. Pausing, holding and resuming an ad is the role's decision: it takes `state`, or judges from `unavailable_share`, `unread_share`, `key_out` and `variants` with its own values. `state`, `reason`, `decided_by`, `stock_rule_unconfirmed`, `rules.pause_on_key_out`, `rules.share_max`, `rules.share_resume`, `rules.sources` and the counts of `summary` are optional keys; today's reader (meta-ads `_lib/stock_verdict.decode`) requires `state`.",
+    "`key_values` (which option values make a product unsellable, decided by the client or computed from the size curve, `key_origin`) is a product fact the writer computes `key_out` against; a reader that wants other key values recomputes from `variants[].options` and `available`.",
+    "A stock not read is never out: a variant whose `available` is null counts in `unread_share`, never in `unavailable_share`. A reader treats a product with `unread_share` above 0 as not fully read.",
+    "`variants[].weight` sums to 1 over the variants in scope; `unavailable_share` is the sum of the weights of variants with `available` false, `unread_share` of those with `available` null.",
+    "Mark transition: the base rule is a first line `# stock.verdict/1`. Today the writer prints the document on stdout with no mark and the name in the `contract` key, and the reader checks that key. Until both move, a writer keeps the `contract` key (and writes the mark line once the reader accepts it); a reader accepts a document whose first line is the mark, or whose first line is `{` and whose `contract` is `stock.verdict/1`, and refuses anything else.",
+    "Per (destination asked, scope, product) the newest document by `read.stock_taken_at` wins; a reader ages a document by `read.stock_taken_day`, never by when it fetched it.",
+    "The partition key is the destination asked together with the scope (protocol 3.5), so one never replaces another: exchange/stock.verdict/1/<producer>.<key>/<day>.json. <key> is `geo.asked` in lower case with `-` written `_` (au, au_nsw), or `shop` when it is null; when `scope` is not empty, `_` and the first 8 hex digits of the SHA-256 of its pins follow, each pin written option=value, the pins sorted and joined by a newline, in UTF-8.",
+    "A document narrowed to some products only is not the partition's whole set: it goes where the caller asked (--out), never into the exchange folder."
+  ],
+  "$defs": {
+    "day": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "share": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "option_value": {
+      "type": "object",
+      "required": [
+        "name",
+        "value"
+      ],
+      "properties": {
+        "name": {
+          "description": "The option's name as the product writes it (Color, Size).",
+          "type": "string"
+        },
+        "value": {
+          "description": "The variant's value of that option as the product writes it.",
+          "type": "string"
+        }
+      }
+    },
+    "rules": {
+      "type": "object",
+      "required": [
+        "key_values"
+      ],
+      "properties": {
+        "key_values": {
+          "description": "The option values whose absence makes the product unsellable, as the client decided (`stock_key_values`); empty when none is named.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "option",
+              "values"
+            ],
+            "properties": {
+              "option": {
+                "description": "The option the key values belong to, as the product writes it (Size).",
+                "type": "string"
+              },
+              "values": {
+                "description": "The values of that option whose absence makes the product unsellable.",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "pause_on_key_out": {
+          "description": "Whether a key value with no variant left makes `state` out at once (the capability's `stock_pause_on_key_out`: its params default, which a role may override).",
+          "type": "boolean"
+        },
+        "share_max": {
+          "description": "The unavailable share at or above which `state` is out (the capability's `stock_unavailable_share_max`: its params default, which a role may override).",
+          "type": "number",
+          "minimum": 0.05,
+          "maximum": 1
+        },
+        "share_resume": {
+          "description": "The unavailable share at or below which `state` is ok again (the capability's `stock_unavailable_share_resume`: its params default, which a role may override).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.95
+        },
+        "sources": {
+          "description": "For each rule, where its value came from: `default` (the capability's params default), `product_type` or `shop` (a value set for that level, which replaces the default) or `computed`.",
+          "type": "object",
+          "required": [
+            "key_values",
+            "pause_on_key_out",
+            "unavailable_share_max",
+            "unavailable_share_resume"
+          ],
+          "properties": {
+            "key_values": {
+              "description": "Where the value of `key_values` came from.",
+              "$ref": "#/$defs/source"
+            },
+            "pause_on_key_out": {
+              "description": "Where the value of `pause_on_key_out` came from.",
+              "$ref": "#/$defs/source"
+            },
+            "unavailable_share_max": {
+              "description": "Where the value of `unavailable_share_max` came from.",
+              "$ref": "#/$defs/source"
+            },
+            "unavailable_share_resume": {
+              "description": "Where the value of `unavailable_share_resume` came from.",
+              "$ref": "#/$defs/source"
+            }
+          }
+        },
+        "key_origin": {
+          "description": "Where `key_values` came from: `decision` (the client's; `source` says shop or product_type; `confirmed` false with the label `stated, unconfirmed` when a person stated it and the client has not confirmed it yet: used at once, never a block), `computed` (the smallest set of sizes, biggest seller first, reaching `share` of the units sold in `window_days`, at most `max_sizes`; `basis` is the product or, when it sold too little, the shop; `confirmed` is false and `label` says `computed, unconfirmed`: it feeds the verdict at once, a person's decision replaces it) or `none` (no size option, no sales, or the sales not read: `reason`).",
+          "type": "object",
+          "required": [
+            "origin",
+            "confirmed"
+          ],
+          "properties": {
+            "origin": {
+              "description": "Where the key values came from: `decision` (a person's), `computed` (from the size curve of sales) or `none`.",
+              "type": "string",
+              "enum": [
+                "decision",
+                "computed",
+                "none"
+              ]
+            },
+            "confirmed": {
+              "description": "Whether the client has confirmed the key values.",
+              "type": "boolean"
+            },
+            "label": {
+              "description": "The words the pack shows for the origin, for example `computed, unconfirmed`.",
+              "type": "string"
+            },
+            "source": {
+              "description": "With `decision`: which level decided them, `shop` or `product_type`.",
+              "type": "string"
+            },
+            "basis": {
+              "description": "With `computed`: the sales the size curve was read from, the product, its style or the whole shop.",
+              "type": "string",
+              "enum": [
+                "product",
+                "style",
+                "shop"
+              ]
+            },
+            "window_days": {
+              "description": "With `computed`: the days of sales the size curve was read from.",
+              "type": "integer"
+            },
+            "share": {
+              "description": "With `computed`: the cumulative share of units the key sizes had to reach.",
+              "type": "number"
+            },
+            "max_sizes": {
+              "description": "With `computed`: the most sizes that may be key.",
+              "type": "integer"
+            },
+            "units": {
+              "description": "With `computed`: the units sold in the curve's sales.",
+              "type": "integer"
+            },
+            "reached": {
+              "description": "With `computed`: the cumulative share of units the chosen key sizes reached.",
+              "type": "number"
+            },
+            "reason": {
+              "description": "Why no key value could be computed, when none was.",
+              "type": "string"
+            },
+            "sizes": {
+              "description": "The size curve the choice was made from: every size with its units and share of the group, biggest seller first.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "description": "The size value as the product writes it.",
+                    "type": "string"
+                  },
+                  "units": {
+                    "description": "The units of that size sold in the window.",
+                    "type": "integer"
+                  },
+                  "share": {
+                    "description": "That size's share of the group's units.",
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "source": {
+      "description": "`computed`: no decision names the key values, so they were computed from sales (see `rules.key_origin`): used as they are, never a block.",
+      "type": "string",
+      "enum": [
+        "product_type",
+        "shop",
+        "default",
+        "computed"
+      ]
+    },
+    "decided_by": {
+      "description": "One decision the state was decided by: its key (a decision of `ssot/decision_keys.tsv`), where the value in use came from (`product_type`, `shop`, `threshold_fact`: the client's confirmed `threshold_<name>` fact, `computed` from sales, or `default`, the pack's starting point) and whether it is the client's (`confirmed`).",
+      "type": "object",
+      "required": [
+        "key",
+        "source",
+        "confirmed"
+      ],
+      "properties": {
+        "key": {
+          "description": "The decision key (a decision of the shop pack's `ssot/decision_keys.tsv`).",
+          "type": "string",
+          "enum": [
+            "stock_key_values",
+            "stock_pause_on_key_out",
+            "stock_unavailable_share_max",
+            "stock_unavailable_share_resume"
+          ]
+        },
+        "source": {
+          "description": "Where the value in use came from.",
+          "type": "string",
+          "enum": [
+            "product_type",
+            "shop",
+            "threshold_fact",
+            "computed",
+            "default"
+          ]
+        },
+        "confirmed": {
+          "description": "Whether the value in use is the client's confirmed one.",
+          "type": "boolean"
+        }
+      }
+    },
+    "variant": {
+      "type": "object",
+      "required": [
+        "variant_id",
+        "sku",
+        "options",
+        "stock",
+        "available",
+        "reason",
+        "weight"
+      ],
+      "properties": {
+        "variant_id": {
+          "description": "The shop's variant id.",
+          "type": "string"
+        },
+        "sku": {
+          "description": "The variant's SKU as the shop writes it (may be empty).",
+          "type": "string"
+        },
+        "options": {
+          "description": "The variant's options as the product writes them, in the product's own order, whatever they are called.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/option_value"
+          }
+        },
+        "stock": {
+          "description": "Units available at the locations counted for the geography in the newest stock reading (Shopify's `available`, already net of the units committed to unfulfilled orders); null when not counted (a shop that does not count the variant) or not read.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "open_units": {
+          "description": "The units still to ship on the destination's open orders; information only: Shopify's `available` is already net of them, so they are not taken off again.",
+          "type": "integer"
+        },
+        "refill_units": {
+          "description": "The units at the locations that refill the destination (a delivery profile allows them, they fulfilled none to it in the window while another location did): on the way, lead time unknown, not on hand.",
+          "type": "integer"
+        },
+        "available": {
+          "description": "true: units above zero, or the shop sells on at zero, or the stock is not counted; false: zero units; null: the newest reading holds no row of it (not read, never an out).",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "reason": {
+          "description": "Why the variant is or is not available: `in_stock`, `zero`, `continue` (sells on at zero), `untracked` or `not_read`.",
+          "type": "string",
+          "enum": [
+            "in_stock",
+            "zero",
+            "continue",
+            "untracked",
+            "not_read"
+          ]
+        },
+        "weight": {
+          "description": "The variant's demand weight over the variants in scope; they add up to 1.",
+          "$ref": "#/$defs/share"
+        },
+        "by_location": {
+          "description": "The units at each serving location that holds a level of the variant in the newest stock reading; `stock` is their sum.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "location_id",
+              "units"
+            ],
+            "properties": {
+              "location_id": {
+                "description": "The shop's location id.",
+                "type": "string"
+              },
+              "units": {
+                "description": "The variant's available units at that location in the newest stock reading.",
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "basis": {
+      "description": "How the weights were made. `equal`: every variant weighs the same (reason `few_units`: fewer units sold in the window than `min_units`; `sales_unread`: the geography's sales cannot be told). `history`: the units a variant sold on the days it was in stock, per such day (`per_variant`; a variant never seen in stock has `imputed`: the mean rate). `pooled`: the product of the shares of a variant's option values over the whole product's sales (`imputed`: an option value with no sale that is out everywhere, given the mean share of the values that sold).",
+      "type": "object",
+      "required": [
+        "kind",
+        "window_days",
+        "units",
+        "min_units"
+      ],
+      "properties": {
+        "kind": {
+          "description": "How the demand weights were made: `equal`, `history` or `pooled`.",
+          "type": "string",
+          "enum": [
+            "equal",
+            "history",
+            "pooled"
+          ]
+        },
+        "reason": {
+          "description": "With `equal`: why, `few_units` or `sales_unread`.",
+          "type": "string",
+          "enum": [
+            "few_units",
+            "sales_unread"
+          ]
+        },
+        "window_days": {
+          "description": "The days of sales the weights were made from.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "units": {
+          "description": "Units of the product sold in the window, in the geography.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "min_units": {
+          "description": "The fewest units sold in the window for the weights to come from sales.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "reading_days": {
+          "description": "The days of the window that have a stock reading.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "min_days": {
+          "description": "The fewest stock-reading days for the `history` weights.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "scope_weights": {
+          "description": "`equal` when the variants in scope had no weight of their own and are weighed alike.",
+          "type": "string"
+        },
+        "imputed": {
+          "description": "The option values (or variants) given an imputed weight because they never sold while in stock.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "position": {
+                "description": "The option's position in the product, from 1.",
+                "type": "integer"
+              },
+              "value": {
+                "description": "The imputed option value, case-folded.",
+                "type": "string"
+              }
+            }
+          }
+        },
+        "per_variant": {
+          "description": "With `history`: the evidence per variant id (its in-stock days and units), as the shop pack computes it.",
+          "type": "object"
+        }
+      }
+    },
+    "verdict": {
+      "type": "object",
+      "required": [
+        "product",
+        "style",
+        "title",
+        "product_type",
+        "unavailable_share",
+        "unread_share",
+        "key_out",
+        "basis",
+        "variants"
+      ],
+      "properties": {
+        "product": {
+          "description": "The product's handle: the listing, one colour.",
+          "type": "string"
+        },
+        "style": {
+          "description": "The style the listing belongs to (`catalog/1` `style`): the product's title, or the person's confirmed `style_map`. The colours of one item share it; join anything that rolls up to the item on this, anything that points at one colour page on `product`.",
+          "type": "string"
+        },
+        "title": {
+          "description": "The product's title as the shop writes it.",
+          "type": "string"
+        },
+        "product_type": {
+          "description": "The product type as the shop writes it (may be empty).",
+          "type": "string"
+        },
+        "rules": {
+          "$ref": "#/$defs/rules",
+          "description": "The key option values the facts `key_out` were computed against (`key_values`, `key_origin`) and the pause thresholds `state` was made with (`pause_on_key_out`, `share_max`, `share_resume`), each with where it came from (`sources`)."
+        },
+        "decided_by": {
+          "description": "The rules that decided `state`; empty when `state` is `unknown`.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/decided_by"
+          }
+        },
+        "stock_rule_unconfirmed": {
+          "description": "The keys of `decided_by` whose value is not the client's where another value would change `state`.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "state": {
+          "description": "The capability's call against the thresholds in `rules` (out, short, ok, unknown), made with its params defaults or the role's overrides; what to do with the ads is the role's decision, and a role may judge from the facts (`unavailable_share`, `unread_share`, `key_out`, `variants`) with its own values.",
+          "type": "string",
+          "enum": [
+            "out",
+            "short",
+            "ok",
+            "unknown"
+          ]
+        },
+        "reason": {
+          "description": "Why `state` is what it is (a threshold reason such as `share`, `within_resume`, or a reading reason such as `not_read`, `untracked`, `locations_unconfirmed`).",
+          "type": "string",
+          "enum": [
+            "share",
+            "key_out",
+            "share_and_key_out",
+            "within_resume",
+            "between_resume_and_max",
+            "key_out_not_paused",
+            "untracked",
+            "not_read",
+            "partly_not_read",
+            "locations_unconfirmed",
+            "refill"
+          ]
+        },
+        "queue": {
+          "description": "Present when open orders or refill units were read: `open_units` the units still to ship on the destination's open orders for the unavailable variants in scope, `refill_units` the units at refill locations for them. Reason `refill`: the state is `short` (never `ok`) because units are on the way and nobody waits on an open order.",
+          "type": "object",
+          "properties": {
+            "open_units": {
+              "description": "The units still to ship on the destination's open orders for the unavailable variants in scope.",
+              "type": "integer"
+            },
+            "refill_units": {
+              "description": "The units at refill locations for the unavailable variants in scope (on the way, lead time unknown).",
+              "type": "integer"
+            }
+          }
+        },
+        "unavailable_share": {
+          "description": "The summed demand weight of the unavailable variants in scope.",
+          "$ref": "#/$defs/share"
+        },
+        "unread_share": {
+          "description": "The summed demand weight of the variants in scope whose stock was not read.",
+          "$ref": "#/$defs/share"
+        },
+        "key_out": {
+          "description": "The key option values with no available variant left in scope.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "option",
+              "value"
+            ],
+            "properties": {
+              "option": {
+                "description": "The key option's name.",
+                "type": "string"
+              },
+              "value": {
+                "description": "The key value with no available variant left in scope.",
+                "type": "string"
+              }
+            }
+          }
+        },
+        "basis": {
+          "$ref": "#/$defs/basis"
+        },
+        "variants": {
+          "description": "Every variant in scope with its stock, availability and demand weight: the facts the shares are summed from.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/variant"
+          }
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "geo",
+    "scope",
+    "read",
+    "verdicts"
+  ],
+  "properties": {
+    "stock_verdict": {
+      "description": "The document kind the verb prints, always `shop`.",
+      "type": "string",
+      "enum": [
+        "shop"
+      ]
+    },
+    "contract": {
+      "description": "The contract's name inside the document, `stock.verdict/1`, which today's writer prints and today's reader checks instead of a first-line mark.",
+      "type": "string",
+      "enum": [
+        "stock.verdict/1"
+      ]
+    },
+    "geo": {
+      "description": "The destination judged: what was asked and the locations that stand behind it. Out of stock for a destination means out in EVERY inventory that ships there, so `basis` is `ships` (every active location the shop's delivery profiles say ships there), `override` (the confirmed `market_locations` row for it, with the reason it was given) or `default` (the shop's `catalog_locations`: the whole shop, or the delivery profiles were not read). `geo` is the row or destination that answered it (null when none).",
+      "type": "object",
+      "required": [
+        "asked",
+        "geo",
+        "level",
+        "source",
+        "serving"
+      ],
+      "properties": {
+        "asked": {
+          "description": "The country or region the verdict was asked for (`--geo`), null for the whole shop.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "geo": {
+          "description": "The row or destination that answered the ask, null when none did.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "level": {
+          "description": "The level the destination was answered at: `region`, `country`, `default` or `shop`.",
+          "type": "string",
+          "enum": [
+            "region",
+            "country",
+            "default",
+            "shop"
+          ]
+        },
+        "source": {
+          "description": "Where the serving locations came from: `market_locations`, `catalog_locations` or `delivery_profile`.",
+          "type": "string",
+          "enum": [
+            "market_locations",
+            "catalog_locations",
+            "delivery_profile"
+          ]
+        },
+        "basis": {
+          "description": "How `serving` was chosen: `ships`, `override` or `default` (see above).",
+          "type": "string",
+          "enum": [
+            "ships",
+            "override",
+            "default"
+          ]
+        },
+        "shipping": {
+          "description": "`read`: the shop's delivery profiles are in the database; `unread`: they were not read (the read_shipping scope), so no location is known to ship anywhere.",
+          "type": "string",
+          "enum": [
+            "read",
+            "unread"
+          ]
+        },
+        "override": {
+          "description": "With `basis` override: where the confirmed `market_locations` came from and the reason it was given with; null otherwise.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "source": {
+              "description": "Where the confirmed `market_locations` row came from.",
+              "type": "string"
+            },
+            "reason": {
+              "description": "The reason the override was given with.",
+              "type": "string"
+            }
+          }
+        },
+        "serving": {
+          "description": "The locations counted, each with its units in the newest stock reading on active variants.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "location_id",
+              "name"
+            ],
+            "properties": {
+              "location_id": {
+                "description": "The shop's location id.",
+                "type": "string"
+              },
+              "name": {
+                "description": "The location's name as the shop writes it.",
+                "type": "string"
+              },
+              "units": {
+                "description": "The location's units on active variants in the newest stock reading.",
+                "type": "integer"
+              },
+              "tag": {
+                "description": "What the fulfilment history says of the location for this destination: `ships` (it fulfilled units to it in `fulfilment.days`), `refill` (a profile allows it, it fulfilled none while another location did: not on hand), `allowed-only` (a profile allows it and nobody fulfilled the destination: counted); `override` / `default` with those bases.",
+                "type": "string",
+                "enum": [
+                  "ships",
+                  "refill",
+                  "allowed-only",
+                  "override",
+                  "default"
+                ]
+              },
+              "counted": {
+                "description": "Whether its units are stock on hand for the destination: every tag but `refill`.",
+                "type": "boolean"
+              },
+              "fulfilled_units": {
+                "description": "The units it fulfilled to the destination in `fulfilment.days`.",
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "fulfilment": {
+          "description": "The fulfilment history the tags are read from: the shop days, whether any orders reading carried its shipments (`read`; false: nothing here is evidence) and the units fulfilled to the destination by every location.",
+          "type": "object",
+          "properties": {
+            "days": {
+              "description": "The days of fulfilment history read.",
+              "type": "integer"
+            },
+            "from": {
+              "description": "The first day of the fulfilment window.",
+              "type": "string"
+            },
+            "to": {
+              "description": "The last day of the fulfilment window.",
+              "type": "string"
+            },
+            "read": {
+              "description": "Whether any orders reading carried shipments; false means the tags are no evidence.",
+              "type": "boolean"
+            },
+            "units": {
+              "description": "The units fulfilled to the destination in the window, all locations together.",
+              "type": "integer"
+            }
+          }
+        },
+        "left_out": {
+          "description": "With an override: the locations that ship to the destination, hold stock and are not in `serving` (not counted), by units; empty otherwise.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "location_id",
+              "name",
+              "units"
+            ],
+            "properties": {
+              "location_id": {
+                "description": "The shop's location id.",
+                "type": "string"
+              },
+              "name": {
+                "description": "The location's name as the shop writes it.",
+                "type": "string"
+              },
+              "units": {
+                "description": "The location's units on active variants in the newest stock reading.",
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "scope": {
+      "description": "The option values the verdict was asked for (an ad's pins), names and values case-folded; empty: the whole product.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "option",
+          "value"
+        ],
+        "properties": {
+          "option": {
+            "description": "The pinned option's name, case-folded.",
+            "type": "string"
+          },
+          "value": {
+            "description": "The pinned value, case-folded.",
+            "type": "string"
+          }
+        }
+      }
+    },
+    "read": {
+      "description": "The readings the facts rest on: the newest stock reading, the orders reading and the demand window.",
+      "type": "object",
+      "required": [
+        "stock_taken_at",
+        "stock_taken_day",
+        "orders_through",
+        "window"
+      ],
+      "properties": {
+        "stock_taken_at": {
+          "description": "When the newest stock reading was taken (UTC); null when none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stock_taken_day": {
+          "description": "The shop day of the newest stock reading; null when none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "orders_through": {
+          "description": "How far the orders reading reaches (UTC); null when none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "window": {
+          "description": "The days the demand weights are made from: the shop's days, ending yesterday; `unread_days` of them have no orders reading that covers them.",
+          "type": "object",
+          "required": [
+            "from",
+            "to",
+            "days",
+            "unread_days"
+          ],
+          "properties": {
+            "from": {
+              "description": "The first day of the demand window.",
+              "$ref": "#/$defs/day"
+            },
+            "to": {
+              "description": "The last day of the demand window (yesterday).",
+              "$ref": "#/$defs/day"
+            },
+            "days": {
+              "description": "The days of the demand window.",
+              "type": "integer"
+            },
+            "unread_days": {
+              "description": "The days of the window no orders reading covers.",
+              "type": "integer"
+            }
+          }
+        }
+      }
+    },
+    "verdicts": {
+      "description": "One entry per product judged (per handle, one colour), with its stock facts.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/verdict"
+      }
+    },
+    "summary": {
+      "description": "Counts over the entries.",
+      "type": "object",
+      "required": [
+        "products"
+      ],
+      "properties": {
+        "products": {
+          "description": "How many products have an entry.",
+          "type": "integer"
+        },
+        "out": {
+          "description": "How many entries have `state` out.",
+          "type": "integer"
+        },
+        "short": {
+          "description": "How many entries have `state` short.",
+          "type": "integer"
+        },
+        "ok": {
+          "description": "How many entries have `state` ok.",
+          "type": "integer"
+        },
+        "unknown": {
+          "description": "How many entries have `state` unknown.",
+          "type": "integer"
+        },
+        "out_of_scope": {
+          "description": "Active products with no variant in the scope.",
+          "type": "integer"
+        },
+        "keys_computed": {
+          "description": "How many verdicts use computed, unconfirmed key sizes.",
+          "type": "integer"
+        },
+        "rule_unconfirmed": {
+          "description": "How many `out` or `short` verdicts rest on a value the client has not confirmed (`stock_rule_unconfirmed` not empty).",
+          "type": "integer"
+        }
+      }
+    },
+    "warnings": {
+      "description": "The writer's warnings in words.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "warning_codes": {
+      "description": "The writer's warnings as message codes with their parameters.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "description": "The message code of one warning.",
+            "type": "string"
+          }
+        }
+      }
+    },
+    "next": {
+      "description": "Commands that would make the reading better (pull, ingest), empty when none.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "meta": {
+      "description": "The writer's run metadata (window, sources, skill pack version), as the kit writes it.",
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+}

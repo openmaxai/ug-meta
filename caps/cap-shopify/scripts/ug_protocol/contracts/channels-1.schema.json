@@ -1,0 +1,475 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "channels-1.schema.json",
+  "title": "channels/1",
+  "description": "What a channel (a placement a creative is shown in) asks of a creative, declared by the channel role that runs it: one row per size of a channel (ratio, pixels, file size, video length, sound, cover, AI label), one row per safe-zone box of a size, and one row per text field of a copy placement, each with the confidence of the number, its source and the day it was seen; and one row per review rule or ad policy of the platform (policies), with the page it was read on and how sure the reading is.",
+  "$comment": "Channel roles publish placement requirements for creative consumers. Interim rows cover channels whose roles do not yet publish.",
+  "type": "object",
+  "x-contract": "channels/1",
+  "x-label": "各版位对创意的要求",
+  "x-status": "agreed",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "amazon:planned",
+    "google:planned",
+    "meta",
+    "qianchuan:planned",
+    "tencent:planned"
+  ],
+  "x-consumers": [
+    "adcopy",
+    "asset",
+    "image",
+    "image-recipes:planned",
+    "video"
+  ],
+  "x-rules": [
+    "A channel is a placement a creative is shown in, id <platform>_<placement>; one platform can be many channels (demo_feed, demo_stories, demo_reels). A reader folds - to _.",
+    "The channel role that runs a channel declares its rows (one document per role); a capability reads them and never keeps its own copy of a platform's numbers.",
+    "A channels row is one size of one channel: (channel, size) is unique. demo_reels has a 9x16 picture row and a 9x16v video row; a channel that takes three ratios has three rows.",
+    "A zones row belongs to an existing (channel, size); (channel, size, zone) is unique. A box is fractions of the frame, x0,y0,x1,y1, each from 0 to 1 with x0 below x1 and y0 below y1; a pack that wants margins derives four bands from the boxes.",
+    "A copy row is one text field of one copy placement: (placement, field) is unique; a channels row's copy_placement names a placement that has copy rows in the same document (or, during the move, in the copy capability's own table). min_count is not above max_count and min_chars not above max_chars; a hard limit blocks, a recommended one warns; a field nobody sourced has no numbers and is not checked.",
+    "confidence is documented only for the platform's own page; a third-party number is vendor or working, never documented. Every row but unsourced names its source.",
+    "A video row may hold min_s, max_s, warn_s (min_s not above warn_s not above max_s), audio_required and cover_max_kb; a picture row holds none of them.",
+    "ai_label says what the platform or the market's law requires; a stricter rule of the client's is the role's brief, not this field.",
+    "Pack decisions (crop minimums, text band height, jpeg quality), operator linkage (report names, code fields, money units) and a client's own limits are not rows of this contract.",
+    "A policies row is one rule of the platform's review or ad policy: id is unique in the document; market and category narrow where it applies (* for every market or category); claim_types, when present, names claim types of the shared vocabulary (vocab/claim-types.jsonld), and a row without it is not limited to a type of claim. How far a claim type may block is the vocabulary's (blockLevel), not the row's: no policies row blocks on its own.",
+    "policies confidence is sourced (read on the platform's or regulator's own page), practice (an agency's or tool vendor's word, or our judgment: a lead, not a rule) or reverify (the page could not be read or sources disagree: check in a browser). page_date is the page's own date when it shows one; seen_on is the day the row was checked.",
+    "Move (section 12.4): until the channel role writes policies, a capability keeps its rules as its own JSON with a JSON Schema, every row with its source (video's platform_rules.tsv, copy's meta_rules.tsv), and deletes them once the role writes them; meta is the first role to write policies.",
+    "Interim rows: until a channel role hands out channels/1 for Douyin/Qianchuan or for WeChat Channels (视频号), the protocol carries them in contracts/interim/channels-1.cn-video.json, one channels/1 document vendored with the copy; a capability reads it there beside the newest documents of the exchange folder. A channel role's document replaces every interim row of the channels it names; when the role hands them out, the protocol removes those rows, and the file with the last of them. No role that must not name a platform writes them.",
+    "A later version only adds keys; a reader ignores a key it does not know. The content's version is the producer's own commit plus each row's seen_on."
+  ],
+  "required": [
+    "producer",
+    "produced_at",
+    "channels"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document (its CLI word): the channel role that runs these channels.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written: ISO 8601 with its zone.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    },
+    "channels": {
+      "description": "One row per size of a channel.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "channel",
+          "size",
+          "medium",
+          "ratio",
+          "confidence",
+          "seen_on"
+        ],
+        "properties": {
+          "channel": {
+            "description": "The channel id, <platform>_<placement> (lower case, digits, underscore; never reused, never renamed).",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "size": {
+            "description": "The size of the channel this row is about (9x16 for a picture, 9x16v for a video of that ratio).",
+            "type": "string",
+            "minLength": 1
+          },
+          "medium": {
+            "description": "What is shown.",
+            "type": "string",
+            "enum": [
+              "picture",
+              "video"
+            ]
+          },
+          "ratio": {
+            "description": "Width to height, W:H.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[0-9]+:[0-9]+$"
+          },
+          "ratio_tol": {
+            "description": "How far the ratio may be off, as a fraction of the ratio (0.02 is 2 percent).",
+            "type": "number",
+            "minimum": 0
+          },
+          "min_w": {
+            "description": "The smallest width in pixels the channel accepts.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "min_h": {
+            "description": "The smallest height in pixels the channel accepts.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "rec_w": {
+            "description": "The recommended width in pixels.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "rec_h": {
+            "description": "The recommended height in pixels.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "max_mb": {
+            "description": "The largest file in megabytes.",
+            "type": "number",
+            "minimum": 0
+          },
+          "min_s": {
+            "description": "Video only: the shortest length in seconds the channel takes.",
+            "type": "number",
+            "minimum": 0
+          },
+          "max_s": {
+            "description": "Video only: the longest length in seconds the channel takes.",
+            "type": "number",
+            "minimum": 0
+          },
+          "copy_placement": {
+            "description": "The copy placement this channel's text goes to: a `placement` of this document's `copy` rows (or, until the channel role declares them, of the copy capability's own placements table).",
+            "type": "string",
+            "minLength": 1
+          },
+          "confidence": {
+            "description": "How the number is known: documented (the platform's own page), vendor (a tool vendor or practitioner), working (a number the pack chose, said so) or unsourced.",
+            "$ref": "#/$defs/confidence"
+          },
+          "source": {
+            "description": "Where the number was read: a page address or a document name, so a reader can ask again.",
+            "type": "string",
+            "minLength": 1
+          },
+          "seen_on": {
+            "description": "The day the number was read, YYYY-MM-DD.",
+            "$ref": "#/$defs/date"
+          },
+          "note": {
+            "description": "A word for a reader.",
+            "type": "string",
+            "minLength": 1
+          },
+          "warn_s": {
+            "type": "number",
+            "description": "Video only: a shorter length above which some placements of the channel do not take the video (a warning line under max_s).",
+            "minimum": 0
+          },
+          "audio_required": {
+            "type": "boolean",
+            "description": "Video only: true when the channel requires a sound track, false when sound is optional."
+          },
+          "cover_max_kb": {
+            "type": "number",
+            "description": "Video only: the largest cover image the channel takes, in kilobytes.",
+            "minimum": 0
+          },
+          "containers": {
+            "type": "array",
+            "description": "The file types the channel takes (mp4, mov, jpg, png ...), lower case.",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "ai_label": {
+            "type": "string",
+            "enum": [
+              "none",
+              "burned",
+              "declared",
+              "burned+declared"
+            ],
+            "description": "What the platform (or the law of the market the channel runs in, named in source) requires of AI-made content: nothing, a label burned into the picture, a declaration at upload, or both."
+          }
+        }
+      }
+    },
+    "zones": {
+      "description": "One row per safe-zone box of a size (what the interface covers).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "channel",
+          "size",
+          "zone",
+          "box",
+          "confidence",
+          "seen_on"
+        ],
+        "properties": {
+          "channel": {
+            "description": "The channel id, <platform>_<placement> (lower case, digits, underscore; never reused, never renamed).",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "size": {
+            "description": "The size of the channel this row is about, the pack's own spelling (9x16 for a picture, 9x16v for a video of that ratio).",
+            "type": "string",
+            "minLength": 1
+          },
+          "zone": {
+            "description": "The name of the covered area (top, bottom, left, right, caption, buttons...).",
+            "type": "string",
+            "minLength": 1
+          },
+          "box": {
+            "description": "The box as fractions of the frame: x0, y0, x1, y1.",
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "confidence": {
+            "description": "How the number is known: documented (the platform's own page), vendor (a tool vendor or practitioner), working (a number the pack chose, said so) or unsourced.",
+            "$ref": "#/$defs/confidence"
+          },
+          "source": {
+            "description": "Where the box was read.",
+            "type": "string",
+            "minLength": 1
+          },
+          "seen_on": {
+            "description": "The day the box was read, YYYY-MM-DD.",
+            "$ref": "#/$defs/date"
+          },
+          "note": {
+            "description": "A word for a reader.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "copy": {
+      "type": "array",
+      "description": "One row per text field of a copy placement: how many texts it takes and how long each may be.",
+      "items": {
+        "type": "object",
+        "required": [
+          "placement",
+          "field",
+          "confidence",
+          "seen_on"
+        ],
+        "properties": {
+          "placement": {
+            "type": "string",
+            "description": "The copy placement id, <platform>_<placement> (lower case, digits, underscore; never reused, never renamed); a channel row names it in copy_placement.",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "field": {
+            "type": "string",
+            "description": "The text field of the placement (headline, description, primary_text, path, business_name, on_media ...).",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "min_count": {
+            "type": "integer",
+            "description": "The fewest texts of this field the placement asks for.",
+            "minimum": 0
+          },
+          "max_count": {
+            "type": "integer",
+            "description": "The most texts of this field the placement takes.",
+            "minimum": 0
+          },
+          "min_chars": {
+            "type": "integer",
+            "description": "The shortest advised length of one text, counted by min_count_rule (else count_rule).",
+            "minimum": 0
+          },
+          "max_chars": {
+            "type": "integer",
+            "description": "The longest length of one text, counted by count_rule.",
+            "minimum": 0
+          },
+          "limit_kind": {
+            "type": "string",
+            "enum": [
+              "hard",
+              "recommended"
+            ],
+            "description": "Whether max_chars is a hard limit (the platform refuses or cuts the text) or a recommendation (it reads worse)."
+          },
+          "count_rule": {
+            "type": "string",
+            "enum": [
+              "chars",
+              "google_cjk2",
+              "width2",
+              "utf8_bytes"
+            ],
+            "description": "How a text's length is counted: chars one per character; google_cjk2 every double-width character as 2, as the platform states; width2 the same sum where no page states it (a recorded judgment); utf8_bytes the text's length in UTF-8 bytes (a Chinese character is 3), as the platform states."
+          },
+          "min_count_rule": {
+            "type": "string",
+            "enum": [
+              "chars",
+              "google_cjk2",
+              "width2",
+              "utf8_bytes"
+            ],
+            "description": "How the advised minimum is counted when it differs from count_rule."
+          },
+          "confidence": {
+            "description": "How the number is known: documented (the platform's own page), vendor, working or unsourced.",
+            "$ref": "#/$defs/confidence"
+          },
+          "source": {
+            "type": "string",
+            "description": "Where the limit was read: a page address or a document name, so a reader can ask again.",
+            "minLength": 1
+          },
+          "seen_on": {
+            "description": "The day the limit was read, YYYY-MM-DD.",
+            "$ref": "#/$defs/date"
+          },
+          "note": {
+            "type": "string",
+            "description": "A word for a reader (what the page leaves unsaid, a retired field).",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "policies": {
+      "type": "array",
+      "description": "One row per review rule or ad policy of the platform: what it forbids or asks, where it applies, which claim types it concerns, and the page it was read on.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "market",
+          "category",
+          "text",
+          "source",
+          "seen_on",
+          "confidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The rule id, unique in the document and kept from the source table (mr01, PR001 ...); never reused.",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+          },
+          "market": {
+            "type": "string",
+            "description": "The market the rule applies in, an ISO 3166-1 alpha-2 code in upper case (CN, BR ...), or * for every market the channel runs in.",
+            "pattern": "^([A-Z]{2}|\\*)$"
+          },
+          "category": {
+            "type": "string",
+            "description": "The product category the rule is for (cosmetics ...), lower case, or * for every category.",
+            "minLength": 1,
+            "pattern": "^([a-z][a-z0-9_]*|\\*)$"
+          },
+          "claim_types": {
+            "type": "array",
+            "description": "The claim types the rule concerns: notations of the shared claim-type vocabulary (vocab/claim-types.jsonld: effect, body_shaping, before_after ...). Absent when the rule is not limited to a type of claim.",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            }
+          },
+          "kind": {
+            "type": "string",
+            "description": "What the rule looks at: word (a listed word or phrase), claim (what the ad asserts), picture (what is shown), document (a paper the advertiser must hold or file) or placement (where or how the ad may run).",
+            "enum": [
+              "word",
+              "claim",
+              "picture",
+              "document",
+              "placement"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "The rule's own name on the page (Health and Wellness ...) or the page's title.",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "description": "The rule as the platform states it: a short quote of the page, or the wording its rejection gives; in the page's language.",
+            "minLength": 1
+          },
+          "applies_to": {
+            "type": "string",
+            "description": "A word for a reader when the rule is narrower than market and category (wrinkle products, an ad that uses a known person ...).",
+            "minLength": 1
+          },
+          "source": {
+            "type": "string",
+            "description": "The address of the page the rule was read on, so a reader can read it again.",
+            "minLength": 1,
+            "pattern": "^https?://"
+          },
+          "page_date": {
+            "description": "The page's own date (its version or last-updated day), YYYY-MM-DD; absent when the page shows none.",
+            "$ref": "#/$defs/date"
+          },
+          "seen_on": {
+            "description": "The day the rule was checked against the page, YYYY-MM-DD.",
+            "$ref": "#/$defs/date"
+          },
+          "confidence": {
+            "description": "How the rule is known: sourced (the platform's or regulator's own page was read), practice (an agency's or vendor's word, or our judgment) or reverify (the page could not be read, or sources disagree).",
+            "$ref": "#/$defs/policy_confidence"
+          },
+          "note": {
+            "type": "string",
+            "description": "A word for a reader (the item number on the page, what the page leaves unsaid).",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "confidence": {
+      "description": "How the number is known: documented (the platform's own page), vendor (a tool vendor or practitioner), working (a number the pack chose, said so) or unsourced.",
+      "type": "string",
+      "enum": [
+        "documented",
+        "vendor",
+        "working",
+        "unsourced"
+      ]
+    },
+    "policy_confidence": {
+      "description": "How a policies row is known: sourced (the platform's or regulator's own page was read), practice (an agency's or vendor's word, or our judgment: a lead, never a rule) or reverify (the page could not be read, or sources disagree: check in a browser).",
+      "type": "string",
+      "enum": [
+        "sourced",
+        "practice",
+        "reverify"
+      ]
+    }
+  },
+  "x-evidence": [
+    "ug/roles/paid-media/meta:scripts/adrun/cli.py:313-315 `export channels/1` writes scripts/adrun/channels.json (producer, channels[channel, size, medium, ratio, copy_placement, confidence, source, seen_on], copy[placement, field, min_count, max_count, min_chars, max_chars, limit_kind, count_rule, confidence, source, seen_on]) with produced_at; it passes this schema",
+    "ug/capabilities/adcopy:scripts/adcopy_lib/check.py:20-29 reads the newest channels/1 of each channel role: channels[].channel and copy_placement, copy[] rows by (placement, field)"
+  ]
+}

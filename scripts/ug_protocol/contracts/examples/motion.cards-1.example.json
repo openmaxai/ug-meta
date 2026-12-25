@@ -1,0 +1,52 @@
+# motion.cards/1
+{
+  "producer": "video",
+  "produced_at": "2026-12-22T10:00:00+08:00",
+  "form": "held",
+  "proves": {
+    "size": "大小",
+    "opening": "开合"
+  },
+  "cards": [
+    {
+      "id": "open_close",
+      "proves": [
+        "opening"
+      ],
+      "start_frame": "The product closed in one hand, its clasp in view",
+      "action": "Opens it with the other hand, then closes it",
+      "camera": "Close-up, still",
+      "avoid": "The hand covering the clasp",
+      "seen": "The clasp opened and closed once, its shape kept",
+      "status": "tested",
+      "usable": true,
+      "tried_with_generate": true
+    },
+    {
+      "id": "beside_cup",
+      "proves": [
+        "size"
+      ],
+      "start_frame": "The product in the hand next to a cup",
+      "action": "Sets it down beside the cup",
+      "camera": "Medium shot, still",
+      "avoid": "A change of size between frames",
+      "seen": "Not tried yet",
+      "status": "untested",
+      "usable": false,
+      "tried_with_generate": false
+    }
+  ],
+  "rules": [
+    "One movement a shot"
+  ],
+  "warnings": [
+    {
+      "code": "no_motion_tested",
+      "params": {
+        "proves": "size",
+        "form": "held"
+      }
+    }
+  ]
+}

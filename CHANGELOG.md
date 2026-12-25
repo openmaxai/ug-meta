@@ -1,5 +1,77 @@
 # Changelog
 
+## [0.26.1] - 2026-12-25
+
+- A new ad, also a catalog ad, is read back from Meta once after it is made. Where it is not set up the way it should be (it leads to an app or the Meta shop, a wrong button, no tracking), the client is told which ad and what. Nothing is stopped or made again for it.
+- The console's table of how ads are set up now also counts an ad that does not say "the web only": Ads Manager shows "App" as where such an ad leads. `edit AD ... --set website_only=true` puts them right; before, it answered `same` for some of them.
+- When a country has too few orders to tell the weekdays apart, the console says so. It used to say the days were set by past results.
+- The picture and video packs that come with this one work once installed. In 0.26.0 they do not start, though the installation says it went well.
+- The shop pack that comes with this one can read the shop through the host's own connection, without files of another pack.
+
+Host action: none
+
+## [0.26.0] - 2026-12-23
+
+- Sales (`openmax-meta promo`). Three weeks ahead the morning message asks whether the client runs one. The pack says what earlier sales did and what this one may cost, and the client names the total and, if they want, a target. Nothing opens and no money is added without the client's yes.
+- How the money of a sale moves: the day before, the pack lays down at Meta how much more than the ordinary budget each day gets, and writes the sale's start and end on its ads. Meta adds the money, takes it away again and stops the ads by itself. Only in the morning, from the days that are over, the days left are worked out anew; the run every three hours adds what is missing and changes no amount. An account that cannot have this gets the day's amount written once a day.
+- Ad texts: the client's own words come first, word for word, then those we wrote and the client said yes to, up to the five bodies, five titles and five descriptions Meta takes. The page of each product in the client's knowledge base is the one place they are kept; the client may change it. A text may be for some countries only, or until a day. The pack keeps no copy of its own: `openmax-meta import adcopy.proposals/1` is gone, and an old `texts.json` is no longer read.
+- Ads that run can get the texts their product has now: `openmax-meta edit AD ... --set texts=true`, on the client's yes. Number, picture, link and switch stay; the post is new.
+- One product without a usable text no longer keeps the ads of the others from being made. A text of the client's that no ad can carry is asked about on the console.
+- During a sale the campaign's own spending limit is what was spent before it plus the total. Without an ad of the sale that passed review, no money is added.
+- When people click but a step on the way to an order stopped working, the client is told at once. The country is paused only where they allowed that beforehand, and goes on when they say it is mended (`promo fixed`).
+- The client is told by day when a country suddenly spends very fast, stops spending, or spends several orders' worth without one order. Nothing is stopped for it.
+- The console lists creatives people have seen too often, and the products Meta refuses in the catalog with its reasons. Both only inform.
+- When Meta takes an ad but leaves out its 9:16, the console says so.
+- A note in the client's library that asks for a creative to stop holds for good, also after the creative it came with was replaced, and also in an hour when the library's list cannot be read.
+- `export channels/1` names its file by the day here, not by the UTC day.
+- `SKILL.md`: ask for the original of a file that is too small; the old ad stops only once the new one runs; fetch the shop's data again before saying it does not have a product.
+- `SKILL.md` is a quarter as long: the longer procedures (setting up, pictures, texts, changing ads, sales, the console) are in `guide/`, one file each, read only when needed. No procedure changed.
+- The client's Asset Library is the one way pictures and videos come in. `doctor` is not ready while it is not connected (`library` in the settings), and the round says so; before, files waited there and nobody was told. The rest of the round goes on. What an earlier pack left in the creatives folder is still read.
+- A creative of the Asset Library whose note (`sources.json`) names another creative is left out and reported, as one in the creatives folder already was. Before, its ad was made without what the note says, such as that AI made the picture.
+- Creative delivery notes with the wrong contract mark are reported as unreadable. Asset Library creatives with unreadable notes are skipped when creating ads. Notes with the correct mark and older notes without a mark can still be read.
+- What the console says of products, creatives and ad texts (good, bad, too early, people want it, worth a try) and which of these it asks the client about is now judged by the service the budgets already use. The pack sends numbers only, no names, and carries the words. The same results give the same verdicts as before.
+- When the service does not answer, the console shows the numbers with 没判 where a verdict would be, never good or bad, and the morning message does not say that there is nothing to decide. Budgets, monthly caps and stopped ads do not depend on it.
+- The notes on the console, `SKILL.md` and older entries of this file say what is looked at, no longer the numbers behind it.
+- `doctor --live` also asks the service for a verdict (`verdicts`), so it shows when the budgets are answered and the console is not.
+- Releases use engine v0.13.0, always check for internal Git addresses, and ship without `pyproject.toml` or `uv.lock`.
+
+Host action: before upgrading, run `openmax-meta texts --json` and keep what it prints: after it, that command reads the pages. Upgrade, with `cap-adcopy` 0.9.0 and `cap-kb` 0.6.1. Then, also on a host that did it before, `openmax-meta export channels/1 --json` and `openmax-adcopy import channels/1 PATH --json`: the new file says how long a text of the client's own may be; with the old one adcopy refuses theirs at the shorter length of ours. Then the texts kept go on the pages once, as `SKILL.md` of `cap-adcopy` says; until `openmax-adcopy export adcopy.proposals/1 --agreed` hands them over, no new ad is made and everything else goes on. Let the host read `host.json` again: there is a third scheduled task, `promo`, every three hours, day and night. It does nothing while no sale is set. A host whose settings have no `library`: `doctor` is no longer ready and the operator gets one message; connect it as `guide/setup.md`, "The Asset Library is not connected", says, after `autoopen off` where new ads open by themselves. Last, `openmax-meta doctor --live`: `core` and `verdicts` are to be ok. If `verdicts` is not, the console says 没判 and everything else runs on: report what it says. If it says that the key of the budget service is missing, set it in the pack's folder: `python3 scripts/host.py connections set UG_MCP_KEY_META --stdin`.
+
+## [0.25.0] - 2026-12-23
+
+- 升级引擎和随包能力，安装名改为 `ug-meta`，声明旧安装名 `meta` 用于迁移。
+
+Host action: 新主机直接安装 `ug-meta`。已经装着 `meta` 的主机先别装 `ug-meta`，否则两个组件会各自运行。换装另行安排。
+
+## [0.24.2] - 2026-12-23
+
+- When a stock rule names an option other than size or colour, stock verdicts older than 26 hours are no longer used: that round neither stops nor opens anything and says so, as it already did for an old product list.
+- The console no longer says a product is not running when only an ad made by hand runs in its ad set.
+- `SKILL.md`: how to answer who paused something, and open the console link once as the client would before it is sent.
+
+Host action: none beyond the upgrade.
+
+## [0.24.1] - 2026-12-23
+
+- Releases now go to GitHub `openmaxai/ug-meta` only; `zylos-ug/meta` stays at 0.24.0. Nothing in the pack itself changes: commands, settings, install name and data folder are the same.
+
+Host action: none. An installed pack keeps running.
+
+## [0.24.0] - 2026-12-23
+
+- An ad made of one 9:16 alone, which shows in Stories and Reels only, can now be given the 4:5 the client said yes to: `openmax-meta edit AD ... --set feed=true`. The feeds then show the 4:5, Stories and Reels go on with the 9:16. Same rules as for adding a 9:16: only an accepted file, one ad first, a paused ad stays paused, no second ad is made of it.
+- A video ad whose cover Meta stores again under its own number is no longer taken for a failed change.
+
+Host action: none beyond the upgrade. Nothing changes on running ads by itself.
+
+## [0.23.0] - 2026-12-23
+
+- A missing 9:16 is now added to the ad that already runs, instead of a second ad beside it: `openmax-meta edit AD ... --set tall=true`. Only a file the client said yes to is used. The ad keeps its number, texts, link and results in Ads Manager; it gets a new post, so public likes and comments start again and Meta reviews it. One ad first, the others when that one runs again. An ad a person paused stays paused.
+- `openmax-meta check` says which ads already show a file (`ads`).
+- New files from the client are one more ad unless the client says they replace one, in every country that sells the product unless the client names one.
+
+Host action: none beyond the upgrade. Nothing changes on running ads by itself.
+
 ## [0.22.0] - 2026-12-22
 
 - New, off until the client turns it on: the client names a product and asks for new pictures, and the pack orders them from the picture-making role (`creative` verb). It follows each order: the morning message says how many came, how many will not come and why. Ads of ordered pictures are made paused, also when new ads turn on by themselves. Pictures only.
@@ -72,7 +144,7 @@ Host action: install or upgrade `cap-adcopy` to 0.4.0 or later. Ads that exist s
 
 ## [0.16.0] - 2026-12-17
 
-- The console's creatives view shows carts and checkouts next to orders: for all ads together on top, and on every creative, how many and what each one cost. A creative that gets them cheaply is worth making more of even before it has orders enough: at least 5 carts or 3 checkouts in the last 28 days, each at no more than the country's average and than the lowest return allows.
+- The console's creatives view shows carts and checkouts next to orders: for all ads together on top, and on every creative, how many and what each one cost. A creative that gets them cheaply is worth making more of even before it has orders enough: enough carts or checkouts in the last 28 days, each at no more than the country's average and than the lowest return allows.
 - The creatives stand in groups that say what to do: 已经赚钱，照着多做; 有人想买、单还少，也照着多做; 有人想买，钱没回来 (look at the product page, the price and the shipping first); 换掉; 还看不出. 最好的创意 on the first page and the comparison of video and picture go by the same groups. Catalog ads are with the products, no longer among the creatives.
 - A shop that is new: before there are 20 orders, what an order is worth is taken from the prices of the advertised products. While the whole account has no order in 28 days, nothing is called bad and the console asks for one thing, a test order, to see whether orders are counted at all.
 - The tables in the log have carts and checkouts too.
@@ -82,8 +154,8 @@ Host action: none beyond the upgrade. The page shows this from the next morning 
 
 ## [0.15.0] - 2026-12-16
 
-- Every morning each country's daily money goes one step up (a fifth more), one step down (back by the same), or stays, by the return of its last 7 days against the target; 14 days when 7 are too few. Never more than two steps from the normal amount either way, and three days' rest after a move. The morning report decides and the day's first round writes it. This replaces the Tuesday check, which only offered a raise.
-- The month's amount is still changed by the client only. When what is left does not last, it is spread over the days that are left, so the ads run to the last day. The client is asked for a fifth more, at most once a month and country, only when a good country is held back by it; or whether to stop a country that has been on the lowest step for 14 days and is still under the lowest return.
+- Every morning each country's daily money goes one step up, one step down, or stays, by the return of its last days against the target. It never goes far from the normal amount, and rests for some days after a move. The morning report decides and the day's first round writes it. This replaces the Tuesday check, which only offered a raise.
+- The month's amount is still changed by the client only. When what is left does not last, it is spread over the days that are left, so the ads run to the last day. The client is asked for more, at most once a month and country, only when a good country is held back by it; or whether to stop a country that has been on the lowest step for long and is still under the lowest return.
 - New optional setting `target_roas`: the return the money goes up and down by. Without it: 2, or `stop_roas` when that is higher. `stop_roas` stays the line ads are stopped at; the console now calls it 最低回报, and the target 目标.
 - The console's countries view shows for each country today's amount and why, the step it is on, the week, the month and the last moves.
 
@@ -174,7 +246,7 @@ Host action: none beyond the upgrade. The first round after it reads the year ag
 ## [0.9.0] - 2026-12-14
 
 - Every Tuesday the morning report shows each country's last 14 days: spend against plan, orders, return, carts and checkouts, and the month so far.
-- It offers to raise a country's month by a fifth only when all of these hold: at least 10 orders, sales at least twice the spend, at least 90% of the plan spent, and the amount unchanged for 14 days. The client's yes is the usual `budget` order; the pack changes nothing by itself and never offers a cut.
+- It offers to raise a country's month only when there are orders enough, the sales are well over the spend, the plan was really spent, and the amount has been unchanged for some time. The client's yes is the usual `budget` order; the pack changes nothing by itself and never offers a cut.
 
 Host action: none beyond the upgrade. The check is part of Tuesday's report. No raise is offered in the first 14 days after the upgrade: since when each amount has held is only counted from then.
 

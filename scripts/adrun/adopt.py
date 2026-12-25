@@ -2,7 +2,6 @@
 made is known by its number from then on: no ad is made twice, none is switched or renamed for being taken over."""
 
 import fcntl
-import hashlib
 import json
 import re
 from collections import Counter
@@ -10,7 +9,7 @@ from pathlib import Path
 
 from ug_meta_api import structure
 
-from . import Refusal, Unclear, ads, orders, shelf
+from . import Refusal, ads, orders, shelf
 
 
 def alone(store, begin=False):
@@ -53,12 +52,8 @@ def adopt(store, meta_for, home, doc, hub, now):
     if not isinstance(doc, dict) or not isinstance(doc.get("countries"), dict):
         raise Refusal("bad_settings", "文件里要写 countries：每个国家每月的钱，还要写 stop_roas（最低回报）", "openmax-meta adopt --from FOLDER --file FILE")
     cfg, old, said = _file(home, "config", True), _file(home, "state", True), _file(home, "choices")
-    try:
-        pids = {p["handle"]: pid for pid, p in shelf.catalog(hub, now).items()}
-    except Unclear as e:
-        raise Refusal("no_shop", f"{e}，认不出旧广告是哪款商品", "openmax-meta doctor") from None
+    pids = {p["handle"]: pid for pid, p in orders.shop(hub, now, "，认不出旧广告是哪款商品").items()}
     meta, doc = meta_for(cfg["account"]), dict(doc)
-
     got = {"from": str(home), "at": now.timestamp(), "campaigns": {}, "made": {}, "codes": {}, "off": {}, "strangers": []}
     lands, out = {}, {}
     for cc, c in cfg["countries"].items():
@@ -92,7 +87,7 @@ def _country(meta, cc, cid, old, pids, got):
                 made[f"{ads.code(cc, pids.get(h, h))} {shelf.short(sha)}"] = {"id": v["id"], "country": cc, "opened": was_on}
                 got["codes"].update({shelf.short(sha): sha, sha: sha})
     handles = {*pids, *last, *mine.values()} - {"catalog"}          # its own catalog ads: not a product, and not ours
-    codes, names = {hashlib.sha256(f"{cc} {h}".encode()).hexdigest()[:8]: h for h in handles}, {f"{cc} {h}": h for h in handles}
+    codes, names = {ads.code(cc, h): h for h in handles}, {f"{cc} {h}": h for h in handles}
     ours = {ads.code(cc, pids.get(h, h)): h for h in handles}
     sets, rows = (meta.all(f"{cid}/{kind}", fields=f) for kind, f in (("adsets", "id,name,status"), ("ads", "id,name,adset_id,status")))
     inside = {}

@@ -1,0 +1,37 @@
+# media.orders/1
+{
+ "producer": "media-placement",
+ "produced_at": "2026-12-24T10:00:00+08:00",
+ "site": "meijiehezi",
+ "currency": "CNY",
+ "read_at": "2026-12-24T09:59:40+08:00",
+ "read_from": "2026-12-01",
+ "complete": true,
+ "balance": 35.5,
+ "orders": [
+  {
+   "order_ref": "202612230002",
+   "media_kind": "news",
+   "title": "示例标题二",
+   "media_name": "示例网",
+   "price": 60,
+   "status": "publishing",
+   "status_text": "发布中",
+   "submitted_at": "2026-12-23 14:00:00",
+   "due_at": "2026-12-24 14:00:00"
+  },
+  {
+   "order_ref": "202612230001",
+   "placement_id": "a-12_1",
+   "media_kind": "account",
+   "title": "示例标题",
+   "media_name": "示例日报",
+   "price": 90,
+   "status": "published",
+   "status_text": "已完成",
+   "url": "https://news.example.com/a/2",
+   "submitted_at": "2026-12-23 11:20:00",
+   "published_at": "2026-12-23 16:05:00"
+  }
+ ]
+}

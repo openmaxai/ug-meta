@@ -1,0 +1,11 @@
+{
+ "min_bytes": 10000,
+ "aspect_tol": 0.03,
+ "min_width": 432,
+ "flat_share": 0.95,
+ "face_min": 0.06,
+ "text_floor": 0.1,
+ "text_min_chars": 2,
+ "caption_from": 0.62,
+ "eyes_min": 2
+}

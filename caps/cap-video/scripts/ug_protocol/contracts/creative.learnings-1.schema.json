@@ -1,0 +1,784 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The role records learnings from a creative and its results, using the shared attribute vocabulary so the next brief can use the same dimensions. verdict and outcome are the role’s decisions; the capabilities that read them (image, video) keep them as given and do not judge them again.",
+  "$id": "creative.learnings-1.schema.json",
+  "title": "creative.learnings/1",
+  "description": "What an operator learned about each creative it ran: where it ran (market, side), how it did against its ad set's baseline and its target on a stated window, a coded outcome judged against noise (won, lost, or not enough data, never on small counts), the coded reasons that point to the operator's own reads (funnel step, audience, placement), and the operator's action word (keep, retire or iterate), as the brief input of the makers.",
+  "x-contract": "creative.learnings/1",
+  "x-label": "创意投放结论",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "amazon-execute:planned",
+    "google:planned",
+    "meta:planned",
+    "qianchuan:planned",
+    "tencent:planned"
+  ],
+  "x-consumers": [
+    "image",
+    "video",
+    "video-creative"
+  ],
+  "x-evidence": [
+    "meta-ads-skill-pack:scripts/_lib/learnings.py:85 builds each creatives[] entry: creative_code, label, origin, running, result{spend,purchases,roas,life_spend,life_roas,currency}, days_alive, target{roas,basis,side,vs_target}, tags, signals, verdict, verdict_reason, evidence, where{market,side}, outcome, units, reasons, baseline, judged_window",
+    "meta-ads-skill-pack:scripts/export_learnings.py:192 builds producer, market, produced_at, as_of, window{days,to}, creatives, target, attrs, warnings",
+    "meta-ads-skill-pack:scripts/export_learnings.py:199 writes it once through kit.contracts.write (schema-checked) to <hub>/exchange/creative.learnings/1/<cli>/<day>.json",
+    "image-creatives-skill-pack:scripts/_lib/learnings.py:69 parses it through kit.contracts; :78 reads creatives[].creative_code, outcome, verdict, where.side, reasons[].code",
+    "video-creatives-skill-pack:vidc/results.py:351 parses it through kit.contracts; :356 reads creatives[].tags.format, creative_code, where.side, reasons[].code, verdict, outcome",
+    "user-insight-skill-pack:scripts/_lib/lensverdict.py:233 parses it through kit.contracts and reads the top-level attrs[] (attr, a, b, verdict, sample)",
+    "video-recipes-skill-pack:scripts/variants.py:169 reads creatives[].creative_code and outcome",
+    "image-creatives-skill-pack:scripts/compute_demand.py:49 and scripts/ingest_demand.py:98 load the learnings (learnings.load, which parses them at scripts/_lib/learnings.py:69) to choose the next pictures"
+  ],
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    }
+  },
+  "type": "object",
+  "x-rules": [
+    "A generated person gives no opinion and shows no result, and is nobody's voice but the brand's: `talent` ai_person with a `content_kind` that states one (ug:says in vocab/creative-attrs.jsonld), or with a `voice` other than brand, is refused from a writer and named by a reader, which keeps both words. `voice` says whose content it is, and the rule is about a generated person's content only: a real person's cloned or original voice is not refused by it. A replica the client ordered shot for shot (`verbatim_of`) is the exception: its lines and original sound are the source's own and count as the client's words.",
+    "creative_code is the shelf family, the same key `ads.results/2` rows carry (`creative_code`): a consumer joins the two files, and the shelf, by it.",
+    "verdict is the operator's action word for the creative as a whole: one of keep (it runs as it is), retire (stop it and do not make it again) and iterate (a proven winner: make neighbours of it). A creative the operator has not judged has no verdict key and says why in verdict_reason; a verdict is never guessed from a young creative's numbers. outcome (below) is the separate, per-unit judgment.",
+    "result and target are the operator's own numbers on the window named: the target of a creative is its side's line when the operator reads one, else the break-even, and target.basis says which. vs_target is result.roas over target.roas and is absent when either is unknown; it never says the creative meets the target, the verdict does.",
+    "tags are what the creative shows (product, format, class); hook, when present, is the maker's word for the hook, never a number. The operator keeps no hook word, so a consumer joins creative_code to the recipe of the shelf for it. signals are the platform's rates for the window.",
+    "reference is the competitor reference the creative was made from, in the words of the library contract (ref_kind, ref_value). The operator never fills it: it is a slot for the pack that knows the reference, and a consumer joins creative_code to the recipe and reference of the shelf.",
+    "An absent optional key means unknown, never null and never an empty string. A figure is never converted to another currency.",
+    "outcome is judged per unit (an ad on the creative's side, over judged_window), against the unit's own noise and the line it is held to, never by totals: won (the return is at or above the line and its purchase-count range does not hold the line), lost (it spent past its judging spend, the return is under the lower line and its range does not hold it), not_enough_data (anything else: too young, mostly unsettled days, too few purchases, a range that holds the line, or still waiting between the lines). A creative's outcome is won when a unit won and none lost, lost when a unit lost and none won, and not_enough_data otherwise (mixed units say mixed_units). Small counts are never won and never lost.",
+    "baseline is what the creative's units are compared with, over judged_window: the return of the other ads of the same ad set (adset_peers), else of the other ads of the same side (side_peers); the creative's own ads are left out of it. own_roas is the units' return, vs_baseline is own_roas over roas, and both are absent when either is unknown. position (above, level, below) says where own_roas sits against the baseline by its own purchase-count range: level means the range holds the baseline, so the difference cannot be told from noise.",
+    "reasons are codes, never prose: kind says which read of the operator it points to (evidence: the gate or range behind the outcome; baseline; funnel: a step of the chain from the cost of a thousand views to the average order, or of the creative's own early reads; audience: the age and gender where its spend sat; placement: the placement where its spend sat), code says what it found, step names the funnel step, and detail carries the figures. A reason of kind funnel, audience or placement is written only for a creative with an outcome of won or lost. A reason states a fact the operator already reads; it never states that the fact caused the result.",
+    "where.side is the customer side of the ad set the creative ran on (prospecting: new customers, retargeting: returning ones); a creative that ran on two sides is written for the side where it spent most, and its units say each ad's own side. market is the market the figures are for.",
+    "`attrs` (playbook docs/design/creative-attributes.md) is what the made creative shows, in the closed creative attributes (vocab/creative-attrs.jsonld and, for person, product_focus, shot, setting and framing, vocab/scene-words.jsonld: content_kind, voice, talent, person_style, the scene attributes person, product_focus, shot, setting and framing, motion, head, view, ground, packaging, text_position, text_backing, text_tone, audience_lens, gaze). It is optional and holds only what somebody set or looked at: a key that is absent is unknown, there is no word for unknown, null is not written and no reader fills a key in. A writer refuses an attribute or a word outside these (tools/contract_rules.py); a reader leaves it out, so it is unknown, and says so, and never stores or routes on it. `creatives[].tags.attrs` is the block the operator read from handoff.batch/1 `creatives[].attrs`, passed on unchanged: the operator sets and changes no value, and a creative with none is unknown and stands on neither side of a comparison. `content_kind` (what it shows) and `voice` (whose content it is) follow docs/design/koc-creatives.md: the source's `class` is the client's folder word and no maker reads an attribute off it; `talent` says only whether the person is real, and its retired words (pro_model, creator_koc, ordinary) are refused from a writer and upgraded by a reader.",
+    "The top-level `attrs` is the operator's comparisons per attribute: `attr` is a registry attribute, `a` and `b` two different words of it in the producer's own order (one side may be none for audience_lens and gaze), `verdict` one of a_ahead, b_ahead, level and untested (tools/contract_rules.py checks all of it: untested is the one word for a comparison the operator could not read, and no other spelling is written), `sample.state` enough, thin or none with the counts per side under `sample.have`, `confounders` only what makes the comparison unreadable for a rule, and `caveats` what is said beside the verdict and holds nothing. The method (noise, the least sample, what confounds) is the operator's; a reader that moves a hypothesis on it applies its own floor on top and holds on any confounder. It shares a name with `creatives[].tags.attrs` and not a shape: that one is what a creative shows, this one what the results say about an attribute."
+  ],
+  "required": [
+    "producer",
+    "produced_at",
+    "as_of",
+    "window",
+    "creatives"
+  ],
+  "properties": {
+    "producer": {
+      "type": "string",
+      "description": "The pack that wrote the document (its CLI word)."
+    },
+    "produced_at": {
+      "$ref": "#/$defs/time",
+      "description": "When the document was written: ISO 8601 with its zone."
+    },
+    "as_of": {
+      "$ref": "#/$defs/date",
+      "description": "The last day the figures read."
+    },
+    "window": {
+      "type": "object",
+      "description": "The days the result figures cover.",
+      "required": [
+        "days",
+        "to"
+      ],
+      "properties": {
+        "days": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The number of days of the window."
+        },
+        "to": {
+          "$ref": "#/$defs/date",
+          "description": "The last day of the window."
+        }
+      }
+    },
+    "target": {
+      "type": "object",
+      "description": "The account's own target when no side's line is read: the break-even or the client's target, with where it comes from.",
+      "properties": {
+        "roas": {
+          "type": "number",
+          "description": "The return the account is held to."
+        },
+        "basis": {
+          "type": "string",
+          "description": "Where it comes from: break_even or side_line."
+        },
+        "assumption": {
+          "type": "boolean",
+          "description": "True when the figure is the operator's own assumption, not the client's."
+        }
+      }
+    },
+    "creatives": {
+      "type": "array",
+      "description": "One entry per shelf creative family that has a reading; empty when none has.",
+      "items": {
+        "type": "object",
+        "required": [
+          "creative_code",
+          "result"
+        ],
+        "properties": {
+          "creative_code": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The shelf family: the key ads.results/2 rows carry."
+          },
+          "label": {
+            "type": "string",
+            "description": "The creative's name in the operator's report."
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "built",
+              "account"
+            ],
+            "description": "built: the operator built the ad from the shelf; account: the creative was already in the account and the shelf took it in."
+          },
+          "running": {
+            "type": "boolean",
+            "description": "Whether an ad of it runs now."
+          },
+          "days_alive": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Days from its first delivery to as_of, counting both."
+          },
+          "result": {
+            "type": "object",
+            "description": "What it returned over the window and over its life.",
+            "required": [
+              "spend",
+              "purchases"
+            ],
+            "properties": {
+              "spend": {
+                "type": "number",
+                "description": "Spend over the window, in the account's currency."
+              },
+              "purchases": {
+                "type": "number",
+                "description": "Purchases over the window."
+              },
+              "roas": {
+                "type": "number",
+                "description": "Purchase value over spend for the window; absent when it spent nothing."
+              },
+              "life_spend": {
+                "type": "number",
+                "description": "Spend over its whole life."
+              },
+              "life_roas": {
+                "type": "number",
+                "description": "Return over its whole life; absent when it spent nothing."
+              },
+              "currency": {
+                "type": "string",
+                "description": "The account's currency."
+              }
+            }
+          },
+          "target": {
+            "type": "object",
+            "description": "The return it was held to.",
+            "properties": {
+              "roas": {
+                "type": "number",
+                "description": "The target return."
+              },
+              "basis": {
+                "type": "string",
+                "description": "side_line (the operator's line for the side the ad runs on) or break_even."
+              },
+              "side": {
+                "type": "string",
+                "description": "The side whose line it is, when one is read."
+              },
+              "vs_target": {
+                "type": "number",
+                "description": "result.roas over target.roas."
+              }
+            }
+          },
+          "verbatim_of": {
+            "description": "shelf.delivery/1 `verbatim_of`, passed on unchanged: the video a replica the client ordered shot for shot was remade from; absent for every other creative.",
+            "type": "string",
+            "minLength": 1
+          },
+          "tags": {
+            "type": "object",
+            "description": "What the creative shows.",
+            "properties": {
+              "product": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The items the picture shows (handoff.batch/1 item)."
+              },
+              "format": {
+                "type": "string",
+                "enum": [
+                  "image",
+                  "video"
+                ],
+                "description": "What the creative is."
+              },
+              "size": {
+                "type": "string",
+                "description": "The size label of its main file."
+              },
+              "class": {
+                "type": "string",
+                "enum": [
+                  "event",
+                  "evergreen"
+                ],
+                "description": "Whether its copy is of a date (event) or not."
+              },
+              "hook": {
+                "type": "string",
+                "description": "The maker's word for the hook; never filled by the operator."
+              },
+              "attrs": {
+                "description": "What the made creative shows, in the closed creative attributes (vocab/creative-attrs.jsonld): the block of handoff.batch/1 `creatives[].attrs`, passed on unchanged, absent when the shelf carried none; a key that is absent is unknown, never a default.",
+                "type": "object",
+                "properties": {
+                  "content_kind": {
+                    "description": "What the creative shows, one closed list for a product image and a creator's content: packshot, detail, scale, in_use (a person wears, holds or uses the product), in_scene, demo, unboxing, how_to, before_after, review or other (someone looked, and it is none of these).",
+                    "type": "string",
+                    "x-vocabulary": "vocab/creative-attrs.jsonld#content_kind"
+                  },
+                  "voice": {
+                    "description": "Whose content it is: brand (the brand's own shoot or make, whoever is in it), creator (a person with her own audience) or customer (a buyer).",
+                    "type": "string",
+                    "x-vocabulary": "vocab/creative-attrs.jsonld#voice"
+                  },
+                  "talent": {
+                    "description": "Whether the person shown is real or generated: real, ai_person or none (nobody is shown). pro_model, creator_koc and ordinary are retired words: a writer is refused them and a reader upgrades them (vocab/creative-attrs.jsonld, isReplacedBy).",
+                    "type": "string",
+                    "x-vocabulary": "vocab/creative-attrs.jsonld#talent"
+                  },
+                  "person_style": {
+                    "description": "How the person is presented: everyday or polished.",
+                    "type": "string",
+                    "x-vocabulary": "vocab/creative-attrs.jsonld#person_style"
+                  },
+                  "person": {
+                    "description": "The casting, a word of the scene field person (vocab/scene-words.jsonld).",
+                    "type": "string",
+                    "x-vocabulary": "vocab/scene-words.jsonld#person"
+                  },
+                  "product_focus": {
+                    "description": "What of the product the picture is about, a word of the scene field product_focus (vocab/scene-words.jsonld).",
+                    "type": "string",
+                    "x-vocabulary": "vocab/scene-words.jsonld#product_focus"
+                  },
+                  "shot": {
+                    "description": "The kind of shot, a word of the scene field shot (vocab/scene-words.jsonld).",
+                    "type": "string",
+                    "x-vocabulary": "vocab/scene-words.jsonld#shot"
+                  },
+                  "setting": {
+                    "description": "The place, a word of the scene field setting (vocab/scene-words.jsonld).",
+                    "type": "string",
+                    "x-vocabulary": "vocab/scene-words.jsonld#setting"
+                  },
+                  "motion": {
+                    "description": "How much the subject moves in a video: none, micro, medium or large; an image carries no motion.",
+                    "type": "string",
+                    "x-vocabulary": "vocab/creative-attrs.jsonld#motion"
+                  },
+                  "framing": {
+                    "description": "How much of the person is in the picture: full_body, three_quarter, half_body or detail.",
+                    "type": "string",
+                    "x-vocabulary": "vocab/scene-words.jsonld#framing"
+                  },
+                  "head": {
+                    "description": "How much of the head is in the picture: in_frame, lips_down or chin_down; absent when nobody is in it.",
+                    "type": "string",
+                    "x-vocabulary": "vocab/creative-attrs.jsonld#head"
+                  },
+                  "view": {
+                    "description": "The side the product is seen from: front, side or back.",
+                    "type": "string",
+                    "x-vocabulary": "vocab/creative-attrs.jsonld#view"
+                  },
+                  "ground": {
+                    "description": "What is behind the subject: as_shot, white or plain (one colour).",
+                    "type": "string",
+                    "x-vocabulary": "vocab/creative-attrs.jsonld#ground"
+                  },
+                  "packaging": {
+                    "description": "How the picture is dressed, the one main layout or device on it (a word of vocab/creative-attrs.jsonld#packaging, for example text_overlay, feature_callout, post_it). What the maker made, never what was asked for: a packaging it could not make is not written here, and shelf.delivery/1 says so in `not_made`.",
+                    "type": "string",
+                    "x-vocabulary": "vocab/creative-attrs.jsonld#packaging"
+                  },
+                  "text_position": {
+                    "description": "Where the words laid on a photo stand: top, bottom or side (beside the subject). What the finished picture has, never what was asked for.",
+                    "type": "string",
+                    "x-vocabulary": "vocab/creative-attrs.jsonld#text_position"
+                  },
+                  "text_backing": {
+                    "description": "What is under the words laid on a photo: none, gradient or block (a block of colour). What the finished picture has, never what was asked for.",
+                    "type": "string",
+                    "x-vocabulary": "vocab/creative-attrs.jsonld#text_backing"
+                  },
+                  "text_tone": {
+                    "description": "Whether the words laid on a photo are dark or light against what is under them. What the finished picture has, never what was asked for.",
+                    "type": "string",
+                    "x-vocabulary": "vocab/creative-attrs.jsonld#text_tone"
+                  },
+                  "audience_lens": {
+                    "description": "The one lens.* id of user-insight's audience lenses the creative was made to show, or none when it was made for no lens.",
+                    "type": "string",
+                    "pattern": "^(lens\\.[a-z0-9_]+|none)$"
+                  },
+                  "gaze": {
+                    "description": "The gaze.* ids a frame check found, sorted; [] means the check ran and found none, absent means it did not run.",
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^gaze\\.[a-z0-9_]+$"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "signals": {
+            "type": "object",
+            "description": "The platform's rates for the window.",
+            "properties": {
+              "ctr": {
+                "type": "number",
+                "description": "Link click rate."
+              },
+              "hook_rate": {
+                "type": "number",
+                "description": "Three-second plays over plays (a video)."
+              },
+              "hold_rate": {
+                "type": "number",
+                "description": "Plays held to the end over plays (a video)."
+              }
+            }
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "keep",
+              "retire",
+              "iterate"
+            ],
+            "description": "The operator's action word for the creative: keep, retire or iterate; absent when it is not judged."
+          },
+          "verdict_reason": {
+            "type": "string",
+            "description": "Why the operator's verdict reads as it does, or why there is none (not_judged)."
+          },
+          "evidence": {
+            "type": "object",
+            "description": "What the verdict rests on, as the operator's own verbs gave it.",
+            "properties": {
+              "creative_verdict": {
+                "type": "string",
+                "description": "The operator's verdict word for the creative (multiply, hold, stop, test)."
+              },
+              "why": {
+                "type": "string",
+                "description": "Its reason code."
+              },
+              "shelf_verdict": {
+                "type": "string",
+                "description": "The shelf reading (proven_good, holding, thin, proven_poor)."
+              },
+              "life_state": {
+                "type": "string",
+                "description": "The creative's state in its life."
+              },
+              "fission": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Its fission score, when it has earned one."
+              },
+              "enough_to_judge": {
+                "type": "boolean",
+                "description": "Whether the operator had enough to judge it; false is a creative with a reading but no verdict yet (too young or too few purchases), never a poor one."
+              },
+              "sample": {
+                "type": "object",
+                "description": "What the window's reading rests on.",
+                "properties": {
+                  "impressions": {
+                    "type": "number",
+                    "description": "Impressions over the window."
+                  },
+                  "adds_to_cart": {
+                    "type": "number",
+                    "description": "Adds to cart over the window."
+                  },
+                  "purchases": {
+                    "type": "number",
+                    "description": "Purchases over the window."
+                  }
+                }
+              },
+              "early": {
+                "type": "object",
+                "description": "The earlier reads the operator keeps beside the verdict, most useful for a creative with none.",
+                "properties": {
+                  "cost_per_atc": {
+                    "type": "number",
+                    "description": "Spend over adds to cart in the window."
+                  },
+                  "benchmark_cost_per_atc": {
+                    "type": "number",
+                    "description": "The median of the same cost over the account's proven creatives."
+                  },
+                  "early_signal": {
+                    "type": "string",
+                    "description": "For a creative with no verdict: promising, weak, too_few or no_benchmark."
+                  },
+                  "pull": {
+                    "type": "string",
+                    "description": "Its link click rate against its kind's median: strong, typical, weak, too_few or no_benchmark."
+                  },
+                  "pull_index": {
+                    "type": "number",
+                    "description": "Its link click rate over that median."
+                  }
+                }
+              },
+              "ads": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "description": "Each ad of it: {ad_id, state, ask, loop_state}."
+              }
+            }
+          },
+          "reference": {
+            "type": "object",
+            "description": "The competitor reference it was made from; never filled by the operator.",
+            "properties": {
+              "ref_kind": {
+                "type": "string",
+                "description": "What ref_value is, in the library contract's words."
+              },
+              "ref_value": {
+                "type": "string",
+                "description": "The reference's id."
+              }
+            }
+          },
+          "where": {
+            "type": "object",
+            "description": "Where it ran.",
+            "required": [
+              "side"
+            ],
+            "properties": {
+              "market": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The market it ran in."
+              },
+              "side": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The customer side of the ad set it ran on: prospecting or retargeting."
+              }
+            }
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "won",
+              "lost",
+              "not_enough_data"
+            ],
+            "description": "Judged per unit against noise and the line: won, lost, or not_enough_data; absent when the operator could not read the units."
+          },
+          "baseline": {
+            "type": "object",
+            "description": "What the creative is compared with: the return of the other ads of its ad set (else its side) over the same window.",
+            "properties": {
+              "roas": {
+                "type": "number",
+                "description": "The baseline's purchase value over its spend."
+              },
+              "basis": {
+                "type": "string",
+                "description": "adset_peers or side_peers."
+              },
+              "spend": {
+                "type": "number",
+                "description": "The baseline's spend, in the account's currency."
+              },
+              "vs_baseline": {
+                "type": "number",
+                "description": "own_roas over roas."
+              },
+              "position": {
+                "type": "string",
+                "description": "above, level or below: where the creative's return sits against the baseline by its own purchase-count range (level: the range holds it)."
+              },
+              "own_roas": {
+                "type": "number",
+                "description": "The creative's own units' purchase value over their spend on the judged window: the figure vs_baseline divides."
+              }
+            }
+          },
+          "reasons": {
+            "type": "array",
+            "description": "Why the outcome reads as it does, as codes that point to the operator's own reads.",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "code"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Which read it points to: evidence, baseline, funnel, audience or placement."
+                },
+                "code": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "What it found, a code word of the kind."
+                },
+                "step": {
+                  "type": "string",
+                  "description": "For a funnel reason: the step (cpm, link_ctr, lpv_per_click, atc_per_lpv, purchase_per_atc, aov, hook_rate, hold_rate)."
+                },
+                "detail": {
+                  "type": "object",
+                  "description": "The figures behind the code, as the read gave them."
+                }
+              }
+            }
+          },
+          "units": {
+            "type": "array",
+            "description": "Each ad of the creative on its side, judged on its own.",
+            "items": {
+              "type": "object",
+              "required": [
+                "ad_id",
+                "outcome"
+              ],
+              "properties": {
+                "ad_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The ad."
+                },
+                "ad_set_id": {
+                  "type": "string",
+                  "description": "The ad set it runs in."
+                },
+                "outcome": {
+                  "type": "string",
+                  "enum": [
+                    "won",
+                    "lost",
+                    "not_enough_data"
+                  ],
+                  "description": "The unit's outcome."
+                },
+                "code": {
+                  "type": "string",
+                  "description": "meets_line, under_lower_line, or what kept the unit from a verdict: a gate (too_early, immature, thin_sample), inside_range, starved, or the operator's own wait (between_lines, few_purchases, under_judging_spend, line_not_read, judging_not_read)."
+                },
+                "spend": {
+                  "type": "number",
+                  "description": "Its spend over the window."
+                },
+                "purchases": {
+                  "type": "number",
+                  "description": "Its purchases over the window."
+                },
+                "roas": {
+                  "type": "number",
+                  "description": "Its return over the window; absent when it spent nothing."
+                },
+                "roas_low": {
+                  "type": "number",
+                  "description": "The low end of the range its purchase count allows."
+                },
+                "roas_high": {
+                  "type": "number",
+                  "description": "The high end of that range."
+                }
+              }
+            }
+          },
+          "judged_window": {
+            "type": "object",
+            "description": "The days the units, their outcome and the baseline were read over; the operator's judging window, which can end before the file's window does.",
+            "required": [
+              "from",
+              "to"
+            ],
+            "properties": {
+              "from": {
+                "$ref": "#/$defs/date",
+                "description": "The first day."
+              },
+              "to": {
+                "$ref": "#/$defs/date",
+                "description": "The last day."
+              }
+            }
+          }
+        }
+      }
+    },
+    "attrs": {
+      "description": "What the account's results say per creative attribute: one entry per comparison the operator could make between the creatives showing two words of an attribute.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "attr",
+          "a",
+          "b",
+          "verdict"
+        ],
+        "properties": {
+          "attr": {
+            "description": "The creative attribute compared, one of the creative attributes (vocab/creative-attrs.jsonld, vocab/scene-words.jsonld, audience_lens, gaze).",
+            "type": "string"
+          },
+          "a": {
+            "description": "One word of the attribute, the first side; the order of the two sides is the producer's and says nothing.",
+            "type": "string"
+          },
+          "b": {
+            "description": "Another word of the attribute, the second side; either side may be none for audience_lens (made for no lens) and gaze (the check found none).",
+            "type": "string"
+          },
+          "verdict": {
+            "description": "Which side is ahead on the operator's own method: a_ahead, b_ahead or level, or untested when the operator could not read the comparison (sample.state says how much it had).",
+            "type": "string",
+            "enum": [
+              "a_ahead",
+              "b_ahead",
+              "level",
+              "untested"
+            ]
+          },
+          "sample": {
+            "description": "What the comparison rests on.",
+            "type": "object",
+            "properties": {
+              "state": {
+                "description": "Whether the sample carries a verdict, by the operator's own floor: enough, thin or none.",
+                "type": "string",
+                "x-vocabulary": [
+                  "enough",
+                  "thin",
+                  "none"
+                ]
+              },
+              "have": {
+                "description": "Per side, keyed by its word: the counts the operator had, {creatives, purchases, spend}.",
+                "type": "object"
+              }
+            }
+          },
+          "confounders": {
+            "description": "Codes of what makes the comparison unreadable for a rule; [] means the operator found none.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "caveats": {
+            "description": "Codes of what a person should know beside the verdict; unlike confounders they hold nothing back and no reader holds a rule on them.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "window": {
+            "description": "The days the comparison was read over.",
+            "type": "object",
+            "properties": {
+              "since": {
+                "description": "The first day.",
+                "$ref": "#/$defs/date"
+              },
+              "until": {
+                "description": "The last day.",
+                "$ref": "#/$defs/date"
+              }
+            }
+          }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Codes of what the operator could not read when it wrote this."
+    },
+    "market": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The market the figures are for (the operator's own market word)."
+    }
+  },
+  "x-vocabulary": {
+    "reasons.kind": [
+      "evidence",
+      "baseline",
+      "funnel",
+      "audience",
+      "placement"
+    ],
+    "reasons.code": [
+      "meets_line",
+      "under_lower_line",
+      "too_early",
+      "immature",
+      "thin_sample",
+      "inside_range",
+      "between_lines",
+      "starved",
+      "few_purchases",
+      "under_judging_spend",
+      "line_not_read",
+      "judging_not_read",
+      "mixed_units",
+      "no_unit_read",
+      "above_baseline",
+      "level_with_baseline",
+      "below_baseline",
+      "pull_strong",
+      "pull_weak",
+      "early_promising",
+      "early_weak",
+      "side_lever",
+      "top_bucket",
+      "top_placement"
+    ],
+    "where.side": [
+      "prospecting",
+      "retargeting"
+    ]
+  }
+}

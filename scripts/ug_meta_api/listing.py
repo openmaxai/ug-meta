@@ -80,7 +80,7 @@ def running(meta):
     """The ads of the account that run now, with what creative.strays and creative.words need, and how their ad set is set up."""
     return meta.all(meta.account + "/ads", limit=25, effective_status=["ACTIVE"], fields=(
         "id,name,campaign_id,adset{optimization_goal,promoted_object,attribution_spec},creative{body,title,call_to_action_type,url_tags,"
-        "destination_spec,degrees_of_freedom_spec,object_story_spec,asset_feed_spec}"))
+        "destination_spec,applink_treatment,degrees_of_freedom_spec,object_story_spec,asset_feed_spec}"))
 
 
 def setups(meta, url_tags, event, fit=()):
@@ -114,6 +114,16 @@ def products_in(meta, product_set):
 def product_set(meta, catalog, name):
     """The number of the catalog's product set of this name (the first listed), None when there is none."""
     return next((x["id"] for x in meta.all(f"{catalog}/product_sets", fields="id,name") if x["name"] == name), None)
+
+
+def refused(meta, catalog):
+    """The products of the catalog that Meta refused in review: {"id", "retailer_id", "name", "reasons"}; `reasons` are Meta's own codes.
+    Reading needs catalog_management. A MetaError of any code here, fatal ones (10, 200) too, means "the catalog cannot be read": the caller
+    goes on with its round and must not stop it for that."""
+    return [{"id": str(p["id"]), "retailer_id": p.get("retailer_id") or "", "name": p.get("name") or "",
+             "reasons": list(p.get("review_rejection_reasons") or [])}
+            for p in meta.all(f"{catalog}/products", fields="id,retailer_id,name,review_status,review_rejection_reasons")
+            if str(p.get("review_status") or "").lower() == "rejected"]
 
 
 def thumbnails(meta, ad_ids, size):

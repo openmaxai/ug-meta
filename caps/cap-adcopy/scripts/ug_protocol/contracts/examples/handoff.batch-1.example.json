@@ -1,0 +1,212 @@
+# handoff.batch/1
+{
+  "batch": "demo-batch-1",
+  "creatives": [
+    {
+      "attrs": {"content_kind": "in_use", "voice": "creator", "talent": "real", "person_style": "everyday", "person": "one_woman", "product_focus": "accessory", "shot": "candid", "setting": "home_interior", "audience_lens": "lens.fit_drape", "gaze": []},
+      "campaign": "autumn-lamps",
+      "claims": [{"kind": "promotion", "on": "2026-11-30", "text": "Autumn sale"}],
+      "connection": "gifted",
+      "family": "DEMO-0007",
+      "brief_id": "b-0123456789ab",
+      "partner": {"platform": "instagram", "handle": "demo.creator", "post_url": "https://social.demo.test/p/demo-post-1"},
+      "person_refs": ["cr-0a1b2c3d"],
+      "rights_until": "2027-05-31",
+      "files": [
+        {
+          "bytes": 5242880,
+          "name": "autumn-lamps_demo-0007_1080x1920",
+          "path": "DEMO-0007_1080x1920.mp4",
+          "places": {
+            "form": "ok",
+            "library": "ok"
+          },
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "size": "1080x1920"
+        },
+        {
+          "bytes": 4194304,
+          "name": "autumn-lamps_demo-0007_1080x1080",
+          "path": "DEMO-0007_1080x1080.mp4",
+          "places": {
+            "form": "ok",
+            "library": "drift"
+          },
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "size": "1080x1080"
+        }
+      ],
+      "findings": [
+        {
+          "check": "identity_drift",
+          "message": "the library has a nearly identical name where this one is expected",
+          "severity": "block",
+          "subject": "autumn-lamps_demo-0007_1080x1080"
+        }
+      ],
+      "ready_for": [
+        {"destination": "demo-feed", "status": "ready"},
+        {"destination": "demo-wide", "status": "missing_sizes", "missing_sizes": ["1920x1080"], "reason": "demo-wide needs 1920x1080"}
+      ],
+      "item": ["demo-lamp"],
+      "form_row": {
+        "Creative": "autumn-lamps_demo-0007",
+        "Landing page": "https://shop.example.com/demo-lamp"
+      },
+      "status": "ready",
+      "utm": {
+        "content": "demo-0007",
+        "tags": "utm_source=demo&utm_medium=paid&utm_campaign=autumn-lamps&utm_content=demo-0007",
+        "url": "https://shop.example.com/demo-lamp?utm_source=demo&utm_medium=paid&utm_campaign=autumn-lamps&utm_content=demo-0007"
+      }
+    },
+    {
+      "family": "DEMO-0008",
+      "files": [
+        {
+          "name": "",
+          "path": "DEMO-0008_1080x1080.mp4",
+          "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "size": "1080x1080"
+        }
+      ],
+      "findings": [
+        {
+          "check": "size_missing",
+          "message": "a required size is missing",
+          "severity": "block",
+          "subject": "DEMO-0008"
+        }
+      ],
+      "missing_sizes": [
+        "1080x1920"
+      ],
+      "status": "blocked"
+    },
+    {
+      "family": "DEMO-C001",
+      "files": [
+        {
+          "bytes": 812345,
+          "height": 1800,
+          "location": {
+            "artifact_id": "DEMO-art-1",
+            "kb_id": "DEMO-kb-1",
+            "kind": "openmax-kb",
+            "node_id": "DEMO-node-1"
+          },
+          "name": "demo-c001_4x5",
+          "path": "DEMO-1_Demo Top/2_成品/DEMO-C001/4x5.jpg",
+          "text_on_image": [{"text": "Autumn sale", "lang": "en"}],
+          "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "size": "4x5",
+          "width": 1440
+        }
+      ],
+      "findings": [
+        {
+          "check": "size_missing",
+          "message": "a required size is missing",
+          "severity": "block",
+          "subject": "DEMO-C001"
+        },
+        {
+          "check": "rights_pending",
+          "message": "a source that needs a licence is not confirmed",
+          "severity": "block",
+          "subject": "DEMO-C001"
+        }
+      ],
+      "maker": "video-creatives",
+      "missing_sizes": [
+        "9x16"
+      ],
+      "rights": "pending",
+      "sources": [
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      ],
+      "status": "blocked"
+    },
+    {
+      "claims": [],
+      "family": "LIVE-DEMO-5001",
+      "files": [
+        {
+          "bytes": 612345,
+          "name": "live-demo-5001_1x1",
+          "path": "LIVE-DEMO-5001/1x1.jpg",
+          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "size": "1x1"
+        }
+      ],
+      "item": ["demo-lamp"],
+      "live": [{"destination": "demo-feed", "ref_kind": "creative_id", "ref_value": "120000000000001"}],
+      "maker": "client",
+      "ready_for": [{"destination": "demo-feed", "status": "ready"}],
+      "rights": "pending",
+      "source": "client_made",
+      "status": "ready"
+    },
+    {
+      "family": "DEMO-V001",
+      "files": [
+        {
+          "bytes": 18874368,
+          "cover_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "duration_s": 15.0,
+          "height": 1920,
+          "kind": "video",
+          "name": "demo-v001_9x16",
+          "path": "DEMO-1_Demo Top/2_成品/DEMO-V001/9x16.mp4",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "size": "9x16",
+          "width": 1080
+        },
+        {
+          "bytes": 402345,
+          "height": 1920,
+          "kind": "image",
+          "name": "demo-v001_9x16_cover",
+          "path": "DEMO-1_Demo Top/2_成品/DEMO-V001/9x16_cover.jpg",
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "size": "9x16",
+          "width": 1080
+        }
+      ],
+      "item": ["demo-lamp"],
+      "product": "demo-lamp",
+      "product_id": "900001",
+      "maker": "person",
+      "ready_for": [{"destination": "demo-feed", "status": "ready"}],
+      "rights": "ok",
+      "source": "client_made",
+      "status": "ready",
+      "utm": {
+        "content": "demo-v001",
+        "tags": "utm_source=demo&utm_medium=paid&utm_campaign=autumn-lamps&utm_content=demo-v001",
+        "url": "https://shop.example.com/demo-lamp?utm_source=demo&utm_medium=paid&utm_campaign=autumn-lamps&utm_content=demo-v001"
+      }
+    },
+    {
+      "family": "DEMO-C002",
+      "files": [
+        {
+          "bytes": 702345,
+          "name": "demo-c002_4x5",
+          "path": "DEMO-C002/4x5.jpg",
+          "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "size": "4x5"
+        }
+      ],
+      "item": ["demo-lamp", "demo-bulb"],
+      "maker": "client",
+      "ready_for": [{"destination": "demo-feed", "status": "ready"}],
+      "source": "client_made",
+      "status": "ready"
+    }
+  ],
+  "findings": [],
+  "produced_at": "2026-10-23T08:00:00+08:00",
+  "producer": "handoff"
+}

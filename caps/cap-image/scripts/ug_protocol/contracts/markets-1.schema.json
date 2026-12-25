@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Code read at meta-ads-skill-pack@a77c15f7, ads-hub-skill-pack@40e3a5fe and shopify-skill-pack@e7ed590d (the old repos; the new ug/roles/paid-media/meta and shared repos have no code that exchanges these contracts yet). Into the protocol for v0.5.0: two packs read and write it, so it lives here (3.5), role to role. Base: ads-hub-skill-pack@40e3a5fe:contracts/markets-1.schema.json, the only copy (meta-ads-skill-pack and shopify-skill-pack keep none, they check the shape in code). Changes: $schema, x-status and x-evidence added (the source had none); x-producer and x-consumers are packs.yaml names (ads-hub -> shared; 'every channel pack and the shop pack' -> meta and shopify, the two whose code reads it today; google is planned: google-ads-skill-pack has no reader); the description of `home` says it is the first item; no field, type or required list changed. The document is one JSON array, not an object: the only contract here whose top is an array (contract_check R2 allows an array for a JSON contract). Status in-use: shared writes it and meta and shopify read it today. Checked field by field: shared writes code, unit, role, home, confirmed_at, from and, for a city, radius_km; meta reads code (the same pattern), unit, role and a city's radius_km; shopify reads code, role and home (first and only). Neither reader reads confirmed_at or from; both ignore keys they do not know. One difference that is not the shape: the producer folder. ads-hub writes under its own command name (`adshub`, or `openmax-adshub` on a host whose commands carry that prefix); meta takes the one producer folder there is (client_markets.py:78-88, meta-ads), shopify only `adshub` (hub_markets.py:26,81), so on an `openmax-` host shopify finds no file. The first rule is aligned with protocol 3.5 (the source named only `adshub`) and a second rule says how readers pick the folder; no other rule changed. v0.5.5: shared is a capability now, handing out products only and choosing nothing; taking on a client, choosing markets, splitting the budget across channels and the automation level belong to the channel role (meta today). A capability keeps no person-confirmed choice (protocol 12.1 (c)), so the producer is meta:planned (meta's onboarding chooses the markets) until meta's code writes it; with no real producer it is draft (protocol 12.2: in-use and agreed need a real producer and a real consumer); x-evidence still names the old code the fields were checked against.",
+  "$id": "markets-1.schema.json",
+  "title": "markets/1",
+  "description": "The client's markets as a person confirmed them, the home market first.",
+  "x-contract": "markets/1",
+  "x-label": "客户确认的市场",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "meta:planned"
+  ],
+  "x-consumers": [
+    "google:planned",
+    "meta:planned",
+    "shopify:planned"
+  ],
+  "x-evidence": [
+    "ads-hub-skill-pack:scripts/_lib/markets.py:192-194 confirmed writes [{code, unit, role, home, confirmed_at, from decision:markets, radius_km for a city}] in the order of the decision, the home market first",
+    "ads-hub-skill-pack:scripts/_lib/markets.py:227-228 document writes the first line '# markets/1' and one JSON array; :236-247 publish writes it once to exchange/markets/1/<cli>/<day>.json, a later change on a later day",
+    "meta-ads-skill-pack:scripts/_lib/client_markets.py:45-59 parse refuses a wrong first line, an empty or non-array body, an item whose code does not match the pattern, whose unit is not country/region/city, whose role is not text, a city without radius_km above 0",
+    "meta-ads-skill-pack:scripts/_lib/client_markets.py:91-105 load reads only the newest file; no file is markets_unconfirmed; :136-137 advertised keeps role sells_and_advertises",
+    "shopify-skill-pack:scripts/_lib/hub_markets.py:59-73 _records refuses a wrong first line, an empty list, a code outside the pattern, a role outside the three, home not true on the first item only",
+    "ug/roles/paid-media/meta@ed279cb:scripts/flow_1_onboarding/markets.py writes the mark line '# markets/1' and one JSON array, the home market first",
+    "ug/roles/paid-media/meta@ed279cb:tests/test_flow_1_markets.py checks what it writes against this contract's example"
+  ],
+  "x-rules": [
+    "The file is <hub>/exchange/markets/1/<producer>/<date>.json (protocol 3.5: `<producer>` the packs.yaml short name, meta; during the transition also the system-1 CLI word, `adshub` or `openmax-adshub`). The first line is '# markets/1', then one JSON array.",
+    "Only meta writes it (the channel role chooses the markets). The old line's readers take one producer folder (meta-ads client_markets.py:78-105 refuses when two hold files; shopify reads only `adshub`, hub_markets.py:26,81); a new-layout reader accepts the short-name folder and the old CLI-word folders and takes the newest file by name.",
+    "Read the newest file by name. A file is written once; a change is a later day's file, so a second change on one day carries the next free day.",
+    "The first item is the home market (home true); no other item is. Currency and language facts hang off it.",
+    "A value is one a person confirmed. A pending change is not in the file.",
+    "No file, or none a reader can parse, refuses every build and create with markets_unconfirmed. A reader never falls back to a country, and keeps no list of its own.",
+    "Ads are built only for a market whose role is sells_and_advertises. sells_only is organic only; paused is neither.",
+    "A reader ignores fields it does not know."
+  ],
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "description": "One market.",
+    "type": "object",
+    "required": [
+      "code",
+      "unit",
+      "role",
+      "home",
+      "confirmed_at",
+      "from"
+    ],
+    "properties": {
+      "code": {
+        "description": "The market: ISO 3166-1 alpha-2 for a country (HK), the ISO 3166-2 shape for a region (US-CA), CC:slug or CC-XXX:slug for a city (GB:london).",
+        "type": "string",
+        "pattern": "^[A-Z]{2}(-[A-Z0-9]{1,3})?(:[a-z0-9]+(-[a-z0-9]+)*)?$"
+      },
+      "unit": {
+        "description": "What the code names.",
+        "enum": [
+          "country",
+          "region",
+          "city"
+        ]
+      },
+      "role": {
+        "description": "What the client does there.",
+        "enum": [
+          "sells_and_advertises",
+          "sells_only",
+          "paused"
+        ]
+      },
+      "home": {
+        "description": "True for the home market only (the first item).",
+        "enum": [
+          true,
+          false
+        ]
+      },
+      "radius_km": {
+        "description": "The radius around a city, in kilometres; only a city has it, and every city has it.",
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 20000
+      },
+      "confirmed_at": {
+        "description": "When a person confirmed the list, UTC.",
+        "type": "string",
+        "minLength": 1
+      },
+      "from": {
+        "description": "The value's source.",
+        "enum": [
+          "decision:markets"
+        ]
+      }
+    }
+  }
+}

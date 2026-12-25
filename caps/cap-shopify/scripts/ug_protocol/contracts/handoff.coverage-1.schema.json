@@ -1,0 +1,343 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Coverage of a company’s material needs, from the knowledge base to the role using the material.",
+  "$id": "handoff.coverage-1.schema.json",
+  "title": "handoff.coverage/1",
+  "description": "What a b2b client's knowledge base can prove, for one pack that writes about the company: per need of the client's standing (or a campaign's) needs, its state, whether it blocks, how its files may be shown, and each file with its node, path, sha256, whether it still stands and what the agent read from it. asset writes it (`asset export coverage --for READER`); the reader keeps file -> node -> sha256 in its own evidence and never reads the knowledge base itself.",
+  "x-contract": "handoff.coverage/1",
+  "x-label": "知识库能证明什么",
+  "x-status": "agreed",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "asset"
+  ],
+  "x-consumers": [
+    "catalog",
+    "meta:planned",
+    "outbound:planned",
+    "seo",
+    "website:planned"
+  ],
+  "x-evidence": [
+    "asset-skill-pack:scripts/export_coverage.py:46-51 body writes contract, producer, produced_at, for, campaign, as_of, pulled_on, profile and b2b_export.coverage's ready, blocking, needs, standards; :60-66 problems checks the required keys before :86-92 write",
+    "asset-skill-pack:scripts/_lib/b2b_export.py:146-161 writes files[] {node_id, path, sha256, bytes, where, usable, why_not, why_not_code, expires, expires_in_days, publish, proof} and needs[] {id, class, subject, label, state, required, blocks, publish, files, standard {id, status, certificate, report}}",
+    "seo-skill-pack:scripts/import_raw.py:621-633 `seo import coverage` refuses a document intake.coverage_problems finds fault with (contract, required keys, for == seo, state and publish lists, usable boolean)",
+    "seo-skill-pack:scripts/_lib/intake.py:174-197 coverage_rows reads campaign, as_of, producer, produced_at, needs[].id/class/subject/label/state/required/blocks/publish/standard.id/status and files[].path/node_id/sha256/bytes/where/usable/why_not/why_not_code/expires/expires_in_days/publish/proof.holder/standard/number/issued/expires"
+  ],
+  "x-rules": [
+    "Filtered by reader: the files of terms (prices and conditions) are in outbound's document only, with no node id and no sha256 anywhere else, so none can be cited by mistake; a case counts as usable for seo and website only with a consent that covers the website.",
+    "A document that does not stand is listed with usable false and why_not, never left out; usable false is never proof.",
+    "ready is true exactly when blocking is empty; blocking lists the ids of the needs whose blocks is true.",
+    "Identity is the sha256: a reader keeps file -> node -> sha256 in its own evidence and cites a file by it; a file only on the drive has neither node_id nor sha256 and cannot be cited.",
+    "The partition key is `for` and `campaign` together (protocol 3.5), so one reader or campaign never replaces another: exchange/handoff.coverage/1/<producer>.<key>/<day>.json (asset.seo_standing). <key> is `for` and `campaign`, each in lower case with every run of other characters than a-z and 0-9 written `_` and trimmed at the ends (a value with nothing left: the first 8 hex digits of its SHA-256 in UTF-8), joined with `_`. A reader takes the newest document of its own `for` and the campaign it asked about; written once, and the same state without produced_at and pulled_on is not written again.",
+    "Transport today: asset writes the bare JSON (no first line `# handoff.coverage/1`) and seo's reader (`seo import coverage`) parses the whole file as JSON; the contract key inside carries the mark. A writer that adds the first line must wait until the readers strip it.",
+    "When a need is missing, the reader may answer with handoff.needs/1 (seo's `compute proof` needs), which asset imports with `asset import needs`.",
+    "A need's standard is the standard of the need as handoff.needs/1 brought it (kb's standing needs), passed on unchanged; asset does not look the client's standards up itself.",
+    "An absent optional key means unknown."
+  ],
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "for",
+    "campaign",
+    "as_of",
+    "ready",
+    "blocking",
+    "needs"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's own mark, handoff.coverage/1, repeated inside the document.",
+      "const": "handoff.coverage/1"
+    },
+    "producer": {
+      "description": "The pack that wrote the document (its CLI word).",
+      "type": "string"
+    },
+    "produced_at": {
+      "description": "When the document was written: ISO 8601 with its zone (the day at 00:00 UTC, so one state on one day is one file).",
+      "type": "string"
+    },
+    "pulled_on": {
+      "description": "When the knowledge base was last pulled; not part of the hash the file name carries.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "for": {
+      "description": "The pack the document was filtered for: seo, website, outbound, catalog, or ads (an ad role); a reader refuses one made for another. sdr is outbound's old name, kept until the producer writes outbound.",
+      "enum": [
+        "seo",
+        "website",
+        "sdr",
+        "outbound",
+        "catalog",
+        "ads"
+      ]
+    },
+    "campaign": {
+      "description": "The needs' campaign: `standing` for the b2b client's own.",
+      "type": "string",
+      "minLength": 1
+    },
+    "profile": {
+      "description": "The client's profile the needs come from; only b2b today.",
+      "const": "b2b"
+    },
+    "as_of": {
+      "description": "The day the documents were checked against, YYYY-MM-DD: a document that ended before it does not stand.",
+      "type": "string"
+    },
+    "ready": {
+      "description": "True when no need this reader reads is blocking.",
+      "type": "boolean"
+    },
+    "blocking": {
+      "description": "The ids of the needs that block.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "standards": {
+      "description": "The standards the client's needs were expanded from: confirmed (a person confirmed the client's own answer) or draft (the table's guess for its industry, markets and product lines).",
+      "type": "object",
+      "properties": {
+        "confirmed": {
+          "description": "The ids of the standards whose row a person confirmed from the client's own answer.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "draft": {
+          "description": "The ids of the standards that are still the table's guess.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "needs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "class",
+          "subject",
+          "state",
+          "required",
+          "blocks",
+          "publish",
+          "files"
+        ],
+        "properties": {
+          "id": {
+            "description": "The need's id, unique in the document (handoff.needs/1 id).",
+            "type": "string"
+          },
+          "class": {
+            "description": "The need's class, a row of asset's need class registry (for example certificate, test_report, factory_photos).",
+            "type": "string"
+          },
+          "subject": {
+            "description": "The producer's id of the place or object the need is about (a line, a standard, line@standard); one class and subject pair is one need.",
+            "type": "string"
+          },
+          "label": {
+            "description": "The subject's name in the client's words.",
+            "type": "string"
+          },
+          "state": {
+            "description": "covered (enough files pass), thin (footage only: some but fewer), on_drive (a passing file is on the drive, not fetched), on_shop (style photos enough on the shop, not fetched), spec (candidates exist and all fail), missing (none or too few) or waived (a person confirmed it is not needed).",
+            "enum": [
+              "covered",
+              "thin",
+              "on_drive",
+              "on_shop",
+              "spec",
+              "missing",
+              "waived"
+            ]
+          },
+          "required": {
+            "description": "Whether the need is required for this client (false for a nice-to-have).",
+            "type": "boolean"
+          },
+          "blocks": {
+            "description": "Whether the need blocks: a required need whose state is missing, spec, on_drive or on_shop.",
+            "type": "boolean"
+          },
+          "standard": {
+            "description": "On a certificate or a test report need: the standard's row for this client. status confirmed is the client's own word, a person confirmed; draft is the table's guess.",
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "The standard's id in asset's standards table (for example a market's safety-glass standard).",
+                "type": "string"
+              },
+              "status": {
+                "description": "confirmed (the client's own word, a person confirmed) or draft (the table's guess).",
+                "enum": [
+                  "confirmed",
+                  "draft"
+                ]
+              },
+              "certificate": {
+                "description": "Whether the standard asks for a certificate: yes, or warn (worth having, never a block).",
+                "enum": [
+                  "yes",
+                  "warn"
+                ]
+              },
+              "report": {
+                "description": "Whether the standard asks for a test report: yes or no.",
+                "enum": [
+                  "yes",
+                  "no"
+                ]
+              }
+            }
+          },
+          "publish": {
+            "description": "How the files may be shown: yes as they are, consent only with the customer's consent that covers the website, internal to inform the work and never as they are, never not at all.",
+            "enum": [
+              "yes",
+              "consent",
+              "internal",
+              "never"
+            ]
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "path",
+                "usable",
+                "publish"
+              ],
+              "properties": {
+                "node_id": {
+                  "description": "The file's node in the knowledge base; null for a file only on the drive.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "path": {
+                  "description": "The file's path in the knowledge base or on the drive.",
+                  "type": "string"
+                },
+                "sha256": {
+                  "description": "The file's identity; null for a file only on the drive.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "bytes": {
+                  "description": "The file's size in bytes; null when unknown (a file only on the drive).",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "where": {
+                  "description": "Where the file stands: intake (the knowledge base's intake), shelf (the knowledge base's shelf) or drive (the client's drive, not fetched).",
+                  "enum": [
+                    "intake",
+                    "shelf",
+                    "drive"
+                  ]
+                },
+                "usable": {
+                  "description": "Whether the document still stands for its need (a document that does not is listed, never left out).",
+                  "type": "boolean"
+                },
+                "why_not": {
+                  "description": "Why the document does not stand, in words; null when it does.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "why_not_code": {
+                  "description": "{code, params} of the registered message behind why_not.",
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "expires": {
+                  "description": "The document's last day, YYYY-MM-DD, as read from it; null when it has none.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "expires_in_days": {
+                  "description": "Days left; negative when it ended; null when it has no end.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "publish": {
+                  "description": "How this file may be shown: yes as it is, consent only with the customer's consent that covers the website, internal to inform the work only, never not at all.",
+                  "enum": [
+                    "yes",
+                    "consent",
+                    "internal",
+                    "never"
+                  ]
+                },
+                "proof": {
+                  "description": "What the agent read from the document; absent when nothing was read.",
+                  "type": "object",
+                  "properties": {
+                    "holder": {
+                      "description": "The company or person the document is issued to."
+                    },
+                    "standard": {
+                      "description": "The standard the document states."
+                    },
+                    "number": {
+                      "description": "The document's number."
+                    },
+                    "issued": {
+                      "description": "The day it was issued, YYYY-MM-DD."
+                    },
+                    "expires": {
+                      "description": "The day it ends, YYYY-MM-DD, or long-term."
+                    },
+                    "covers": {
+                      "description": "What the document covers, as read (a management system or a product)."
+                    },
+                    "lines": {
+                      "description": "The product lines a test report tests."
+                    },
+                    "scope": {
+                      "description": "The scope of a customer's consent on a case."
+                    },
+                    "case": {
+                      "description": "The case a consent or a case document is about."
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The need's candidate files, the usable ones first, then by path."
+          }
+        }
+      },
+      "description": "One entry per need this reader reads, in the producer's order; a document that does not stand is listed, never left out."
+    }
+  }
+}

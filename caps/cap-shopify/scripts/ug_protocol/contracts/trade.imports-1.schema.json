@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.5.25. Names and first fields only: the two repos settle the fields together when the code is written. v0.8.37: the capability prospecting is renamed company-research.",
+  "$id": "trade.imports-1.schema.json",
+  "title": "trade.imports/1",
+  "description": "Public import figures per country for a product code, with the duty where known, to shortlist markets.",
+  "x-contract": "trade.imports/1",
+  "x-label": "各国进口数据",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "company-research:planned"
+  ],
+  "x-consumers": [
+    "outbound:planned"
+  ],
+  "x-rules": [
+    "A figure is the source's; the file holds no ranking and no choice of market."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "code",
+    "rows"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "code": {
+      "description": "The HS code asked for.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[0-9]{2,10}$"
+    },
+    "rows": {
+      "description": "One row per country and year.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "country",
+          "year",
+          "value",
+          "source"
+        ],
+        "properties": {
+          "country": {
+            "description": "The market, an ISO 3166-1 alpha-2 country.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Z]{2}$"
+          },
+          "year": {
+            "description": "The year of the figure.",
+            "type": "integer",
+            "minimum": 1990
+          },
+          "value": {
+            "description": "What the country imported",
+            "type": "object",
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "properties": {
+              "amount": {
+                "description": "The amount.",
+                "type": "number",
+                "minimum": 0
+              },
+              "currency": {
+                "description": "ISO 4217.",
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z]{3}$"
+              }
+            }
+          },
+          "duty_rate": {
+            "description": "The import duty, 0 to 1.",
+            "type": "number",
+            "minimum": 0
+          },
+          "source": {
+            "description": "Where the figure comes from.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

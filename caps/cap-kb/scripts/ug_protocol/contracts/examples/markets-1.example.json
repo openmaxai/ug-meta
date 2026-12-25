@@ -1,0 +1,6 @@
+# markets/1
+[
+  {"code": "HK", "unit": "country", "role": "sells_and_advertises", "home": true, "confirmed_at": "2026-01-05T09:00:00+00:00", "from": "decision:markets"},
+  {"code": "US-CA", "unit": "region", "role": "sells_only", "home": false, "confirmed_at": "2026-01-05T09:00:00+00:00", "from": "decision:markets"},
+  {"code": "GB:london", "unit": "city", "role": "sells_and_advertises", "home": false, "radius_km": 25, "confirmed_at": "2026-01-05T09:00:00+00:00", "from": "decision:markets"}
+]

@@ -1,0 +1,538 @@
+{
+ "@context": {
+  "skos": "http://www.w3.org/2004/02/skos/core#",
+  "dct": "http://purl.org/dc/terms/",
+  "ug": "https://git.coco.xyz/ug/ns/ug/1#",
+  "id": "@id",
+  "type": "@type",
+  "included": "@included",
+  "ConceptScheme": "skos:ConceptScheme",
+  "Concept": "skos:Concept",
+  "Collection": "skos:Collection",
+  "notation": "skos:notation",
+  "prefLabel": {
+   "@id": "skos:prefLabel",
+   "@container": "@language"
+  },
+  "altLabel": {
+   "@id": "skos:altLabel",
+   "@container": "@language"
+  },
+  "definition": {
+   "@id": "skos:definition",
+   "@container": "@language"
+  },
+  "example": {
+   "@id": "skos:example",
+   "@container": "@language"
+  },
+  "hasTopConcept": {
+   "@id": "skos:hasTopConcept",
+   "@type": "@id"
+  },
+  "member": {
+   "@id": "skos:member",
+   "@type": "@id"
+  },
+  "source": "dct:source",
+  "maintainer": "ug:maintainer",
+  "readers": {
+   "@id": "ug:readers",
+   "@container": "@set"
+  },
+  "publish": "ug:publish",
+  "blockLevel": "ug:blockLevel",
+  "usuallyOn": {
+   "@id": "ug:usuallyOn",
+   "@container": "@set"
+  },
+  "risk": "ug:risk",
+  "owl": "http://www.w3.org/2002/07/owl#",
+  "deprecated": "owl:deprecated",
+  "isReplacedBy": {
+   "@id": "dct:isReplacedBy",
+   "@type": "@id",
+   "@container": "@set"
+  },
+  "keeps": {
+   "@id": "ug:keeps",
+   "@type": "@id"
+  },
+  "says": "ug:says"
+ },
+ "id": "https://git.coco.xyz/ug/ns/vocab/need-classes",
+ "type": "ConceptScheme",
+ "prefLabel": {
+  "en": "Need classes: the classes of a client's material a pack can ask for",
+  "zh": "需求类别：包能向客户要的素材类别"
+ },
+ "maintainer": "asset",
+ "source": "asset-skill-pack@3c0559c2:ssot/need_classes.tsv (class, label_en, label_zh); readers from ssot/b2b_profile.tsv (profile b2b; the reader ads is the role meta); publish from ssot/b2b_places.tsv",
+ "hasTopConcept": [
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#presenter_at_place",
+   "type": "Concept",
+   "notation": "presenter_at_place",
+   "prefLabel": {
+    "en": "the presenter on camera at a named place",
+    "zh": "主播在这个地方出镜讲话"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#place_wide",
+   "type": "Concept",
+   "notation": "place_wide",
+   "prefLabel": {
+    "en": "the place with nobody posing, wide and steady",
+    "zh": "这个地方的空镜，全景、稳"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#place_detail",
+   "type": "Concept",
+   "notation": "place_detail",
+   "prefLabel": {
+    "en": "hands, parts and machines at work, close",
+    "zh": "手、零件、设备在工作的近景"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#people_at_work",
+   "type": "Concept",
+   "notation": "people_at_work",
+   "prefLabel": {
+    "en": "staff doing the job, not posing",
+    "zh": "员工在干活的镜头"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#aerial",
+   "type": "Concept",
+   "notation": "aerial",
+   "prefLabel": {
+    "en": "the site from above",
+    "zh": "从空中拍的全貌"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#proof_object",
+   "type": "Concept",
+   "notation": "proof_object",
+   "prefLabel": {
+    "en": "a plaque, a certificate, a sign or a trophy wall, flat on",
+    "zh": "奖牌、证书、标牌、荣誉墙的实物"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#history_evidence",
+   "type": "Concept",
+   "notation": "history_evidence",
+   "prefLabel": {
+    "en": "a timeline wall, old photographs, the brand's own year chart",
+    "zh": "沿革墙、老照片、品牌自己的年份图"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#product",
+   "type": "Concept",
+   "notation": "product",
+   "prefLabel": {
+    "en": "the product alone, and opened up",
+    "zh": "产品本身和拆开的样子"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#diagram_or_chart",
+   "type": "Concept",
+   "notation": "diagram_or_chart",
+   "prefLabel": {
+    "en": "a drawing or a diagram: a floor plan, a layout, a structure or airflow diagram, a chart's source data",
+    "zh": "图纸和示意图：户型图、布局图、结构或风路示意图、图表的原始数据"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#archive_footage",
+   "type": "Concept",
+   "notation": "archive_footage",
+   "prefLabel": {
+    "en": "the client's own archive film: an opening, a ceremony, an event, old footage",
+    "zh": "客户自己存档的影像：开业、典礼、活动、老影像"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#brand_assets",
+   "type": "Concept",
+   "notation": "brand_assets",
+   "prefLabel": {
+    "en": "vector logo, the name's spoken form, colours, fonts",
+    "zh": "矢量 logo、品牌名的读法、品牌色和字体"
+   },
+   "readers": [
+    "meta",
+    "website"
+   ],
+   "publish": "yes"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#sound",
+   "type": "Concept",
+   "notation": "sound",
+   "prefLabel": {
+    "en": "the natural sound of a place, no speech, no music",
+    "zh": "这个地方的现场声音"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#release",
+   "type": "Concept",
+   "notation": "release",
+   "prefLabel": {
+    "en": "each person's written consent; each claim's source in the client's words",
+    "zh": "每位出镜人的书面授权；每个说法的出处原话"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#style_photos",
+   "type": "Concept",
+   "notation": "style_photos",
+   "prefLabel": {
+    "en": "the original photos of one style, in one colour if it is named (subject `style` or `style@colour`)",
+    "zh": "某个款（可指定颜色）的商品原图"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#company_licence",
+   "type": "Concept",
+   "notation": "company_licence",
+   "prefLabel": {
+    "en": "the company's business licence",
+    "zh": "公司的营业执照"
+   },
+   "readers": [
+    "outbound",
+    "seo",
+    "website"
+   ],
+   "publish": "yes"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#certificate",
+   "type": "Concept",
+   "notation": "certificate",
+   "prefLabel": {
+    "en": "a certificate of one standard",
+    "zh": "某个标准的证书"
+   },
+   "readers": [
+    "outbound",
+    "seo",
+    "website"
+   ],
+   "publish": "yes"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#test_report",
+   "type": "Concept",
+   "notation": "test_report",
+   "prefLabel": {
+    "en": "the test report of a product line against one standard",
+    "zh": "某条产品线按某个标准的检测报告"
+   },
+   "readers": [
+    "outbound",
+    "seo",
+    "website"
+   ],
+   "publish": "yes"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#spec_sheet",
+   "type": "Concept",
+   "notation": "spec_sheet",
+   "prefLabel": {
+    "en": "the spec sheet of a product line",
+    "zh": "产品线的规格书"
+   },
+   "readers": [
+    "outbound",
+    "website"
+   ],
+   "publish": "yes"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#drawing",
+   "type": "Concept",
+   "notation": "drawing",
+   "prefLabel": {
+    "en": "drawings or CAD of a product line",
+    "zh": "产品线的图纸或 CAD"
+   },
+   "readers": [
+    "outbound"
+   ],
+   "publish": "yes"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#factory_photos",
+   "type": "Concept",
+   "notation": "factory_photos",
+   "prefLabel": {
+    "en": "photos of one area of the factory",
+    "zh": "工厂某个区域的照片"
+   },
+   "readers": [
+    "meta",
+    "seo",
+    "website"
+   ],
+   "publish": "yes"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#capability_doc",
+   "type": "Concept",
+   "notation": "capability_doc",
+   "prefLabel": {
+    "en": "the capacity and equipment statement",
+    "zh": "产能与设备说明"
+   },
+   "readers": [
+    "outbound",
+    "seo",
+    "website"
+   ],
+   "publish": "yes"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#brochure",
+   "type": "Concept",
+   "notation": "brochure",
+   "prefLabel": {
+    "en": "the company brochure",
+    "zh": "公司画册"
+   },
+   "readers": [
+    "outbound",
+    "website"
+   ],
+   "publish": "yes"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#case",
+   "type": "Concept",
+   "notation": "case",
+   "prefLabel": {
+    "en": "a project case with the customer's written consent",
+    "zh": "有客户书面同意的项目案例"
+   },
+   "readers": [
+    "outbound",
+    "seo",
+    "website"
+   ],
+   "publish": "consent"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#sales_faq",
+   "type": "Concept",
+   "notation": "sales_faq",
+   "prefLabel": {
+    "en": "the questions buyers ask and the answers",
+    "zh": "买家常问的问题和标准回答"
+   },
+   "readers": [
+    "outbound",
+    "seo"
+   ],
+   "publish": "internal"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#terms",
+   "type": "Concept",
+   "notation": "terms",
+   "prefLabel": {
+    "en": "price and terms (never published)",
+    "zh": "价格与条款（永不对外）"
+   },
+   "readers": [
+    "outbound"
+   ],
+   "publish": "never"
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#standards_confirm",
+   "type": "Concept",
+   "notation": "standards_confirm",
+   "prefLabel": {
+    "en": "the standards that apply to the company, in the client's own word",
+    "zh": "适用于公司的标准（客户自己确认）"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#offering_line",
+   "type": "Concept",
+   "notation": "offering_line",
+   "prefLabel": {
+    "en": "what a product line is, in the client's own word",
+    "zh": "产品线是什么（客户自己确认）"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#offering_lines",
+   "type": "Concept",
+   "notation": "offering_lines",
+   "prefLabel": {
+    "en": "whether the list of product lines is whole, in the client's own word",
+    "zh": "产品线清单是否齐全（客户自己确认）"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#offering_excluded",
+   "type": "Concept",
+   "notation": "offering_excluded",
+   "prefLabel": {
+    "en": "what the client does not sell, in the client's own word",
+    "zh": "不卖什么（客户自己确认）"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#product_view",
+   "type": "Concept",
+   "notation": "product_view",
+   "prefLabel": {
+    "en": "a real picture of the client's own product from one named view, or a close-up of one part (never a render)",
+    "zh": "客户自己产品某个角度或某个部位特写的实拍图（不是效果图）"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#music_track",
+   "type": "Concept",
+   "notation": "music_track",
+   "prefLabel": {
+    "en": "a track the client owns or has licensed for the platforms the ad runs on, with its rights record",
+    "zh": "客户自己的、或已取得所投平台授权的音乐，附权利记录"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#koc_clip",
+   "type": "Concept",
+   "notation": "koc_clip",
+   "prefLabel": {
+    "en": "a clip by a creator (KOC): a named kind of shot, with the creator's written consent for the use and the platforms",
+    "zh": "达人（KOC）拍的片段：某一种镜头，附达人对使用方式和平台的书面同意"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#company_note",
+   "type": "Concept",
+   "notation": "company_note",
+   "prefLabel": {
+    "en": "a text note of company facts (names, addresses, entities): a source of facts, never an asset a need asks for",
+    "zh": "公司事实的文字说明（名称、地址、主体清单）：事实的来源，不是任何需求要的资料"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#selling_point",
+   "type": "Concept",
+   "notation": "selling_point",
+   "prefLabel": {
+    "en": "selling points",
+    "zh": "卖点"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#never_words",
+   "type": "Concept",
+   "notation": "never_words",
+   "prefLabel": {
+    "en": "words never to use",
+    "zh": "禁用词"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#brand_tone",
+   "type": "Concept",
+   "notation": "brand_tone",
+   "prefLabel": {
+    "en": "brand tone",
+    "zh": "品牌语气"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#target_scene",
+   "type": "Concept",
+   "notation": "target_scene",
+   "prefLabel": {
+    "en": "scene of use",
+    "zh": "使用场景"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#certification",
+   "type": "Concept",
+   "notation": "certification",
+   "prefLabel": {
+    "en": "certifications",
+    "zh": "认证"
+   }
+  }
+ ],
+ "included": [
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#needs",
+   "type": "Collection",
+   "prefLabel": {
+    "en": "The classes a handoff.needs/1 need may ask for",
+    "zh": "handoff.needs/1 能要的类别"
+   },
+   "member": [
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#presenter_at_place",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#place_wide",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#place_detail",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#people_at_work",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#aerial",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#proof_object",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#history_evidence",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#product",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#diagram_or_chart",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#archive_footage",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#brand_assets",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#sound",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#release",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#style_photos",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#company_licence",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#certificate",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#test_report",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#spec_sheet",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#drawing",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#factory_photos",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#capability_doc",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#brochure",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#case",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#sales_faq",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#terms",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#standards_confirm",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#offering_line",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#offering_lines",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#offering_excluded",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#product_view",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#music_track",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#koc_clip"
+   ]
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/need-classes#inputs",
+   "type": "Collection",
+   "prefLabel": {
+    "en": "The fields of the product input record (handoff.inputs/1), never a need",
+    "zh": "商品输入记录的字段（handoff.inputs/1），不是需求"
+   },
+   "member": [
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#selling_point",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#never_words",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#brand_tone",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#target_scene",
+    "https://git.coco.xyz/ug/ns/vocab/need-classes#certification"
+   ]
+  }
+ ]
+}

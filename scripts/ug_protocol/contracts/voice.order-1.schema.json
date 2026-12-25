@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in protocol v0.5.71 (ug/base/protocol#121; the owner's decision of 2026-12-10: the generating capabilities of the old video pack are split into video, image, voice and gpu, a role orders from each, and money goes only through spend.grant/1); no earlier schema. Reference behaviour: the srt-to-video-with-audio skill (v2.7.0), which reads every line of an SRT with MiniMax TTS in one go, measures the audio, stretches it with atempo to the end of the last line (refusing a tempo outside 0.5 to 2.0) and pads silence before the first line; the old video pack's vidc/providers/{minimax,voxcpm,edge}.py. Here the role orders that work from a capability, and the timing it must meet is said per order (fit). A cloned voice is orderable from the first version (the owner, 2026-12-10, item 4) only with the person's authorization record (role rulings R13, R24 of video-creative).",
+  "$comment": "A role orders voice output from the voice capability. The voice chosen from voice.catalog/1 or the cloned voice is named in the order. Payment is authorized separately through spend.grant/1.",
   "$id": "voice.order-1.schema.json",
   "title": "voice.order/1",
   "description": "What a role orders from the voice capability: for one piece of text or one subtitle file, which provider and which voice reads it, in which language and at which speed, and how the audio must keep to the lines' times.",
@@ -213,7 +213,7 @@
             ]
           },
           "lease": {
-            "description": "The gpu.order/1 order whose machine this work runs on; for an on_lease provider only.",
+            "description": "Not used since v0.9.9 (no machine is rented any more, gpu.order/1 is retired); a new order leaves it out. Was: the gpu.order/1 order whose machine this work runs on; for an on_lease provider only.",
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9_]*$",
             "maxLength": 120

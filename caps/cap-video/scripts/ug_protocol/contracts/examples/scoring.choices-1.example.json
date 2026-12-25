@@ -1,0 +1,52 @@
+# scoring.choices/1
+{
+ "producer": "inbound",
+ "produced_at": "2026-12-22T09:30:00Z",
+ "batch": "20261222093000_c1",
+ "choices": [
+  {
+   "choice_id": "q1",
+   "product": "cleaning_robot",
+   "intent": "distribute",
+   "first": [{"condition_id": "region", "value": "DE"}, {"condition_id": "has_service_team", "value": "yes"}],
+   "second": [{"condition_id": "region", "value": "FR"}, {"condition_id": "has_service_team", "value": "no"}],
+   "same": [{"condition_id": "size_band", "value": "11_50"}],
+   "first_shown": "A company in Germany with its own service team, 11 to 50 people.",
+   "second_shown": "A company in France without a service team, 11 to 50 people.",
+   "choice": "first",
+   "words": "the service team matters most",
+   "by": "sales_a",
+   "answered_on": "2026-12-21",
+   "standard_version": "3"
+  },
+  {
+   "choice_id": "q2",
+   "product": "cleaning_robot",
+   "intent": "distribute",
+   "first": [{"condition_id": "size_band", "value": "1_10"}],
+   "second": [{"condition_id": "size_band", "value": "51_200"}],
+   "first_shown": "A company with 1 to 10 people.",
+   "second_shown": "A company with 51 to 200 people.",
+   "choice": "neither",
+   "by": "sales_b",
+   "decisive": false,
+   "answered_on": "2026-12-21",
+   "standard_version": "3",
+   "check_only": true
+  },
+  {
+   "choice_id": "q3",
+   "product": "cleaning_robot",
+   "intent": "distribute",
+   "first": [{"condition_id": "region", "value": "DE"}],
+   "second": [{"condition_id": "region", "value": "FR"}],
+   "first_shown": "A company in Germany.",
+   "second_shown": "A company in France.",
+   "choice": "second",
+   "by": "sales_a",
+   "answered_on": "2026-12-22",
+   "standard_version": "3",
+   "replaces": "q1"
+  }
+ ]
+}

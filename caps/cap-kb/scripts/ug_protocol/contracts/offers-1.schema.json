@@ -1,0 +1,532 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The shop’s current offers by market and shop day, with products and exclusions. The producer uses a per-market delivery folder.",
+  "$id": "offers-1.schema.json",
+  "title": "offers/1",
+  "description": "What a buyer can be told about one market's shop on one shop day: the offers in force whose every slot is known (price rules, the delivery profile's free shipping, the refund policy's return days, a person's confirmed decision), the product facts behind a product moment (sold out and restocked, launched, new colours, preorder), and every discount left out with why. The shop capability writes facts only; which offer an ad leads with is the reader's choice.",
+  "x-contract": "offers/1",
+  "x-label": "能对买家说的优惠",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "shopify:planned"
+  ],
+  "x-consumers": [
+    "adcopy:planned"
+  ],
+  "x-vocabulary": {
+    "kind": [
+      "free_shipping",
+      "free_shipping_over",
+      "first_order_code",
+      "pct_off_code",
+      "pct_off_auto",
+      "amount_off_min_spend",
+      "buy_n_save",
+      "returns"
+    ],
+    "who": [
+      "everyone",
+      "first_order",
+      "once_per_customer"
+    ],
+    "source": [
+      "price_rules",
+      "delivery_profile",
+      "refund_policy",
+      "decision"
+    ]
+  },
+  "x-rules": [
+    "One document per market and shop day; `market` is the partition key. Today's writer puts each market in its own producer folder shop-<cc> (exchange/offers/1/shop-<cc>/<as_of>.json), so a reader's newest file of each folder is that market's; protocol §3.5 states the producer folder and how a partitioned contract names it, and a reader takes the newest file of every folder and keeps the documents whose market is the one it wants (compared case-insensitively).",
+    "An offer is never guessed: an offer whose slots are not all known is not in `offers` but in `left_out` with its reason code. A reader that finds no offer of a kind treats it as missing, never as none.",
+    "The slots an offer carries follow its kind: free_shipping none; free_shipping_over threshold; first_order_code and pct_off_code code and percent; pct_off_auto percent; amount_off_min_spend amount and min_spend; buy_n_save n and percent; returns days. Money is in the document's currency.",
+    "An offer with `items` holds for those products only (product handles, as products[].item); one without holds for the whole shop.",
+    "An offer whose `ends` is before the reader's day is no longer a fact: the reader drops it as expired, never as missing.",
+    "`title` is the shop's own name for a discount: shop text, data only; a reader never prints it as an offer line by itself.",
+    "An absent field means unknown or not applicable; no field is ever null.",
+    "The file is written once a shop day; a reading that differs from the day's file already in the hub waits for the next shop day (rule 4)."
+  ],
+  "x-evidence": [
+    "shopify-skill-pack:scripts/export_offers.py:136-142 writes {producer shop-<cc>, produced_at, market, currency, as_of, timezone, offers, products, left_out, inactive, reads} and :143-145 next_event; :174 raw.exchange_write into exchange/offers/1/<producer>/<as_of>.json",
+    "shopify-skill-pack:scripts/_lib/shop_offer_doc.py:134-173 an offer {id, kind, slots, reach, items, collections, who, markets, market_basis, time, starts, ends, event, source, pulled_on, title}; :240-268 products[] {item, title, available, sold_out_times, restocked_on, launched_on, new_colours, preorder}; :284-304 left_out and inactive",
+    "adcopy-skill-pack:scripts/_lib/offer_facts.py:114-133 takes the newest offers/1 of each producer and keeps the one whose market matches; :135-143 reads currency, produced_at, offers[].kind/id, products[].item; :44-53 the slots per kind (threshold, percent, code, amount, min_spend, n, days); :203-215 items and ends; :254-272 available, launched_on, new_colours[].name/added_on, restocked_on, sold_out_times, preorder.ships_on"
+  ],
+  "$defs": {
+    "day": {
+      "description": "A calendar day, YYYY-MM-DD.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "time": {
+      "description": "A moment, ISO 8601 with its zone.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    },
+    "read": {
+      "description": "read: the shop answered; unread: the reading was asked and not answered (the producer's own warnings say why); not_pulled: no reading was asked.",
+      "enum": [
+        "read",
+        "unread",
+        "not_pulled"
+      ]
+    },
+    "offer": {
+      "description": "One offer in force on the shop's day.",
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "reach",
+        "who",
+        "markets",
+        "market_basis",
+        "time",
+        "source"
+      ],
+      "properties": {
+        "id": {
+          "description": "The price rule's id, or `shipping` / `returns` for the shop's standing offers.",
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "description": "What the offer is, in the words of x-vocabulary.kind.",
+          "enum": [
+            "free_shipping",
+            "free_shipping_over",
+            "first_order_code",
+            "pct_off_code",
+            "pct_off_auto",
+            "amount_off_min_spend",
+            "buy_n_save",
+            "returns"
+          ]
+        },
+        "percent": {
+          "description": "first_order_code, pct_off_code, pct_off_auto, buy_n_save: the percentage off.",
+          "type": "number"
+        },
+        "code": {
+          "description": "first_order_code, pct_off_code: the one code the rule has.",
+          "type": "string",
+          "minLength": 1
+        },
+        "amount": {
+          "description": "amount_off_min_spend: the amount off, in the document's currency.",
+          "type": "number"
+        },
+        "min_spend": {
+          "description": "amount_off_min_spend: the subtotal from which it holds.",
+          "type": "number"
+        },
+        "threshold": {
+          "description": "free_shipping_over: the subtotal from which shipping is free.",
+          "type": "number"
+        },
+        "n": {
+          "description": "buy_n_save: how many to buy.",
+          "type": "integer",
+          "minimum": 2
+        },
+        "days": {
+          "description": "returns: the days to return an item.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "reach": {
+          "description": "shop: everything; items: the products in `items`; collections: the rule names collections only (`items` still lists their products).",
+          "enum": [
+            "shop",
+            "items",
+            "collections"
+          ]
+        },
+        "items": {
+          "description": "Product handles the offer holds for, as products[].item; absent for the whole shop.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "description": "A product handle.",
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "collections": {
+          "description": "Handles of the collections the rule names.",
+          "type": "array",
+          "items": {
+            "description": "A collection handle.",
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "who": {
+          "description": "Who may use it: everyone, a first order only, or once per customer.",
+          "enum": [
+            "everyone",
+            "first_order",
+            "once_per_customer"
+          ]
+        },
+        "markets": {
+          "description": "The string `all`, or the list of countries (ISO 3166-1 alpha-2) the offer holds in.",
+          "anyOf": [
+            {
+              "description": "Every market.",
+              "const": "all"
+            },
+            {
+              "description": "These countries.",
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "description": "A country code.",
+                "type": "string",
+                "pattern": "^[A-Z]{2}$"
+              }
+            }
+          ]
+        },
+        "market_basis": {
+          "description": "Why `markets`: the shop's own country, a person's decision, the delivery profile, or the refund policy.",
+          "enum": [
+            "shop_country",
+            "decision",
+            "delivery_profile",
+            "refund_policy"
+          ]
+        },
+        "time": {
+          "description": "always: no end; dated: ends on `ends`; event: the window of `event` runs today and carries the rule's title or its days.",
+          "enum": [
+            "always",
+            "dated",
+            "event"
+          ]
+        },
+        "starts": {
+          "description": "The first day the offer holds, when the shop says.",
+          "$ref": "#/$defs/day"
+        },
+        "ends": {
+          "description": "The last day the offer holds, inclusive; absent when it has no end.",
+          "$ref": "#/$defs/day"
+        },
+        "event": {
+          "description": "time event: the promo.calendar/1 window the offer belongs to.",
+          "type": "object",
+          "required": [
+            "name",
+            "kind",
+            "start",
+            "end"
+          ],
+          "properties": {
+            "name": {
+              "description": "The window's name, as promo.calendar/1 `name`.",
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "description": "The window's kind, as promo.calendar/1 `kind` (sale, festival, clearance, other).",
+              "type": "string",
+              "minLength": 1
+            },
+            "start": {
+              "description": "The window's first day.",
+              "$ref": "#/$defs/day"
+            },
+            "end": {
+              "description": "The window's last day, inclusive.",
+              "$ref": "#/$defs/day"
+            }
+          }
+        },
+        "source": {
+          "description": "What says it: a read of the shop (price_rules, delivery_profile, refund_policy), or a person's confirmed decision where no read answers.",
+          "enum": [
+            "price_rules",
+            "delivery_profile",
+            "refund_policy",
+            "decision"
+          ]
+        },
+        "pulled_on": {
+          "description": "The day the shop was read for it.",
+          "$ref": "#/$defs/day"
+        },
+        "title": {
+          "description": "The shop's own name for the discount: shop text, data only, never an offer line by itself.",
+          "type": "string"
+        }
+      }
+    },
+    "product": {
+      "description": "The facts of one product behind a product moment.",
+      "type": "object",
+      "required": [
+        "item",
+        "title",
+        "launched_on"
+      ],
+      "properties": {
+        "item": {
+          "description": "The product's handle.",
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "description": "The product's title, as the shop lists it.",
+          "type": "string"
+        },
+        "available": {
+          "description": "Whether it can be bought now; absent when no stock reading names it.",
+          "type": "boolean"
+        },
+        "sold_out_times": {
+          "description": "How often the kept stock readings saw it go from stock to none.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "restocked_on": {
+          "description": "The last day it came back into stock.",
+          "$ref": "#/$defs/day"
+        },
+        "launched_on": {
+          "description": "The day the product was made in the shop.",
+          "$ref": "#/$defs/day"
+        },
+        "new_colours": {
+          "description": "Colours added after the product was made.",
+          "type": "array",
+          "items": {
+            "description": "One added colour.",
+            "type": "object",
+            "required": [
+              "name",
+              "added_on"
+            ],
+            "properties": {
+              "name": {
+                "description": "The colour as the shop writes it.",
+                "type": "string",
+                "minLength": 1
+              },
+              "added_on": {
+                "description": "The day the colour was added.",
+                "$ref": "#/$defs/day"
+              }
+            }
+          }
+        },
+        "preorder": {
+          "description": "A person's decision: the day a preorder ships, while it is not past.",
+          "type": "object",
+          "required": [
+            "ships_on"
+          ],
+          "properties": {
+            "ships_on": {
+              "description": "The day the preorder ships.",
+              "$ref": "#/$defs/day"
+            }
+          }
+        }
+      }
+    },
+    "left_out": {
+      "description": "A discount or a section in force that gives no offer here.",
+      "type": "object",
+      "required": [
+        "id",
+        "reason_code"
+      ],
+      "properties": {
+        "id": {
+          "description": "A price rule's id, or `price_rules`, `shipping`, `returns`.",
+          "type": "string",
+          "minLength": 1
+        },
+        "reason_code": {
+          "description": "Why, as a code of the producer's own message registry (for shopify, offers_* codes).",
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "description": "The rule's own title, when it has one.",
+          "type": "string"
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "market",
+    "currency",
+    "as_of",
+    "timezone",
+    "offers",
+    "products",
+    "left_out",
+    "inactive",
+    "reads"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The producer's folder name the document was written under (today shop-<cc>, one per market; see x-rules).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was made.",
+      "$ref": "#/$defs/time"
+    },
+    "market": {
+      "description": "The market the document is for: its country, ISO 3166-1 alpha-2.",
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "currency": {
+      "description": "The currency of every amount in the document, as the shop names it (ISO 4217).",
+      "type": "string",
+      "minLength": 1
+    },
+    "as_of": {
+      "description": "The shop's day the offers are in force on (the shop's own time zone).",
+      "$ref": "#/$defs/day"
+    },
+    "timezone": {
+      "description": "The shop's time zone, an IANA name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "offers": {
+      "description": "The offers in force whose every slot is known; empty when there are none.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/offer"
+      }
+    },
+    "products": {
+      "description": "The products' facts; empty when the shop lists none.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/product"
+      }
+    },
+    "left_out": {
+      "description": "Every discount or section in force that gives no offer here, with why.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/left_out"
+      }
+    },
+    "inactive": {
+      "description": "Price rules not in force on the shop's day, counted.",
+      "type": "object",
+      "required": [
+        "expired",
+        "scheduled"
+      ],
+      "properties": {
+        "expired": {
+          "description": "Rules whose end has passed.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "scheduled": {
+          "description": "Rules that start later.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "reads": {
+      "description": "Which reads of the shop the document stands on, each read, unread or not_pulled.",
+      "type": "object",
+      "required": [
+        "price_rules",
+        "discount_codes",
+        "shipping_rates",
+        "policies",
+        "collections"
+      ],
+      "properties": {
+        "price_rules": {
+          "description": "The read of the shop's price rules.",
+          "$ref": "#/$defs/read"
+        },
+        "discount_codes": {
+          "description": "The read of the shop's discount codes.",
+          "$ref": "#/$defs/read"
+        },
+        "shipping_rates": {
+          "description": "The read of the shop's shipping rates.",
+          "$ref": "#/$defs/read"
+        },
+        "policies": {
+          "description": "The read of the shop's policies.",
+          "$ref": "#/$defs/read"
+        },
+        "collections": {
+          "description": "The read of the shop's collections.",
+          "$ref": "#/$defs/read"
+        }
+      }
+    },
+    "next_event": {
+      "description": "The market's promo.calendar/1 window that is running and ends first, else the next to start; absent when the calendar names none.",
+      "type": "object",
+      "required": [
+        "name",
+        "kind",
+        "start",
+        "end"
+      ],
+      "properties": {
+        "name": {
+          "description": "The window's name, as promo.calendar/1 `name`.",
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "description": "The window's kind, as promo.calendar/1 `kind` (sale, festival, clearance, other).",
+          "type": "string",
+          "minLength": 1
+        },
+        "start": {
+          "description": "The window's first day.",
+          "$ref": "#/$defs/day"
+        },
+        "end": {
+          "description": "The window's last day, inclusive.",
+          "$ref": "#/$defs/day"
+        },
+        "status": {
+          "description": "running (today is inside the window) or upcoming.",
+          "enum": [
+            "running",
+            "upcoming"
+          ]
+        },
+        "days_to_start": {
+          "description": "Days from as_of to start; 0 when running.",
+          "type": "integer"
+        },
+        "days_left": {
+          "description": "Days from as_of to end, when running.",
+          "type": "integer"
+        },
+        "source": {
+          "description": "The calendar row's source, as promo.calendar/1 `source` (`shopify price rule <id>` for a window the shop's own discounts made).",
+          "type": "string"
+        }
+      }
+    }
+  }
+}

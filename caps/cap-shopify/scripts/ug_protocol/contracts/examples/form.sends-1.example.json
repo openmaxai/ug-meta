@@ -1,0 +1,22 @@
+# form.sends/1
+{
+ "producer": "outbound",
+ "produced_at": "2026-12-21T09:30:00Z",
+ "plan_id": "20261221093000_c10",
+ "target": "web-form",
+ "changes": [
+  {
+   "id": "form_c-204_1",
+   "record": "/home/demo/outbound/forms/form_c-204_1.json",
+   "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+   "before": "unsent",
+   "subject_id": "p-311"
+  },
+  {
+   "id": "form_c-207_1",
+   "record": "/home/demo/outbound/forms/form_c-207_1.json",
+   "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+   "before": "unsent"
+  }
+ ]
+}

@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.8.39: for process 1 (p1_A10, p1_A13), and of the first mail of the role outbound, of the role inbound, before any code; draft.",
+  "$id": "mail.sends-1.schema.json",
+  "title": "mail.sends/1",
+  "description": "The mails a role has approved to be sent: the change plan of the mail capability's `apply`. Who gets a mail and what it says stay in a message file on the install.",
+  "x-contract": "mail.sends/1",
+  "x-label": "要发的邮件",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "pseudonymous",
+  "x-personal-fields": [
+    "changes[].subject_id"
+  ],
+  "x-producer": [
+    "inbound:planned",
+    "outbound:planned"
+  ],
+  "x-consumers": [
+    "mail:planned"
+  ],
+  "x-rules": [
+    "`apply` rules of protocol 12.9 hold: the plan is bound by its sha256, and the result of `apply` is the receipt (there is no receipt contract). A sent mail cannot be read back: `applied` means the server took it, `after` is `sent`; no reply or an unclear one is `unverified`. A change reported `skipped` may be planned again.",
+    "`record` is the absolute path of a message file the role wrote on this install, outside the exchange folder: one UTF-8 JSON object with `to` (one address), `subject` and `text` (plain text, signature included). The sender's address and account are the capability's own setup.",
+    "`sha256` is that file's: the capability sends nothing when the file no longer has it (`stale`).",
+    "A change `id` is sent once for ever, across plans; a mail whose outcome is not known is reported `unverified` and not sent again.",
+    "`subject_id`, when the mail is about one person, is the writer's own pseudonym on this installation (inbound: the lead id); the capability deletes by it what it kept when the person is forgotten.",
+    "No person's name, email address or telephone number is in this file."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "plan_id",
+    "target",
+    "changes"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "plan_id": {
+      "description": "The plan's id.",
+      "type": "string",
+      "minLength": 1
+    },
+    "target": {
+      "description": "Where `apply` writes.",
+      "type": "string",
+      "const": "mail"
+    },
+    "changes": {
+      "description": "The mails, each once.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "record",
+          "sha256",
+          "before"
+        ],
+        "properties": {
+          "id": {
+            "description": "This mail's id.",
+            "type": "string",
+            "minLength": 1
+          },
+          "record": {
+            "description": "The message file.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^/"
+          },
+          "sha256": {
+            "description": "The message file's sha256.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "before": {
+            "description": "The state when the plan was written: not sent.",
+            "type": "string",
+            "const": "unsent"
+          },
+          "subject_id": {
+            "description": "The writer's own pseudonym of the person the mail is about.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "minItems": 1
+    }
+  }
+}

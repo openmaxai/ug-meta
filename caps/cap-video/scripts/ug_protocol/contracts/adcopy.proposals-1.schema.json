@@ -1,0 +1,270 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The adcopy capability hands proposed copy to the channel role. Readers can accept the former contract name copy.proposals/1 during migration from versions before v0.5.4.",
+  "$id": "adcopy.proposals-1.schema.json",
+  "title": "adcopy.proposals/1",
+  "description": "Candidate ad text, one per placement field, each checked against that placement's spec and the client's banned terms, with the selling-point direction it tests. adcopy writes it, as a standing offer or as the answer to an adcopy.request/1; operators read it to build their ads, and asset may read it for the rows of the client's form.",
+  "x-contract": "adcopy.proposals/1",
+  "x-label": "候选广告文案",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "adcopy"
+  ],
+  "x-consumers": [
+    "amazon-execute:planned",
+    "asset:planned",
+    "google:planned",
+    "meta",
+    "qianchuan:planned",
+    "tencent:planned"
+  ],
+  "x-evidence": [
+    "adcopy-skill-pack:scripts/_lib/hub_proposals.py:62-69 write renders copy.proposals/1, checks it with kit contracts.parse and writes <hub>/exchange/copy.proposals/1/<cli>/<day>.json; :49 keyed adds ad, item and base_id",
+    "adcopy-skill-pack:scripts/_lib/shop_baseline.py:238-247 writes proposals {id, ad, placement, field, text, length, status, direction, source, findings} and defaults.cta; scripts/_lib/matrix_proposals.py:258-262 adds item, segment, angle, cell, job, insight_id, modules, source",
+    "adcopy-skill-pack:scripts/_lib/proposals_doc.py:27,70 checks a `propose shop --out` document against the local copy (b)",
+    "meta-ads-skill-pack:scripts/_lib/copy_proposals.py:41 contracts.parse(copy.proposals, 1); :47-49 rows_of reads producer, produced_at, proposals[].id, ad, placement, field, text, length, status, direction, insight_id, findings"
+  ],
+  "x-rules": [
+    "Renamed from copy.proposals/1 (v0.5.4): a writer writes the name adcopy.proposals/1 (first line, `contract` key, exchange/adcopy.proposals/1/). Transition: until the old-tree writers are migrated (adcopy-skill-pack (its hub writer)), a reader also accepts the same document named copy.proposals/1, read from exchange/copy.proposals/1/.",
+    "An operator uses only a proposal whose status is clean, or to_decide after a person decided; a blocked one is never used.",
+    "length is counted the way the placement counts (a double-width character may count as 2), not as plain characters, unless the finding says the rule was not sourced.",
+    "A proposal's id is stable: the same text keeps its id in every document that lists it.",
+    "insight_id, when given, is an insight_id of the messages/1 document the text was written from, whose ids are never reused, so it names the same row in every later document; a reader that does not know the key ignores it.",
+    "item, segment, angle, job and cell, when given, place the text in the producer's copy matrix (a product x a segment x an angle); a reader that does not know the keys ignores them. A matrix text is never held for a per-text approval: a person's judgment is for a to_decide proposal only.",
+    "A proposal tied to one creative family (from a handoff.batch/1 family, or the answer to an ask of adcopy.request/1) has ad = the family, id = <family>:<base_id> and base_id = the untied proposal's id: the same text for the same family keeps its id.",
+    "placement is adcopy's own word; D5: the limits a placement's text must keep belong to the channel, declared by the channel role in channels/1 (a channel row's copy_placement names the word), never decided by this document. length and the findings are the facts of adcopy's check against those limits.",
+    "An absent optional key means unknown, never null and never an empty string.",
+    "An agreed document (`agreed` true) is written apart from the texts on offer: exchange/adcopy.proposals/1/adcopy.agreed/<day>.json. It is whole and covers every market in one document, without `market`: a text for some countries only says so in its `countries`, and a text that is not in the newest one is not agreed to any more. A person has decided every text in it, so a to_decide one may be used; a blocked one is there to be told to the client (its findings say why) and is never used.",
+    "In an agreed document the texts of one item and field stand in the order of the page, and `item` default is the set for every product. Which texts an ad takes, and in what order, is the operator's process."
+  ],
+  "$defs": {
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    }
+  },
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "proposals"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document (its CLI word).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written: ISO 8601 with its zone.",
+      "$ref": "#/$defs/time"
+    },
+    "market": {
+      "description": "The market and language the texts are written for (the hub's market word).",
+      "type": "string",
+      "minLength": 1
+    },
+    "proposals": {
+      "description": "The candidate texts; empty when there are none.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "placement",
+          "field",
+          "text",
+          "length",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "description": "Unique and stable.",
+            "type": "string",
+            "minLength": 1
+          },
+          "ad": {
+            "description": "Which ad the text belongs to, when several texts make one ad (the headlines and descriptions of one responsive search ad).",
+            "type": "string",
+            "minLength": 1
+          },
+          "placement": {
+            "description": "The placement the text is for, in adcopy's own placement word (for example google_rsa, meta_feed), which a channel row of channels/1 names as its copy_placement.",
+            "type": "string",
+            "minLength": 1
+          },
+          "field": {
+            "description": "The field of the placement the text fills (headline, description, primary_text...).",
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "description": "The text, as it would run.",
+            "type": "string",
+            "minLength": 1
+          },
+          "length": {
+            "description": "The text's length counted the way the placement counts it.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "status": {
+            "description": "clean: nothing found; to_decide: a person decides (a recommended limit passed, a draft rule matched); blocked: it cannot be used as it is.",
+            "enum": [
+              "clean",
+              "to_decide",
+              "blocked"
+            ]
+          },
+          "direction": {
+            "description": "The selling-point direction the text tests, in the client's words, so results can be read by direction.",
+            "type": "string",
+            "minLength": 1
+          },
+          "insight_id": {
+            "description": "The row of messages/1 the text was written for: that document's insight_id, so results can be read by row; direction stays the free-text account of it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "item": {
+            "description": "The product (the shop's item id or handle) the text is for, when the producer writes per product.",
+            "type": "string",
+            "minLength": 1
+          },
+          "segment": {
+            "description": "The segment of the copy matrix the text speaks to: the segment id of the messages/1 row, or default for no segment (the product's own facts).",
+            "type": "string",
+            "minLength": 1
+          },
+          "angle": {
+            "description": "The angle of the copy matrix the text takes, a word of adcopy's angle registry (a formula of its ssot/formulas.json, for example fabric, occasion or offer).",
+            "type": "string",
+            "minLength": 1
+          },
+          "job": {
+            "description": "The kind of the job the row's moment serves, as messages/1 names it, when it names one.",
+            "type": "string",
+            "minLength": 1
+          },
+          "cell": {
+            "description": "The matrix cell, <insight_id|default>/<angle>; a reader builds each cell as its own ad.",
+            "type": "string",
+            "minLength": 1
+          },
+          "base_id": {
+            "description": "When the text is tied to one creative family (ad is the family and id is <family>:<base_id>), the id of the untied proposal it repeats.",
+            "type": "string",
+            "minLength": 1
+          },
+          "modules": {
+            "description": "The text's module vector: {dimension: value} of adcopy's module registry, a given dimension as written and a computed one (offer_set a list of words, length_band, emoji_style) as the text reads.",
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "array"
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "source": {
+            "description": "Where the text came from, in the producer's words (for example {field, url, read_on} for the shop's own words, {kind, file, sha} for a candidates file); a record for a person, never a gate.",
+            "type": "object"
+          },
+          "findings": {
+            "description": "What the check found; empty when the status is clean.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "check",
+                "severity"
+              ],
+              "properties": {
+                "check": {
+                  "description": "The producer's code for the finding.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "severity": {
+                  "description": "block: the text cannot be used; warn: a person decides.",
+                  "enum": [
+                    "block",
+                    "warn"
+                  ]
+                },
+                "message": {
+                  "description": "The finding in words.",
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "origin": {
+            "description": "client: the client wrote the text; it runs word for word, whatever formula or evidence it lacks. producer: this pack wrote it or cut it from the shop's words. Absent: producer.",
+            "enum": [
+              "client",
+              "producer"
+            ]
+          },
+          "countries": {
+            "description": "The countries the text may run in, ISO 3166-1 alpha-2. Absent: every country.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            }
+          },
+          "until": {
+            "description": "The last day a new ad may take the text (YYYY-MM-DD). Absent: no last day.",
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          }
+        }
+      }
+    },
+    "defaults": {
+      "description": "What the producer suggests for every ad of the document when no text names its own: today only the call to action.",
+      "type": "object",
+      "properties": {
+        "cta": {
+          "description": "The suggested call to action.",
+          "type": "object",
+          "properties": {
+            "value": {
+              "description": "The call to action's word, as the producer's defaults registry holds it (for example SHOP_NOW).",
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "description": "What sort of word value is, in the producer's words.",
+              "type": "string"
+            },
+            "basis": {
+              "description": "Why this call to action, in one phrase of the producer's.",
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "agreed": {
+      "description": "true: the document is every text the client keeps for their ads, read from the client's own copy pages. Absent: texts on offer, nobody has agreed to them yet.",
+      "const": true
+    },
+    "own_only": {
+      "description": "Only with `agreed`: the products (`item`) whose ads take the client's own texts and are not filled up with the producer's.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

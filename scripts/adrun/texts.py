@@ -1,37 +1,38 @@
-"""The ad texts: written by a formula and checked by the capability adcopy, said yes to by the client (flow 11), kept here by product. A set is
-{"bodies", "titles", "descriptions"}, each text {"text", "formula", "until"?}; one kept before there were formulas is the text alone.
-{title} and {brand} are filled in here."""
+"""The ad texts (R32, R41): the client's own first, word for word, then those written by a formula that the client said yes to, up to what an ad
+holds. They are kept in the client's knowledge base alone, a page for each product; the capability adcopy reads the pages and hands over the whole
+set, which is read here every time. {title} and {brand} are filled in here, in the texts that are not the client's."""
 
 import json
 from pathlib import Path
 
-from . import Refusal
+from . import Refusal, shelf
 
 CHANNELS = json.loads(Path(__file__).with_name("channels.json").read_text("utf-8"))          # what adcopy is told of Meta's fields (channels/1)
-FIELDS = {"primary_text": "bodies", "headline": "titles", "description": "descriptions"}
-LIMITS = {FIELDS[r["field"]]: (r["max_chars"], r["max_count"]) for r in CHANNELS["copy"]}
-WRITE = "openmax-meta import adcopy.proposals/1 FILE ID ..."
+FIELDS, NAMES = {"primary_text": "bodies", "headline": "titles", "description": "descriptions"}, {"bodies": "正文", "titles": "标题", "descriptions": "描述"}
+LIMITS = {FIELDS[r["field"]]: (r["max_chars"], r["max_count"], r["refused_above"]) for r in CHANNELS["copy"]}
+CLIENT, SHARED = "client", "default"          # whose words a text is; the item of the texts that go for every product
+WRITE = "openmax-adcopy export adcopy.proposals/1 --agreed --json"
+WHY = {"page_country_unknown": "写的国家认不出来", "page_day_unknown": "最后一天要写成 2026-12-31 这样"}
 
 
-def take(decks, doc, ids):
-    """`decks` with the texts of an adcopy.proposals/1 document the client said yes to; `ids` ["all"]: every one written by a formula. The fields
-    given of a product go in place of what it had there."""
-    rows = {p.get("base_id") or p["id"]: p for p in doc["proposals"] if p["placement"] == "meta_feed" and p["field"] in FIELDS and p["status"] != "blocked" and p.get("angle") and p.get("item")}
-    ids = list(rows) if ids == ["all"] else ids
-    if lost := [i for i in ids if i not in rows]:
-        raise Refusal("unknown_text", f"文件里没有这些按公式写的文案：{'、'.join(lost[:5])}", WRITE)
-    new = {}
-    for p in (rows[i] for i in dict.fromkeys(ids)):
-        until = (p.get("source") or {}).get("until")
-        new.setdefault(p["item"], {}).setdefault(FIELDS[p["field"]], []).append({"text": p["text"], "formula": p["angle"], **({"until": until} if until else {})})
-    out = {**decks, **{item: {**decks.get(item, {}), **deck} for item, deck in new.items()}}
-    bad = [f"{item} 还没有{name}" for item in new for kind, name in (("bodies", "正文"), ("titles", "标题")) if not out[item].get(kind)]
-    bad += [f"{item} 的 {kind} 最多 {LIMITS[kind][1]} 条" for item, deck in new.items() for kind, texts in deck.items() if len(texts) > LIMITS[kind][1]]
-    if not new or not all(any(isinstance(x, str) or not x.get("until") for x in (out.get("default") or {}).get(kind, ())) for kind in LIMITS):
-        bad.append("还要有一套 default（通用的），正文、标题、描述各至少一条没有截止日的")
-    if bad:
-        raise Refusal("bad_texts", "；".join(bad[:10]), WRITE)
-    return out
+def agreed(hub):
+    """Everything the client keeps for the ads, as adcopy read it from the pages last."""
+    try:
+        if (doc := shelf.newest(hub, "adcopy.proposals", "adcopy.agreed*")) and (doc["agreed"] is not True or not all(p["item"] and p["text"] and p["status"] for p in doc["proposals"])):
+            raise ValueError
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        raise Refusal("texts_unread", f"客户的广告文案读不了（{type(e).__name__}），没有建新广告", WRITE) from None
+    if not doc or not doc["proposals"]:
+        raise Refusal("no_texts", "知识库里还没有广告文案，没有建新广告", WRITE)
+    return {**doc, "proposals": [p for p in doc["proposals"] if p["placement"] == "meta_feed" and p["field"] in FIELDS]}
+
+
+def refused(doc):
+    """{number: what to tell} of the client's own texts that no ad can carry."""
+    def why(p):
+        n = LIMITS[FIELDS[p["field"]]][2]
+        return f"有 {p['length']} 个字，Meta 最多收 {n} 个" if p["length"] > n else "、".join(dict.fromkeys(WHY.get(f["check"], f["message"]) for f in p.get("findings") or () if f["severity"] == "block"))
+    return {p["id"]: f"客户给{'所有商品' if p['item'] == SHARED else '「' + p['item'] + '」'}写的{NAMES[FIELDS[p['field']]]}「{p['text'][:30]}」没有用上：{why(p)}" for p in doc["proposals"] if p.get("origin") == CLIENT and p["status"] == "blocked"}
 
 
 def _fill(text, title, brand, high):
@@ -43,17 +44,21 @@ def _fill(text, title, brand, high):
     return out.replace("{title}", title).strip()[:high]
 
 
-def deck(decks, product, title, brand, today):
-    """({kind: the texts of a new ad}, {text: [formula, last day]}): the product's own where it has them, else the shared ones; none past its last
-    day. `title` is the name people see."""
+def deck(doc, names, country, title, brand, today):
+    """({kind: the texts of an ad, the one to lead first}, {text: [formula, or whose, last day]}). The client's before ours, those for this
+    country before those for any, the product's before those for every product; none past its last day. `names`: what the product is called by;
+    `title`: the name people see. Where the client wants only their own, none of ours is put beside them."""
+    alone = any(i.lower() in (*names, SHARED) for i in doc.get("own_only") or ())
+    rows = sorted((p for p in doc["proposals"] if p["item"].lower() in (*names, SHARED) and p["status"] != "blocked" and (p.get("origin") == CLIENT or not alone)
+                   and country in (p.get("countries") or [country]) and (p.get("until") or "ongoing") >= today.isoformat()),          # a word sorts after a date
+                  key=lambda p: (p.get("origin") != CLIENT, not p.get("countries"), p["item"] == SHARED))
     out, said = {}, {}
-    for kind, (high, _n) in LIMITS.items():
-        for rows in ((decks.get(item) or {}).get(kind) or [] for item in (product["handle"], "default")):
-            rows = [x if isinstance(x, dict) else {"text": x} for x in rows]
-            live = {_fill(x["text"], title, brand, high): [x.get("formula"), x.get("until")] for x in rows if x.get("until", "ongoing") >= today.isoformat()}          # a word sorts after a date
-            if live:
-                out[kind], said = list(live), {**said, **live}
-                break
-        else:
-            raise Refusal("no_texts", "没有能用的广告文案，没有建新广告", WRITE)
+    for kind, (high, most, _refused) in LIMITS.items():
+        for p in (p for p in rows if FIELDS[p["field"]] == kind and len(out.get(kind, ())) < most):
+            text = p["text"] if (own := p.get("origin") == CLIENT) else _fill(p["text"], title, brand, high)
+            if text and text not in out.setdefault(kind, []) and len(out[kind]) < most:
+                out[kind].append(text)
+                said[text] = [CLIENT if own else p.get("angle"), p.get("until")]
+        if not out.get(kind):
+            raise Refusal("no_texts", f"「{title}」在 {country} 没有能用的{NAMES[kind]}" + ("（客户说只用自己的）" if alone else "") + "，没有建新广告", WRITE)
     return out, said

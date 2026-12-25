@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in v0.5.25 (#57). Names and first fields only: the two repos settle the fields together when the code is written.",
+  "$comment": "New in v0.5.25. Names and first fields only: the two repos settle the fields together when the code is written. v0.8.37: the capability prospecting is renamed company-research.",
   "$id": "trade.imports-1.schema.json",
   "title": "trade.imports/1",
   "description": "Public import figures per country for a product code, with the duty where known, to shortlist markets.",
@@ -10,7 +10,7 @@
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
-    "prospecting:planned"
+    "company-research:planned"
   ],
   "x-consumers": [
     "outbound:planned"

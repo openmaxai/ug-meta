@@ -1,0 +1,393 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The company-research capability lists the companies and public ways to contact them. Its former short name prospecting applied before v0.8.37.",
+  "$id": "prospect.list-1.schema.json",
+  "title": "prospect.list/1",
+  "description": "The companies found for a request: what found each one, facts with the words and source they come from, LinkedIn pages that may be its own, the ways in its own site gives, and contacts as pseudonyms with a pointer to the record kept on this installation; and how each search ended and what they cost.",
+  "x-contract": "prospect.list/1",
+  "x-label": "开发新客户：搜到的公司",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "pseudonymous",
+  "x-personal-fields": [
+    "companies[].contacts[].candidate_for",
+    "companies[].contacts[].contact_id",
+    "searches[].contact_id"
+  ],
+  "x-producer": [
+    "company-research:planned"
+  ],
+  "x-consumers": [
+    "outbound:planned"
+  ],
+  "x-rules": [
+    "`contact_id` is a pseudonym made on this installation; it joins to nothing outside the installation. `candidate_for` is one too: the `contact_id` the request gave. Each result of a search by name is a contact with a `contact_id` of its own: whether it is the person asked for is the reader's to say.",
+    "A person's name, address or number never travels in this file: a reader on the same installation opens `record`.",
+    "An email address or number in `ways_in` is the company's own (info@, the switchboard). One that names a person, or may be one person's, is not in the file: it stays in the `record`, or is left out when it belongs to no contact.",
+    "A fact without a source is not in the file.",
+    "`country` is the country searched in or asked with: where the company really is, its own site says.",
+    "Every search asked for is in `searches`, and so is the reading of every site that was given, with its `company_id`: one that gave no answer (`failed`) or was not made (`not_searched`) is never written as `nothing`.",
+    "The file decides nothing: which pages and people belong to the company is the reader's.",
+    "Every `contact_ids` of the request has its search in `searches`; one the writer has no record of is `not_searched` with a `reason`.",
+    "`price_per_search` is written also when nothing was searched: a request with a `spend_cap` of 0 asks the price."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "request",
+    "companies",
+    "searches",
+    "spent"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "request": {
+      "description": "The prospect.request/1 this answers.",
+      "type": "string",
+      "minLength": 1
+    },
+    "companies": {
+      "description": "The companies found.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "company",
+          "country",
+          "facts"
+        ],
+        "properties": {
+          "company_id": {
+            "description": "The `company_id` of the request; absent for a company a word found.",
+            "type": "string",
+            "minLength": 1
+          },
+          "company": {
+            "description": "The company's name.",
+            "type": "string",
+            "minLength": 1
+          },
+          "country": {
+            "description": "The country it was searched in or asked with, ISO 3166-1 alpha-2.",
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "site": {
+            "description": "The company's public site.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^https?://"
+          },
+          "facts": {
+            "description": "What was found about it.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "claim",
+                "quote",
+                "source",
+                "status"
+              ],
+              "properties": {
+                "claim": {
+                  "description": "The fact, in our own words.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "quote": {
+                  "description": "The source's own words, about the company, naming no person.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "source": {
+                  "description": "The public page.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^https?://"
+                },
+                "status": {
+                  "description": "Whether the quote was read on the page.",
+                  "type": "string",
+                  "minLength": 1,
+                  "enum": [
+                    "checked",
+                    "unchecked"
+                  ]
+                }
+              }
+            }
+          },
+          "found_by": {
+            "description": "The words that found it.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "word",
+                "country",
+                "rank"
+              ],
+              "properties": {
+                "word": {
+                  "description": "The word of the request.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "country": {
+                  "description": "The country it was searched in.",
+                  "type": "string",
+                  "pattern": "^[A-Z]{2}$"
+                },
+                "rank": {
+                  "description": "Its place among the results, from 1.",
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "linkedin_pages": {
+            "description": "LinkedIn company pages that may be its own, best first.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "url",
+                "name",
+                "from"
+              ],
+              "properties": {
+                "url": {
+                  "description": "The page.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^https?://"
+                },
+                "name": {
+                  "description": "The name the search result shows.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "quote": {
+                  "description": "The words the search result shows.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "country": {
+                  "description": "The country of the page's address, when it has one.",
+                  "type": "string",
+                  "pattern": "^[A-Z]{2}$"
+                },
+                "from": {
+                  "description": "Its own site, given in the request, or a search.",
+                  "type": "string",
+                  "minLength": 1,
+                  "enum": [
+                    "site",
+                    "search"
+                  ]
+                }
+              }
+            }
+          },
+          "ways_in": {
+            "description": "How the company itself says it can be reached, read on its own site; no person's.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "value",
+                "page"
+              ],
+              "properties": {
+                "kind": {
+                  "description": "What it is; `form`: a page with a form to write to the company, `legal_page`: the page that names who answers for the company.",
+                  "type": "string",
+                  "minLength": 1,
+                  "enum": [
+                    "form",
+                    "contact_page",
+                    "team_page",
+                    "legal_page",
+                    "email",
+                    "phone"
+                  ]
+                },
+                "value": {
+                  "description": "The address of the form or page itself, the email address, or the number as the site writes it.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "page": {
+                  "description": "The page it was read on; for a page that another page links to, the linking page or the page itself.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^https?://"
+                }
+              }
+            }
+          },
+          "contacts": {
+            "description": "People in the company, never named here.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "contact_id",
+                "record"
+              ],
+              "properties": {
+                "contact_id": {
+                  "description": "A pseudonym of the person.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "title": {
+                  "description": "The job title as the result shows it; absent when it shows none.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "employer": {
+                  "description": "The company the result shows next to the title.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "country": {
+                  "description": "The country of the page's address, when it has one.",
+                  "type": "string",
+                  "pattern": "^[A-Z]{2}$"
+                },
+                "record": {
+                  "description": "Where the full record is on this installation (a file and row), never a URL.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "candidate_for": {
+                  "description": "The `contact_id` of the request this person may be: found by that person's name. Absent for one found by position.",
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "searches": {
+      "description": "Every search asked for.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "for",
+          "country",
+          "outcome"
+        ],
+        "properties": {
+          "for": {
+            "description": "What it looked for; `site`: the reading of the company's own site, which costs nothing. It is `nothing` when the site was read and gives neither a way in nor a LinkedIn page.",
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "companies",
+              "linkedin_page",
+              "people",
+              "site"
+            ]
+          },
+          "word": {
+            "description": "The word, for `companies`.",
+            "type": "string",
+            "minLength": 1
+          },
+          "company_id": {
+            "description": "The company, for all but `companies`.",
+            "type": "string",
+            "minLength": 1
+          },
+          "country": {
+            "description": "The country searched in.",
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "outcome": {
+            "description": "What it gave.",
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "found",
+              "nothing",
+              "failed",
+              "not_searched"
+            ]
+          },
+          "reason": {
+            "description": "Why it failed or was not made, or what is missing from what it found.",
+            "type": "string",
+            "minLength": 1
+          },
+          "contact_id": {
+            "description": "For `people`: the person of the request searched by name; absent for a search by position.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "spent": {
+      "description": "The most the searches of this request can have cost, at the list price.",
+      "type": "object",
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "properties": {
+        "amount": {
+          "description": "The amount.",
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "description": "ISO 4217.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "price_per_search": {
+      "description": "The list price of one search, at the time of the file.",
+      "type": "object",
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "properties": {
+        "amount": {
+          "description": "The amount.",
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "description": "ISO 4217.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    }
+  }
+}

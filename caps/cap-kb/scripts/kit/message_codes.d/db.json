@@ -1,0 +1,50 @@
+{
+  "$schema": "../message_codes-1.schema.json",
+  "codes": {
+    "schema_too_new": {
+      "params": ["path", "found", "knows"],
+      "meaning_en": "{path} was written by schema v{found}; this skill pack knows v{knows} — update the skill pack checkout. Nothing was read or changed",
+      "meaning_zh": "{path} 由第 {found} 版数据结构写入，本工具只认识第 {knows} 版——请先更新工具代码。未读取或改动任何内容"
+    },
+    "lossy_rebuild": {
+      "params": ["table", "held", "lacking", "missing"],
+      "meaning_en": "REFUSED: stale {table} holds {held} period(s) but raw lacks {lacking} of them ({missing}) — rebuilding would lose history, so it stays stale and nothing was dropped; refill raw for those periods first, or restore a copy of the raw that held them",
+      "meaning_zh": "已拒绝重建：旧结构的表 {table} 有 {held} 个时段的数据，但原始数据缺少其中 {lacking} 个（{missing}）——重建会丢失历史，所以保持原样，没有删除任何内容；请先补齐这些时段的原始数据，或恢复保存过它们的原始数据副本"
+    },
+    "human_table_drift": {
+      "params": ["table", "expected", "found"],
+      "meaning_en": "Schema drift on human table {table}: expected {expected}, found {found}. This is human data — back it up and migrate it deliberately; it is never dropped or migrated automatically",
+      "meaning_zh": "人工数据表 {table} 的结构不符：应为 {expected}，实际为 {found}。这是人工录入的数据——请先备份，再有意识地迁移；系统从不自动删除或迁移它"
+    },
+    "human_rows_would_shrink": {
+      "params": ["lost"],
+      "meaning_en": "Refused: this write would remove human rows ({lost}); rolled back, nothing changed. Human tables are never emptied and their history is append-only",
+      "meaning_zh": "已拒绝：这次写入会删除人工数据行（{lost}）；已回滚，未做任何改动。人工数据表不会被清空，其历史只追加、不修改"
+    },
+    "db_human_table_missing": {
+      "params": ["table"],
+      "meaning_en": "The database has no human table {table} — open it once with a verb that writes to create it; nothing was changed",
+      "meaning_zh": "数据库里没有人工数据表 {table}——请用任一会写入的命令打开一次来创建它；未做任何改动"
+    },
+    "db_unreadable": {
+      "params": ["path", "detail"],
+      "meaning_en": "{path} cannot be read as a database: {detail}. Nothing was changed",
+      "meaning_zh": "无法把 {path} 当作数据库读取：{detail}。未做任何改动"
+    },
+    "migration_failed": {
+      "params": ["path", "found", "knows", "detail"],
+      "meaning_en": "The upgrade of {path} from schema v{found} to v{knows} failed and was rolled back: {detail}. The database is as it was; writes are refused and reads still work",
+      "meaning_zh": "{path} 从第 {found} 版结构升级到第 {knows} 版失败，已回滚：{detail}。数据库保持原样；写入会被拒绝，读取仍然可用"
+    },
+    "restore_source_unusable": {
+      "params": ["path", "detail"],
+      "meaning_en": "Cannot restore from {path}: {detail}. Nothing was changed",
+      "meaning_zh": "无法从 {path} 恢复：{detail}。未做任何改动"
+    },
+    "restore_locked": {
+      "params": ["path", "detail"],
+      "meaning_en": "Cannot restore: {path} is locked by another process ({detail}). Stop it and run the restore again",
+      "meaning_zh": "无法恢复：{path} 被另一个进程锁住（{detail}）。请先停掉它再重新恢复"
+    }
+  }
+}

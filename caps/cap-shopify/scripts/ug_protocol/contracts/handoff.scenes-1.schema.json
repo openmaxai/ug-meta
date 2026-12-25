@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Photo scenes expressed in the closed scene-words vocabulary.",
+  "$id": "handoff.scenes-1.schema.json",
+  "title": "handoff.scenes/1",
+  "description": "What the Agent saw in photos: per photo, its scene, eight fields each holding one word of the closed scene words (vocab/scene-words.jsonld). The client's Agent writes it after it looked at the picture (never its file name); asset keeps it for the originals and image reads it for the pictures of the client's ideas.",
+  "x-contract": "handoff.scenes/1",
+  "x-label": "照片里看到的场景",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "asset:planned"
+  ],
+  "x-consumers": [
+    "asset:planned",
+    "image:planned"
+  ],
+  "x-evidence": [
+    "asset-skill-pack@3c0559c2:references/ideas-scenes.md:9 the step that has the client's Agent write {contract, scenes [{ref, scene}]} and run `import scenes FILE`; scripts/import_handoff.py:89-93,120-128 reads the file as JSON and keeps it; scripts/_lib/scene_core.py:20-48 scenes_problem checks contract, ref (sha256 or an originals id) once, by, the scene words; :51-67 apply_scenes hands the scene on in handoff.originals/1",
+    "image-creatives-skill-pack@6a40c8b7:scripts/_lib/scenes_io.py:26-68 scenes_problem and read_scenes: contract, ref a sha256 only and once, by agent_vision or vision_model, the kit's scene words; scripts/ingest_ideas.py:7,57-62,96 --scenes FILE; references/learn-rules.md:31 the Agent's step; image-recipes-skill-pack@491b2fc8:scripts/_lib/scenes_io.py:26 and scripts/ingest_ideas.py:7 the same reader"
+  ],
+  "x-rules": [
+    "The Agent looks at the picture itself, never its file name. A face, an age, a body or a name has no word: person stops at one_woman.",
+    "scene has all eight fields, each a word of x-vocabulary for that field (vocab/scene-words.jsonld); a reader refuses the whole file for a free word, an unknown field or a missing one.",
+    "A photo appears once in a document. A reader keeps every file it took and the newest word on a photo wins, per tagger (`by`).",
+    "by: agent_vision (the client's Agent looked; the default when absent) or vision_model (a model on our server wrote a second one); when both wrote a picture, image uses only the fields the two wrote alike.",
+    "ref is the photo's sha256 (64 lower-case hex); asset also takes its id in handoff.originals/1 (<source>:<id>), image does not: a writer for both writes the sha256.",
+    "Transport today: the Agent writes the bare JSON (no first line `# handoff.scenes/1`) and both readers parse the whole file as JSON; the contract key inside carries the mark. A writer that adds the first line must wait until the readers strip it."
+  ],
+  "x-vocabulary": {
+    "setting": "vocab/scene-words.jsonld#setting",
+    "light": "vocab/scene-words.jsonld#light",
+    "shot": "vocab/scene-words.jsonld#shot",
+    "person": "vocab/scene-words.jsonld#person",
+    "pose": "vocab/scene-words.jsonld#pose",
+    "framing": "vocab/scene-words.jsonld#framing",
+    "product_focus": "vocab/scene-words.jsonld#product_focus",
+    "text": "vocab/scene-words.jsonld#text"
+  },
+  "type": "object",
+  "required": [
+    "contract",
+    "scenes"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's own mark, handoff.scenes/1, repeated inside the document.",
+      "const": "handoff.scenes/1"
+    },
+    "scenes": {
+      "description": "One entry per photo looked at, at least one.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "ref",
+          "scene"
+        ],
+        "properties": {
+          "ref": {
+            "description": "The photo's sha256 (64 lowercase hex), or its id in handoff.originals/1 (kb:<node id>, shop:<image id>), which only asset takes.",
+            "type": "string",
+            "minLength": 1
+          },
+          "scene": {
+            "description": "All eight fields (setting, light, shot, person, pose, framing, product_focus, text), each a word of vocab/scene-words.jsonld (x-vocabulary). No look, face, age or name is a word.",
+            "type": "object",
+            "required": [
+              "setting",
+              "light",
+              "shot",
+              "person",
+              "pose",
+              "framing",
+              "product_focus",
+              "text"
+            ],
+            "properties": {
+              "setting": {
+                "description": "Where the photo is set. One word of x-vocabulary.setting.",
+                "type": "string",
+                "minLength": 1
+              },
+              "light": {
+                "description": "The light. One word of x-vocabulary.light.",
+                "type": "string",
+                "minLength": 1
+              },
+              "shot": {
+                "description": "How it was shot: candid, studio or flat (laid flat). One word of x-vocabulary.shot.",
+                "type": "string",
+                "minLength": 1
+              },
+              "person": {
+                "description": "Who is in it, as a count and kind only (one_woman, one_man, hands, none): no face, age, body or name. One word of x-vocabulary.person.",
+                "type": "string",
+                "minLength": 1
+              },
+              "pose": {
+                "description": "What the person does. One word of x-vocabulary.pose.",
+                "type": "string",
+                "minLength": 1
+              },
+              "framing": {
+                "description": "How much of the person the frame holds. One word of x-vocabulary.framing.",
+                "type": "string",
+                "minLength": 1
+              },
+              "product_focus": {
+                "description": "How the product is shown. One word of x-vocabulary.product_focus.",
+                "type": "string",
+                "minLength": 1
+              },
+              "text": {
+                "description": "Whether words are on the photo. One word of x-vocabulary.text.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "by": {
+            "description": "Who looked: agent_vision (default) or vision_model.",
+            "enum": [
+              "agent_vision",
+              "vision_model"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

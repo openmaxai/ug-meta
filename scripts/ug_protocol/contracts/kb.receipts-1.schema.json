@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in protocol v0.6.9 (#165, asked by ug/capabilities/kb#23; the layout and the owner's consent to write the client's default knowledge base: meta ruling R459, 2026-12-11). A contract of its own, not a wider source.files/1: that hands files to be kept, this writes into the client's own knowledge base, with renaming, moving, pages and receipts. The fields are those the code of kb!20-!22 reads and writes (not merged, never run against a real knowledge base). Status draft.",
+  "$comment": "The result of a kb.writes/1 order. The receipt names the matching order and records the outcome of each change.",
   "$id": "kb.receipts-1.schema.json",
   "title": "kb.receipts/1",
   "description": "What became of each step of one kb.writes/1 order in its last run, and every write it asked of the knowledge base.",
@@ -13,11 +13,13 @@
     "kb:planned"
   ],
   "x-consumers": [
+    "adcopy:planned",
     "image-creative:planned",
-    "meta:planned"
+    "meta:planned",
+    "video-creative"
   ],
   "x-rules": [
-    "Partitioned by the order's request (protocol 3.5): exchange/kb.receipts/1/<producer>.<key>/<day>.json, the key as kb.writes/1 makes it. Two roles sharing one exchange folder may use the same request id, and their receipts then land in the same partition (kb.r1, kb.r1-r02); so a reader first keeps the files whose `writer` is itself, then takes the newest of those (v0.8.8, #169). The first line of the file is `# kb.receipts/1`.",
+    "Partitioned by the order's request (protocol 3.5): exchange/kb.receipts/1/<producer>.<key>/<day>.json, the key as kb.writes/1 makes it. Two roles sharing one exchange folder may use the same request id, and their receipts then land in the same partition (kb.r1, kb.r1-r02); so a reader first keeps the files whose `writer` is itself, then takes the newest of those (v0.8.8). The first line of the file is `# kb.receipts/1`.",
     "`results` has one row per step of the order, by `op`. A step an earlier run did is skipped in a later one.",
     "A revision id is an integer or a string as the knowledge base states it; a reader compares it and never computes with it."
   ],

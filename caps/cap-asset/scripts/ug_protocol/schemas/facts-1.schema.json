@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "facts-1.schema.json",
+  "$comment": "Protocol 12.15 (v0.5.16): a role's facts.yaml at its root, what the role asks the client. The pack passes the shapes of the asked keys to the engine, which does not open this file (agent-flow/engine engines/flow/facts.py; tools/facts_check.py, L11 and L12, was removed in protocol 0.6.0). The YAML names this schema in a comment, `# yaml-language-server: $schema=protocol/schemas/facts-1.schema.json`; it has no $schema key. Keywords within the 12.2 subset.",
+  "title": "岗位事实表",
+  "description": "Every fact and decision the role asks a person for, or records when the client volunteers it, keyed as its client.facts/1 entry is.",
+  "type": "object",
+  "required": ["facts"],
+  "additionalProperties": false,
+  "properties": {
+    "facts": {
+      "description": "Key (a client.facts/1 entry key) → the fact.",
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/fact"}
+    }
+  },
+  "$defs": {
+    "fact": {
+      "description": "One fact the role asks for once, or only takes when the client says it.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "means": {"description": "What the fact says, in one sentence. Left out for a key client.facts/1 registers (x-vocabulary.key), whose meaning is written there only; required for any other key (tools/registry_check.py R10 compares the roles every day). Never changed in meaning: a new meaning is a new key.", "type": "string", "minLength": 1},
+        "shape": {"description": "The JSON Schema of the value; left out for a key client.facts/1 registers, whose shape is fixed there; required for any other key.", "type": "object", "minProperties": 1},
+        "volunteered": {"description": "No step asks it: the client says it unprompted and it is recorded then. Written instead of asked_by.", "const": true},
+        "asked_by": {"description": "The userTask ids that ask it; each carries <ug:fact key=\"…\"/>. Left out only with volunteered.", "type": "array", "minItems": 1,
+                     "items": {"description": "One BPMN userTask id.", "type": "string", "minLength": 1}}
+      }
+    }
+  }
+}

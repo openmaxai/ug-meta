@@ -1,0 +1,85 @@
+# vrec.dissect/1
+{
+  "schema": "vrec.dissect/1",
+  "schema_version": "1.1",
+  "layout": "vrec",
+  "shot_count": 7,
+  "video": "demo-ref-01.mp4",
+  "source": "/data/demo/refs/demo-ref-01.mp4",
+  "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "made_at": "2026-11-20T08:00:00Z",
+  "limits": {
+    "cut_scene_score": 0.3,
+    "cut_merge_s": 0.2
+  },
+  "probe": {
+    "duration_s": 21.4,
+    "size_bytes": 4200000,
+    "width": 1080,
+    "height": 1920,
+    "fps": 30.0,
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "has_audio": true,
+    "bit_rate": 1570000
+  },
+  "stats": {
+    "cuts": 6,
+    "shots": 7,
+    "cuts_first_3s": 2,
+    "cuts_per_10s": 2.8,
+    "avg_shot_s": 3.06,
+    "median_shot_s": 2.9,
+    "min_shot_s": 1.1,
+    "max_shot_s": 5.2
+  },
+  "cuts": {
+    "file": "cuts.json",
+    "readers": [
+      "ffmpeg",
+      "scenedetect"
+    ],
+    "count": 6,
+    "by_reader": {
+      "ffmpeg": 6,
+      "scenedetect": 5,
+      "both": 5
+    }
+  },
+  "loudness_lufs": -16.2,
+  "speech": {
+    "transcript": "transcript.json",
+    "reason": null,
+    "reason_code": null,
+    "language": "en",
+    "language_requested": "auto",
+    "reader": "demo-reader-1",
+    "model": "small",
+    "voice_s": 17.8,
+    "gate": {
+      "vad_voice_s": 18.1,
+      "segments_kept": 9,
+      "segments_dropped": 0
+    }
+  },
+  "sheets": {
+    "files": [
+      "sheet_00.jpg",
+      "sheet_01.jpg"
+    ],
+    "internal": true,
+    "missing": []
+  },
+  "people_count": 1,
+  "place_count": 2,
+  "counts": {
+    "engine": "1",
+    "agreed": {
+      "people_count": true,
+      "place_count": true
+    },
+    "cost_usd": 0.004,
+    "independent_models": true
+  },
+  "warnings": []
+}

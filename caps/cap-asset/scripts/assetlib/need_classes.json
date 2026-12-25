@@ -1,0 +1,360 @@
+{
+ "_from": "asset-skill-pack@3c0559c2:ssot/need_classes.tsv; thresholds from ssot/constants.tsv",
+ "thresholds": {
+  "take_min_width": 1080,
+  "wide_min_s": 8,
+  "detail_min_s": 5,
+  "still_min_px": 2000,
+  "thin_below": 2
+ },
+ "classes": {
+  "presenter_at_place": {
+   "who": "crew",
+   "roles": [
+    "takes"
+   ],
+   "check": "take",
+   "ask": {
+    "en": "the presenter saying the line at {subject}, vertical, with the place behind, {n} take(s)",
+    "zh": "请主播在「{subject}」现场把这句话讲一遍，竖屏拍，背景看得出是这个地方，拍 {n} 条"
+   }
+  },
+  "place_wide": {
+   "who": "crew",
+   "roles": null,
+   "check": "wide",
+   "ask": {
+    "en": "a wide, steady shot of {subject}, {min_s} seconds or more, nobody looking at the lens",
+    "zh": "请拍「{subject}」的全景空镜，稳定，不少于 {min_s} 秒，不要有人看镜头"
+   }
+  },
+  "place_detail": {
+   "who": "crew",
+   "roles": null,
+   "check": "detail",
+   "ask": {
+    "en": "close shots of {subject} at work, {min_s} seconds or more each",
+    "zh": "请拍「{subject}」的特写（手、零件、设备在工作），每条不少于 {min_s} 秒"
+   }
+  },
+  "people_at_work": {
+   "who": "crew",
+   "roles": null,
+   "check": "detail",
+   "ask": {
+    "en": "staff at work at {subject}, {min_s} seconds or more, with the person's consent noted",
+    "zh": "请拍「{subject}」员工干活的镜头，每条不少于 {min_s} 秒，并记下出镜人同意"
+   }
+  },
+  "aerial": {
+   "who": "crew",
+   "roles": null,
+   "check": "wide",
+   "ask": {
+    "en": "an aerial shot of {subject}, {min_s} seconds or more",
+    "zh": "请拍「{subject}」的航拍，不少于 {min_s} 秒"
+   }
+  },
+  "proof_object": {
+   "who": "crew",
+   "roles": null,
+   "check": "still",
+   "ask": {
+    "en": "a photo of {subject}, flat on, no glare, {px} px wide or more",
+    "zh": "请拍「{subject}」的照片，正对着拍、不反光，宽度不少于 {px} 像素"
+   }
+  },
+  "history_evidence": {
+   "who": "crew",
+   "roles": null,
+   "check": "still",
+   "ask": {
+    "en": "the whole of {subject} and each panel close, {px} px wide or more",
+    "zh": "请拍「{subject}」的整面和每一块的近照，宽度不少于 {px} 像素"
+   }
+  },
+  "product": {
+   "who": "client",
+   "roles": null,
+   "check": "video",
+   "ask": {
+    "en": "the client's own film or a rotation of {subject}",
+    "zh": "请提供「{subject}」的官方产品片，或拍一圈旋转和拆开的镜头"
+   }
+  },
+  "diagram_or_chart": {
+   "who": "client",
+   "roles": null,
+   "check": "still",
+   "ask": {
+    "en": "the source of {subject} (the drawing, the diagram or the chart's data), {px} px wide or more, vector if there is one",
+    "zh": "请提供「{subject}」的原图（图纸、示意图或图表数据），宽度不少于 {px} 像素，有矢量文件更好"
+   }
+  },
+  "archive_footage": {
+   "who": "client",
+   "roles": null,
+   "check": "video",
+   "ask": {
+    "en": "the client's own archive film of {subject} (the ceremony, the event or the old footage), the original file",
+    "zh": "请提供「{subject}」的存档影像原片（典礼、活动或老影像），要原始文件"
+   }
+  },
+  "brand_assets": {
+   "who": "client",
+   "roles": [
+    "brand"
+   ],
+   "check": "vector",
+   "ask": {
+    "en": "the vector logo of {subject} (svg, ai, eps or pdf), and the brand guide",
+    "zh": "请提供「{subject}」的矢量 logo（svg、ai、eps 或 pdf）和品牌规范"
+   }
+  },
+  "sound": {
+   "who": "crew",
+   "roles": null,
+   "check": "none",
+   "ask": {
+    "en": "10 seconds of the sound at {subject}, no speech, no music",
+    "zh": "请录「{subject}」的现场声音 10 秒，不要说话、不要音乐"
+   }
+  },
+  "release": {
+   "who": "client",
+   "roles": [
+    "releases"
+   ],
+   "check": "none",
+   "ask": {
+    "en": "the written release of {subject} ({n} still to come)",
+    "zh": "请提供「{subject}」本人签字的出镜授权（还差 {n} 份）"
+   }
+  },
+  "style_photos": {
+   "who": "client",
+   "roles": null,
+   "check": "photos",
+   "ask": {
+    "en": "{n} more original photo(s) of {subject} for the knowledge base, {side} px or more on the shortest side, without the size chart",
+    "zh": "请再往知识库里放「{subject}」的商品原图 {n} 张，最短边不少于 {side} 像素，不要放尺码图"
+   }
+  },
+  "company_licence": {
+   "who": "client",
+   "roles": null,
+   "check": "proof",
+   "ask": {
+    "en": "the company's current business licence, a clear scan or photo showing its full name, number and validity{why}",
+    "zh": "请提供公司现行有效的营业执照（清晰扫描或照片，看得见公司全称、编号和有效期）{why}"
+   }
+  },
+  "certificate": {
+   "who": "client",
+   "roles": null,
+   "check": "proof",
+   "ask": {
+    "en": "the current {subject} certificate, showing the holder's full name, number, issue date and expiry{why}",
+    "zh": "请提供「{subject}」现行有效的证书（看得见持有人全称、证书编号、签发日和有效期）{why}"
+   }
+  },
+  "test_report": {
+   "who": "client",
+   "roles": null,
+   "check": "proof",
+   "ask": {
+    "en": "the {subject} test report, showing the tested party's full name, report number and date{why}",
+    "zh": "请提供「{subject}」的检测报告（看得见送检方全称、报告编号和签发日）{why}"
+   }
+  },
+  "spec_sheet": {
+   "who": "client",
+   "roles": null,
+   "check": "doc",
+   "ask": {
+    "en": "the spec sheet of {subject}{why}",
+    "zh": "请提供「{subject}」的规格书{why}"
+   }
+  },
+  "drawing": {
+   "who": "client",
+   "roles": null,
+   "check": "doc",
+   "ask": {
+    "en": "the drawings or CAD files of {subject}{why}",
+    "zh": "请提供「{subject}」的图纸或 CAD 文件{why}"
+   }
+  },
+  "factory_photos": {
+   "who": "client",
+   "roles": null,
+   "check": "still",
+   "ask": {
+    "en": "{n} more photo(s) of {subject}, landscape, {px} px wide or more{why}",
+    "zh": "请再拍「{subject}」的照片 {n} 张，横向，宽度不少于 {px} 像素{why}"
+   }
+  },
+  "capability_doc": {
+   "who": "client",
+   "roles": null,
+   "check": "doc",
+   "ask": {
+    "en": "the company's capacity and equipment statement (lines, yearly capacity, test equipment){why}",
+    "zh": "请提供公司的产能与设备说明（产线数、年产能、检测设备）{why}"
+   }
+  },
+  "brochure": {
+   "who": "client",
+   "roles": null,
+   "check": "doc",
+   "ask": {
+    "en": "the company's latest brochure or profile{why}",
+    "zh": "请提供公司最新的画册或介绍册{why}"
+   }
+  },
+  "case": {
+   "who": "client",
+   "roles": null,
+   "check": "proof",
+   "ask": {
+    "en": "{n} more case(s) for {subject} customers, each with the customer's written consent to use it on the website{why}",
+    "zh": "请再提供「{subject}」类客户的案例 {n} 个，并附该客户同意用于网站的书面文件{why}"
+   }
+  },
+  "sales_faq": {
+   "who": "client",
+   "roles": null,
+   "check": "doc",
+   "ask": {
+    "en": "the questions buyers most often ask and the answers sales gives{why}",
+    "zh": "请提供销售常被问到的问题和标准回答{why}"
+   }
+  },
+  "terms": {
+   "who": "client",
+   "roles": null,
+   "check": "doc",
+   "ask": {
+    "en": "the price list and the payment and delivery terms (for sales only, never published){why}",
+    "zh": "请提供价格表和付款、交货条款（只给销售用，永不对外发布）{why}"
+   }
+  },
+  "standards_confirm": {
+   "who": "client",
+   "roles": null,
+   "check": "answered",
+   "ask": {
+    "en": "which standards apply to {subject}",
+    "zh": "{subject} 适用哪些标准"
+   }
+  },
+  "offering_line": {
+   "who": "client",
+   "roles": null,
+   "check": "answered",
+   "ask": {
+    "en": "what {subject} is",
+    "zh": "{subject} 是什么"
+   }
+  },
+  "offering_lines": {
+   "who": "client",
+   "roles": null,
+   "check": "answered",
+   "ask": {
+    "en": "whether the list of lines is whole",
+    "zh": "产品线清单是否齐全"
+   }
+  },
+  "offering_excluded": {
+   "who": "client",
+   "roles": null,
+   "check": "answered",
+   "ask": {
+    "en": "what you do not sell",
+    "zh": "不卖什么"
+   }
+  },
+  "product_view": {
+   "who": "client",
+   "roles": null,
+   "check": "still",
+   "ask": {
+    "en": "a real photo of the client's own product, {subject}, {px} px wide or more, not a render; in the product's folder of the knowledge base, under raw/image",
+    "zh": "请提供客户自己产品的实拍图：「{subject}」，宽度不少于 {px} 像素，不要效果图；放进知识库里该商品文件夹的 raw/image 下"
+   }
+  },
+  "music_track": {
+   "who": "client",
+   "roles": null,
+   "check": "none",
+   "ask": {
+    "en": "a music track for {subject} that you own or have licensed for the platforms the ad runs on; in the knowledge base's music folder, one folder per track with a rights.json (licence, source, platforms, expiry, maker)",
+    "zh": "请提供「{subject}」的音乐：自己的、或已取得所投平台授权的；放进知识库的 music 文件夹，一首一个文件夹，并附 rights.json（许可名、来源、允许的平台、到期日、制作方）"
+   }
+  },
+  "koc_clip": {
+   "who": "client",
+   "roles": null,
+   "check": "video",
+   "ask": {
+    "en": "a clip by a creator for {subject}, {min_s} seconds or more, with the creator's written consent (a release) for the use and the platforms; in the product's folder of the knowledge base, under raw/video",
+    "zh": "请提供达人拍的片段：「{subject}」，每条不少于 {min_s} 秒，并附达人对使用方式和平台的书面同意（授权书）；放进知识库里该商品文件夹的 raw/video 下"
+   }
+  },
+  "company_note": {
+   "who": "client",
+   "roles": null,
+   "check": "none",
+   "ask": {
+    "en": "a note of the company's facts (never asked: it covers no need)",
+    "zh": "公司事实的文字说明（不会被索取：它不对应任何需求）"
+   }
+  },
+  "selling_point": {
+   "who": "client",
+   "roles": null,
+   "check": "input",
+   "ask": {
+    "en": "selling points (why a buyer takes it)",
+    "zh": "卖点（客户为什么买它）"
+   }
+  },
+  "never_words": {
+   "who": "client",
+   "roles": null,
+   "check": "client_input",
+   "ask": {
+    "en": "words never to be used about it",
+    "zh": "宣传里不能出现的词"
+   }
+  },
+  "brand_tone": {
+   "who": "client",
+   "roles": null,
+   "check": "client_input",
+   "ask": {
+    "en": "how the brand sounds",
+    "zh": "品牌说话的语气"
+   }
+  },
+  "target_scene": {
+   "who": "client",
+   "roles": null,
+   "check": "input",
+   "ask": {
+    "en": "who uses it, where and when",
+    "zh": "谁在什么场合用"
+   }
+  },
+  "certification": {
+   "who": "client",
+   "roles": null,
+   "check": "input",
+   "ask": {
+    "en": "certifications it holds",
+    "zh": "它持有的认证"
+   }
+  }
+ }
+}

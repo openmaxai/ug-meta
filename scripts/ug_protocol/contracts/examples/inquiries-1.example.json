@@ -1,6 +1,6 @@
 # inquiries/1
 {
- "producer": "seo",
+ "producer": "website",
  "produced_at": "2026-12-07T10:00:00Z",
  "inquiries": [
   {"inquiry_id": "form-20261205-0042", "received_at": "2026-12-05T08:31:00Z", "channel": "form",

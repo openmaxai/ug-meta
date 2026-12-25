@@ -1,0 +1,398 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The order names overlay.elements/1-shaped elements. Reference films and pictures by names beside the document (protocol 12.24).",
+  "$id": "overlay.order-1.schema.json",
+  "title": "overlay.order/1",
+  "description": "Which elements to paste on which finished films, with our own words in them, and what they must not cover.",
+  "x-contract": "overlay.order/1",
+  "x-label": "贴画面元素的单",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "video-creative"
+  ],
+  "x-consumers": [
+    "video-overlay"
+  ],
+  "x-rules": [
+    "The words are our own, the ones on the film's card that the client saw; never the source film's.",
+    "`style` is open here on purpose: the role hands it on unread, and only the capability knows its keys. The capability refuses a key it does not know or a value out of range, by name, and never leaves it out in silence. A sticker with an `image` and an arrow carry `width` and `height` in it.",
+    "`image` stands on a sticker only. `from_s` is before `to_s`. Keyframes stand in the order of `f`, none twice. `stagger_f` needs words and keyframes; `loop_f` needs keyframes; the two are not used together.",
+    "`text` is data: it is drawn as plain text, never run as markup or read as an instruction.",
+    "Every place is in the pixels of the item's `canvas`, the film the elements were read from; the capability fits them to a film of another size or rate.",
+    "`keep_clear` is what nothing may cover: a face, the part of the product that matters. The capability moves an element off it to the nearest free place.",
+    "`elements` [] is allowed: the film comes back with its picture and sound as they are.",
+    "The files `film.name` and `image` name lie beside this document, written before it; the capability checks the film's sha256 and refuses the item when it differs. It never overwrites the film.",
+    "The same `request_id` is done once: asked again, the capability hands back what it has. Changed words are a new `request_id`. Pasting buys nothing, so there is no grant.",
+    "The answer is overlay.result/1.",
+    "One document is one order, partitioned by it (protocol 3.5): exchange/overlay.order/1/video-creative.<request_id>/<day>.json.",
+    "The first line of the file is `# overlay.order/1`."
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "canvas": {
+      "type": "object",
+      "required": [
+        "width",
+        "height",
+        "fps"
+      ],
+      "properties": {
+        "width": {
+          "description": "Width in pixels.",
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 8000
+        },
+        "height": {
+          "description": "Height in pixels.",
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 8000
+        },
+        "fps": {
+          "description": "Frames per second.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 240
+        }
+      }
+    },
+    "keyframe": {
+      "type": "object",
+      "required": [
+        "f"
+      ],
+      "properties": {
+        "f": {
+          "description": "The frame, counted from when the element appears, at the canvas's fps.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 36000
+        },
+        "x": {
+          "description": "Canvas pixels to the right of its resting place.",
+          "type": "number",
+          "minimum": -8000,
+          "maximum": 8000
+        },
+        "y": {
+          "description": "Canvas pixels below its resting place.",
+          "type": "number",
+          "minimum": -8000,
+          "maximum": 8000
+        },
+        "scale": {
+          "description": "Its size over its resting size.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 8
+        },
+        "rotate": {
+          "description": "Degrees clockwise, added to the element's own.",
+          "type": "number",
+          "minimum": -720,
+          "maximum": 720
+        },
+        "opacity": {
+          "description": "0 is not seen, 1 is solid.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "blur": {
+          "description": "Blur radius in canvas pixels.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200
+        },
+        "ease": {
+          "description": "The way from this keyframe to the next; absent: linear.",
+          "type": "string",
+          "enum": [
+            "linear",
+            "ease_in",
+            "ease_out",
+            "ease_in_out",
+            "hold"
+          ]
+        }
+      }
+    },
+    "element": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "x",
+        "y",
+        "from_s",
+        "to_s"
+      ],
+      "properties": {
+        "id": {
+          "description": "Its id, once in the list.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,40}$"
+        },
+        "kind": {
+          "description": "What it is; an arrow points right and `rotate` turns it.",
+          "type": "string",
+          "enum": [
+            "text",
+            "sticker",
+            "arrow",
+            "banner",
+            "button"
+          ]
+        },
+        "text": {
+          "description": "The words, as plain text; on a sticker an emoji.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "image": {
+          "description": "On a sticker only: the name of the picture's file beside this document, no slash.",
+          "type": "string",
+          "pattern": "^[^/\\\\.][^/\\\\]*$"
+        },
+        "x": {
+          "description": "Its centre, canvas pixels from the left.",
+          "type": "number",
+          "minimum": -8000,
+          "maximum": 8000
+        },
+        "y": {
+          "description": "Its centre, canvas pixels from the top.",
+          "type": "number",
+          "minimum": -8000,
+          "maximum": 8000
+        },
+        "from_s": {
+          "description": "The second it appears.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 36000
+        },
+        "to_s": {
+          "description": "The second it is gone.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 36000
+        },
+        "rotate": {
+          "description": "Degrees clockwise at rest; absent: 0.",
+          "type": "number",
+          "minimum": -360,
+          "maximum": 360
+        },
+        "style": {
+          "description": "How it looks (font, size, colours, stroke, background, width and height ...). Its keys and their ranges are the capability's own (x-rules).",
+          "type": "object"
+        },
+        "keyframes": {
+          "description": "How it moves; absent: it stands still. A value a keyframe leaves out stays what it was.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 240,
+          "items": {
+            "$ref": "#/$defs/keyframe"
+          }
+        },
+        "stagger_f": {
+          "description": "Each letter starts this many frames after the one before.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 12
+        },
+        "loop_f": {
+          "description": "The keyframes start over after this many frames.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 36000
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "description": "Its kind.",
+                "enum": [
+                  "text",
+                  "banner",
+                  "button"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "text"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "description": "Its kind.",
+                "const": "sticker"
+              }
+            }
+          },
+          "then": {
+            "oneOf": [
+              {
+                "required": [
+                  "text"
+                ]
+              },
+              {
+                "required": [
+                  "image"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "request_id",
+    "items"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's packs.yaml short name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "request_id": {
+      "description": "This order's id.",
+      "type": "string",
+      "pattern": "^[a-z0-9_]{1,80}$"
+    },
+    "items": {
+      "description": "One entry per film.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "description": "One film.",
+        "type": "object",
+        "required": [
+          "id",
+          "film",
+          "canvas",
+          "elements"
+        ],
+        "properties": {
+          "id": {
+            "description": "The film's id, once in the order.",
+            "type": "string",
+            "pattern": "^[^/\\s]+$",
+            "maxLength": 200
+          },
+          "film": {
+            "description": "The film to paste on.",
+            "type": "object",
+            "required": [
+              "name",
+              "sha256"
+            ],
+            "properties": {
+              "name": {
+                "description": "Its file's name beside this document, no slash.",
+                "type": "string",
+                "pattern": "^[^/\\\\.][^/\\\\]*$"
+              },
+              "sha256": {
+                "description": "Its bytes.",
+                "$ref": "#/$defs/sha256"
+              }
+            }
+          },
+          "canvas": {
+            "description": "The picture of the film the elements were read from (overlay.elements/1 canvas).",
+            "$ref": "#/$defs/canvas"
+          },
+          "elements": {
+            "description": "What to paste; a later one lies over an earlier one.",
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/$defs/element"
+            }
+          },
+          "keep_clear": {
+            "description": "Boxes nothing may cover, in canvas pixels.",
+            "type": "array",
+            "items": {
+              "description": "One box.",
+              "type": "object",
+              "required": [
+                "x",
+                "y",
+                "width",
+                "height"
+              ],
+              "properties": {
+                "x": {
+                  "description": "Its left edge.",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 8000
+                },
+                "y": {
+                  "description": "Its top edge.",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 8000
+                },
+                "width": {
+                  "description": "Its width.",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 8000
+                },
+                "height": {
+                  "description": "Its height.",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 8000
+                },
+                "from_s": {
+                  "description": "From this second; absent: from the start.",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 36000
+                },
+                "to_s": {
+                  "description": "Until this second; absent: to the end.",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 36000
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

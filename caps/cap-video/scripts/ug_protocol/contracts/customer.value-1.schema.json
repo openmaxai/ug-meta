@@ -1,0 +1,618 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Base version from skill-pack-playbook@a7e14606:contracts/customer.value-1.schema.json, byte-identical to kit/contracts.d/ there and to every vendored scripts/kit/contracts.d/ copy in the system-1 packs (one copy, no divergence). Checked field by field against the writer, measurement-skill-pack@8a69fb09 scripts/export_value.py:38-40 (the `compute value` document, scripts/compute_value.py:94-98 and scripts/_lib/value.py:92-110, less `meta`, plus `sources`, with `contract`/`producer`/`produced_at` at its head), and the reader, meta-ads-skill-pack@a77c15f7 scripts/_lib/payback_ref.py:68-94. Changes: `variable_cost_share.state` gains `needs_confirm` and `pending_install`, which the writer emits (scripts/_lib/wording.py:71-83) and the source schema refused; D4, as the approved §12.5 has it: the evidence thresholds in `thresholds` (value_min_events: when a figure is thin; value_lookback_months: the data window; cost_coverage_min: when the value may be read on margin) say how thin the evidence may be and still be used, a business judgement a role may override through measurement's params, so they are business parameters; the document keeps echoing the values the figures were made with, and each value may now also come as `{value, source}`, `source` being `default` or the overriding role's short name (additive: a plain number, as the system-1 writer writes it, still passes). An earlier reading here called them computation parameters and not a business decision; it was never approved and is withdrawn. `payback_days_main` and each line's `main` flag (the horizon the client must pay back within, a business choice) are kept only as deprecated optional conveniences: every horizon's line (30, 90, 180) is delivered, and the role picks its own horizon from `payback_line[].days`. No pause or spend decision is in the document; the reader shows the line beside its own new-customer cost and no rule moves money on it (payback_ref.py:32). The system-1 writer puts no mark line in the file and carries the mark as the `contract` key; see x-rules for the transition. Producer `meas` is measurement's CLI word. v0.5.53: `payback_days_main` and `main` are not deprecated: they are computed with measurement's param (a default a role may override), and the document writes the value used and its source. Descriptions and x-rules only, no shape changed.",
+  "$id": "customer.value-1.schema.json",
+  "title": "customer.value/1",
+  "description": "What a new customer is worth per market: repurchase shares, the gap to the second order and the payback line per horizon, with intervals, computed by measurement from the shop's cohorts that shopify delivers as shop.cohorts/1 (shop.cohorts-1.schema.json).",
+  "x-contract": "customer.value/1",
+  "x-label": "新客价值",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "measurement"
+  ],
+  "x-consumers": [
+    "meta:planned"
+  ],
+  "x-evidence": [
+    "measurement-skill-pack:scripts/export_value.py:38-40 writes contract, producer, produced_at, the compute value keys less meta, and sources",
+    "measurement-skill-pack:scripts/export_value.py:49-50 writes exchange/customer.value/1/meas/<as_of>.json as plain JSON (no mark line)",
+    "measurement-skill-pack:scripts/compute_value.py:94-98 builds as_of, currency, since_month, payback_days_main, variable_cost_share, markets, notes, note_codes, thresholds",
+    "measurement-skill-pack:scripts/_lib/value.py:78-110 builds markets[].repurchase, value, gap and payback_line rows (days, state, value, low, high, basis, is_line, thin, interval, main)",
+    "measurement-skill-pack:scripts/_lib/wording.py:71-83 writes variable_cost_share.state none|pending|pending_install|needs_confirm|confirmed",
+    "meta-ads-skill-pack:scripts/_lib/payback_ref.py:68-76 reads the newest exchange/customer.value/1 files and refuses one whose `contract` is not customer.value/1",
+    "meta-ads-skill-pack:scripts/_lib/payback_ref.py:54,80-86 reads markets[].market, payback_line[].state/main/days/value/low/high/basis/is_line/thin and currency",
+    "meta-ads-skill-pack:scripts/compute_goal.py:69-70 shows the line on the goal page beside the account's cost of a new customer"
+  ],
+  "x-rules": [
+    "Mark transition: the base rule is the first line `# customer.value/1`. The system-1 writer (export_value.py:49) writes plain JSON with the mark only as the `contract` key, and the system-1 reader (payback_ref.py:73) parses the whole file as JSON, so it would refuse a file with a mark line. A new-layout reader accepts both: it drops a first line equal to `# customer.value/1`, else parses the whole file, and in both cases requires `contract` == customer.value/1. The new-layout producer keeps writing `contract` and adds the mark line only once every reader in use accepts both.",
+    "A market of `all` is every market together; a market the document lacks is not published, and a reader says so and never guesses.",
+    "A line with `is_line` false is on revenue, an upper bound, and is never called a payback line.",
+    "A line with no interval (`low` and `high` null) is not read as certain.",
+    "D4: the document carries facts (repurchase, value, payback line per horizon, each with its interval and thin flag) and no business decision. `thresholds` echoes the evidence thresholds the facts were made with (value_min_events, value_lookback_months, cost_coverage_min: business parameters per §12.5, which a role may override through measurement's params), each as a plain number or as `{value, source}`, so a reader can say how the facts were made and whose value was used; a reader never re-judges with them. `payback_days_main` and the per-line `main` flag are made with the same params (default 90, which a role may override); the producer writes where the value came from in `thresholds`, and a role may still read the line of any other horizon by `days`.",
+    "No rule moves money on the line: a role shows it as a target reference beside its own cost of a new customer.",
+    "The file is `exchange/customer.value/1/<producer>/<as_of>.json` (protocol 3.5), `<producer>` the packs.yaml short name `measurement`; during the transition a reader also accepts the system-1 folder `meas` (its CLI word). The newest document by (file name, folder name) wins, a same-day `-rNN` folder after its base folder (protocol 3.5); no customer and no id is in it.",
+    "`markets[].break_even` (optional) is made from one order's unit economics only (V, tax, goods, returns, shipping, fees) with no repurchase, so it needs no history: a new market may be `market` with an empty `payback_line` and `break_even`, and borrows no other market's repurchase.",
+    "When an input of `break_even` is missing, or an order leaves nothing, the key is absent; a reader does not guess it. The steps' labels are value, net_of_tax, goods, price_less_goods, after_returns, shipping, fee, left; ROAS is V / M with M = (1 - return rate) x (net price - goods) - shipping - (fee share x V + fixed fee), net price V / (1 + tax) when the tax is in V.",
+    "`markets[].products` (optional) is the same sum for one order of one unit of the product: V is its own price, goods its own cost (shop.costs/1), and tax, return rate, shipping and fees the market's `break_even` inputs. A `group` has at most one row in a market. A product with no stated cost has no row; a reader says how many it left out and never uses the market's figure in its place.",
+    "What an ad earned is its sales value x left / V - its spend, with the row of the product it sells. It is an estimate (a buyer may buy something else, or more than one unit) and a reader calls it one. `left` can be read back into a unit cost: like shop.costs/1, only the client and the people running the account see it."
+  ],
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "line": {
+      "type": "object",
+      "required": [
+        "days",
+        "state",
+        "is_line",
+        "thin"
+      ],
+      "properties": {
+        "days": {
+          "type": "integer",
+          "description": "The horizon in days after the first order."
+        },
+        "state": {
+          "type": "string",
+          "description": "Whether a customer is old enough to read this horizon.",
+          "enum": [
+            "read",
+            "not_old_enough"
+          ]
+        },
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The value of a new customer within the horizon, per customer, null when not read."
+        },
+        "low": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The low end of the 95% interval, null when the revenue has no spread."
+        },
+        "high": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The high end of the 95% interval, null when the revenue has no spread."
+        },
+        "basis": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "`margin` when the goods cost is known for enough of the revenue, else `revenue`.",
+          "enum": [
+            "margin",
+            "revenue",
+            null
+          ]
+        },
+        "is_line": {
+          "type": "boolean",
+          "description": "True when the value is on margin and so a payback line; false on revenue, an upper bound."
+        },
+        "thin": {
+          "type": "boolean",
+          "description": "True when too few returning customers stand behind the figure."
+        },
+        "interval": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "`ok`, or `none_no_spread` when the interval has no width.",
+          "enum": [
+            "ok",
+            "none_no_spread",
+            null
+          ]
+        },
+        "main": {
+          "type": "boolean",
+          "description": "True for the horizon equal to payback_days_main (measurement's params default or the role's override)."
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "as_of",
+    "markets"
+  ],
+  "properties": {
+    "contract": {
+      "type": "string",
+      "description": "The mark of this contract.",
+      "enum": [
+        "customer.value/1"
+      ]
+    },
+    "producer": {
+      "type": "string",
+      "description": "The short name of the pack that wrote the document."
+    },
+    "produced_at": {
+      "$ref": "#/$defs/time",
+      "description": "When the document was written, UTC."
+    },
+    "as_of": {
+      "$ref": "#/$defs/date",
+      "description": "The shop's last day the cohorts hold."
+    },
+    "currency": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The shop's currency code."
+    },
+    "since_month": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The first month of first orders counted, YYYY-MM."
+    },
+    "payback_days_main": {
+      "type": "integer",
+      "description": "The horizon in days of the main payback line: measurement's params default, or the value the role passed in its place; a role may read any other horizon from payback_line[].days."
+    },
+    "markets": {
+      "type": "array",
+      "description": "One entry per market, and `all`.",
+      "items": {
+        "type": "object",
+        "required": [
+          "market",
+          "payback_line"
+        ],
+        "properties": {
+          "market": {
+            "type": "string",
+            "description": "The market, or `all`."
+          },
+          "repurchase": {
+            "type": "array",
+            "description": "Per horizon, the share of customers who came back.",
+            "items": {
+              "type": "object",
+              "required": [
+                "days",
+                "eligible",
+                "repeat",
+                "thin"
+              ],
+              "properties": {
+                "days": {
+                  "type": "integer",
+                  "description": "The horizon in days."
+                },
+                "eligible": {
+                  "type": "integer",
+                  "description": "The customers old enough for the horizon."
+                },
+                "repeat": {
+                  "type": "integer",
+                  "description": "How many of them ordered again within it."
+                },
+                "share": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "The repeat share, null when no one is eligible."
+                },
+                "low": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "The low end of the Wilson interval."
+                },
+                "high": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "The high end of the Wilson interval."
+                },
+                "thin": {
+                  "type": "boolean",
+                  "description": "True when too few returning customers stand behind the share."
+                }
+              }
+            }
+          },
+          "gap": {
+            "type": "object",
+            "required": [
+              "customers",
+              "thin"
+            ],
+            "properties": {
+              "median_days": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "The median days from the first to the second order."
+              },
+              "customers": {
+                "type": "integer",
+                "description": "The customers with a second order."
+              },
+              "thin": {
+                "type": "boolean",
+                "description": "True when there are too few of them."
+              }
+            },
+            "description": "The days from a customer's first to their second order."
+          },
+          "payback_line": {
+            "type": "array",
+            "description": "The payback line per horizon of 30, 90, 180 days and the main one.",
+            "items": {
+              "$ref": "#/$defs/line"
+            }
+          },
+          "value": {
+            "type": "array",
+            "description": "Per horizon, a new customer's revenue and value with the figures behind them.",
+            "items": {
+              "type": "object",
+              "required": [
+                "days",
+                "state",
+                "thin"
+              ],
+              "properties": {
+                "days": {
+                  "type": "integer",
+                  "description": "The horizon in days."
+                },
+                "state": {
+                  "type": "string",
+                  "description": "Whether a customer is old enough to read this horizon.",
+                  "enum": [
+                    "read",
+                    "not_old_enough"
+                  ]
+                },
+                "eligible": {
+                  "type": "integer",
+                  "description": "The customers old enough for the horizon."
+                },
+                "basis": {
+                  "type": "string",
+                  "description": "`margin` or `revenue`.",
+                  "enum": [
+                    "margin",
+                    "revenue"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "The value per customer on its basis."
+                },
+                "low": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "The low end of the 95% interval."
+                },
+                "high": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "The high end of the 95% interval."
+                },
+                "revenue_per_customer": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "The mean revenue per customer within the horizon, first order included."
+                },
+                "margin_rate": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "One less the goods share and the confirmed variable cost share, null on revenue."
+                },
+                "goods_share": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "The goods cost as a share of the costed revenue."
+                },
+                "cost_coverage": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "The share of revenue whose lines have a unit cost."
+                },
+                "variable_cost_share": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "The confirmed variable cost share taken off, null when none."
+                },
+                "thin": {
+                  "type": "boolean",
+                  "description": "True when too few returning customers stand behind the figure."
+                },
+                "interval": {
+                  "type": "string",
+                  "description": "`ok`, or `none_no_spread` when the interval has no width.",
+                  "enum": [
+                    "ok",
+                    "none_no_spread"
+                  ]
+                }
+              }
+            }
+          },
+          "products": {
+            "type": "array",
+            "description": "What one unit of a product leaves before ads in this market, one row per product; absent when the break-even inputs of the market are missing.",
+            "items": {
+              "type": "object",
+              "required": [
+                "group",
+                "value",
+                "left"
+              ],
+              "properties": {
+                "group": {
+                  "type": "string",
+                  "description": "The product: the listing key, the same string as `group` in catalog/1 and shop.costs/1.",
+                  "minLength": 1
+                },
+                "value": {
+                  "type": "number",
+                  "description": "What one unit sells for, in the shop's currency: the average of its variants that state a cost, weighted by units sold, a plain average when none sold.",
+                  "exclusiveMinimum": 0
+                },
+                "left": {
+                  "type": "number",
+                  "description": "What is left of one order of one unit after tax, goods, returns, shipping and fees, in the shop's currency; 0 or less when the product loses money before any ad."
+                },
+                "roas": {
+                  "type": "number",
+                  "description": "The break-even return: value divided by left. Absent when left is 0 or less.",
+                  "exclusiveMinimum": 0
+                }
+              }
+            }
+          },
+          "break_even": {
+            "type": "object",
+            "description": "The break-even return on ad spend from the first order's own economics, with every step shown; absent when an input is missing or an order leaves nothing.",
+            "required": [
+              "roas",
+              "left",
+              "steps",
+              "inputs"
+            ],
+            "properties": {
+              "roas": {
+                "type": "number",
+                "description": "V divided by what is left of one order.",
+                "exclusiveMinimum": 0
+              },
+              "left": {
+                "type": "number",
+                "description": "What is left of one order after tax, goods, returns, shipping and fees, in the shop's currency.",
+                "exclusiveMinimum": 0
+              },
+              "steps": {
+                "type": "array",
+                "description": "The calculation line by line, in order, each a label and an amount.",
+                "minItems": 1,
+                "items": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  }
+                }
+              },
+              "inputs": {
+                "type": "object",
+                "description": "The figures the calculation used.",
+                "required": [
+                  "value",
+                  "tax",
+                  "tax_in_value",
+                  "cogs_share",
+                  "return_rate",
+                  "shipping",
+                  "fee_share",
+                  "fee_fixed"
+                ],
+                "properties": {
+                  "value": {
+                    "type": "number",
+                    "description": "V, what one order is worth to the platform's count, in the shop's currency.",
+                    "exclusiveMinimum": 0
+                  },
+                  "tax": {
+                    "type": "number",
+                    "description": "The tax rate.",
+                    "minimum": 0
+                  },
+                  "tax_in_value": {
+                    "type": "boolean",
+                    "description": "Whether V includes the tax."
+                  },
+                  "cogs_share": {
+                    "type": "number",
+                    "description": "The goods cost as a share of the net price.",
+                    "minimum": 0
+                  },
+                  "return_rate": {
+                    "type": "number",
+                    "description": "The share of orders returned.",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "shipping": {
+                    "type": "number",
+                    "description": "Shipping per order.",
+                    "minimum": 0
+                  },
+                  "fee_share": {
+                    "type": "number",
+                    "description": "The payment fee as a share of V.",
+                    "minimum": 0
+                  },
+                  "fee_fixed": {
+                    "type": "number",
+                    "description": "The fixed fee per order.",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "variable_cost_share": {
+      "type": "object",
+      "description": "The client's variable cost share, taken off the margin only when confirmed.",
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The share, null unless confirmed."
+        },
+        "state": {
+          "type": "string",
+          "description": "Whether the client confirmed it under the current wording; only `confirmed` is taken off.",
+          "enum": [
+            "none",
+            "pending",
+            "pending_install",
+            "needs_confirm",
+            "confirmed"
+          ]
+        }
+      }
+    },
+    "notes": {
+      "type": "array",
+      "description": "What a reader should know about the figures, as sentences.",
+      "items": {
+        "type": "string",
+        "description": "One note."
+      }
+    },
+    "note_codes": {
+      "type": "array",
+      "description": "The same notes as codes with their parameters.",
+      "items": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The note's code."
+          },
+          "params": {
+            "type": "object",
+            "description": "The values the note's sentence holds."
+          }
+        }
+      }
+    },
+    "thresholds": {
+      "type": "object",
+      "description": "The params the figures were made with, by name (value_min_events, value_lookback_months, cost_coverage_min, payback_days_main); each value is a number, or, per §12.5, an object with the value and where it came from.",
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "object",
+            "required": [
+              "value"
+            ],
+            "properties": {
+              "value": {
+                "type": "number",
+                "description": "The value the figures were made with."
+              },
+              "source": {
+                "type": "string",
+                "description": "Where the value came from: `default` (measurement's params default) or the short name of the role that overrode it."
+              }
+            }
+          }
+        ]
+      }
+    },
+    "sources": {
+      "type": "array",
+      "description": "The tables the figures were read from and when they were pulled.",
+      "items": {
+        "type": "object",
+        "required": [
+          "table"
+        ],
+        "properties": {
+          "table": {
+            "type": "string",
+            "description": "The table read."
+          },
+          "pulled_on": {
+            "type": "string",
+            "description": "When it was pulled, UTC."
+          }
+        }
+      }
+    }
+  }
+}

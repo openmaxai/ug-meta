@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "adcopy.category_profiles-1.schema.json",
+  "title": "adcopy.category_profiles/1",
+  "description": "What each product category adds to the angles. Data only.",
+  "type": "object",
+  "required": [
+    "profiles"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "description": "This schema.",
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "description": "What the table is.",
+      "type": "string",
+      "minLength": 1
+    },
+    "taxonomy": {
+      "description": "The taxonomy release the categories are from.",
+      "type": "string",
+      "minLength": 1
+    },
+    "profiles": {
+      "description": "One row per top-level category.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "label_zh",
+          "selling_point_zh",
+          "defaults",
+          "excluded",
+          "note_zh"
+        ],
+        "properties": {
+          "id": {
+            "description": "The taxonomy's code.",
+            "type": "string",
+            "pattern": "^[a-z]{2}$"
+          },
+          "name": {
+            "description": "The taxonomy's official English name.",
+            "type": "string",
+            "minLength": 1
+          },
+          "label_zh": {
+            "description": "Its name for people.",
+            "type": "string",
+            "minLength": 1
+          },
+          "selling_point_zh": {
+            "description": "What the selling point is in this category.",
+            "type": "string",
+            "minLength": 1
+          },
+          "defaults": {
+            "description": "The angles a product gets when nobody chose.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z_]*$"
+            }
+          },
+          "excluded": {
+            "description": "Angles the category does not take, each with why.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "angle",
+                "why_zh"
+              ],
+              "properties": {
+                "angle": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z_]*$",
+                  "description": "The angle."
+                },
+                "why_zh": {
+                  "description": "Why.",
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "note_zh": {
+            "description": "What needs evidence and what is never said, for the writer.",
+            "type": "string",
+            "minLength": 1
+          },
+          "law_category": {
+            "description": "The categories.json id whose banned-term rows apply.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

@@ -2,7 +2,8 @@
 
 `window` is what a result is counted by, in Meta's words for it: by default a sale within a day of the click."""
 
-from datetime import date, timedelta
+import json
+from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from .graph import MetaError, OutOfTime, Unknown
@@ -19,6 +20,7 @@ EVENTS = {
     # "lead" is every lead, on Facebook and off it; the others are parts of it, so they are never added up.
     "lead": ("lead", "onsite_conversion.lead_grouped", "leadgen_grouped", "offsite_conversion.fb_pixel_lead"),
     "view3s": ("video_view",),
+    "landing": ("landing_page_view", "omni_landing_page_view"),
 }
 CLICK = "1d_click"
 BROUGHT = ("spend", "cart", "checkout", "orders", "sales", "leads")
@@ -29,6 +31,8 @@ LISTED = ("ACTIVE", "PAUSED", "ADSET_PAUSED", "CAMPAIGN_PAUSED", "ARCHIVED", "PE
           "IN_PROCESS", "WITH_ISSUES")
 
 SETTLED = 1             # days a sale may come after the click
+HOUR = "hourly_stats_aggregated_by_advertiser_time_zone"
+SWITCHED = {"update_campaign_run_status": "campaign", "update_ad_set_run_status": "ad_set", "update_ad_run_status": "ad"}
 
 
 def minor(amount, currency):
@@ -71,8 +75,11 @@ def _brought(row, currency, window):
             "leads": int(acts.get("lead", 0))}
 
 
-def ads(meta, campaigns, since, until, window=CLICK):
-    """One row per ad and day of these campaigns. An ad with no row spent nothing."""
+def ads(meta, campaigns, since, until, window=CLICK, *, frequency=False):
+    """One row per ad and day of these campaigns; an ad with no row spent nothing. None is every ad of the account, which is many rows: a
+    caller that has no campaign yet passes an empty list, never None.
+    With `frequency`, a row also has "frequency" (times a person saw the ad that day, a Decimal or None; days cannot be added up) and
+    "link_clicks" (0 when Meta gives none; "clicks" then falls back to clicks of every kind)."""
     def count(v):
         return None if v in (None, "") else int(_number(v))
 
@@ -81,15 +88,36 @@ def ads(meta, campaigns, since, until, window=CLICK):
         return None if n is None else int(n)
 
     out = []
-    for r in _rows(meta, meta.account, since, until, window, level="ad", time_increment=1, fields=FIELDS,
-                   filtering=[{"field": "campaign.id", "operator": "IN", "value": sorted(campaigns)}]) if campaigns else []:
+    if campaigns is None:
+        only = {"field": "ad.effective_status", "operator": "IN", "value": list(LISTED)}
+    else:
+        only = {"field": "campaign.id", "operator": "IN", "value": sorted(campaigns)}
+    for r in _rows(meta, meta.account, since, until, window, level="ad", time_increment=1, fields=FIELDS + (",frequency" if frequency else ""),
+                   filtering=[only]) if campaigns is None or campaigns else []:
         cur = r["account_currency"]
         out.append({"ad": str(r["ad_id"]), "ad_name": r.get("ad_name") or "", "set": str(r["adset_id"]), "set_name": r.get("adset_name") or "",
                     "campaign": str(r["campaign_id"]), "day": r["date_start"], "currency": cur,
                     "impressions": count(r.get("impressions")), "clicks": count(r.get("inline_link_clicks") or r.get("clicks")),
                     "plays": views(r.get("video_play_actions")), "plays_3s": views(r.get("actions")),
                     "plays_complete": views(r.get("video_p100_watched_actions")), **_brought(r, cur, window)})
+        if frequency:
+            seen = r.get("frequency")
+            out[-1].update(frequency=None if seen in (None, "") else _number(seen), link_clicks=count(r.get("inline_link_clicks")) or 0)
     return out
+
+
+def ad_weeks(meta, campaigns, since, until, window=CLICK):
+    """{ad: [{"start", "impressions", "link_clicks", "frequency"}]} of these campaigns, week by week from `since`, the oldest first. A person
+    who saw an ad on two days counts once in a week's frequency, so it cannot be had from the rows of days. A week cut short by `until` is
+    left out, and so is a week Meta gives no frequency for. `window` is there as in the other reads; these numbers do not depend on it."""
+    out = {}
+    for r in _rows(meta, meta.account, since, until, window, level="ad", time_increment=7, limit=500, fields="ad_id,impressions,inline_link_clicks,frequency",
+                   filtering=[{"field": "campaign.id", "operator": "IN", "value": sorted(campaigns)}]) if campaigns else []:
+        start = date.fromisoformat(r["date_start"])
+        if start + timedelta(days=6) <= until and r.get("frequency") not in (None, ""):
+            out.setdefault(str(r["ad_id"]), []).append({"start": r["date_start"], "impressions": int(_number(r.get("impressions") or 0)),
+                                                        "link_clicks": int(_number(r.get("inline_link_clicks") or 0)), "frequency": _number(r["frequency"])})
+    return {ad: sorted(weeks, key=lambda x: x["start"]) for ad, weeks in out.items()}
 
 
 def lead_days(meta, since, until, currency, window=CLICK):
@@ -132,6 +160,28 @@ def by_day(meta, campaign, since, until, currency, window=CLICK):
         if r["date_start"] in out:
             raise Unknown("Meta 给同一天的花费不止一行，下一轮再读")
         out[r["date_start"]] = _brought(r, currency, window)
+    return out
+
+
+def by_hour(meta, campaign, since, until, currency, window=CLICK, *, steps=False):
+    """{day: {hour 0-23: what the campaign spent in it}}, days and hours in the ad account's time zone. An hour that is not there spent
+    nothing. Meta keeps hours for 13 months. An hour is the spend, an int; with `steps` it is a dict {spend, clicks, views, cart, checkout,
+    orders}: the way from a link click over the landing page to an order. Results are counted by `window`, and the last day may still gain some."""
+    out = {}
+    fields = "spend,inline_link_clicks,actions" if steps else "spend"
+    for r in _rows(meta, campaign, since, until, window, time_increment=1, breakdowns=HOUR, fields=fields):
+        hour = str(r.get(HOUR) or "")[:3]          # "17:00:00 - 17:59:59"
+        if not (hour[:2].isdigit() and hour[2:] == ":" and int(hour[:2]) < 24):
+            raise Unknown(f"Meta 给的小时读不懂（{r.get(HOUR)!r}），下一轮再读")
+        hours = out.setdefault(r["date_start"], {})
+        if int(hour[:2]) in hours:
+            raise Unknown("Meta 给同一个小时的花费不止一行，下一轮再读")
+        spend = minor(r.get("spend") or 0, currency)
+        if steps:
+            acts = events(r.get("actions"), window)
+            spend = {"spend": spend, "clicks": int(_number(r.get("inline_link_clicks"))), "views": int(acts.get("landing", 0)),
+                     "cart": int(acts.get("cart", 0)), "checkout": int(acts.get("checkout", 0)), "orders": int(acts.get("purchase", 0))}
+        hours[int(hour[:2])] = spend
     return out
 
 
@@ -222,6 +272,30 @@ def months(meta, kept, last, today, currency, longest, save):
 def happened(meta, day, event, window=CLICK):
     """Was `event` (a name of EVENTS) counted anywhere in the account from 7 days before `day` to `day`?"""
     return any(events(r.get("actions"), window).get(event) for r in _rows(meta, meta.account, day - timedelta(days=7), day, window, fields="actions"))
+
+
+def _moment(at):
+    return datetime.strptime(at, "%Y-%m-%dT%H:%M:%S%z")
+
+
+def switches(meta, since, until):
+    """{number of a campaign, ad set or ad: {"at", "by", "kind", "name", "extra"}}: the last time it was switched in these days, from the
+    account's activity log. `kind` is "campaign", "ad_set" or "ad"; `by` is the name the log gives; `extra` is Meta's extra_data as a dict,
+    {} when it is none; `at` carries the offset Meta wrote, which need not be the account's. One that is not there was not switched in these days. Meta does not say how `until` counts, so one day more is
+    asked for, and a switch just after `until` may be in."""
+    got = {}
+    for r in meta.all(meta.account + "/activities", since=since.isoformat(), until=(until + timedelta(days=1)).isoformat(), limit=500,
+                      fields="event_time,actor_name,event_type,object_id,object_name,extra_data"):
+        kind, thing = SWITCHED.get(r.get("event_type")), str(r.get("object_id"))
+        if not kind or (thing in got and _moment(got[thing]["at"]) >= _moment(r["event_time"])):
+            continue
+        try:
+            extra = json.loads(r.get("extra_data") or "{}")
+        except ValueError:
+            extra = {}
+        got[thing] = {"at": r["event_time"], "by": r.get("actor_name") or "", "kind": kind, "name": r.get("object_name") or "",
+                      "extra": extra if isinstance(extra, dict) else {}}
+    return got
 
 
 def together(*reads, sums):

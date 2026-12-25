@@ -1,0 +1,15 @@
+{
+ "ok": true,
+ "verb": "export",
+ "pack": "asset",
+ "contract": "handoff.batch/1",
+ "as_of": "2026-12-07",
+ "files": [
+  {
+   "path": "exchange/handoff.batch/1/asset/2026-12-07.json",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "bytes": 5120,
+   "written": true
+  }
+ ]
+}

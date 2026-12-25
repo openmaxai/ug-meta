@@ -1,0 +1,370 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.5.25. Estimates, search terms and offers added with the code. competitors.list/1 is a person's verdict on brands; this is per product.",
+  "$id": "competitor.asins-1.schema.json",
+  "title": "competitor.asins/1",
+  "description": "Per our product and market: candidate competing products with their evidence, what a third party estimates of them, the keywords they are found by and take orders on, what the same page compares, and a daily record of price, rank, offers and who holds the buy box; and per search term its volume and its first page.",
+  "x-contract": "competitor.asins/1",
+  "x-label": "竞品候选商品",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "amazon-market",
+    "competitor-research"
+  ],
+  "x-consumers": [
+    "amazon-consult"
+  ],
+  "x-rules": [
+    "A candidate is a proposal: whether it is a competitor is the role's or a person's decision.",
+    "A day nobody read has no row.",
+    "units_month, converts_on, searches and suggested_bid are a third party's estimates: never shown or summed as the marketplace's own numbers.",
+    "A value the source did not give is absent, never 0.",
+    "products[] carries price, rating, ratings and read_on of our own product too, from the same source as the candidates', so that a reader compares like with like. Our own product is never put among its own candidates.",
+    "A candidate may be another product of the shop itself: the reader drops those by its own catalogue.",
+    "One document is one market, partitioned by it (protocol 3.5): exchange/competitor.asins/1/<producer>.<market in lower case>/<day>.json. It holds the newest answer kept about every product asked for."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "market",
+    "products"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "market": {
+      "description": "The market, an ISO 3166-1 alpha-2 country.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Z]{2}$"
+    },
+    "products": {
+      "description": "One entry per product of ours.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "asin",
+          "candidates"
+        ],
+        "properties": {
+          "asin": {
+            "description": "The product's ASIN.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Z0-9]{10}$"
+          },
+          "read_on": {
+            "description": "The day price, rating and ratings of our product were read (YYYY-MM-DD).",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "price": {
+            "description": "The price shown for our product.",
+            "type": "object",
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "properties": {
+              "amount": {
+                "description": "The amount.",
+                "type": "number",
+                "minimum": 0
+              },
+              "currency": {
+                "description": "ISO 4217.",
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z]{3}$"
+              }
+            }
+          },
+          "rating": {
+            "description": "Our product's average rating, 0 to 5.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5
+          },
+          "ratings": {
+            "description": "How many ratings our product has.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "candidates": {
+            "description": "Competing products proposed.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "asin",
+                "evidence"
+              ],
+              "properties": {
+                "asin": {
+                  "description": "The product's ASIN.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[A-Z0-9]{10}$"
+                },
+                "parent": {
+                  "description": "The parent ASIN of its variations: two candidates with one parent are one product.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[A-Z0-9]{10}$"
+                },
+                "brand": {
+                  "description": "Its brand, as its page says.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "title": {
+                  "description": "Its title, as its page says.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "evidence": {
+                  "description": "Why it is proposed, in short sentences.",
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1
+                },
+                "keywords": {
+                  "description": "Search terms it is found by.",
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "converts_on": {
+                  "description": "Search terms it takes orders on, as a third party estimates. Absent when nobody looked; an empty list when the third party knows none.",
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "read_on": {
+                  "description": "The day price, rating, ratings and units_month were read (YYYY-MM-DD).",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                },
+                "price": {
+                  "description": "The price shown.",
+                  "type": "object",
+                  "required": [
+                    "amount",
+                    "currency"
+                  ],
+                  "properties": {
+                    "amount": {
+                      "description": "The amount.",
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "currency": {
+                      "description": "ISO 4217.",
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "^[A-Z]{3}$"
+                    }
+                  }
+                },
+                "rating": {
+                  "description": "Average rating, 0 to 5.",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 5
+                },
+                "ratings": {
+                  "description": "How many ratings it has.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "units_month": {
+                  "description": "Units sold in a month, a third party's estimate.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "compare": {
+                  "description": "What the pages say side by side.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "point",
+                      "theirs"
+                    ],
+                    "properties": {
+                      "point": {
+                        "description": "What is compared.",
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "ours": {
+                        "description": "What our page says.",
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "theirs": {
+                        "description": "What theirs says.",
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  }
+                },
+                "days": {
+                  "description": "The daily record.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "day"
+                    ],
+                    "properties": {
+                      "day": {
+                        "description": "The day (YYYY-MM-DD).",
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                      },
+                      "price": {
+                        "description": "The price of the offer holding the buy box; absent when no offer holds it or nobody read it.",
+                        "type": "object",
+                        "required": [
+                          "amount",
+                          "currency"
+                        ],
+                        "properties": {
+                          "amount": {
+                            "description": "The amount.",
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "currency": {
+                            "description": "ISO 4217.",
+                            "type": "string",
+                            "minLength": 1,
+                            "pattern": "^[A-Z]{3}$"
+                          }
+                        }
+                      },
+                      "rank": {
+                        "description": "Best seller rank.",
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "buy_box_seller": {
+                        "description": "The seller holding the buy box, a shop's public name.",
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "offers": {
+                        "description": "How many sellers offer it that day; 0 when the source says none does.",
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "keywords": {
+      "description": "What is known of each search term read, one entry per term.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "keyword"
+        ],
+        "properties": {
+          "keyword": {
+            "description": "The search term.",
+            "type": "string",
+            "minLength": 1
+          },
+          "month": {
+            "description": "The month searches is for (YYYY-MM).",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "searches": {
+            "description": "Searches in a month, a third party's estimate.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "suggested_bid": {
+            "description": "The bid a third party suggests for a click, not the marketplace's suggestion.",
+            "type": "object",
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "properties": {
+              "amount": {
+                "description": "The amount.",
+                "type": "number",
+                "minimum": 0
+              },
+              "currency": {
+                "description": "ISO 4217.",
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z]{3}$"
+              }
+            }
+          },
+          "page_one": {
+            "description": "The first unpaid products of the search results, as a third party tells.",
+            "type": "object",
+            "required": [
+              "day",
+              "asins"
+            ],
+            "properties": {
+              "day": {
+                "description": "The day the page was as told here (YYYY-MM-DD).",
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "asins": {
+                "description": "Their ASINs, top first; a source may tell only the first ten.",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[A-Z0-9]{10}$"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

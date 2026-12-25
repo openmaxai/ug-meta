@@ -1,0 +1,690 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The role’s brief for making a client’s own version of a reference video. The brief records observable structure and references the media without copying its message.",
+  "$id": "remake.brief-1.schema.json",
+  "title": "remake.brief/1",
+  "description": "A brief for remaking one reference short video for a client's product: the reference by its public link and numbers or by the hash of the file the client sent, whom it speaks to and the job it shows, every layer with whether it carries the value and the evidence for that, whether the product can do the reference's job, the one or two options a person picks from, and the state of the proof part. No media; the source's lines only in a verbatim replica the client ordered.",
+  "x-contract": "remake.brief/1",
+  "x-label": "翻拍一条参考视频的单子",
+  "x-status": "agreed",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "video"
+  ],
+  "x-consumers": [
+    "meta:planned",
+    "video-creative"
+  ],
+  "x-evidence": [
+    "video@8283091a:scripts/videolib/brief.py:83 sets producer and produced_at over the agent's body. video@8283091a:scripts/videolib/contracts.py:22 sets the pack's short name to video",
+    "video@8283091a:scripts/videolib/brief.py:83-87 validates the assembled brief. video@8283091a:scripts/videolib/contracts.py:35-49 checks the rendered document before writing",
+    "video@8283091a:scripts/videolib/brief.py:103-107 delivers the brief using the source SHA as the key and also writes brief.json in the working directory. video@8283091a:scripts/videolib/contracts.py:128-162 writes to --out or <hub>/exchange/remake.brief/1/video.<sha>/<day>.json, with -rNN revisions when needed",
+    "social-video-skill-pack:scripts/studio/remake_brief.py:333 builds producer, produced_at, product, market, reference plus the judged body; :82 checks it against the same schema and refuses undeclared keys",
+    "meta-ads-skill-pack:scripts/_lib/demand_recipes.py:44 parses the brief through kit.contracts (mark, version, schema)",
+    "meta-ads-skill-pack:scripts/_lib/demand_recipes.py:49 reads producer, reference.link and fit.can_do",
+    "social-video-skill-pack:scripts/studio/storyboard.py:223 reads chosen.option, options[], reference.link (:229) and layers[].layer, carries_value, hypothesis.seen (:232)"
+  ],
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "words": {
+      "type": "string",
+      "minLength": 1
+    },
+    "layer": {
+      "type": "string",
+      "enum": [
+        "hook",
+        "structure",
+        "shots",
+        "text",
+        "scene",
+        "story",
+        "persona",
+        "product_use",
+        "sound",
+        "promise",
+        "proof",
+        "offer",
+        "brand"
+      ]
+    }
+  },
+  "x-rules": [
+    "A brief is for one reference video, one product and one market.",
+    "The reference is named by its public link, or by the sha256 of the video file the client sent when there is none; the brief holds no media, still or clip, and no line, transcript, caption, face, voice or music of the source: every text field is our own words. The one exception is a verbatim brief (below), whose text fields may quote the source's lines.",
+    "By default a replica may keep the reference's lines and original sound and swaps the people, the cutaway shots, the product and what is claimed about it. never_copy, when present, lists what the request says to avoid (a line, music, a face, a voice, a distinctive cue); absent or empty: the request names nothing. brand_by_s says by which second the client's brand appears. Whether the client may use the source is settled upstream; the brief does not check it.",
+    "A verbatim brief is one the client ordered shot for shot: its one option is of kind verbatim and names that order in request_id. The remake keeps the source's lines, original sound and cut points and swaps only the people, the cutaway shots and the text layers. The source's lines count as the client's own words, including a review or an endorsement spoken in them (the risk is said to the client once, by the role that took the order).",
+    "Every layer of the list appears once. A layer's carries_value is a hypothesis until a person answers it: status guess, or confirmed or corrected with confirmed_by and confirmed_at.",
+    "carries_value yes or no rests on at least one evidence item; unknown may have none. How often a form appears across videos is never evidence of value, so evidence kinds are a closed list without a frequency kind.",
+    "A count of n out of `of` carries both counts; a rate is never written without them.",
+    "If the product cannot do the reference's job (fit.can_do no or partly), product_job names the nearest job it can do and differs from reference_job: the remake swaps the job, it does not fake it.",
+    "options has one or two items: the first is the replica (the reference with the client's product), the second, when present, a variant that changes exactly one layer of the list, named in `changes`. A verbatim option stands alone. Exactly one option is recommended, and each says what a no means.",
+    "chosen, when present, names an option of the brief and the person who picked it.",
+    "No AI person speaks a review or an endorsement, in any framing, except in a verbatim brief, where the lines are the source's own, ordered by the client. A proof part played by an AI stand-in (state stand_in) may be delivered and run as an ad; it is made again once a real customer has signed a release, and state real names the consent record that holds it.",
+    "insight_ids name rows of the product's messages/1 document; the brief does not copy their words.",
+    "An absent optional key means unknown, never null and never an empty string.",
+    "`shots` is the replica shot by shot, `n` from 1 in order; `cuts_s` is in a verbatim brief only; the same things need not be written into an option's `plan` as well. `moves`, `camera`, `changed` and `continues` of a shot are optional: what the replica does in each shot, how the camera goes, the action swapped for one the product can do, and that two shots are one take; a shot with none of them is read as before. creative.order/1 `generate.continues` is how a role orders such a take from the video capability."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "product",
+    "market",
+    "reference",
+    "segment",
+    "layers",
+    "fit",
+    "brand_by_s",
+    "options",
+    "proof"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The short name of the pack that wrote the brief. The video pack writes video.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the brief was written: ISO 8601 with its zone.",
+      "$ref": "#/$defs/time"
+    },
+    "product": {
+      "description": "The client's product the remake is for: a sku of catalog/1 when there is one.",
+      "type": "string",
+      "minLength": 1
+    },
+    "market": {
+      "description": "The market and language the remake is for (the hub's market word).",
+      "type": "string",
+      "minLength": 1
+    },
+    "insight_ids": {
+      "description": "The rows of the product's messages/1 document this brief serves, by insight_id.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "reference": {
+      "description": "The video being remade: by its public link with the numbers read from its page, or by the hash of the file the client sent.",
+      "type": "object",
+      "properties": {
+        "link": {
+          "description": "The public post or ad-library link; never a media file.",
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "kind": {
+          "description": "paid (an ad, read from an ad library) or organic (a post).",
+          "type": "string",
+          "enum": [
+            "paid",
+            "organic"
+          ]
+        },
+        "read_on": {
+          "description": "The day the numbers were read.",
+          "$ref": "#/$defs/date"
+        },
+        "views": {
+          "description": "Views shown on the page.",
+          "$ref": "#/$defs/count"
+        },
+        "likes": {
+          "description": "Likes shown on the page.",
+          "$ref": "#/$defs/count"
+        },
+        "comments": {
+          "description": "Comments shown on the page.",
+          "$ref": "#/$defs/count"
+        },
+        "shares": {
+          "description": "Shares shown on the page.",
+          "$ref": "#/$defs/count"
+        },
+        "account_median_views": {
+          "description": "The median views of the account's recent posts, and how many posts it was taken over (median_of).",
+          "$ref": "#/$defs/count"
+        },
+        "median_of": {
+          "description": "How many of the account's posts account_median_views was taken over.",
+          "$ref": "#/$defs/count"
+        },
+        "run_days": {
+          "description": "A paid reference: the days the ad has run, as the ad library shows.",
+          "$ref": "#/$defs/count"
+        },
+        "variants": {
+          "description": "A paid reference: how many variants of it the advertiser runs.",
+          "$ref": "#/$defs/count"
+        },
+        "video_sha256": {
+          "description": "The sha256 of the video file, when the reference was sent as a file.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "link",
+            "kind",
+            "read_on"
+          ]
+        },
+        {
+          "required": [
+            "video_sha256"
+          ]
+        }
+      ]
+    },
+    "segment": {
+      "description": "Whom the reference speaks to, in our own words.",
+      "type": "object",
+      "required": [
+        "who_uses",
+        "situation",
+        "job",
+        "moment"
+      ],
+      "properties": {
+        "who_uses": {
+          "description": "Who uses the product in the video.",
+          "$ref": "#/$defs/words"
+        },
+        "who_pays": {
+          "description": "Who pays, when it is someone else.",
+          "$ref": "#/$defs/words"
+        },
+        "relation": {
+          "description": "How the buyer relates to the user, as messages/1's x-vocabulary.relation.",
+          "type": "string",
+          "enum": [
+            "self",
+            "for_parent",
+            "for_child",
+            "for_partner",
+            "gift"
+          ]
+        },
+        "situation": {
+          "description": "The situation the video shows them in.",
+          "$ref": "#/$defs/words"
+        },
+        "job": {
+          "description": "The job, as \"When ..., I want ..., so that ...\".",
+          "type": "object",
+          "required": [
+            "when",
+            "want",
+            "so_that"
+          ],
+          "properties": {
+            "when": {
+              "description": "The situation that starts it.",
+              "$ref": "#/$defs/words"
+            },
+            "want": {
+              "description": "What they want to do.",
+              "$ref": "#/$defs/words"
+            },
+            "so_that": {
+              "description": "What they get from it.",
+              "$ref": "#/$defs/words"
+            }
+          }
+        },
+        "moment": {
+          "description": "Where in the buyer's journey the video meets them, as messages/1's x-vocabulary.moment_stage.",
+          "type": "string",
+          "enum": [
+            "trigger",
+            "explore",
+            "doubt",
+            "act",
+            "use"
+          ]
+        }
+      }
+    },
+    "layers": {
+      "description": "Every layer of the reference, each once, with whether it carries the value.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "layer",
+          "carries_value",
+          "hypothesis",
+          "evidence",
+          "status"
+        ],
+        "properties": {
+          "layer": {
+            "description": "Which layer.",
+            "$ref": "#/$defs/layer"
+          },
+          "carries_value": {
+            "description": "Whether this layer is where the value sits.",
+            "type": "string",
+            "enum": [
+              "yes",
+              "no",
+              "unknown"
+            ]
+          },
+          "hypothesis": {
+            "description": "One hypothesis, as \"We see ..., because ..., but ...\".",
+            "type": "object",
+            "required": [
+              "seen",
+              "because",
+              "but"
+            ],
+            "properties": {
+              "seen": {
+                "description": "What we see.",
+                "$ref": "#/$defs/words"
+              },
+              "because": {
+                "description": "Why we think it carries the value, or not.",
+                "$ref": "#/$defs/words"
+              },
+              "but": {
+                "description": "What would prove it wrong.",
+                "$ref": "#/$defs/words"
+              }
+            }
+          },
+          "evidence": {
+            "description": "What the judgement rests on; empty only while carries_value is unknown.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "says"
+              ],
+              "properties": {
+                "kind": {
+                  "description": "run_days and variants (a paid reference), curve (a per-second curve a platform showed), engagement_vs_median, comments, client_words, test (our own one-layer test). No frequency.",
+                  "type": "string",
+                  "enum": [
+                    "run_days",
+                    "variants",
+                    "curve",
+                    "engagement_vs_median",
+                    "comments",
+                    "client_words",
+                    "test"
+                  ]
+                },
+                "says": {
+                  "description": "What it shows, in our own words.",
+                  "$ref": "#/$defs/words"
+                },
+                "n": {
+                  "description": "How many (comments that say it, days, ...).",
+                  "$ref": "#/$defs/count"
+                },
+                "of": {
+                  "description": "Out of how many.",
+                  "$ref": "#/$defs/count"
+                }
+              }
+            }
+          },
+          "status": {
+            "description": "guess until a person answers; confirmed (took the suggestion) or corrected (changed it).",
+            "type": "string",
+            "enum": [
+              "guess",
+              "confirmed",
+              "corrected"
+            ]
+          },
+          "confirmed_by": {
+            "description": "Who answered, as the producer's gate wrote it.",
+            "$ref": "#/$defs/words"
+          },
+          "confirmed_at": {
+            "description": "When they answered: ISO 8601 with its zone.",
+            "$ref": "#/$defs/time"
+          }
+        }
+      }
+    },
+    "fit": {
+      "description": "Whether the client's product can do the reference's job.",
+      "type": "object",
+      "required": [
+        "can_do",
+        "reference_job",
+        "product_job",
+        "fact"
+      ],
+      "properties": {
+        "can_do": {
+          "description": "yes, partly or no.",
+          "type": "string",
+          "enum": [
+            "yes",
+            "partly",
+            "no"
+          ]
+        },
+        "reference_job": {
+          "description": "The job the reference shows the product doing.",
+          "$ref": "#/$defs/words"
+        },
+        "product_job": {
+          "description": "The job the remake shows: the same when can_do is yes, else the nearest job the product can do.",
+          "$ref": "#/$defs/words"
+        },
+        "fact": {
+          "description": "The product fact this rests on, from the client's product facts.",
+          "$ref": "#/$defs/words"
+        }
+      }
+    },
+    "never_copy": {
+      "description": "What the request says the remake must not take from the reference, in our own words; may be empty; absent: the request names nothing.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/words"
+      }
+    },
+    "brand_by_s": {
+      "description": "The second by which the client's brand appears in the remake.",
+      "type": "number",
+      "minimum": 0
+    },
+    "options": {
+      "description": "The replica first, then at most one variant.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "plan",
+          "recommended",
+          "if_no"
+        ],
+        "properties": {
+          "request_id": {
+            "description": "kind verbatim only, and then required: the id of the client's order that asks for the remake shot for shot (creative.order/1 orders[].request.request_id).",
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "description": "The option's id within the brief.",
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "description": "replica (the reference with the client's product; its lines and original sound may stay), variant (the replica with one layer changed) or verbatim (the client's order to remake it shot for shot: lines, sound and cut points as the source has them).",
+            "type": "string",
+            "enum": [
+              "replica",
+              "variant",
+              "verbatim"
+            ]
+          },
+          "changes": {
+            "description": "A variant: the one layer it changes.",
+            "$ref": "#/$defs/layer"
+          },
+          "plan": {
+            "description": "What the remake does, in our own words.",
+            "$ref": "#/$defs/words"
+          },
+          "recommended": {
+            "description": "Whether this is the producer's recommendation; exactly one option is.",
+            "type": "boolean"
+          },
+          "if_no": {
+            "description": "What a no to this option means.",
+            "$ref": "#/$defs/words"
+          }
+        }
+      }
+    },
+    "chosen": {
+      "description": "The option a person picked.",
+      "type": "object",
+      "required": [
+        "option",
+        "by",
+        "at"
+      ],
+      "properties": {
+        "option": {
+          "description": "The id of the option picked.",
+          "type": "string",
+          "minLength": 1
+        },
+        "by": {
+          "description": "Who picked it, as the producer's gate wrote it.",
+          "$ref": "#/$defs/words"
+        },
+        "at": {
+          "description": "When: ISO 8601 with its zone.",
+          "$ref": "#/$defs/time"
+        }
+      }
+    },
+    "proof": {
+      "description": "The proof part (\"others bought it\") of the remake.",
+      "type": "object",
+      "required": [
+        "state",
+        "speaks_review"
+      ],
+      "properties": {
+        "state": {
+          "description": "real (a real customer who signed a release), stand_in (an AI stand-in until one has) or none (the remake has no proof part).",
+          "type": "string",
+          "enum": [
+            "real",
+            "stand_in",
+            "none"
+          ]
+        },
+        "speaks_review": {
+          "description": "Whether the person in the proof part says a review or an endorsement; true for a stand-in only in a verbatim brief.",
+          "type": "boolean"
+        },
+        "release": {
+          "description": "state real: the id of the consent record that holds the signed release (kit/consent.py, confirmed at the gate), never the person's name.",
+          "$ref": "#/$defs/words"
+        }
+      }
+    },
+    "shots": {
+      "description": "The replica shot by shot.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "n",
+          "start_s",
+          "end_s",
+          "kind",
+          "route"
+        ],
+        "properties": {
+          "n": {
+            "description": "The shot's number, from 1.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "start_s": {
+            "description": "Where it starts, in seconds.",
+            "type": "number",
+            "minimum": 0
+          },
+          "end_s": {
+            "description": "Where it ends, in seconds.",
+            "type": "number",
+            "minimum": 0
+          },
+          "kind": {
+            "description": "The shot's kind, one of the beat kinds.",
+            "type": "string",
+            "minLength": 1
+          },
+          "route": {
+            "description": "How the shot is made: the maker's route.",
+            "type": "string",
+            "minLength": 1,
+            "x-vocabulary": [
+              "real_shoot",
+              "client_footage",
+              "licensed_ugc",
+              "photo_motion",
+              "ai_broll_no_product",
+              "ai_avatar",
+              "edit_only",
+              "graphic_motion",
+              "screen_capture"
+            ]
+          },
+          "moves": {
+            "description": "What moves in the shot: the actions of the people and things, in our own words, never the source's lines.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "camera": {
+            "description": "How the camera is placed and moves in the shot, in our own words.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "changed": {
+            "description": "When an action of the reference is swapped because the product has no such part or does not do that: what it is swapped for and why, in our own words. Absent: nothing is swapped.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "continues": {
+            "description": "True: the shot goes on from the shot before it with no cut, the two being one take in the reference. Absent or false: it starts with a cut.",
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "text_styles": {
+      "description": "The text plate styles as the reference has them.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "description": "One text plate style as measured on the picture.",
+        "required": [
+          "kind",
+          "plate",
+          "pos",
+          "w_frac",
+          "h_frac",
+          "size_frac"
+        ],
+        "properties": {
+          "kind": {
+            "description": "The kind of text the plate carries, as vrec.elements/1 names it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "plate": {
+            "description": "The plate's colour.",
+            "type": "string",
+            "pattern": "^#[0-9A-F]{6}$"
+          },
+          "text": {
+            "description": "The words' colour; absent when it was not read.",
+            "type": "string",
+            "pattern": "^#[0-9A-F]{6}$"
+          },
+          "radius_px": {
+            "description": "The corner radius, in pixels of a 1080-wide picture.",
+            "type": "number",
+            "minimum": 0
+          },
+          "pad_x": {
+            "description": "The side padding round the words, in pixels of a 1080-wide picture.",
+            "type": "number",
+            "minimum": 0
+          },
+          "pad_y": {
+            "description": "The top and bottom padding round the words, in pixels of a 1080-wide picture.",
+            "type": "number",
+            "minimum": 0
+          },
+          "w_frac": {
+            "description": "The plate's width as a part of the picture's width.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "h_frac": {
+            "description": "The plate's height as a part of the picture's height.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "pos": {
+            "description": "The plate's centre: across, then down, each a part of the picture.",
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "description": "One coordinate.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "size_frac": {
+            "description": "The word height as a part of the picture's height.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "videos": {
+            "description": "In a recipe: how many of the form's videos show this style.",
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "cuts_s": {
+      "description": "A verbatim brief: where the source cuts, in seconds, in order.",
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "packs-1.schema.json",
+  "$comment": "The definition of contracts/packs.yaml (protocol 12.1). Replaces the v0.4.0 draft packs.tsv: the short name is the key of `packs` (so it cannot repeat), the old `:planned` suffix on repo is the `status` field, the old `;`-joined `was` cell is an array. v0.5.0 adds `runs`; v0.5.5 adds the status `retired`. Not a contract between packs: contract_check.py reads it as the schema of packs.yaml (R1), not as a contract (R2-R5).",
+  "title": "ug 包短名登记",
+  "description": "The short names of the packs of the new tree (ug/roles/*, ug/capabilities/*, the base) with their kind and repository.",
+  "type": "object",
+  "required": ["packs"],
+  "properties": {
+    "packs": {
+      "description": "One entry per pack, keyed by its short name; contract schemas name packs by this key (x-producer, x-consumers).",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"pattern": "^[a-z][a-z0-9-]*$"},
+      "additionalProperties": {
+        "type": "object",
+        "required": ["kind", "repo", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {"description": "The pack's kind (protocol 12.1).", "enum": ["role", "capability", "base"]},
+          "repo": {"description": "The GitLab project path.", "type": "string", "pattern": "^ug/[a-z0-9-]+(/[a-z0-9-]+)+$"},
+          "status": {"description": "Since v0.5.5: planned: no GitLab project yet, or the project is empty or has no skill-pack.toml on its default branch. active: skill-pack.toml is on the default branch, its [contracts] short is this key (a skeleton counts), and that repository's latest default-branch pipeline is not failing (a failed pipeline is only a WARN of R8 and does not change the status). retired: no longer developed, the project is archived or gone (kind base is not compared with GitLab); the entry stays as the record, the short name is never reused, and no contract names it, with or without :planned. tools/registry_check.py compares the statuses with GitLab (R8).", "enum": ["planned", "active", "retired"]},
+          "was": {"description": "The old-tree packs this one takes over, for reference only.", "type": "array", "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}},
+          "note": {"description": "What the pack is, one line.", "type": "string"},
+          "agent": {"description": "A role only: the Agent that develops the role and the capabilities it owns, with its task issue when it works through GitLab (group/project#iid).", "type": "string", "minLength": 1},
+          "owner": {"description": "A capability only: the role that develops it, the one that uses it most; another role that needs a change opens an issue in the capability's repository.", "type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+          "about": {"description": "A capability only: one sentence the entry page prints under the ownership table, where the table alone would mislead.", "type": "string", "minLength": 1},
+          "runs": {"description": "A capability only (protocol 12.6, v0.5.0): the standing products it provides, each mapped to the one role whose flow makes it run (<ug:capability mode=\"run\">); every other role reads the exchange. contract_check R1 holds the contract to the capability's x-producer and the value to a role of this file.", "type": "object", "propertyNames": {"pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*/[1-9][0-9]*$"}, "additionalProperties": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}}
+        }
+      }
+    }
+  }
+}

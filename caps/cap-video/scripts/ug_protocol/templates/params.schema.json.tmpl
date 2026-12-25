@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "<short>.params-1.schema.json",
+  "$comment": "协议 12.5（v0.4.0 起；本模板对应 v0.6.0）：能力包的生意参数。复制成 params/<short>.params-1.schema.json，把 <short> 换成本包短名。一个生意判断一个属性：description、type、这个量本身的取值范围（不写围着默认值的「合理区间」）、x-unit（UCUM，如 d、%、[USD]，可省）、kind（只有 duration：等待或期限，数值加时间单位或 string 加 format duration，这类默认值可以留在这里）、x-roles（可以覆盖它的岗位短名，排序）、x-where（旧仓快照出处 <仓>@<提交>:<文件>:<行>，新加的写 new）。默认值不写在这里（v0.5.62 起不公开）：写进 server/data/params.defaults.json（参数名 → 值，协议 12.22）；旧文件里还写着 default 的照旧能跑。没有通用默认值的：哪里都不写，放进 required，并写 x-issue（岗位仓里要这个值的议题 URL）。岗位的覆盖值写在岗位仓 params/<short>.yaml，用本 schema 验。检查：contract_check.py --pack-root . 的 P6、P7。properties 可以先是空的。",
+  "title": "<short> 生意参数",
+  "x-contract": "<short>.params/1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {},
+  "required": []
+}

@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Taken in at protocol v0.8.12 (ug/base/protocol#190, owner 2026-12-15) from social-library-skill-pack@origin/HEAD:contracts/posts.library-1.schema.json (draft of 2026-11-17), unchanged except what follows, all optional additions: posts[].posted_time (the time of day the source gives), posts[].vs_usual (how the post compares with the account's usual, which figure was compared and over how many posts), coverage[].unread_accounts (accounts not read, with a reason), the sides (social-lib-instagram writes it; creative-strategist, video-recipes and image-recipes read it), $schema, and x-rules on plays, likes and unread accounts. Existing keys, required fields and enums did not change: a document the old schema accepted is accepted here. Absent optional keys mean unknown, never null, never an empty string, never 0. One row per organic post as a source publishes it, not per account. Every side is :planned: no code writes or reads it yet (R4).",
+  "$comment": "The public organic post library. posted_time can carry the time of day given by the source, and vs_usual can express comparison with the account’s usual posts.",
   "$id": "posts.library-1.schema.json",
   "title": "posts.library/1",
-  "description": "Other accounts' public organic posts as a person saved them from the platform's public pages while logged out: the source's post id, the account, the caption as published, the permanent link, the days the pack saw it. Only brand and creator accounts a person confirmed, and, for an account with a real person on camera, only after the client confirmed it may be tracked. social-lib-instagram writes it from what it read; the creative strategist and the two recipe packs read it. It collects; it never analyses, and it researches no person.",
+  "description": "Other accounts' public organic posts, as a person saved them from the platform's public pages while logged out or as a service read those pages (x-rules): the source's post id, the account, the caption as published, the permanent link, the days the pack saw it. Only brand and creator accounts a person confirmed, and, for an account with a real person on camera, only after the client confirmed it may be tracked. social-lib-instagram writes it from what it read, competitor-research for the LinkedIn company pages and YouTube channels it reads; the creative strategist, the competitive analyst and the two recipe packs read it. It collects; it never analyses, and it researches no person.",
   "$defs": {
     "date": {
       "type": "string",
@@ -106,27 +106,32 @@
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
-    "social-lib-instagram:planned"
+    "competitor-research:planned",
+    "social-lib-instagram"
   ],
   "x-consumers": [
-    "creative-strategist:planned",
+    "competitive-analyst:planned",
+    "creative-strategist",
     "image-recipes:planned",
     "video-recipes:planned"
   ],
   "x-rules": [
-    "Rows come from public pages a person saved while logged out (`person_drop`; a file saved while logged in is refused whole), from the official Business Discovery API (`instagram_business_discovery`: the client's own professional account asks for another business or creator account's posts, counts as the API returned them), one chosen reel at a time, from a person's own signed-in browser (`instagram_reel`: its rows say `layer: login`, and its counts are what that page showed on that day), and, as a fallback, from a paid scraping service that read the public profile (`brightdata_instagram`: posts as the service returns them, pictures and reels, with a reel's length and who posted it; plays are not always returned).",
+    "Rows come from public pages a person saved while logged out (`person_drop`; a file saved while logged in is refused whole), from the official Business Discovery API (`instagram_business_discovery`: the client's own professional account asks for another business or creator account's posts, counts as the API returned them), one chosen reel at a time, from a person's own signed-in browser (`instagram_reel`: its rows say `layer: login`, and its counts are what that page showed on that day), and, as a fallback, from a paid scraping service that read the public profile (`brightdata_instagram`: posts as the service returns them, pictures and reels, with a reel's length and who posted it; plays are not always returned). competitor-research's rows are the posts of LinkedIn company pages and YouTube channels, read by a paid service from the public pages; `source` names the service.",
     "The words are as published: never rewritten, translated or completed; a caption the source cut short stays cut and says so (text_truncated).",
     "A post is the source's own id inside one source and one market; a post_id the person did not have is made from the post's public link, the same each time.",
     "Every row says its source, the day it was read and its public permanent link (post_url); a row without them is refused, and a number without its read_on is refused.",
     "A metric is present only where the source itself showed it. Absent means unknown, never 0. Views are not sales: a consumer says 'people watched', never 'it sold'.",
-    "A post_url is kept without its query string and fragment: a query can carry a person's or a campaign's identifier.",
+    "A post_url is kept without its query string and fragment: a query can carry a person's or a campaign's identifier. A YouTube video's id stands in the query of its usual link, so its post_url is `https://youtu.be/<id>`, or `https://www.youtube.com/shorts/<id>` for a short.",
+    "A reader takes the posts of the `medium`s it can work with and leaves the rest. A post's files are fetched by the pack that wrote the document, never by another platform's.",
     "Only the account's own public posts: no comment, no follower, no viewer, no profile of a person is in the contract. The rows are a reference record, not content to reuse.",
     "Only accounts a person confirmed as a brand or a creator are kept; a private person's account, an account nobody confirmed and an account with a real person on camera whose tracking the client has not confirmed are dropped and counted in coverage by reason code (private_person, not_confirmed, not_on_list, person_not_confirmed, declined, retired).",
     "first_seen and last_seen are the pack's own observations, not what the source says: what the source says is posted_at. times_seen counts the reads that showed the post, never views.",
     "The rows are a sample of what a person saved on the days they looked, never a census: a post not seen is not a post not made.",
     "`metrics` named likes, comments and plays are the three figures a reader compares. Plays are often not shown: a post whose source showed none has no plays figure, never a plays of 0.",
     "`vs_usual` says what the post is next to the account's own usual: `metric` is the figure compared (the name of an entry in metrics, for example plays or likes; a reader never compares a play count with a like count), `usual_value` is the account's usual of that figure, `usual_posts` is how many of the account's posts it was worked out from, and `percent` is the post's figure as a percent of `usual_value` (100 is the usual). It is written only when all four are known.",
-    "`unread_accounts` lists accounts of the confirmed list that a read could not read, with the reason: `post_budget_short` (the read's post budget ran out first), `account_private`, `account_renamed` (the account's name changed and the old one shows nothing), `account_gone` (the account is deleted or closed), `service_error` (the paid service returned an error) and `no_posts_returned` (the service returned no post and said nothing about why). `reason` is free text: a reader that meets another reason shows it as written. A reader does not take a missing account for an account that posted nothing."
+    "`unread_accounts` lists accounts of the confirmed list that a read could not read, with the reason: `post_budget_short` (the read's post budget ran out first), `account_private`, `account_renamed` (the account's name changed and the old one shows nothing), `account_gone` (the account is deleted or closed), `service_error` (the paid service returned an error) and `no_posts_returned` (the service returned no post and said nothing about why). `reason` is free text: a reader that meets another reason shows it as written. A reader does not take a missing account for an account that posted nothing.",
+    "`accounts_without_posts` and `unread_accounts` are two answers: the first was read and is silent, the second is not known. An account is in one of them at most, `accounts_without_posts` comes with `posted_since`, and an account the service returned nothing for without saying why is unread (`no_posts_returned`).",
+    "A LinkedIn post has no plays figure: the page shows none, so it is absent, never null and never 0. On LinkedIn and YouTube `account` is the handle in lower case, without @, as in the key of social.accounts/1. The number of comments is a metric; who commented is not in the contract."
   ],
   "type": "object",
   "required": [
@@ -174,7 +179,7 @@
             "minLength": 1
           },
           "medium": {
-            "description": "The platform the post is on: instagram, tiktok, douyin, wechat_channels ...",
+            "description": "The platform the post is on: instagram, tiktok, douyin, wechat_channels, linkedin, youtube ...",
             "type": "string",
             "minLength": 1
           },
@@ -416,6 +421,19 @@
                   "minLength": 1
                 }
               }
+            }
+          },
+          "posted_since": {
+            "description": "The first day of the window the read asked for: posts older than it were not looked for. Absent when the read asked for no window.",
+            "$ref": "#/$defs/date"
+          },
+          "accounts_without_posts": {
+            "description": "Accounts of the confirmed list that were read and had posted nothing since `posted_since`, by the name the list has. Absent means the read does not say.",
+            "type": "array",
+            "items": {
+              "description": "One account.",
+              "type": "string",
+              "minLength": 1
             }
           }
         }

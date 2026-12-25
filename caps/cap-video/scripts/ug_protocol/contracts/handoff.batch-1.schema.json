@@ -1,0 +1,681 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Base version from skill-pack-playbook@a7e14606:contracts/handoff.batch-1.schema.json (the copy every pack's scripts/kit/contracts.d/ vendors, kit 0.152.x, except for the family pattern below). Changes against that source: (1) the playbook's `family` pattern ^[A-Za-z0-9][A-Za-z0-9._-]{0,59}$ and maxLength 60 are dropped back to the vendored form (a non-empty string), because the writer on main (asset-skill-pack@3c0559c2 batch_doc.build) still writes the creative's folder or manifest name as it is, and the base version must accept what every real writer writes today; the clean-token form stays a producer rule in x-rules and meta-ads already derives a clean number on read; (2) `product` and `product_id`, which asset's writer adds to a family (batch_doc.py:128, shelf_items.py:186), are now declared as optional properties; (3) pack names mapped to the new short names and the status raised from draft to agreed on the evidence in x-evidence: asset writes the document through kit.contracts (schema-checked before a byte is written), meta-ads writes its own account batch the same way and reads both, ad-copy reads the newest exchange batch; every field the readers take is a property here.",
+  "$id": "handoff.batch-1.schema.json",
+  "title": "handoff.batch/1",
+  "description": "One batch of creatives ready to be handed to an operator: each creative's name across its sizes, its files, its UTM tags, its row in the client's form, and whether the names agree in the media library and the form. asset writes it; operators read it to upload and to name what they upload.",
+  "x-contract": "handoff.batch/1",
+  "x-label": "可投放的一批成品",
+  "x-status": "agreed",
+  "x-format": "json",
+  "x-personal-data": "pseudonymous",
+  "x-personal-fields": [
+    "creatives[].person_refs"
+  ],
+  "x-producer": [
+    "asset",
+    "meta:planned"
+  ],
+  "x-consumers": [
+    "adcopy",
+    "amazon-execute:planned",
+    "creative-strategist",
+    "google:planned",
+    "meta:planned",
+    "metaleads:planned",
+    "qianchuan:planned",
+    "tencent:planned"
+  ],
+  "x-evidence": [
+    "asset-skill-pack:scripts/export_batch.py:147 contracts.write(handoff.batch, 1) checks the body against the schema before writing; :122 exchange_write into <hub>/exchange/handoff.batch/1/",
+    "asset-skill-pack:scripts/_lib/batch_doc.py:117-148 writes creatives[] family, status, files[] {path, size, name, bytes, sha256, width, height, kind, duration_s, cover_sha256, location, places}, campaign, missing_sizes, maker, sources, rights, source, live, item, class, rights_code, rights_params, claims, product, product_id, attrs, ready_for, utm, form_row, findings",
+    "meta-ads-skill-pack:scripts/_lib/account_creatives.py:224 writes family LIVE-<creative id> with status, rights, maker, source, live [{destination, ref_kind, ref_value}], files, item, findings; scripts/pull_creatives.py:534 checks it with contracts.parse",
+    "meta-ads-skill-pack:scripts/_lib/assets.py:140 contracts.parse(handoff.batch, 1); :154-169 reads batch, produced_at, creatives[].family, status, rights, campaign, maker, utm.tags/url/content, item, claims, class, attrs, source, sources, files[].sha256/path/size/name/bytes/width/height/kind/duration_s/cover_sha256",
+    "adcopy-skill-pack:scripts/_lib/hub_proposals.py:36-38 reads the newest exchange handoff.batch/1: batch, creatives[].family, status, live, item"
+  ],
+  "x-rules": [
+    "A generated person gives no opinion and shows no result, and is nobody's voice but the brand's: `talent` ai_person with a `content_kind` that states one (ug:says in vocab/creative-attrs.jsonld), or with a `voice` other than brand, is refused from a writer and named by a reader, which keeps both words. `voice` says whose content it is, and the rule is about a generated person's content only: a real person's cloned or original voice is not refused by it. A replica the client ordered shot for shot (`verbatim_of`) is the exception: its lines and original sound are the source's own and count as the client's words.",
+    "`attrs` (playbook docs/design/creative-attributes.md) is what the made creative shows, in the closed creative attributes (vocab/creative-attrs.jsonld and, for person, product_focus, shot, setting and framing, vocab/scene-words.jsonld: content_kind, voice, talent, person_style, the scene attributes person, product_focus, shot, setting and framing, motion, head, view, ground, packaging, text_position, text_backing, text_tone, audience_lens, gaze). It is optional and holds only what somebody set or looked at: a key that is absent is unknown, there is no word for unknown, null is not written and no reader fills a key in. A writer refuses an attribute or a word outside these (tools/contract_rules.py); a reader leaves it out, so it is unknown, and says so, and never stores or routes on it. `creatives[].attrs` is the maker's block of shelf.delivery/1, passed on unchanged: the shelf changes no value, and a family whose maker declared none has no `attrs`, with one exception. `voice` is first set by the shelf's own record of the person whose content a file is (vocab/creative-attrs.jsonld, the voice collection): where the maker's block has no `voice` and the records of all the family's `sources` name the same one, the shelf writes it, so a family with sources and no maker's block may carry an `attrs` of that one key. It never replaces a `voice` a maker wrote and writes no other attribute. An operator keeps it per family and never guesses an attribute from a name, the class or the picture. `content_kind` (what it shows) and `voice` (whose content it is) follow docs/design/koc-creatives.md: the source's `class` is the client's folder word and no maker reads an attribute off it; `talent` says only whether the person is real, and its retired words (pro_model, creator_koc, ordinary) are refused from a writer and upgraded by a reader.",
+    "A creative that is not ready (status blocked) is listed with its findings and carries no utm and no form_row: an operator uploads only ready creatives.",
+    "A name is the final name the file will carry in the library; an operator uploads under exactly that name.",
+    "`family` is the creative's id, and a consumer uses it as the creative's number and as the utm_content value, so a producer mints it as one clean token: a letter or digit first, then letters, digits, dot, dash and underscore, at most 60 characters, deterministically from the source's name: the same source gives the same id every time, and two sources never share one (when the cleaned name is already taken, a short digest of the source's name is added); the picture's own name, with its spaces and its script, is kept in the producer's provenance and never in the id. The base schema does not refuse an id outside that form, because asset's writer on main still uses the creative's folder or manifest name as it is and the ids already on shelves are never renamed: a reader derives a clean number for such an id (meta-ads `creatives.number_of`) and never refuses the document for it.",
+    "ready_for is optional and never replaces status: status stays what it was (the client's own naming and required sizes), and a reader that does not know ready_for reads status exactly as before, so it can never release a creative the key would hold back.",
+    "ready_for answers per destination (an ad platform or channel as the producer's registry names it; the contract names none): a destination absent from the list is unknown, not ready and not blocked; an operator that finds its own destination there with a status other than ready does not upload that creative, whatever status says; a ready entry never overrides status blocked.",
+    "A destination's required sizes and limits belong to that destination's own registry row, not to the client and not to this document; the producer lists only the verdict, with the sizes it lacks and the files over a limit.",
+    "live is a record, never an upload source: a family that carries it is a creative the destination already runs, and an operator does not upload its files but reuses the destination's own reference (ref_kind and ref_value are the words of ads.results/1). destination is the platform a ready_for destination belongs to (the producer's registry names both). A family without live is a new family. The producer writes live once, when it takes the creative onto the shelf, and repeats it in every later batch; a family id's prefix (for example LIVE-) is the producer's own convention and a reader never parses it.",
+    "source says where the family came from, in the producer's words, and is open: maker (a maker made it and declared its sources) and client_made (the client made it into an ad and uploaded it themselves, so no maker declared sources and none is required) are the two the producers use today. A family without source has an unknown origin, not a maker's; a reader that does not know the key reads status, rights and ready_for exactly as before.",
+    "item and claims are facts about the picture, declared by the maker, by a person who looked, or by the producer from the client's folder names; the contract holds no rule about what they allow. item lists the originals' items (handoff.originals/1 items[].item) the picture shows; a shop product's is one colour listing (the same string as catalog/1 group), and a reader that wants the item across its colours reads catalog/1 style, never a group. claims lists what the picture itself states (a promotion, a date, a price); the text of an ad is adcopy's, in adcopy.proposals/1, not here. An empty claims list means someone looked and found none; an absent claims means no one looked, which a reader treats as unknown, never as none. An absent item is unknown the same way.",
+    "`kind`, `duration_s` and `cover_sha256` of a file say what the reader needs to place a video: a video file carries kind video and its measured length; `cover_sha256`, on a video only, names the file of the same family (kind image) the maker chose as its cover, and absent means none was chosen (the destination's own frame is used). A family is one creative: its video and that video's cover are one creative, never two; a reader that does not know the keys reads the family exactly as before.",
+    "An absent optional key means unknown, never null and never an empty string; places.library or places.form absent means that place was not checked.",
+    "`class` and `rights_code` (with `rights_params`) are the source photo's class tag and rights reminder in handoff.originals/1, passed on unchanged by the maker and the shelf: a tag for reporting and rights that no reader chooses a path by; the reminder never holds anything back, a reader shows it to the person who decides.",
+    "`rights_until`, `connection`, `person_refs` and `partner` (playbook docs/design/koc-creatives.md) carry what the producer knows of the people whose content a creative was made from, worked out from the creative's `sources`. All are optional; a family made of the brand's own material carries none. Authorization is settled upstream, by the client: none of these keys is a gate, and the gate stays `status` and `rights` as before. `rights_until` is information only, the earliest last day of use any source's record states: an operator shows it to the person who approves and to whoever reads its results, and stops nothing by it. `partner` is present when the producer holds the creator's handle, and holds a handle, never a partnership code or any other credential: whether the platform's own permission for an ad from her handle holds that day is the operator's to read.",
+    "`person_refs` are the pseudonyms of handoff.originals/1 `person_ref`, copied from the creative's sources and never made anew: random ids of the producer's records of the people, holding within one installation and meaning nothing in another.",
+    "`partner.handle` is written in plain text, an explicit exception to the pseudonym rule of protocol 12.2: it is a creator's public business handle, the account she runs in public to take partnership work, not a natural person's private data, so it is no pseudonym and is not in x-personal-fields; nothing else in this contract names a person.",
+    "`product` and `product_id` (asset `shelf_items`) name the one shop product a creative sells: its folder's product, else the one its sources.json names; a creative with neither is blocked by the producer (`product_unknown`). They are facts about the creative, not a rule about which landing page an operator uses.",
+    "`files[].text_on_image` is the delivery note's (shelf.delivery/1) on the file with the same `sha256`, passed on unchanged; for a creative with no note the producer fills it only when it has read the picture itself, and otherwise leaves it out."
+  ],
+  "$defs": {
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    },
+    "place": {
+      "enum": [
+        "ok",
+        "drift",
+        "missing",
+        "not_given"
+      ]
+    },
+    "claim": {
+      "type": "object",
+      "required": [
+        "kind",
+        "text"
+      ],
+      "properties": {
+        "kind": {
+          "description": "What the picture states: promotion (a sale, an offer, a festival), date (a day or a period) or price (an amount).",
+          "enum": [
+            "promotion",
+            "date",
+            "price"
+          ]
+        },
+        "text": {
+          "description": "The claim as it is written in the picture.",
+          "type": "string",
+          "minLength": 1
+        },
+        "on": {
+          "description": "The day the claim names or holds until, YYYY-MM-DD, when it names one.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": [
+        "check",
+        "severity"
+      ],
+      "properties": {
+        "check": {
+          "description": "The producer's code for the finding.",
+          "type": "string",
+          "minLength": 1
+        },
+        "severity": {
+          "description": "block: the creative or family is not ready; warn: a person decides.",
+          "enum": [
+            "block",
+            "warn"
+          ]
+        },
+        "subject": {
+          "description": "What the finding is about (a family, a file, a name), when it names one.",
+          "type": "string",
+          "minLength": 1
+        },
+        "message": {
+          "description": "The finding in words.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "batch",
+    "creatives"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document (its CLI word).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written: ISO 8601 with its zone.",
+      "$ref": "#/$defs/time"
+    },
+    "batch": {
+      "description": "The batch's id, stable across the documents that repeat it.",
+      "type": "string",
+      "minLength": 1
+    },
+    "creatives": {
+      "description": "One entry per creative family (all the sizes of one creative); empty when the batch has none.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "family",
+          "status",
+          "files"
+        ],
+        "properties": {
+          "family": {
+            "description": "The creative's id, what its sizes share and what a consumer uses as its number and as its utm_content; the producer mints it as one clean token where it can (x-rules), and a reader derives a clean number from an older id that is not.",
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "description": "ready when every file has its final name and no required size is missing; blocked otherwise.",
+            "enum": [
+              "ready",
+              "blocked"
+            ]
+          },
+          "campaign": {
+            "description": "The campaign value the tags carry, one the client allows.",
+            "type": "string",
+            "minLength": 1
+          },
+          "missing_sizes": {
+            "description": "The required sizes the family lacks.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "ready_for": {
+            "description": "The family's readiness per destination, one entry per destination the producer checked; absent when it checked none. status above is unchanged and is not derived from this list.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "destination",
+                "status"
+              ],
+              "properties": {
+                "destination": {
+                  "description": "The destination's id in the producer's registry (a name for an ad platform or channel, never a vendor field).",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "status": {
+                  "description": "ready (the family has every size this destination needs, each within its limits), missing_sizes (a needed size is absent), over_limit (a file exceeds this destination's limit, or is under its minimum) or rights_blocked (a source is not cleared for this destination's use).",
+                  "enum": [
+                    "ready",
+                    "missing_sizes",
+                    "over_limit",
+                    "rights_blocked"
+                  ]
+                },
+                "missing_sizes": {
+                  "description": "The sizes this destination needs that the family lacks; present with missing_sizes.",
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "over_limit": {
+                  "description": "The path of each file that exceeds this destination's limit; present with over_limit.",
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "reason": {
+                  "description": "The verdict in words, when it is not ready.",
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "files": {
+            "description": "The family's files, one per size.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "path",
+                "size",
+                "name",
+                "sha256"
+              ],
+              "properties": {
+                "path": {
+                  "description": "The file's path in the batch.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "size": {
+                  "description": "The size the file is for, in the client's words (for example 1080x1920).",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "name": {
+                  "description": "The final name from the client's naming template; empty only when the file is blocked.",
+                  "type": "string"
+                },
+                "bytes": {
+                  "description": "The file's size in bytes.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "sha256": {
+                  "description": "The file's SHA-256, hex.",
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "width": {
+                  "description": "The picture's width in pixels (an image's with EXIF orientation applied, a video's frame as displayed); absent for a file that was not measured.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "height": {
+                  "description": "The picture's height in pixels, as width; absent as width is.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "kind": {
+                  "description": "What the file is: image or video. Absent means not stated, which a reader judges by the file's own extension as it did before the key.",
+                  "enum": [
+                    "image",
+                    "video"
+                  ]
+                },
+                "duration_s": {
+                  "description": "A video's length in seconds, as measured; absent for an image or a video not measured.",
+                  "type": "number",
+                  "minimum": 0.1
+                },
+                "cover_sha256": {
+                  "description": "On a video: the SHA-256 of the file of the same family (kind image) chosen as its cover; absent when none was chosen.",
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "location": {
+                  "description": "Where the bytes can be fetched from, when the batch was read from a shelf. The document never holds the bytes; a reader checks what it fetched against sha256.",
+                  "type": "object",
+                  "required": [
+                    "kind"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "description": "The kind of store, for example openmax-kb.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "kb_id": {
+                      "description": "The knowledge base the file is in.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "node_id": {
+                      "description": "The file's node in that knowledge base; it stays when the file is renamed or moved.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "artifact_id": {
+                      "description": "The stored file behind the node, the id its bytes are fetched by.",
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "places": {
+                  "description": "Whether the name is in each place it should be, once those were given.",
+                  "type": "object",
+                  "properties": {
+                    "library": {
+                      "description": "In the media library: ok, drift (a nearly identical name is there instead), missing or not_given.",
+                      "$ref": "#/$defs/place"
+                    },
+                    "form": {
+                      "description": "In the client's form: ok, drift, missing or not_given.",
+                      "$ref": "#/$defs/place"
+                    }
+                  }
+                },
+                "text_on_image": {
+                  "description": "The words on this picture, one entry per piece of text, so a reader can check them (for example against the language a market's ads must be in). [] means someone read the picture and found none; absent means no one read it, which a reader never takes for no text. Image files only.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "text"
+                    ],
+                    "properties": {
+                      "text": {
+                        "description": "The words as they stand on the picture.",
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "lang": {
+                        "description": "The language of this piece, a BCP 47 tag (for example en or zh-Hant), when the producer detected or set it; absent means not stated.",
+                        "type": "string",
+                        "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]+)*$"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "maker": {
+            "description": "Who made the creative, as the maker declared it (for example video-creatives, an agent, the client); absent when none was declared.",
+            "type": "string",
+            "minLength": 1
+          },
+          "sources": {
+            "description": "The SHA-256 of each source image the maker declared the creative was made from; absent when the maker declared none.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "request_id": {
+            "description": "The ads.demand/1 request_id the maker declared this creative answers (shelf.delivery/1), passed on unchanged; absent when it was made for no request.",
+            "type": "string",
+            "minLength": 1
+          },
+          "brief_id": {
+            "description": "The creative.brief/1 brief_id the maker declared this creative was made from (shelf.delivery/1), passed on unchanged; absent when it was made without a brief.",
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "description": "Where the family came from in the producer's words, open: maker (a maker made it and declared its sources) or client_made (the client made it into an ad and uploaded it themselves); absent when unknown.",
+            "type": "string",
+            "minLength": 1
+          },
+          "live": {
+            "description": "The destinations where this creative already runs, a record and never an upload source; absent for a new family.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "destination",
+                "ref_kind",
+                "ref_value"
+              ],
+              "properties": {
+                "destination": {
+                  "description": "The ad platform or channel where it runs, in the producer's registry (for example meta): the platform a ready_for destination belongs to, not necessarily its placement.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "ref_kind": {
+                  "description": "What ref_value is, in the words of ads.results/1 (for example creative_id).",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "ref_value": {
+                  "description": "The destination's own id for the creative, as a string.",
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "item": {
+            "description": "The items (handoff.originals/1 items[].item) the picture shows; absent when no one said, which is unknown. A shop product's item is one colour listing, the same string as catalog/1 group; the item across its colours is catalog/1 style.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "selling_point": {
+            "description": "The selling point the creative leads with, from the delivery note (shelf.delivery/1), passed on unchanged; absent when the note names none.",
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "maxLength": 64
+          },
+          "product": {
+            "description": "The shop product the creative sells (the one its landing page opens): the shop's handle, or the product's id when the shop does not list it; absent when the producer does not know it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "product_id": {
+            "description": "The shop's own id of that product, as a string, when the producer knows it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "class": {
+            "description": "The class of the source photo (handoff.originals/1 originals[].class), passed on unchanged: a tag for reporting and rights; absent is the client's default kind.",
+            "type": "string",
+            "minLength": 1
+          },
+          "rights_code": {
+            "description": "The rights reminder of the source photo (handoff.originals/1 originals[].rights_code, for example kb_koc_rights_unstated), passed on unchanged; absent when it had none. It never holds anything back.",
+            "type": "string",
+            "minLength": 1
+          },
+          "rights_params": {
+            "description": "The parameters of rights_code, present with it when the code has any.",
+            "type": "object"
+          },
+          "claims": {
+            "description": "What the picture itself states, declared by the maker or a person who looked; [] means looked and none, absent means no one looked.",
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/claim"
+            }
+          },
+          "verbatim_of": {
+            "description": "shelf.delivery/1 `verbatim_of`, passed on unchanged: the video a replica the client ordered shot for shot was remade from; absent for every other creative.",
+            "type": "string",
+            "minLength": 1
+          },
+          "attrs": {
+            "description": "What the made creative shows, in the closed creative attributes (vocab/creative-attrs.jsonld): the maker's `attrs` of shelf.delivery/1, passed on unchanged (the shelf adds `voice` from its own record of the sources where the block has none), absent when neither says anything; a key that is absent is unknown, never a default.",
+            "type": "object",
+            "properties": {
+              "content_kind": {
+                "description": "What the creative shows, one closed list for a product image and a creator's content: packshot, detail, scale, in_use (a person wears, holds or uses the product), in_scene, demo, unboxing, how_to, before_after, review or other (someone looked, and it is none of these).",
+                "type": "string",
+                "x-vocabulary": "vocab/creative-attrs.jsonld#content_kind"
+              },
+              "voice": {
+                "description": "Whose content it is: brand (the brand's own shoot or make, whoever is in it), creator (a person with her own audience) or customer (a buyer).",
+                "type": "string",
+                "x-vocabulary": "vocab/creative-attrs.jsonld#voice"
+              },
+              "talent": {
+                "description": "Whether the person shown is real or generated: real, ai_person or none (nobody is shown). pro_model, creator_koc and ordinary are retired words: a writer is refused them and a reader upgrades them (vocab/creative-attrs.jsonld, isReplacedBy).",
+                "type": "string",
+                "x-vocabulary": "vocab/creative-attrs.jsonld#talent"
+              },
+              "person_style": {
+                "description": "How the person is presented: everyday or polished.",
+                "type": "string",
+                "x-vocabulary": "vocab/creative-attrs.jsonld#person_style"
+              },
+              "person": {
+                "description": "The casting, a word of the scene field person (vocab/scene-words.jsonld).",
+                "type": "string",
+                "x-vocabulary": "vocab/scene-words.jsonld#person"
+              },
+              "product_focus": {
+                "description": "What of the product the picture is about, a word of the scene field product_focus (vocab/scene-words.jsonld).",
+                "type": "string",
+                "x-vocabulary": "vocab/scene-words.jsonld#product_focus"
+              },
+              "shot": {
+                "description": "The kind of shot, a word of the scene field shot (vocab/scene-words.jsonld).",
+                "type": "string",
+                "x-vocabulary": "vocab/scene-words.jsonld#shot"
+              },
+              "setting": {
+                "description": "The place, a word of the scene field setting (vocab/scene-words.jsonld).",
+                "type": "string",
+                "x-vocabulary": "vocab/scene-words.jsonld#setting"
+              },
+              "motion": {
+                "description": "How much the subject moves in a video: none, micro, medium or large; an image carries no motion.",
+                "type": "string",
+                "x-vocabulary": "vocab/creative-attrs.jsonld#motion"
+              },
+              "framing": {
+                "description": "How much of the person is in the picture: full_body, three_quarter, half_body or detail.",
+                "type": "string",
+                "x-vocabulary": "vocab/scene-words.jsonld#framing"
+              },
+              "head": {
+                "description": "How much of the head is in the picture: in_frame, lips_down or chin_down; absent when nobody is in it.",
+                "type": "string",
+                "x-vocabulary": "vocab/creative-attrs.jsonld#head"
+              },
+              "view": {
+                "description": "The side the product is seen from: front, side or back.",
+                "type": "string",
+                "x-vocabulary": "vocab/creative-attrs.jsonld#view"
+              },
+              "ground": {
+                "description": "What is behind the subject: as_shot, white or plain (one colour).",
+                "type": "string",
+                "x-vocabulary": "vocab/creative-attrs.jsonld#ground"
+              },
+              "packaging": {
+                "description": "How the picture is dressed, the one main layout or device on it (a word of vocab/creative-attrs.jsonld#packaging, for example text_overlay, feature_callout, post_it). What the maker made, never what was asked for: a packaging it could not make is not written here, and shelf.delivery/1 says so in `not_made`.",
+                "type": "string",
+                "x-vocabulary": "vocab/creative-attrs.jsonld#packaging"
+              },
+              "text_position": {
+                "description": "Where the words laid on a photo stand: top, bottom or side (beside the subject). What the finished picture has, never what was asked for.",
+                "type": "string",
+                "x-vocabulary": "vocab/creative-attrs.jsonld#text_position"
+              },
+              "text_backing": {
+                "description": "What is under the words laid on a photo: none, gradient or block (a block of colour). What the finished picture has, never what was asked for.",
+                "type": "string",
+                "x-vocabulary": "vocab/creative-attrs.jsonld#text_backing"
+              },
+              "text_tone": {
+                "description": "Whether the words laid on a photo are dark or light against what is under them. What the finished picture has, never what was asked for.",
+                "type": "string",
+                "x-vocabulary": "vocab/creative-attrs.jsonld#text_tone"
+              },
+              "audience_lens": {
+                "description": "The one lens.* id of user-insight's audience lenses the creative was made to show, or none when it was made for no lens.",
+                "type": "string",
+                "pattern": "^(lens\\.[a-z0-9_]+|none)$"
+              },
+              "gaze": {
+                "description": "The gaze.* ids a frame check found, sorted; [] means the check ran and found none, absent means it did not run.",
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^gaze\\.[a-z0-9_]+$"
+                }
+              }
+            }
+          },
+          "rights": {
+            "description": "Why a creative that needs a licence is or is not cleared: ok (every source that needs one is confirmed), pending (one is unconfirmed or undeclared) or blocked (one was judged not cleared). It is the reason; the gate is status, which a reader must follow without knowing this key. Absent when the batch was not read from a shelf.",
+            "enum": [
+              "ok",
+              "pending",
+              "blocked"
+            ]
+          },
+          "rights_until": {
+            "description": "The earliest last day of use, YYYY-MM-DD, that the record of any of its sources states (handoff.originals/1 `rights_until`); absent when none states one. Information for the person who decides, never a gate.",
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "connection": {
+            "description": "What the client gave the people whose content it is, the strongest of them: paid over gifted over none; absent when nobody has said. A question for the person who decides a disclosure, never a hold.",
+            "enum": [
+              "none",
+              "gifted",
+              "paid"
+            ]
+          },
+          "person_refs": {
+            "description": "The producer's ids of the people whose content the creative was made from (handoff.originals/1 `person_ref`), sorted; absent for the brand's own material.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^cr-[0-9a-f]{8}$"
+            }
+          },
+          "partner": {
+            "description": "Whose handle a partnership ad of this creative would carry; present when the producer holds the creator's handle.",
+            "type": "object",
+            "required": [
+              "platform",
+              "handle"
+            ],
+            "properties": {
+              "platform": {
+                "description": "The platform the handle is on, in its lower-case word (for example instagram).",
+                "type": "string",
+                "minLength": 1
+              },
+              "handle": {
+                "description": "Her handle on that platform, without the @.",
+                "type": "string",
+                "minLength": 1
+              },
+              "post_url": {
+                "description": "The post the creative came from, when it is her own post used where it is.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "utm": {
+            "description": "The family's tracking, present only when it is ready.",
+            "type": "object",
+            "required": [
+              "tags",
+              "url"
+            ],
+            "properties": {
+              "tags": {
+                "description": "The UTM query string in the client's order, percent-encoded.",
+                "type": "string",
+                "minLength": 1
+              },
+              "url": {
+                "description": "The family's copy URL with the tags appended.",
+                "type": "string",
+                "minLength": 1
+              },
+              "content": {
+                "description": "The content value, from the client's table.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "form_row": {
+            "description": "The family's row for the client's form, as {form column header: value}; a column the form fills by a formula is left out.",
+            "type": "object"
+          },
+          "findings": {
+            "description": "Why the family is blocked, or what a person should look at.",
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/finding"
+            }
+          }
+        }
+      }
+    },
+    "findings": {
+      "description": "Findings about the batch as a whole (two files with one name, identical bytes under two files).",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    }
+  }
+}
