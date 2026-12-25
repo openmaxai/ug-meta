@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.8.9: what the website role found when it took the site on (its flow 1) and whether it is holding writes (its flow 2); no earlier schema, no code writes or reads it yet. v0.9.13: kinds of page of an online store and `orders_readable` added, both optional.",
+  "$id": "site.status-1.schema.json",
+  "title": "site.status/1",
+  "description": "What the website role can do with the client's site and what the site lacks: can it be read, can it be written, are writes held right now, which kinds of page and which materials are missing.",
+  "x-contract": "site.status/1",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "website"
+  ],
+  "x-consumers": [
+    "geo:planned",
+    "seo"
+  ],
+  "x-rules": [
+    "Each document is the whole state of one site; per `site` a reader takes the one with the latest `produced_at`.",
+    "`can_write` is the finding of taking the site on and does not change while writes are held. `writes_held` is a state of its own: tasks are still taken in, get previews and approvals, and wait their turn. A reader that must know whether the site can ever be written reads `can_write` only.",
+    "`can_write` not_checked is not yes: nobody has tried.",
+    "`missing` absent: the pages were not sorted yet, nothing is known; empty: nothing is missing. Whether a missing kind of page is made is the client's decision.",
+    "`page_type` product, application, case, company, article and inquiry are a business site's; product, collection, brand_story, returns_shipping, size_care and article an online store's. Which kinds a site is held against is the website role's.",
+    "The first line of the file is `# site.status/1`."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "site",
+    "can_read",
+    "can_write"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "produced_at": {
+      "description": "When the document was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "site": {
+      "description": "The site's home address.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^https?://"
+    },
+    "can_read": {
+      "description": "Whether the website role can read the site's pages at their source.",
+      "type": "boolean"
+    },
+    "can_write": {
+      "description": "Whether it can write the site: yes, no, or not_checked (no rehearsal was run).",
+      "type": "string",
+      "enum": [
+        "yes",
+        "no",
+        "not_checked"
+      ]
+    },
+    "reason": {
+      "description": "Why it cannot be read or written, and who can change that, in words a person can be shown.",
+      "type": "string",
+      "minLength": 1
+    },
+    "writes_held": {
+      "description": "Present only while writes are held.",
+      "type": "object",
+      "required": [
+        "since",
+        "reason"
+      ],
+      "properties": {
+        "since": {
+          "description": "Since when (RFC 3339).",
+          "type": "string",
+          "minLength": 1,
+          "format": "date-time"
+        },
+        "reason": {
+          "description": "Why, in words a person can be shown.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "missing": {
+      "description": "What the site lacks, one row per kind of page.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "One kind of page.",
+        "required": [
+          "page_type",
+          "page_missing",
+          "materials"
+        ],
+        "properties": {
+          "page_type": {
+            "description": "The kind of page.",
+            "type": "string",
+            "minLength": 1,
+            "x-vocabulary": [
+              "product",
+              "application",
+              "case",
+              "company",
+              "article",
+              "inquiry",
+              "collection",
+              "brand_story",
+              "returns_shipping",
+              "size_care"
+            ]
+          },
+          "page_missing": {
+            "description": "The site has no page of this kind.",
+            "type": "boolean"
+          },
+          "materials": {
+            "description": "What the client still has to give for pages of this kind, in plain words; empty when nothing is.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "orders_readable": {
+      "description": "An online store: whether its orders can be read (shop.orders/1), checked when the site is taken on and on the daily patrol: yes, no, or not_checked. Absent on a site that sells nothing.",
+      "type": "string",
+      "enum": [
+        "yes",
+        "no",
+        "not_checked"
+      ]
+    }
+  }
+}

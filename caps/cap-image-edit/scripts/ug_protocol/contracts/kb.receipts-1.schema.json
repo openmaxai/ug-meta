@@ -1,0 +1,247 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The result of a kb.writes/1 order. The receipt names the matching order and records the outcome of each change.",
+  "$id": "kb.receipts-1.schema.json",
+  "title": "kb.receipts/1",
+  "description": "What became of each step of one kb.writes/1 order in its last run, and every write it asked of the knowledge base.",
+  "x-contract": "kb.receipts/1",
+  "x-label": "知识库写入回执",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "kb:planned"
+  ],
+  "x-consumers": [
+    "image-creative:planned",
+    "meta:planned",
+    "video-creative"
+  ],
+  "x-rules": [
+    "Partitioned by the order's request (protocol 3.5): exchange/kb.receipts/1/<producer>.<key>/<day>.json, the key as kb.writes/1 makes it. Two roles sharing one exchange folder may use the same request id, and their receipts then land in the same partition (kb.r1, kb.r1-r02); so a reader first keeps the files whose `writer` is itself, then takes the newest of those (v0.8.8). The first line of the file is `# kb.receipts/1`.",
+    "`results` has one row per step of the order, by `op`. A step an earlier run did is skipped in a later one.",
+    "A revision id is an integer or a string as the knowledge base states it; a reader compares it and never computes with it."
+  ],
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "request",
+    "writer",
+    "root",
+    "results",
+    "calls"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's own mark, kb.receipts/1, repeated inside the document.",
+      "const": "kb.receipts/1"
+    },
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "produced_at": {
+      "$ref": "#/$defs/time",
+      "description": "When the document was written: RFC 3339 with its offset."
+    },
+    "request": {
+      "description": "The order's request.",
+      "type": "string",
+      "minLength": 1
+    },
+    "writer": {
+      "description": "The role that wrote the order.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "root": {
+      "description": "The order's root alias.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+    },
+    "results": {
+      "description": "One row per step.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "What became of one step.",
+        "required": [
+          "op",
+          "kind",
+          "status"
+        ],
+        "properties": {
+          "op": {
+            "description": "The step's id in the order.",
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "description": "The step's kind.",
+            "type": "string",
+            "enum": [
+              "folder",
+              "file",
+              "refile",
+              "page"
+            ]
+          },
+          "status": {
+            "description": "done (written now), skipped (it already stood), held (left alone, a person or the role decides) or failed.",
+            "type": "string",
+            "enum": [
+              "done",
+              "skipped",
+              "held",
+              "failed"
+            ]
+          },
+          "code": {
+            "description": "held, failed: the message code.",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "x-vocabulary": [
+              "name_taken",
+              "name_twice",
+              "not_a_folder",
+              "not_a_file",
+              "outside_root",
+              "sources_missing",
+              "check_failed",
+              "too_large",
+              "changed_since",
+              "gone",
+              "page_edited",
+              "kb_error"
+            ]
+          },
+          "reason": {
+            "description": "held, failed: what stopped it, for a person.",
+            "type": "string",
+            "minLength": 1
+          },
+          "node_id": {
+            "description": "The node the step is about.",
+            "type": "string",
+            "minLength": 1
+          },
+          "page_id": {
+            "description": "page: the page.",
+            "type": "string",
+            "minLength": 1
+          },
+          "revision_id": {
+            "description": "page: the page's revision after the step, as the knowledge base states it.",
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "sha256": {
+            "description": "file: the SHA-256 of what the knowledge base holds.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "size": {
+            "description": "file: its size in bytes.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "archived_node_ids": {
+            "description": "file: the old files moved to archive/.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "overwritten_revision_id": {
+            "description": "page: the revision a person made that on_conflict overwrite wrote over.",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "enum": [
+                    "held",
+                    "failed"
+                  ],
+                  "description": "Held or failed."
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "required": [
+                "code",
+                "reason"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "calls": {
+      "description": "The writes, in the order they were asked.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "One write that was asked of the knowledge base, whatever became of it.",
+        "required": [
+          "at",
+          "op",
+          "command",
+          "outcome"
+        ],
+        "properties": {
+          "at": {
+            "$ref": "#/$defs/time",
+            "description": "When it was asked."
+          },
+          "op": {
+            "description": "The step it belongs to.",
+            "type": "string",
+            "minLength": 1
+          },
+          "command": {
+            "description": "The knowledge base command.",
+            "type": "string",
+            "minLength": 1
+          },
+          "node_id": {
+            "description": "The node written to; null or absent when the call made none or named none.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "outcome": {
+            "description": "ok, or what the knowledge base or the guard answered.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    }
+  }
+}

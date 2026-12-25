@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in v0.5.25 (#58). Names and first fields only: the two repos settle the fields together when the code is written.",
+  "$comment": "New in v0.5.25. Names and first fields only: the two repos settle the fields together when the code is written.",
   "$id": "questions.set-1.schema.json",
   "title": "questions.set/1",
   "description": "The buyers' questions the GEO role keeps: versioned, sorted into kinds, each marked as guessed or seen.",

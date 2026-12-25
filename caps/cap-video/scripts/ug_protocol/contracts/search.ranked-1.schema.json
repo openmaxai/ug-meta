@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in protocol v0.8.17; no earlier schema. One shape for the two paid reads the seo role uses: who ranks for a set of words (its markets flow finds competitors with it), and which words a domain ranks for (traffic, market size, topics). Checked against ug/capabilities/competitor-research@e099d03 scripts/lib/dataforseo.py (serp_competitors, ranked_keywords) and ug/roles/organic/seo@1fa8c84 scripts/flow_2_markets/handlers.py keep() and server/_lib/competitors.py ranked(), server/_lib/markets.py traffic(): only what those steps read is here. What was paid is not in it: the capability reports it in the output of `pull`, by grant id (spend.grant/1 x-rules 4).",
+  "$id": "search.ranked-1.schema.json",
+  "title": "search.ranked/1",
+  "description": "Who ranks where in one market's organic search results, as a paid search-data source reported it: for a set of words the sites that rank for them, and for a domain the words it ranks for.",
+  "x-contract": "search.ranked/1",
+  "x-label": "自然搜索排名",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "competitor-research",
+    "search-market:planned"
+  ],
+  "x-consumers": [
+    "competitive-analyst:planned",
+    "seo"
+  ],
+  "x-rules": [
+    "One document is one market, partitioned by its country (protocol 3.5): exchange/search.ranked/1/<producer>.<country in lower case>/<day>.json. It holds the newest kept answer of every read asked for in that export.",
+    "A read names either `domain` (the words that domain ranks for) or `words` (the sites that rank for them), never both. A read that found nothing is listed with empty rows: it was read. A read that was not made, or failed, is not listed.",
+    "complete is false when the source had more rows than were read; a reader says so and does not take the missing rows for zero.",
+    "A value the source did not give is left out, never written as 0. `traffic` is the source's own estimate of monthly visits, `volume` its monthly searches in this market.",
+    "In a read of a domain every row's domain is that domain or a host under it; in a read of words every row's keyword is one of them, compared without case."
+  ],
+  "$defs": {
+    "time": {
+      "description": "A moment, RFC 3339 date-time with its offset (Z or +hh:mm).",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "domain": {
+      "description": "A host name in lower case, without scheme, port or path.",
+      "type": "string",
+      "pattern": "^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$"
+    }
+  },
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "market",
+    "reads"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's own mark, search.ranked/1, repeated inside the document.",
+      "const": "search.ranked/1"
+    },
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written.",
+      "$ref": "#/$defs/time"
+    },
+    "market": {
+      "description": "The market the results are from.",
+      "type": "object",
+      "required": [
+        "country",
+        "language"
+      ],
+      "properties": {
+        "country": {
+          "description": "The country, ISO 3166-1 alpha-2.",
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "language": {
+          "description": "The language of the search results, a BCP 47 tag (en, de, zh-TW).",
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[A-Za-z]{2,4})?$"
+        }
+      }
+    },
+    "reads": {
+      "description": "The reads, in the order they were asked for.",
+      "type": "array",
+      "items": {
+        "description": "One read and what it found.",
+        "type": "object",
+        "required": [
+          "read_at",
+          "complete",
+          "rows"
+        ],
+        "properties": {
+          "request_id": {
+            "description": "The request the read was paid for (spend.grant/1 scope.request_id); absent when it is not known.",
+            "type": "string",
+            "minLength": 1
+          },
+          "domain": {
+            "description": "The domain whose words were read (x-rules).",
+            "$ref": "#/$defs/domain"
+          },
+          "words": {
+            "description": "The words whose ranking sites were read (x-rules).",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "description": "One word or phrase, as it was asked.",
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "read_at": {
+            "description": "When the source answered.",
+            "$ref": "#/$defs/time"
+          },
+          "complete": {
+            "description": "Whether every row the source had is here.",
+            "type": "boolean"
+          },
+          "rows": {
+            "description": "What ranks; empty when nothing does.",
+            "type": "array",
+            "items": {
+              "description": "One site's place for one word.",
+              "type": "object",
+              "required": [
+                "domain",
+                "keyword",
+                "rank"
+              ],
+              "properties": {
+                "domain": {
+                  "description": "The site that ranks.",
+                  "$ref": "#/$defs/domain"
+                },
+                "keyword": {
+                  "description": "The word it ranks for.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "rank": {
+                  "description": "Its best organic place, 1 is first.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "url": {
+                  "description": "The page that ranks, when the source names it.",
+                  "type": "string",
+                  "pattern": "^https?://\\S+$"
+                },
+                "title": {
+                  "description": "The title shown in the results, when the source gives it.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "volume": {
+                  "description": "Monthly searches of the word in this market.",
+                  "type": "number",
+                  "minimum": 0
+                },
+                "traffic": {
+                  "description": "Monthly visits the source estimates this place brings.",
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "domain"
+            ]
+          },
+          {
+            "required": [
+              "words"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

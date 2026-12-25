@@ -1,0 +1,428 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in protocol v0.4.0: the shared contract covers dissect.json because meta-ads reads it across packs. Written from the code: writer video-recipes-skill-pack:scripts/_lib/dissect.py (`vrec dissect`, the card built at :434; the same file is recipes/lib/dissect.py:434 in video-creatives-skill-pack@ee2bb571, which carries vrec as its recipes/ part) with the version rule of scripts/dissectlib/folder.py (SCHEMA_VERSION \"1.1\", read_native) and the optional counts written by scripts/code_counts.py write_counts; prose spec docs/dissect-folder.md. Reader across packs: meta-ads-skill-pack@a77c15f7:scripts/_lib/dissect_read.py _speech. Producer video: taking a reference video apart is craft. This schema states dissect.json only; the folder's other files (cuts.json, transcript.json / transcript.segments.json, card.json and the contact sheets of the adcut layout) are the pack's own working files, named in x-rules where a reader opens them. Every key is as the writer writes it; nothing renamed. The `schema_version` minor rule is the pack's own and is kept: a minor only adds optional keys, so it is the same contract version; a new major is a new contract version (vrec.dissect/2). Today's file has no first-line mark (the `schema` key marks it), so the mark is the open point of x-rules.",
+  "$id": "vrec.dissect-1.schema.json",
+  "title": "vrec.dissect/1",
+  "description": "The card of one taken-apart video (dissect.json in the video's dissect folder): what was measured of its picture, cuts, loudness and speech, and with what readers and numbers.",
+  "x-contract": "vrec.dissect/1",
+  "x-label": "一条视频的拆解卡",
+  "x-status": "agreed",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "video"
+  ],
+  "x-consumers": [
+    "meta:planned",
+    "video-creative"
+  ],
+  "x-rules": [
+    "The file is dissect.json in OUT/<stem>/, one folder per video, <stem> the video's file name without its extension; a reader that keeps videos as <sha256><ext> finds a video's folder by its sha256.",
+    "Today's writer writes no first-line mark: the `schema` key marks the file. A new-layout writer writes the '# vrec.dissect/1' line and keeps the `schema` key; meta's reader json-parses the whole file, so the two move together.",
+    "schema_version is a text 'major.minor' with no leading zero; a minor only adds optional keys. A reader reads major 1 and any minor (meta: the pattern 1\\.(0|[1-9][0-9]*)), keeps the keys of a newer minor it does not know, and refuses another major, a missing schema_version and any other form (a number, '1', '1.0.0').",
+    "A reader accepts a card only when its sha256 is the sha256 of the video it asks about (the folder's own video); a card for other bytes is unreadable, never a stale answer.",
+    "speech.transcript null with speech.reason no_audio or no_voice means listened, no speech; an asr_* reason (asr_off, asr_missing, asr_model_missing, asr_failed) means not listened, and the reader says so rather than reading it as silence.",
+    "With speech.transcript set, the transcript file of the folder holds `segments` [{start, end, text}]: transcript.json in the vrec layout, transcript.segments.json in the adcut layout (where transcript.json is adcut's character document).",
+    "shot_count is cuts.json's cuts plus one, and people_count / place_count are kept only where two independent readers gave the same whole number (else null); a reader that finds them missing says nothing.",
+    "The folder is finished when dissect.json (and, in the adcut layout, card.json, written last) is there; a run removes an earlier card before it writes, so a half-written folder has none.",
+    "The card stores no word on screen and no picture; it is facts measured of the video, no judgement of whether the video works (that is the recipe's or the role's).",
+    "The exchange copy is partitioned by the video (protocol 3.5), the key the video's sha256: exchange/vrec.dissect/1/<producer>.<sha256>/<day>.json, so a reader keeps the newest card of each video and one video's never stands in for another's.",
+    "In the exchange folder the transcript file the card names in speech.transcript lies beside <day>.json, and a reader takes it from there.",
+    "In the exchange folder the sheet files the card names in `sheets.files` lie beside <day>.json, and a reader takes them from there, never from the capability's work folder.",
+    "In the exchange folder the cut list the card names in `cuts.file` lies beside <day>.json, and a reader takes it from there."
+  ],
+  "x-evidence": [
+    "video-recipes-skill-pack:scripts/_lib/dissect.py:434 writes schema, schema_version (dissectlib SCHEMA_VERSION '1.1', scripts/dissectlib/folder.py:43), layout, shot_count, inputs (adcut layout), video, source, sha256, made_at, limits, probe, stats, cuts, loudness_lufs, speech, sheets, warnings (same at video-creatives-skill-pack:recipes/lib/dissect.py:434)",
+    "video-recipes-skill-pack:scripts/_lib/speech.py:91 the speech object: transcript, reason, reason_code, language, language_requested, reader, model, voice_s (+ gate at :150); reasons no_audio, asr_off, asr_missing, no_voice, asr_model_missing, asr_failed",
+    "video-recipes-skill-pack:scripts/code_counts.py:125 write_counts adds people_count, place_count, counts and lifts schema_version to at least 1.1",
+    "video-recipes-skill-pack:scripts/dissectlib/folder.py:252 read_native refuses another schema, another major, a layout outside vrec/adcut, no video or sha256",
+    "meta-ads-skill-pack:scripts/_lib/dissect_read.py:86 accepts schema 'vrec.dissect/1', schema_version matching 1\\.(0|[1-9]\\d*) (:44) and sha256 equal to the video's; reads speech.transcript and speech.reason (:88-90, no_audio/no_voice as silence) and layout to pick the transcript file (:91)"
+  ],
+  "type": "object",
+  "required": [
+    "schema",
+    "schema_version",
+    "layout",
+    "video",
+    "sha256"
+  ],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "vrec.dissect/1",
+      "description": "The card's mark, the contract name and major; a reader refuses any other."
+    },
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.(0|[1-9][0-9]*)$",
+      "description": "The format version, text 'major.minor' (1.1 today: 1.1 added the optional counts)."
+    },
+    "layout": {
+      "type": "string",
+      "enum": [
+        "vrec",
+        "adcut"
+      ],
+      "description": "Which layout the folder was written in: vrec (the default) or adcut (adcut's files beside the pack's)."
+    },
+    "video": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The video's file name."
+    },
+    "source": {
+      "type": "string",
+      "description": "The video's path as given to the run."
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "The source video's sha256, 64 lowercase hex digits: which bytes this card describes."
+    },
+    "made_at": {
+      "type": "string",
+      "description": "When the card was written (UTC stamp)."
+    },
+    "inputs": {
+      "type": "object",
+      "description": "Adcut layout only: what the folder was made with, so a run with other inputs redoes it.",
+      "properties": {
+        "product": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The product name the speech was counted for, or null."
+        },
+        "words_sha256": {
+          "type": "string",
+          "description": "The digest of the counted word lists used."
+        },
+        "hint_terms": {
+          "type": "array",
+          "description": "The terms given to the speech reader as a hint.",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "description": "The registry numbers the run cut and gated with, by name."
+    },
+    "probe": {
+      "type": "object",
+      "description": "What ffprobe read of the file.",
+      "properties": {
+        "duration_s": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The length in seconds, two decimals."
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The file size in bytes."
+        },
+        "width": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "The picture width in pixels."
+        },
+        "height": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "The picture height in pixels."
+        },
+        "fps": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The average frame rate."
+        },
+        "video_codec": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The video stream's codec name."
+        },
+        "audio_codec": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The audio stream's codec name, null with no audio."
+        },
+        "has_audio": {
+          "type": "boolean",
+          "description": "Whether the file has an audio stream."
+        },
+        "bit_rate": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "The container's bit rate, null when unknown."
+        }
+      }
+    },
+    "stats": {
+      "type": "object",
+      "description": "The shots measured from the merged cut list.",
+      "properties": {
+        "cuts": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many cuts."
+        },
+        "shots": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many shots (stretches between cuts, the start and end included)."
+        },
+        "cuts_first_3s": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many cuts fall before second 3."
+        },
+        "cuts_per_10s": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Cuts per ten seconds of the video."
+        },
+        "avg_shot_s": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The average shot length in seconds."
+        },
+        "median_shot_s": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The median shot length in seconds."
+        },
+        "min_shot_s": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The shortest shot in seconds."
+        },
+        "max_shot_s": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The longest shot in seconds."
+        }
+      }
+    },
+    "cuts": {
+      "type": "object",
+      "description": "Where the cut list is and who found the cuts.",
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "The folder's file that holds the pack's cut list (cuts.json, or cuts.readers.json in the adcut layout)."
+        },
+        "readers": {
+          "type": "array",
+          "description": "The cut readers that ran (ffmpeg, scenedetect).",
+          "items": {
+            "type": "string"
+          }
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many merged cuts."
+        },
+        "by_reader": {
+          "type": "object",
+          "description": "Per reader how many merged cuts it saw, and `both`: how many two or more saw.",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "loudness_lufs": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "The gated integrated loudness in LUFS; null for silence or no audio."
+    },
+    "speech": {
+      "type": "object",
+      "description": "What the speech reader heard, or why it did not listen.",
+      "required": [
+        "transcript",
+        "reason"
+      ],
+      "properties": {
+        "transcript": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The folder's file holding the transcript segments, null when there is none."
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Why there is no transcript: no_audio, no_voice (listened, nothing said), asr_off, asr_missing, asr_model_missing, asr_failed (not listened); null with a transcript."
+        },
+        "reason_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A coded reason where one applies, else null."
+        },
+        "language": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The language the reader detected."
+        },
+        "language_requested": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The language the run asked for."
+        },
+        "reader": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The speech reader's version."
+        },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The speech model used."
+        },
+        "voice_s": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Seconds of voice the gate kept."
+        },
+        "gate": {
+          "type": "object",
+          "description": "The voice gate's figures.",
+          "properties": {
+            "vad_voice_s": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Seconds of voice the activity detector found."
+            },
+            "segments_kept": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Segments the gate kept."
+            },
+            "segments_dropped": {
+              "description": "The segments the gate dropped (a count or a list, as the gate gives it)."
+            }
+          }
+        }
+      }
+    },
+    "sheets": {
+      "type": "object",
+      "description": "The contact sheets of the folder.",
+      "properties": {
+        "files": {
+          "type": "array",
+          "description": "The sheet file names written (sheet_NN.jpg).",
+          "items": {
+            "type": "string",
+            "pattern": "^sheet_[0-9]{2}\\.jpg$"
+          }
+        },
+        "internal": {
+          "type": "boolean",
+          "description": "Always true: the sheets are working files, not for a client page."
+        },
+        "missing": {
+          "type": "array",
+          "description": "The sheets that should exist and could not be written.",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "shot_count": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Optional (1.1): the shots of the folder's own cuts.json, its cuts plus one."
+    },
+    "people_count": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Optional (1.1): how many different people are on screen, kept only where two readers agreed, else null."
+    },
+    "place_count": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Optional (1.1): how many different physical places are shown, kept only where two readers agreed, else null."
+    },
+    "counts": {
+      "type": "object",
+      "description": "Optional (1.1): the record of the people and place counting (engine, inputs, readers and their readings, which agreed, cost); no picture or word."
+    },
+    "warnings": {
+      "type": "array",
+      "description": "The coded warnings of the run (never a refusal).",
+      "items": {
+        "type": "object",
+        "description": "One coded warning.",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The warning's code."
+          },
+          "params": {
+            "type": "object",
+            "description": "The warning's parameters by name."
+          }
+        }
+      }
+    }
+  }
+}

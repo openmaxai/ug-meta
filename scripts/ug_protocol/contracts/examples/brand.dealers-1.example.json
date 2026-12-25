@@ -1,0 +1,51 @@
+# brand.dealers/1
+{
+  "producer": "company-research",
+  "produced_at": "2026-12-19T09:20:00Z",
+  "product": "demo_cleaner",
+  "countries": [
+    "DE",
+    "FR"
+  ],
+  "brands": [
+    {
+      "brand": "DemoBrand",
+      "site": "https://example.test",
+      "shown_by": {
+        "quote": "DemoBrand floor cleaning robots",
+        "source": "https://example.test/products",
+        "year": 2025,
+        "year_from": "stated",
+        "read": "page"
+      },
+      "looked": [
+        {
+          "country": "DE",
+          "outcome": "found"
+        },
+        {
+          "country": "FR",
+          "outcome": "nothing"
+        }
+      ],
+      "dealers": [
+        {
+          "company": "Demo Distribution GmbH",
+          "country": "DE",
+          "listed_on": "brand_page",
+          "quote": "Demo Distribution GmbH, Munich",
+          "source": "https://example.test/dealers",
+          "year": 2026,
+          "year_from": "read",
+          "read": "page"
+        }
+      ]
+    }
+  ],
+  "searched": [
+    {
+      "source": "trade fair exhibitor list",
+      "outcome": "nothing"
+    }
+  ]
+}

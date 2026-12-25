@@ -1,0 +1,244 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Base: skill-pack-playbook@a7e14606:contracts/ads.demand-1.schema.json (agreed there). Changed vs that source: pack names mapped (meta-ads -> meta, qianchuan-ads -> qianchuan, tencent-ads -> tencent, google-ads/amazon-ppc -> google/amazon planned; video-creatives, whose vidc/demand.py takes the order, -> creative; image-creatives -> image); one x-rule added that video-creatives' reader already enforces (a request_id on one request only); this provenance and x-evidence. No key changed. Checked field by field against meta-ads-skill-pack@a77c15f7 (its verb hands the builder kit.export_demand the request, writes it once into exchange/ads.demand/1/<cli>/<day>.json) and the readers in video-creatives-skill-pack@ee2bb571, image-creatives-skill-pack@6a40c8b7 and asset-skill-pack@3c0559c2. The optional `basis` list is in use from v0.5.31: meta writes the id of the recipe a request is made from and both creative roles read it; absent when there is none. The count is the ordering role's decision and the cost of judging one creative is a fact; no budget or cap is carried (D4: the business threshold stays with the producer, a role). qianchuan-ads and tencent-ads are kept as producers from the playbook's agreed table; their repos were not in the checked set. v0.5.0: the role `creative` is renamed `video-creative` (GitLab project 441, now ug/roles/content/video-creative) and the role part of image-creatives is the new role `image-creative` (project 460); no alias is kept. Both roles take orders, so the consumer `creative` became `image-creative` and `video-creative`: video-creative is the order-taking part of video-creatives (vidc/demand.py, vidc/contracts.py read_demand, cited below); image-creative is the order-taking part of image-creatives-skill-pack@6a40c8b7 (scripts/compute_demand.py:47-48 and scripts/ingest_demand.py:96-97 read the newest request through scripts/_lib/demand.py). The consumer `image` stays for now: whether the image capability's own code still reads it is decided when image-creatives is split (the same image-creatives lines back it today).",
+  "$id": "ads.demand-1.schema.json",
+  "title": "ads.demand/1",
+  "description": "What whoever orders needs from the makers (an ad role, or the client itself): how many creatives, of which format and slot, by when.",
+  "x-contract": "ads.demand/1",
+  "x-label": "要创意的需求单",
+  "x-status": "agreed",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "amazon-execute:planned",
+    "google:planned",
+    "meta:planned",
+    "metaleads:planned",
+    "qianchuan",
+    "tencent"
+  ],
+  "x-consumers": [
+    "asset",
+    "creative-strategist",
+    "image",
+    "image-creative",
+    "video-creative"
+  ],
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    }
+  },
+  "x-rules": [
+    "A request goes to a creative role, which picks the recipe form and orders from the making capability with creative.order/1; the video capability does not read this document. image stays a consumer until image-creative's processes are drawn.",
+    "A request is a number of creatives wanted, not a promise to take that many: a maker answers with a plan of N, never padded.",
+    "The budget stays with the operator: a request carries a count and the cost of judging one creative, never a budget or a cap.",
+    "unit_cost is written with its currency or not at all; a figure is never converted to another currency.",
+    "request_id is on one request only in a file; a reader refuses a file that repeats one.",
+    "An absent optional key means unknown, never null and never an empty string.",
+    "A basis entry points at the recipe that took a reference apart (a recipe/1 or image.recipe/1 form, or a remake.brief/1), never at the raw ad: no link, no media, no line of a source. An entry with no recipe is not taken apart yet; a maker starts only from the ones that have one.",
+    "basis is ordered by place, and the count above is still the operator's: the entries never raise it, a maker takes the first `count` it can make.",
+    "The one who orders is an ad role, or the client, or the Agent the client names, ordering directly. A direct order is this same document with producer `client`, handed to the creative role; the client is no pack, so x-producer lists the ad roles only. The creative role orders the making with creative.order/1 naming itself in orders[].request.producer and this request_id, and pays under its own spend.grant/1 (source client_cap)."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "requests"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document (its CLI word).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written: ISO 8601 with its zone.",
+      "$ref": "#/$defs/time"
+    },
+    "requests": {
+      "description": "What is wanted; empty when nothing is.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "request_id",
+          "platform",
+          "format",
+          "count",
+          "needed_by"
+        ],
+        "properties": {
+          "request_id": {
+            "description": "Unique in the document and stable across the documents that repeat the request, so a maker can say which request a creative answers.",
+            "type": "string",
+            "minLength": 1
+          },
+          "platform": {
+            "description": "The platform the creatives are for (the operator's platform id, as in ads.creatives/1).",
+            "type": "string",
+            "minLength": 1
+          },
+          "product": {
+            "description": "The product the creatives are for: a sku of catalog/1 when there is one.",
+            "type": "string",
+            "minLength": 1
+          },
+          "format": {
+            "description": "The creative's format, in the operator's words (for example video_9x16).",
+            "type": "string",
+            "minLength": 1
+          },
+          "slot": {
+            "description": "The placement the creative is for, when the platform has them.",
+            "type": "string",
+            "minLength": 1
+          },
+          "count": {
+            "description": "How many creatives are wanted.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "needed_by": {
+            "description": "The day they are needed by, YYYY-MM-DD.",
+            "$ref": "#/$defs/date"
+          },
+          "unit_cost": {
+            "description": "What it takes to judge one creative, in `currency`: the number above is the exploration money over this. Never a converted figure; written with its currency or not at all.",
+            "type": "number",
+            "minimum": 0
+          },
+          "currency": {
+            "description": "The currency of unit_cost, ISO 4217 (CNY, USD, HKD). Present whenever unit_cost is.",
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "window_days": {
+            "description": "The days the count is meant to cover.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "market": {
+            "description": "The market the creatives are for, the market code of the producer's market registry, as in competitors.list/1 (DE, SG, ...). Absent: the request does not say.",
+            "type": "string",
+            "minLength": 2,
+            "pattern": "^[A-Za-z0-9_]+$"
+          },
+          "audience": {
+            "description": "Who the creatives are shown to: distributor (someone to recruit as an agent or reseller) or end_customer (someone who uses it, chain and other large accounts included). Absent: the request does not say.",
+            "type": "string",
+            "enum": [
+              "distributor",
+              "end_customer"
+            ]
+          },
+          "audience_note": {
+            "description": "More about who they are, in the operator's words (for example the market or the line of business), for a person to read.",
+            "type": "string",
+            "minLength": 1
+          },
+          "note": {
+            "description": "Anything a person should read before making the creatives.",
+            "type": "string",
+            "minLength": 1
+          },
+          "basis": {
+            "description": "What to make the creatives from, in the order to make them: references the operator ranked, each pointing at the recipe that took it apart. Absent means the request names none. A request made from no recipe leaves the whole key out.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "entry_id",
+                "source",
+                "kind",
+                "place"
+              ],
+              "properties": {
+                "entry_id": {
+                  "description": "Stable id of the entry in the operator's own words, never a link; a maker says which entry a creative answers.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "source": {
+                  "description": "Where the reference comes from, an open word (for example account, own, client, competitor): the operator's ranking, not a platform.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "kind": {
+                  "description": "What the reference is: a picture or a video.",
+                  "type": "string",
+                  "enum": [
+                    "image",
+                    "video"
+                  ]
+                },
+                "label": {
+                  "description": "A short name for a person to read, in the operator's words.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "place": {
+                  "description": "Its place in the order, from 1.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "recipe": {
+                  "description": "Where it was taken apart. Absent: not taken apart yet.",
+                  "type": "object",
+                  "required": [
+                    "pack",
+                    "doc",
+                    "id"
+                  ],
+                  "properties": {
+                    "pack": {
+                      "description": "The pack that wrote the recipe (its packs.yaml short name).",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "doc": {
+                      "description": "The contract that holds it.",
+                      "type": "string",
+                      "enum": [
+                        "image.recipe/1",
+                        "recipe/1",
+                        "remake.brief/1"
+                      ]
+                    },
+                    "id": {
+                      "description": "The form's id in a recipe/1 document, or the brief's id.",
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                },
+                "fit": {
+                  "description": "Whether the product can do the reference's job, as a remake.brief/1 says: yes, partly or no.",
+                  "type": "string",
+                  "enum": [
+                    "yes",
+                    "partly",
+                    "no"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "x-evidence": [
+    "meta-ads-skill-pack:scripts/kit/export_demand.py:114 writes a request with request_id, platform, format, count, needed_by, window_days, note, and product/slot (:117) and unit_cost with currency only together (:120); :122 the body is {producer, produced_at, requests}",
+    "meta-ads-skill-pack:scripts/export_demand.py:329 renders the body with kit.contracts (checked against the schema) and writes it once with kit.raw.exchange_write",
+    "video-creatives-skill-pack:vidc/contracts.py:272 read_demand checks the schema, refuses a request_id twice and a unit_cost without currency; vidc/demand.py:101 keeps request_id, producer, platform, product, format, slot, needed_by, and window_days/unit_cost/currency (:113-117)",
+    "image-creatives-skill-pack:scripts/_lib/demand.py:29 reads request_id, platform, format, product, slot, count, needed_by of each request (:81)",
+    "asset-skill-pack:scripts/_lib/originals_demand.py:64 sums count of the requests per product",
+    "image-creatives-skill-pack:scripts/compute_demand.py:47 finds the hub's newest ads.demand/1 (demand.sources) and :48 reads its requests (demand.read, scripts/_lib/demand.py:77) to list the asks; scripts/ingest_demand.py:96-97 reads the same request to make what was asked"
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "format": "agent-flow.host/1",
+  "engine": "0.10.0",
+  "install_name": "cap-image-edit",
+  "short": "image-edit",
+  "kind": "capability",
+  "version": "0.5.4",
+  "cli": {
+    "bin": "openmax-image-edit",
+    "entry": "scripts/image-edit.py",
+    "doctor": [
+      "doctor",
+      "--json"
+    ]
+  },
+  "data": {
+    "env": "IMAGE_EDIT_DATA_DIR",
+    "exchange": "UG_HUB_DIR"
+  },
+  "connections": [
+    {
+      "env": "UG_MCP_KEY_IMAGE_EDIT",
+      "kind": "secret",
+      "means": "核心判断服务给这台安装的钥匙，这个安装的 key，ugmk_test_ 连 int、ugmk_live_ 连 prod：按改图单改图（export image.edit_result/1）要它；补尺寸（--fit）、place、headline 不要；向给你装包的人要，不要从别的机器拷",
+      "required": false
+    }
+  ],
+  "verbs": [
+    {
+      "name": "import",
+      "means": "收一份改图要货单，核对后记下，连同它按 sha256 点名的源文件",
+      "writes": false,
+      "contracts": [
+        "image.edit_order/1"
+      ]
+    },
+    {
+      "name": "export",
+      "means": "给成品图补 4:5 和 9:16：标出不能切的部分、看过草稿、客户验收后才交付；裁剪、加模糊背景或写明不做，可以只用其中一块、换白底或纯色底。本机处理，不花钱；按单改图的结果也用它交（export image.edit_result/1，抠底、统一白底、从 PDF 页取图、量像素，不花钱；要付费模型的和画图的逐项拒绝）",
+      "writes": false,
+      "contracts": [
+        "image.edit_result/1",
+        "shelf.delivery/1"
+      ]
+    },
+    {
+      "name": "pull",
+      "means": "换底和贴商品用的抠图模型（pull background-model，不花钱）",
+      "writes": false
+    },
+    {
+      "name": "place",
+      "means": "把产品图（只有产品，透明底或纯色底）放进另一张图的一块位置，用它自己的像素，不花钱；放进框里出来的是拼图，拿去当短片的第一帧，不直接给人看；也可以按真实大小站在场景的地上，带影子，看过可以就能用",
+      "writes": false
+    },
+    {
+      "name": "headline",
+      "means": "在一张或四张图上面放一个标题和一句说明，出一张 4:5 的图；或用 --over 把字直接叠在一张照片上（--keep 给不能压的框，字永远不压它；字看不清才加渐变或底；放不下拒绝 no_room_for_words，写明最大能放多大的框）；只用给的字，不花钱",
+      "writes": false
+    },
+    {
+      "name": "doctor",
+      "means": "自检；--live 连核心判断服务一起查",
+      "writes": false
+    }
+  ],
+  "card": {
+    "needs": [
+      "换底（--ground）和放不透明的产品图（place）之前，先跑一次 pull background-model 下载抠图模型（1.1 GB），主机要约 10 GB 空闲内存。"
+    ],
+    "not": [
+      "不生图、不画图，不调付费接口，不花钱；改图单里要付费模型的和要画图的项逐项拒绝。",
+      "不把图发到别处：只在本机和交换目录里读写文件，不写外部系统。",
+      "补 4:5、9:16 不会自己交付：标出不能切的部分、看过草稿、客户验收后才交付。"
+    ]
+  }
+}

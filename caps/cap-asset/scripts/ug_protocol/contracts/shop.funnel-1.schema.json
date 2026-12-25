@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New base contract; no schema existed anywhere (the shop pack's export calls it 'this pack's own until the playbook carries it', and the kit holds none). Stated from the writer shopify-skill-pack@e7ed590d:scripts/export_funnel.py (build, export) with its rows from scripts/_lib/shop_funnel_rows.py (rows), and checked field by field against the one reader, meta-ads-skill-pack@a77c15f7:scripts/_lib/shop_funnel.py (decode, rows_of), called from scripts/routine_run.py (shop_funnel_run), scripts/import_file.py (`import shop-funnel`) and scripts/ingest_shopfunnel.py. Every key the writer writes is listed with the type it writes; `required` is what the reader refuses without (`rows`; per row `day` and the five counts) plus the writer's always-written `producer`, `produced_at` and `meta.from|to`. The only difference from today is the file's first line: the writer prints no mark (its docstring says 'a mark line', the code writes none) and carries the name in a `contract` key; the base rule wants the mark, so `contract` is kept as an optional constant and the transition is in x-rules. The document is facts only (counts as the shop counted them, tags passed through uninterpreted): no threshold, no decision (D4).",
+  "$id": "shop.funnel-1.schema.json",
+  "title": "shop.funnel/1",
+  "description": "The shop's own landing funnel: per shop day and landing `utm_content` × `utm_term`, the human visits, the visits that added to the cart, reached checkout and completed it, and the shop's counted orders carrying the same tags. Counts only: no customer, no session id.",
+  "x-contract": "shop.funnel/1",
+  "x-label": "落地页漏斗",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "shopify"
+  ],
+  "x-consumers": [
+    "meta:planned"
+  ],
+  "x-evidence": [
+    "shopify-skill-pack:scripts/export_funnel.py:124 writes contract, producer (the cli), produced_at, meta{timezone, from, to, sources{visits, orders}}, rows",
+    "shopify-skill-pack:scripts/_lib/shop_funnel_rows.py:36 writes rows[].day, utm_content, utm_term, sessions, sessions_with_cart, sessions_reached_checkout, sessions_completed_checkout, orders (integers, 0 for a key only one source holds)",
+    "shopify-skill-pack:scripts/export_funnel.py:145 `export funnel --hub` places the bytes at <hub>/exchange/shop.funnel/1/<cli>/<shop day>.json, written once (scripts/_lib/exports.py:55)",
+    "meta-ads-skill-pack:scripts/routine_run.py:236 reads the newest shop.funnel/1 document of each producer in the hub's exchange folder; :246 reads meta.to (else the newest rows[].day) for staleness",
+    "meta-ads-skill-pack:scripts/_lib/shop_funnel.py:35 accepts a leading `# shop.funnel/1` line or none; :38 refuses a document whose `contract` is not shop.funnel/1",
+    "meta-ads-skill-pack:scripts/_lib/shop_funnel.py:44 requires rows[].day YYYY-MM-DD and the five counts as integers >= 0; :46 utm_content and utm_term text when present",
+    "meta-ads-skill-pack:scripts/_lib/shop_funnel.py:48 reads producer, produced_at, meta.from, meta.to",
+    "meta-ads-skill-pack:scripts/ingest_shopfunnel.py:43 a day the newer document covers (meta.from..meta.to) replaces that day's rows whole",
+    "meta-ads-skill-pack:scripts/import_file.py:153 `mads import shop-funnel FILE` checks the same document from a file"
+  ],
+  "x-rules": [
+    "Mark transition: the base rule is a first line `# shop.funnel/1`. Today's writer writes no mark line and names the contract in the `contract` key; today's reader (meta-ads `_lib/shop_funnel.decode`) already skips a leading `# shop.funnel/1` line and then requires `contract` to be `shop.funnel/1`. So the writer adds the mark line while still writing `contract`; once every reader accepts a marked document without `contract`, the writer may drop the key (an optional key dropped, not a new version). A reader accepts either the mark line or, with no mark, `contract` equal to `shop.funnel/1`, and refuses anything else.",
+    "One row per (day, utm_content, utm_term); rows are sorted by day, utm_content, utm_term. A tag is as the shop sent it, byte for byte (empty text when the visit or order carried none): the producer interprets none, mapping a tag to an ad is the reader's job.",
+    "Every day from `meta.from` to `meta.to` is whole and read (a funnel reading and an orders reading both cover it through its end); a day of the range with no row had no visit and no order. A reader therefore replaces every day of that range with the newer document's rows.",
+    "`sessions*` are ShopifyQL's session counts (human visits) and `orders` the shop's counted orders by the landing page's tags: two sources that count different things, so neither is derived from the other and `orders` may exceed `sessions_completed_checkout`.",
+    "In a hub the file is `exchange/shop.funnel/1/<producer>/<shop day>.json` (protocol 3.5: `<producer>` the packs.yaml short name; the system-1 writer uses its CLI word `shop`, which a reader accepts during the transition), written once per shop day; a reader takes the newest per producer and ages it by `meta.to`, not by the file's day."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "meta",
+    "rows"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's name inside the document, `shop.funnel/1`: today's writer writes it in place of a first-line mark and today's reader requires it (x-rules, transition).",
+      "type": "string",
+      "const": "shop.funnel/1"
+    },
+    "producer": {
+      "description": "The command name of the shop pack that wrote the document (its cli, for example `shop`).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "The time of the newest reading the document rests on (UTC, `YYYY-MM-DDTHH:MM:SSZ`).",
+      "type": "string",
+      "format": "date-time"
+    },
+    "meta": {
+      "description": "The shop's time zone, the days covered and what the counts are read from.",
+      "type": "object",
+      "required": [
+        "timezone",
+        "from",
+        "to"
+      ],
+      "properties": {
+        "timezone": {
+          "description": "The shop's IANA time zone, in which a day is a shop day.",
+          "type": "string"
+        },
+        "from": {
+          "description": "The first shop day covered.",
+          "$ref": "#/$defs/day"
+        },
+        "to": {
+          "description": "The last shop day covered, already over.",
+          "$ref": "#/$defs/day"
+        },
+        "sources": {
+          "description": "What each kind of count is read from, in words.",
+          "type": "object",
+          "properties": {
+            "visits": {
+              "description": "Where the session counts come from (ShopifyQL sessions by the landing page's tags).",
+              "type": "string"
+            },
+            "orders": {
+              "description": "Where the order counts come from (the shop's counted orders by the landing page's tags).",
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "rows": {
+      "description": "One row per shop day × landing utm_content × utm_term; empty when the days read hold no visit and no order.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "day",
+          "utm_content",
+          "utm_term",
+          "sessions",
+          "sessions_with_cart",
+          "sessions_reached_checkout",
+          "sessions_completed_checkout",
+          "orders"
+        ],
+        "properties": {
+          "day": {
+            "description": "The shop day of the counts.",
+            "$ref": "#/$defs/day"
+          },
+          "utm_content": {
+            "description": "The landing page's `utm_content` as the shop sent it; empty text when it carried none.",
+            "type": "string"
+          },
+          "utm_term": {
+            "description": "The landing page's `utm_term` as the shop sent it; empty text when it carried none.",
+            "type": "string"
+          },
+          "sessions": {
+            "description": "Human landing visits with these tags that day.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "sessions_with_cart": {
+            "description": "Of those visits, the ones that added to the cart.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "sessions_reached_checkout": {
+            "description": "Of those visits, the ones that reached checkout.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "sessions_completed_checkout": {
+            "description": "Of those visits, the ones that completed checkout.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "orders": {
+            "description": "The shop's counted orders that day whose landing page carried these tags.",
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "day": {
+      "description": "A day, YYYY-MM-DD.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    }
+  }
+}

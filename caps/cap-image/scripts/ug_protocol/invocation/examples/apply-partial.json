@@ -1,0 +1,39 @@
+{
+ "ok": false,
+ "verb": "apply",
+ "pack": "meta",
+ "code": "apply_partial",
+ "error": "1 of 3 changes written; c2 is stale, c3 was not tried",
+ "next": [
+  "read the account again, ask the role for a new plan; this plan_id will not be written again"
+ ],
+ "target": "meta",
+ "plan_id": "plan-2026-12-13-02",
+ "plan_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+ "dry_run": false,
+ "changes": [
+  {
+   "id": "c1",
+   "status": "applied",
+   "before": {
+    "status": "PAUSED"
+   },
+   "after": {
+    "status": "ACTIVE"
+   }
+  },
+  {
+   "id": "c2",
+   "status": "stale",
+   "before": {
+    "daily_budget": 70
+   },
+   "error": "the plan says 50, the account says 70"
+  },
+  {
+   "id": "c3",
+   "status": "skipped",
+   "error": "not tried after c2"
+  }
+ ]
+}

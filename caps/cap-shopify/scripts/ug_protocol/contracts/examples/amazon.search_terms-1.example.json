@@ -1,0 +1,21 @@
+# amazon.search_terms/1
+{
+  "producer": "amazon-store",
+  "produced_at": "2026-12-08T09:00:00Z",
+  "market": "US",
+  "from": "2026-11-29",
+  "to": "2026-12-05",
+  "terms": [
+    {
+      "term": "demo pump",
+      "rank": 5200,
+      "top": [
+        {
+          "asin": "B000000001",
+          "click_share": 0.21,
+          "purchase_share": 0.18
+        }
+      ]
+    }
+  ]
+}

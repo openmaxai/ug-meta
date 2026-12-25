@@ -1,17 +1,9 @@
 """A pack's locked dependencies, installed on the host when the pack is installed (docs/design/host-install-from-lock.md).
 
-A release whose uv.lock locks a compiled wheel from a package index holds `scripts/host-env.json` (engines/release/bundle.py writes
-it; it says only that the host installs the lock, and what the release checked): the host runs uv on the release's own
-pyproject.toml and uv.lock, the owner's command,
-
-    uv sync --frozen --no-dev --no-default-groups --no-install-project --no-install-package <each first-party package> --no-build
-
-into the pack's own environment. The first-party packages are every package uv.lock takes from somewhere other than a package
-index (git, a path, a URL: the engine, the kit, ug-protocol...), read from uv.lock (`first_party`), never listed by hand: they are
-in the release's scripts/, as before (a host has no credentials for where they came from), and the pack's code imports them from
-there. uv installs the rest, from the URLs and hashes uv.lock records, and fetches nothing from git. A compiled wheel fits one
-platform and one Python, so it cannot be in a release every host gets; the host installs it, as a zylos component's
-`npm install --omit=dev` installs from its lockfile.
+A release with indexed dependencies installed on the host declares scripts/host-env.json. The release tool ships the
+first-party packages in scripts/ and writes scripts/first-party.json for field ownership. Hosts install the remaining
+dependencies from scripts/host-requirements.txt using uv venv and uv pip install --require-hashes --no-deps --no-build.
+Older releases still install from their own pyproject.toml and uv.lock.
 
     ensure(m, host, wheels=None) -> doc | None   the environment for this release, installed when it is not (post-install,
                                                  post-upgrade, the verb `runtime`); None when the release has no host-env.json
@@ -21,21 +13,18 @@ platform and one Python, so it cannot be in a release every host gets; the host 
     activate(env, python) -> env                 VIRTUAL_ENV and the environment's bin/ first on PATH, for that interpreter
     status(m, host) -> {env, ready} | None       for the doctor
     first_party(lock) -> [name]                  the packages of uv.lock (its text) not from a package index, sorted
-    sync_args(skip) -> [arg]                     the `uv sync` arguments above (the release's per-platform check uses them too)
+    sync_args(skip) -> [arg]                     the legacy `uv sync` arguments (the release's per-platform check uses them too)
     get_uv(folder, environ) -> (path, error)     $UV when set; else the engine's own pinned uv in `folder`, fetched on first need
     uv_too_old(uv) -> message | None             None when `uv --version` is UV_MIN or newer; else why, and how to upgrade
 
-Where: `<data folder>/host-env/<key>/`, `key` the first 16 hex of the sha256 of uv.lock, the Python X.Y and the machine. In the
+Where: `<data folder>/host-env/<key>/`, `key` the first 16 hex of the sha256 of the requirements (or legacy uv.lock), the Python X.Y and the machine. In the
 data folder, not the pack's folder: `zylos upgrade` copies the pack's whole folder as its backup on every upgrade. Named by
 content: an upgrade that locks the same dependencies uses the same environment, and the release zylos rolls back to finds its
 own. The KEEP most recently used finished environments stay (using one again marks it used), this release's always among them.
 
-How: `UV_PROJECT_ENVIRONMENT=<dir> uv sync ...` (above, `--python <this python3> --project <the release>`); the mark DONE is
-written last, so a folder without it (an install cut short, even one with its bin/python) is removed and made again. No build on
-the host: the release tool checked, from the lock, that each has a wheel for linux x86_64 and aarch64. One install at a time (a
-lock file in host-env/). `uv sync --frozen` fetches each file from the URL uv.lock records (it reads no mirror or --find-links), so
-a host that cannot reach the index uses `wheels`: `uv export --frozen` of the same set (no first-party package), then `uv venv`
-and `uv pip install --require-hashes --no-deps --no-build --no-index --find-links <wheels>`.
+The completion mark is written last, so an interrupted environment is removed and rebuilt under the install lock.
+The release tool checks wheel availability for linux x86_64 and aarch64. Offline installs add --no-index --find-links
+<wheels> to the install command. A legacy release exports its requirements on the host for that offline path.
 
 uv: the engine's own, fetched only when a release needs it (uv is no
 prerequisite of a host, which zylos-core would otherwise have to install on every host). ensure() asks for uv only once it knows the
@@ -70,8 +59,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Mapping
 
-FILE = Path("scripts") / "host-env.json"      # written by engines/release/bundle.py (HOST_ENV): this release installs its lock
-LOCK, PROJECT = "uv.lock", "pyproject.toml"   # the release's own, read by uv sync
+FILE = Path("scripts") / "host-env.json"      # indicates that the host installs the indexed runtime dependencies
+REQUIREMENTS = Path("scripts") / "host-requirements.txt"
+FIRST_PARTY = Path("scripts") / "first-party.json"
+LOCK, PROJECT = "uv.lock", "pyproject.toml"   # the legacy release's own, read by uv sync
 FOLDER = "host-env"                           # in the install's data folder
 DONE = ".complete"                            # written last: the environment is whole
 KEEP = 3                                      # finished environments kept, the most recently used (this release's among them)
@@ -108,6 +99,22 @@ def first_party(lock: str) -> list[str]:
                    and "registry" not in (p.get("source") or {})})
 
 
+def release_first_party(root: Path) -> list[str]:
+    """Read the generated list, or the lock in an older release or a source checkout."""
+    path = root / FIRST_PARTY
+    try:
+        names = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        lock = root / LOCK
+        try:
+            return first_party(lock.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return []
+    if not isinstance(names, list) or not all(isinstance(name, str) and name for name in names):
+        raise ValueError(f"{FIRST_PARTY}: expected an array of package names")
+    return names
+
+
 def sync_args(skip: list[str]) -> list[str]:
     """`uv sync` of the lock as it is (`--frozen`), runtime dependencies only (no dependency group: `--no-dev` and any
     `default-groups`), without the project and the packages `skip` names (first_party)."""
@@ -125,8 +132,9 @@ def where(m, host) -> Path | None:
     """The folder of this release's environment (it may not exist yet); None with no host-env.json."""
     if wanted(m) is None:
         return None
-    lock = m.root / LOCK
-    text = lock.read_bytes() if lock.is_file() else b""
+    requirements = m.root / REQUIREMENTS
+    source = requirements if requirements.is_file() else m.root / LOCK
+    text = source.read_bytes() if source.is_file() else b""
     return host.data_dir(m.install_name) / FOLDER / key(text, _pyver(), platform.machine())
 
 
@@ -242,9 +250,9 @@ def python(m, host) -> str:
     if d is None:
         return sys.executable
     if not _ready(d):
-        raise EnvError(f"{m.install_name} {m.version}: its dependencies (uv.lock) are not installed on this host "
+        raise EnvError(f"{m.install_name} {m.version}: its runtime dependencies are not installed on this host "
                        f"({d}): run `{_fix(m)}` (the post-install hook does it; its output says why it failed) / "
-                       f"{m.install_name} {m.version} 的依赖（uv.lock）还没装到这台主机上：跑 `{_fix(m)}`")
+                       f"{m.install_name} {m.version} 的运行时依赖还没装到这台主机上：跑 `{_fix(m)}`")
     return str(d / "bin" / "python")
 
 
@@ -285,15 +293,20 @@ def _prune(folder: Path, current: Path) -> None:
 
 
 def _steps(uv: str, m, d: Path, skip: list[str], wheels: Path | None, folder: Path) -> list[list[str]]:
-    if wheels is None:
+    req = m.root / REQUIREMENTS
+    if not req.is_file() and wheels is None:
         return [[uv, *sync_args(skip), "--no-build", "--python", sys.executable, "--project", str(m.root)]]
-    req = folder / f".{d.name}.wheels.txt"    # the same set, from the same lock, for a folder of wheels (no index)
-    return [[uv, "export", "--frozen", "--no-dev", "--no-default-groups", "--no-emit-project",
-             *[a for n in skip for a in ("--no-emit-package", n)], "--no-header", "--format", "requirements-txt",
-             "--project", str(m.root), "-o", str(req)],
-            [uv, "venv", "--no-project", "--python", sys.executable, str(d)],
-            [uv, "pip", "install", "--python", str(d / "bin" / "python"), "--require-hashes", "--no-deps", "--no-build",
-             "--no-index", "--find-links", str(wheels), "-r", str(req)]]
+    steps = []
+    if not req.is_file():
+        req = folder / f".{d.name}.wheels.txt"
+        steps.append([uv, "export", "--frozen", "--no-dev", "--no-default-groups", "--no-emit-project",
+                      *[a for n in skip for a in ("--no-emit-package", n)], "--no-header", "--format", "requirements-txt",
+                      "--project", str(m.root), "-o", str(req)])
+    source = ["--no-index", "--find-links", str(wheels)] if wheels is not None else []
+    steps.extend([[uv, "venv", "--no-project", "--python", sys.executable, str(d)],
+                  [uv, "pip", "install", "--python", str(d / "bin" / "python"), "--require-hashes", "--no-deps",
+                   "--no-build", *source, "-r", str(req)]])
+    return steps
 
 
 def ensure(m, host, wheels: Path | None = None) -> dict | None:
@@ -303,11 +316,12 @@ def ensure(m, host, wheels: Path | None = None) -> dict | None:
         return None
     d = where(m, host)
     out = {"rc": 0, "env": str(d), "installed": False, "first_party": [], "tail": []}
-    missing = [n for n in (LOCK, PROJECT) if not (m.root / n).is_file()]
+    inputs = (FIRST_PARTY,) if (m.root / REQUIREMENTS).is_file() else (LOCK, PROJECT)
+    missing = [str(n) for n in inputs if not (m.root / n).is_file()]
     if missing:
         return {**out, "rc": 1, "error": f"the release has scripts/host-env.json but no {' and '.join(missing)}: it cannot be "
                 f"installed; install a release the engine's release tool built / 发布物缺 {' 和 '.join(missing)}，装不了"}
-    skip = first_party((m.root / LOCK).read_text(encoding="utf-8"))
+    skip = release_first_party(m.root)
     out["first_party"] = skip
     folder = d.parent
     folder.mkdir(parents=True, exist_ok=True)
@@ -319,11 +333,11 @@ def ensure(m, host, wheels: Path | None = None) -> dict | None:
         uv, why = get_uv(folder)             # only here: a release with host-env.json whose environment is not installed
         if uv is None:
             return {**out, "rc": 1, "error": (
-                f"{m.install_name} cannot install the dependencies its uv.lock locks: no uv: {why}. Then run `{_fix(m)}`. / "
-                f"{m.install_name} 装不了 uv.lock 锁住的依赖（没有 uv），修好后跑 `{_fix(m)}`。")}
+                f"{m.install_name} cannot install its runtime dependencies: no uv: {why}. Then run `{_fix(m)}`. / "
+                f"{m.install_name} 装不了运行时依赖（没有 uv），修好后跑 `{_fix(m)}`。")}
         old = uv_too_old(uv)
         if old:
-            return {**out, "rc": 1, "error": f"{m.install_name} cannot install its dependencies (uv.lock): {old}; then run "
+            return {**out, "rc": 1, "error": f"{m.install_name} cannot install its runtime dependencies: {old}; then run "
                                              f"`{_fix(m)}` / 然后跑 `{_fix(m)}`"}
         if d.exists():
             shutil.rmtree(d)

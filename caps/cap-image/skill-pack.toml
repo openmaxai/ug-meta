@@ -1,0 +1,29 @@
+# 能力包 image（图片制作）：协议 v0.5.4 第 12 节的包声明和收/交清单（模板 templates/skill-pack.contracts.toml.tmpl，ug/base/protocol!7）。
+# 只放协议的键；装机清单在 host.json（协议 12.18）。
+# provides / accepts 取自协议仓库 contracts/*.schema.json 的 x-producer / x-consumers；:planned 的只留角色流程（meta、seo 的 processes/*.bpmn）里有 ug:capability 标记调到的（达太 12-08）；改清单先改底座的 schema（P4、P5）。
+# 检查：make verify-protocol（协议的 contract_check，按包引用的 ug-protocol）。
+
+[contracts]
+kind = "capability"
+short = "image"
+provides = ["image.edit_result/1", "image.recipe/1", "shelf.delivery/1", "spend.quote/1"]
+accepts = ["ads.demand/1", "ads.library/1", "ads.results/2", "channels/1", "creative.learnings/1", "image.edit_order/1", "spend.grant/1"]
+
+# pull shelf 读客户成品目录里的交付说明（sources.json），不要任何凭据。
+[pull.shelf]
+env = []
+
+# 本包的 GitHub 发布地址。这份文件随包发到客户主机，不写内网地址。
+[feedback]
+repo = "https://github.com/zylos-ug/cap-image"
+
+# 引擎固定会发的文件（scripts/、host.json、SKILL.md 等）之外，还要发哪些。引擎 v0.11.0 起没有这一段就不给打包。
+[release]
+ship = ["README.md", "params/", "schemas/", "server/", "tools.json"]
+
+# 发版：vX.Y.Z 标签的流水线把这一版发到 GitHub 的 zylos-ug/cap-image（引擎的 ci/pack-host-release 模板；protocol#91）。
+# token_var 是组 CI 变量的名字，不是值；令牌和客户名清单（KIT_PUBLISH_CLIENT_TERMS）由负责人在组里设。
+[publish]
+github = true
+org = "zylos-ug"
+token_var = "ZYLOS_UG_PUBLISH_TOKEN"

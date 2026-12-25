@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Base version from skill-pack-playbook@a7e14606:contracts/offering-1.schema.json, byte-identical to the copy vendored in asset's, competitor-research's and shopify's scripts/kit/contracts.d/ (kit 0.152.x), whose reader is the kit's kit/offering.py. Its draft history stands: Draft from issue #240 and hq's decision of 2026-11-21 (note 326893), which overrides the issue's draft: peer brand names are not here (competitor-research publishes per-peer category codes in competitors.list/1); claims became proofs (product facts only; messaging stays in messages/1); buyers are references to messages/1 segment ids; one or more category codes per line; a person confirms at the line level, a pack may derive codes and terms. The reader and the matching rule are kit/offering.py. Changes: none to the fields; pack names mapped to the new short names; producer asset -> kb (ug/base/protocol#18 note 478827, v0.5.0: the knowledge-base half of the old asset pack, offering_* with it, became the kb capability; the evidence lines below are that old pack's files, which kb takes over); the status raised from draft to agreed on the evidence in x-evidence (asset writes it through the kit reader's own check, competitor-research and shopify read it through kit/offering.py, seo through its own check of the same keys). geo and website stay planned: no code of theirs reads it yet. v0.5.53 (ug/base/protocol#62): asset:planned is a consumer: handoff.coverage/1 stays asset's computation and reads this contract (ug/capabilities/asset#4); the :planned goes when a process marks the kb -> asset hand-over (ug/roles/organic/seo#39).",
+  "$comment": "Base version from skill-pack-playbook@a7e14606:contracts/offering-1.schema.json, byte-identical to the copy vendored in asset's, competitor-research's and shopify's scripts/kit/contracts.d/ (kit 0.152.x), whose reader is the kit's kit/offering.py. Peer brand names are not here (competitor-research publishes per-peer category codes in competitors.list/1); claims became proofs (product facts only; messaging stays in messages/1); buyers are references to messages/1 segment ids; one or more category codes per line; a person confirms at the line level, a pack may derive codes and terms. The reader and the matching rule are kit/offering.py. Changes: none to the fields; pack names mapped to the new short names; producer asset -> kb (v0.5.0: the knowledge-base half of the old asset pack, offering_* with it, became the kb capability; the evidence lines below are that old pack's files, which kb takes over); the status raised from draft to agreed on the evidence in x-evidence (asset writes it through the kit reader's own check, competitor-research and shopify read it through kit/offering.py, seo through its own check of the same keys). geo and website stay planned: no code of theirs reads it yet. v0.5.53: asset:planned is a consumer: handoff.coverage/1 stays asset's computation and reads this contract (ug/capabilities/asset#4); the :planned goes when a process marks the kb -> asset hand-over.",
   "$id": "offering-1.schema.json",
   "title": "offering/1",
-  "description": "What the client sells, in one shared form: the lines of its offering, each with category codes from public taxonomies, the words buyers and the trade use, what it may be proved to be, and what the client does not sell. kb writes it from the client's knowledge base, a person confirms each line; seo, geo, website, competitor-research and shopify read it.",
+  "description": "What the client sells, in one shared form: the lines of its offering, each with category codes from public taxonomies, the words buyers and the trade use, what it may be proved to be, and what the client does not sell. kb writes it from the client's knowledge base, a person confirms each line; seo, geo, website, competitive-analyst, competitor-research and shopify read it.",
   "x-contract": "offering/1",
   "x-label": "客户卖什么",
   "x-status": "agreed",
@@ -15,19 +15,21 @@
   "x-consumers": [
     "asset",
     "catalog",
+    "competitive-analyst",
     "competitor-research:planned",
-    "creative-strategist:planned",
+    "creative-strategist",
     "geo",
     "outbound:planned",
     "seo",
     "shopify:planned",
-    "website:planned"
+    "website"
   ],
   "x-evidence": [
     "asset-skill-pack:scripts/export_offering.py:79-85 contracts.render then kit offering.parse (schema and the rules across fields) before contracts.write(offering, 1); scripts/_lib/offering_core.py:230 body builds producer, produced_at, source, lines[] {id, names, parent, category, category_label, status, confirmed, source, terms, applications, buyers, specs, proofs}, excluded",
     "competitor-research:scripts/_lib/offering_map.py:28-32 kit_offering.parse; :102 kit_offering.match on lines[].category",
     "seo-skill-pack:scripts/import_raw.py:676 intake.offering_problems; scripts/_lib/intake.py offering_rows reads producer, produced_at, lines[].id/names/parent/category/category_label/status/confirmed.by/at/terms[].text/lang/market/kind/derived, excluded",
-    "shopify-skill-pack:scripts/_lib/shop_offering.py:43,51 kit offering.parse (from --offering or the hub's exchange); :74-82 reads lines[] and matches their category codes for catalog/1 line_id"
+    "shopify-skill-pack:scripts/_lib/shop_offering.py:43,51 kit offering.parse (from --offering or the hub's exchange); :74-82 reads lines[] and matches their category codes for catalog/1 line_id",
+    "ug/roles/commercial/competitive-analyst:scripts/flow_2_know_client/handlers.py:40-48 reads the client's product lines out of offering/1"
   ],
   "x-vocabulary": {
     "status": [
@@ -54,7 +56,7 @@
     ]
   },
   "x-rules": [
-    "The client's knowledge base is the master and kb the only producer (R14); the playbook defines the file. A pack that can derive lines or terms (shopify from shop collections, seo from its products fact, geo from products.tsv) hands them to kb's ask loop through onboard.reads/1; it never writes this file.",
+    "The client's knowledge base is the master and kb the only producer; the playbook defines the file. A pack that can derive lines or terms (shopify from shop collections, seo from its products fact, geo from products.tsv) hands them to kb's ask loop through onboard.reads/1; it never writes this file.",
     "Confirmation is at the line level. A line with `confirmed` has been confirmed by a person, with its status and the excluded[] entries that carry their own `confirmed`; a line without it is a finding, not a fact (as truth/1), and a reader says so wherever it uses it.",
     "A code or a term with derived true was computed by a pack: it carries `source`, is usable as a derived value and is never shown as confirmed, not even on a confirmed line, and it never carries a `confirmed` key of its own (as onboard.reads/1: never confirmed by being read). A value without derived came with the line's confirmation.",
     "A line has at least one category code. The codes name the same thing in different taxonomies; there is no crosswalk between systems, so two lines match only on a code of one system (the matching rule is kit/offering.py).",

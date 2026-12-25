@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Base version from skill-pack-playbook@a7e14606:contracts/shop.orders-1.schema.json (owner's decision of 2026-11-15, meta-ads: every rank is recomputed with session attribution, so the shop's finest grain is read once and computed offline; the producer interprets no tag). The vendored copies kit/contracts.d/shop.orders-1.schema.json in the playbook and in every old pack (shopify, meta-ads, lifecycle, measurement, ...) are byte-identical to it; the older kit copy in sdr-skill-pack and social-library-skill-pack differs only in writing x-producer/x-consumers as prose. Changes against that source, after checking shopify-skill-pack@e7ed590d:scripts/export_orders.py and scripts/_lib/shop_orders.py (the only writer) field by field: (1) `customer_key` added as an optional order key: the writer has put it on every order with a customer since X24 and meta-ads keeps it (X796), but no schema named it; (2) `lines[].product_id` is no longer required: the writer omits it on a custom line (a line with no product, kept so the lines add up to the order), which the old schema would have refused at write time; (3) x-producer/x-consumers mapped to the new short names (lifecycle, the reader of `export sends --shop-orders`, is now measurement; meta-ads is meta) and verified in code; status draft -> agreed with x-evidence. No business threshold is in the document (D4): `status` is the shop's own (counted, cancelled, test), not a judgement.",
+  "$comment": "Base version from skill-pack-playbook@a7e14606:contracts/shop.orders-1.schema.json (session attribution uses these order-level facts offline. The producer records tags without interpreting them). The vendored copies kit/contracts.d/shop.orders-1.schema.json in the playbook and in every old pack (shopify, meta-ads, lifecycle, measurement, ...) are byte-identical to it; the older kit copy in sdr-skill-pack and social-library-skill-pack differs only in writing x-producer/x-consumers as prose. Changes against that source, after checking shopify-skill-pack@e7ed590d:scripts/export_orders.py and scripts/_lib/shop_orders.py (the only writer) field by field: (1) `customer_key` added as an optional order key: the writer has put it on every order with a customer and meta-ads keeps it, but no schema named it; (2) `lines[].product_id` is no longer required: the writer omits it on a custom line (a line with no product, kept so the lines add up to the order), which the old schema would have refused at write time; (3) x-producer/x-consumers mapped to the new short names (lifecycle, the reader of `export sends --shop-orders`, is now measurement; meta-ads is meta) and verified in code; status draft -> agreed with x-evidence. No business threshold is in the document (D4): `status` is the shop's own (counted, cancelled, test), not a judgement.",
   "$id": "shop.orders-1.schema.json",
   "title": "shop.orders/1",
   "description": "One row per order of the days the shop was read, with its landing-page tags, its money after refunds and its lines, and no person: the shop's finest grain for a pack that attributes orders to ads.",
@@ -13,16 +13,17 @@
     "orders[].customer_key"
   ],
   "x-producer": [
-    "amazon-store:planned",
+    "amazon-store",
     "shopify"
   ],
   "x-consumers": [
-    "amazon:planned",
+    "amazon-consult",
     "google:planned",
     "measurement:planned",
     "meta:planned",
     "qianchuan:planned",
-    "tencent:planned"
+    "tencent:planned",
+    "website:planned"
   ],
   "x-evidence": [
     "shopify-skill-pack:scripts/export_orders.py:132 writes {producer, produced_at, meta {timezone, from, to, history_complete}, orders} with kit.contracts.write (mark first line) at :154",

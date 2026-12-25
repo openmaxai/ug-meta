@@ -1,0 +1,67 @@
+# account.evidence/1
+{
+  "baseline_start": "2026-08-01",
+  "contract": "account.evidence/1",
+  "day": "2026-09-27",
+  "events": [
+    {
+      "closed_on": "2026-08-29",
+      "event": "baseline_closed",
+      "id": "baseline_closed",
+      "window": {
+        "covered": 28,
+        "days": 28,
+        "from": "2026-08-01",
+        "new": 281,
+        "per_day": 10.035714285714286,
+        "se": 0.15838255590059608,
+        "to": "2026-08-28"
+      }
+    },
+    {
+      "event": "review_due",
+      "id": "review_due:1",
+      "period": 1,
+      "window": {
+        "covered": 28,
+        "days": 28,
+        "from": "2026-08-29",
+        "new": 279,
+        "per_day": 9.964285714285714,
+        "se": 0.15838255590059608,
+        "to": "2026-09-25"
+      }
+    },
+    {
+      "event": "review_read",
+      "high": 1.0365,
+      "id": "review_read:1",
+      "low": 0.9493,
+      "period": 1,
+      "ratio": 0.9929,
+      "window": {
+        "covered": 28,
+        "days": 28,
+        "from": "2026-08-29",
+        "new": 279,
+        "per_day": 9.964285714285714,
+        "se": 0.15838255590059608,
+        "to": "2026-09-25"
+      }
+    }
+  ],
+  "evidence_level": "observational",
+  "market": "all",
+  "produced_at": "2026-09-27T08:00:00Z",
+  "producer": "meas",
+  "start_state": "confirmed",
+  "thresholds": {
+    "baseline_cover_min_pct": 90,
+    "baseline_days": 28,
+    "baseline_max_days": 84,
+    "baseline_min_new": 100,
+    "review_every_days": 28,
+    "review_min_new": 100
+  },
+  "waiting": []
+}

@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Retired in protocol v0.9.9. The sole reader was white-board, archived at ug/capabilities/content-types/white-board@26358c41db1654892415e7f486f46f1827772db6. No role writes these recipes, and the name is reserved.",
+  "$id": "whiteboard.recipe-1.schema.json",
+  "title": "whiteboard.recipe/1",
+  "description": "The whiteboard-video recipes a creative role keeps: for each form, the drawing style, how long a scene lasts, with which provider the scene pictures are drawn, which voice reads it, which hand draws and which brand files go in. A creative.order/1 order names one form (recipe.contract whiteboard.recipe/1, recipe.form_id) and the white-board capability makes the video after it.",
+  "x-contract": "whiteboard.recipe/1",
+  "x-label": "白板视频配方",
+  "x-status": "retired",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [],
+  "x-consumers": [],
+  "x-rules": [
+    "A form id names one form once and for all: every document of a producer that lists it lists the same content, and no document has it twice. A form the newest document of a producer no longer lists is not ordered again; what was already made stays made.",
+    "A form is what one or more orders follow. To have one order made differently (another style, other scene lengths, another voice), the role writes another form with its own id and the order names that one; the white-board capability takes no setting from anywhere else.",
+    "`style` is required and has no default: the white-board capability refuses an order whose form has none or one it does not know.",
+    "The white-board capability cuts the subtitles into scenes of `scenes.min_s` to `scenes.max_s` seconds (3 and 8 when absent): a subtitle shorter than min_s is joined to the next, a longer stretch than max_s is split at a subtitle boundary.",
+    "Each scene picture is an image.edit_order/1 item with job `still`, written by the white-board capability: `provider` and `quote` as `images` says, `request` the creative.order/1 order's request, `size` as `images.size` says. The white-board capability never draws or pays itself, and never switches provider; an item image refuses leaves the scene, and so the order, unmade, with why.",
+    "`voice` says how the role has the text read: it orders the reading with voice.order/1 (provider, voice.id, style as here, quote as here) and hands the audio over in the creative.order/1 order's `voiceovers`. The white-board capability never orders or pays for a voice: it refuses an order of a form with `voice` that names no voiceover, and makes a form without `voice` silent.",
+    "`hand` absent is the capability's stock hand, a realistic engraving-style hand holding a pencil (Openclipart 331515, CC0). A client's own hand, like every brand file in `brand`, is named by the sha256 of a file the creative.order/1 order lists in `sources`; one the order does not list refuses the order. Client files stay on the client's host and in the order's sources, never in the capability's repo.",
+    "A recipe carries no client words, faces or pictures: the subtitles come with the order (`sources`), the pictures are drawn per order, the brand files are named by hash only.",
+    "The on-screen AI mark is the words AI生成 (AI-generated where the video's text is not Chinese), in the top-right corner for the whole video.",
+    "The first line of the file is `# whiteboard.recipe/1`; each producer writes into exchange/whiteboard.recipe/1/<producer>/ (protocol 3.5)."
+  ],
+  "$defs": {
+    "time": {
+      "description": "A moment, RFC 3339 date-time with its offset (Z or +hh:mm).",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "sha256": {
+      "description": "One file's SHA-256, 64 lower-case hex digits.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "forms"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's own mark, whiteboard.recipe/1, repeated inside the document.",
+      "const": "whiteboard.recipe/1"
+    },
+    "producer": {
+      "description": "The creative role that wrote the document: its packs.yaml short name (creative.order/1 recipe.producer).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written.",
+      "$ref": "#/$defs/time"
+    },
+    "forms": {
+      "description": "The forms in force; empty when there are none.",
+      "type": "array",
+      "items": {
+        "description": "One whiteboard-video recipe.",
+        "type": "object",
+        "required": [
+          "id",
+          "style",
+          "images"
+        ],
+        "properties": {
+          "id": {
+            "description": "The form's id, what creative.order/1 recipe.form_id names; no slash, no whitespace.",
+            "type": "string",
+            "pattern": "^[^/\\s]+$",
+            "maxLength": 200
+          },
+          "name": {
+            "description": "A short name a person reads, in our own words.",
+            "type": "string",
+            "minLength": 1
+          },
+          "style": {
+            "description": "The drawing style: minimal_doodle (black line doodles on white, few accents) or kawaii_pastel (rounded cute figures with soft pastel touches). Both are kept; each form picks one.",
+            "type": "string",
+            "enum": [
+              "minimal_doodle",
+              "kawaii_pastel"
+            ]
+          },
+          "scenes": {
+            "description": "How long one scene lasts; absent means 3 to 8 seconds.",
+            "type": "object",
+            "properties": {
+              "min_s": {
+                "description": "The shortest scene, in seconds; absent means 3.",
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "default": 3
+              },
+              "max_s": {
+                "description": "The longest scene, in seconds; absent means 8.",
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "default": 8
+              }
+            }
+          },
+          "images": {
+            "description": "How the scene pictures are drawn: by the image capability, one image.edit_order/1 `still` per scene.",
+            "type": "object",
+            "required": [
+              "provider"
+            ],
+            "properties": {
+              "provider": {
+                "description": "The provider and model that draws them (spend.quote/1 providers[].id, image.edit_order/1 provider).",
+                "type": "string",
+                "minLength": 1
+              },
+              "quote": {
+                "description": "The spend.quote/1 `quote` the role estimated the drawings with (image.edit_order/1 quote).",
+                "type": "string",
+                "minLength": 1
+              },
+              "size": {
+                "description": "The picture wanted, in pixels; absent means the capability's own 16:9 size.",
+                "type": "object",
+                "required": [
+                  "width",
+                  "height"
+                ],
+                "properties": {
+                  "width": {
+                    "description": "Width in pixels.",
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "height": {
+                    "description": "Height in pixels.",
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          },
+          "ai_label": {"description": "Whether videos made after this form carry the on-screen AI mark (x-rules); absent means they do not. An order with `creatives` says it per video (creative.order/1 creatives[].ai_label), and that wins.", "type": "boolean"},
+          "voice": {
+            "description": "The voice the role has the text read with, ordered with voice.order/1; absent means a silent video.",
+            "type": "object",
+            "required": [
+              "provider",
+              "id"
+            ],
+            "properties": {
+              "provider": {
+                "description": "voice.order/1 provider (spend.quote/1 providers[].id).",
+                "type": "string",
+                "minLength": 1
+              },
+              "id": {
+                "description": "voice.order/1 voice.id, a voice of voice.catalog/1.",
+                "type": "string",
+                "minLength": 1
+              },
+              "style": {
+                "description": "voice.order/1 style, one of that voice's styles in voice.catalog/1.",
+                "type": "string",
+                "minLength": 1
+              },
+              "quote": {
+                "description": "The spend.quote/1 `quote` the role estimated the reading with (voice.order/1 quote).",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "hand": {
+            "description": "The hand that draws: the sha256 of a client's hand picture among the order's sources; absent means the stock engraving-style hand.",
+            "$ref": "#/$defs/sha256"
+          },
+          "brand": {
+            "description": "Brand files to show (a logo, a product picture), each by the sha256 of a file among the order's sources.",
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        }
+      }
+    }
+  }
+}

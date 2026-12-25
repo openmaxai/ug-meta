@@ -1,0 +1,9 @@
+# The release's secret scan (gitleaks) reads this file (docs/dev-standards.md S4; engine docs/consuming-as-package.md section 6).
+# The release tool points the path at the base rules of the engine it runs from; add the key shapes of the services this pack talks to.
+[extend]
+path = "engines/release/gitleaks.toml"
+
+# [[rules]]
+# id = "<service>-api-key"
+# description = "<service> API key"
+# regex = '''<the key's shape>'''

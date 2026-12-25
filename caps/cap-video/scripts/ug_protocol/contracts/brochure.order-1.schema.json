@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in 0.8.18. The catalog role's own code for checking, laying out, printing and matching a brochure moves into the capability `brochure`; this is what the role asks of it. Names and the envelope only: the documents inside `inputs` are the capability's own formats (its `schemas/brochure.<name>-1.schema.json`, closed, printed by `openmax-brochure schema <name>`), because a contract may not be closed (rule 2) and a typo in a record must not quietly change what blocks a clean copy. Same shape as image.edit_order/1 and image.edit_result/1.",
+  "$id": "brochure.order-1.schema.json",
+  "title": "brochure.order/1",
+  "description": "What a role asks the brochure capability for: one job on one catalog, with everything the job reads inside the document. The capability keeps nothing between two orders.",
+  "x-contract": "brochure.order/1",
+  "x-label": "画册要货单",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "catalog"
+  ],
+  "x-consumers": [
+    "brochure"
+  ],
+  "x-rules": [
+    "One order is one job on one catalog; `job` is one of: validate (does a document fit its format), check (what may be printed and what is still open), proof (the proof PDF with numbered marks), questions (the question sheet that goes with a proof), layout (what is wrong with the pages' layout, measured in the browser that prints them), reconcile (match what came back to the numbers of the last proof), clean (the signed clean PDF), factory (the page of where the factory's own documents disagree).",
+    "The capability does only the job named and decides nothing the role has not already decided: what may stand without a document is in the profile and the rulings the role sends, not in the capability.",
+    "The documents in `inputs` (`record`, `pages`, `replies`, `signature`, `rulings`, `profile`, `previous`) are in the capability's own formats; a document that does not fit is refused with the path of the first fault, and nothing is made.",
+    "`inputs.images` says, for each picture file name the pages use, the sha256 of the file the role lets the brochure show, or null for a picture the role does not release; `inputs.files_dir` is the absolute path of the folder where the files lie. The capability uses a picture only when the file's sha256 is the one named, and draws a picture not named, or named null, as missing. The files are not copied into the exchange folder.",
+    "The same order id asked again gets what was made the first time: the capability hands back that answer and those files, it never makes a second set under another name.",
+    "One document asks one order and is partitioned by it (protocol 3.5): exchange/brochure.order/1/<producer>.<key>/<day>.json, the key being the order id when it is lower-case letters, digits and underscores only, else the first 12 hex digits of the order id's sha256.",
+    "The first line of the file is `# brochure.order/1`. The answer is brochure.result/1."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "order",
+    "job",
+    "catalog",
+    "today",
+    "inputs"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's own mark, brochure.order/1, repeated inside the document.",
+      "const": "brochure.order/1"
+    },
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "order": {
+      "description": "This order's id, unique for the job on the catalog (the role derives it from the job and what it sends).",
+      "type": "string",
+      "minLength": 1
+    },
+    "job": {
+      "description": "What to do (see x-rules).",
+      "enum": [
+        "check",
+        "clean",
+        "factory",
+        "layout",
+        "proof",
+        "questions",
+        "reconcile",
+        "validate"
+      ]
+    },
+    "catalog": {
+      "description": "The catalog's name on the role's side; it appears on the files' names.",
+      "type": "string",
+      "minLength": 1
+    },
+    "today": {
+      "description": "The date the work is dated, YYYY-MM-DD: a certificate that expired before it does not stand.",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "inputs": {
+      "description": "Everything the job reads. Which keys a job needs is in the capability's README; a job refuses an order that lacks one.",
+      "type": "object",
+      "properties": {
+        "what": {
+          "description": "validate only: the format to check the `document` against: record, pages, replies, rulings, signature or profile.",
+          "enum": [
+            "pages",
+            "profile",
+            "record",
+            "replies",
+            "rulings",
+            "signature"
+          ]
+        },
+        "document": {
+          "description": "validate only: the document to check.",
+          "type": "object"
+        },
+        "profile": {
+          "description": "The industry profile the role chose (what a source kind settles, what a mark needs, which claim words need which proof, which marks the target markets usually ask for).",
+          "type": "object"
+        },
+        "record": {
+          "description": "The product record: sources, readings, the figures and marks with where each stands.",
+          "type": "object"
+        },
+        "pages": {
+          "description": "The page plan: the pages, their blocks and the layout.",
+          "type": "object"
+        },
+        "rulings": {
+          "description": "What a person decided and the role recorded: a ruling per figure or mark, with who and when.",
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "markets": {
+          "description": "The target markets of the order, as the client named them.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "images": {
+          "description": "File name to the sha256 of the file the brochure may show, or null when the role does not release it.",
+          "type": "object",
+          "additionalProperties": true
+        },
+        "files_dir": {
+          "description": "The absolute path of the folder the picture files lie in.",
+          "type": "string",
+          "pattern": "^/"
+        },
+        "previous": {
+          "description": "proof only: the state of the last proof the client has seen (the capability's `numbers`, `open`, `shown`), so a number is the same in the next round; absent for the first proof.",
+          "type": "object"
+        },
+        "state": {
+          "description": "questions and reconcile: the state of the proof the sheet goes with (questions) or the replies answer (reconcile), as `proof` gave it.",
+          "type": "object"
+        },
+        "replies": {
+          "description": "reconcile only: what came back from the client, by the proof's numbers.",
+          "type": "object"
+        },
+        "who": {
+          "description": "reconcile only: who handed the replies in, as the role names them.",
+          "type": "string"
+        },
+        "signature": {
+          "description": "clean only: the signature of the version to print.",
+          "type": "object"
+        },
+        "pages_ordered": {
+          "description": "layout only: how many pages the order names.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

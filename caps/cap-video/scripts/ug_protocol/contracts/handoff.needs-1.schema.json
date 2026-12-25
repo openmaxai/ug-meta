@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Base version from asset-skill-pack@3c0559c2:ssot/contracts/handoff.needs-1.schema.json (docs/design/needs-ledger.md), which only asset held; the first import here left x-producer and x-consumers empty and the contract key undescribed. Changes: a description on every property, the class vocabulary from asset's ssot/need_classes.tsv, x-rules from asset's reader (need_core.needs_problem); producers from code: asset (its own standing needs), seo (compute proof's coverage needs and compute status' confirmations needs), video (video-recipes' and video-creatives' recipe needs-export); catalog is planned (named as a future writer; no catalog code was available to check). No field, type or required list changed. v0.5.0: the producer asset becomes kb, whose code the one writer inside the old asset pack (scripts/_lib/b2b_core.py:315, the b2b client's standing needs, called only by compute_standing.py) now is; asset stays the only reader. v0.5.0: handoff.coverage/1 stays asset's; what kb knows per client about a standard (whether the client confirmed it) comes in here, as the optional `standard` on a need (additive: a reader that does not know the key ignores it, rule 2); the class's readers and publish rule are properties of the class in the shared vocabulary, not of this document. No code writes or reads standard yet (in the old pack b2b_export.coverage looked the row up itself); kb's standing needs and asset's reader take it up in the new repos. Status agreed: every writer's keys (id, class, subject, label, want, required, beats) are this schema's and asset's reader checks exactly them.",
+  "$id": "handoff.needs-1.schema.json",
+  "title": "handoff.needs/1",
+  "description": "What a script, a recipe or a reader's gap asks of the client's material: one need per class of material and subject, with how many are wanted and whether it is required. Any pack may write it; asset reads it (`asset import needs`), keeps one ledger per campaign and asks the client.",
+  "x-contract": "handoff.needs/1",
+  "x-label": "素材缺口需求",
+  "x-status": "agreed",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "catalog",
+    "geo:planned",
+    "kb:planned",
+    "seo",
+    "video-creative:planned",
+    "video:planned"
+  ],
+  "x-consumers": [
+    "asset"
+  ],
+  "x-evidence": [
+    "asset-skill-pack:scripts/import_handoff.py:96-104 `asset import needs` parses the file, takes a standing report's document, checks it with need_core.needs_problem and keeps it",
+    "asset-skill-pack:scripts/_lib/need_core.py:151-189 needs_problem reads contract, campaign, needs[].id/class/subject/label/required/want/beats",
+    "asset-skill-pack:scripts/_lib/b2b_core.py:303-315 (kb's after the split) standing writes {contract, campaign standing, needs [{id, class, subject, label, required, want}]}",
+    "seo-skill-pack:scripts/_lib/claims.py:684-720 _needs writes {contract, campaign seo-coverage, needs [{id, class, subject, label, want, required, beats}]}; scripts/_lib/human_tables.py:2047 the seo-confirmations needs",
+    "video-recipes-skill-pack:scripts/_lib/asset_needs.py:174-185 handoff writes {contract, campaign, needs [{id, class, subject, label, want, required, beats}]}; video-creatives-skill-pack:recipes/lib/asset_needs.py the same"
+  ],
+  "x-vocabulary": {
+    "class": "vocab/need-classes.jsonld#needs"
+  },
+  "x-rules": [
+    "Multi-writer: any pack that needs the client's material writes its own document under its own campaign; asset keeps one ledger per campaign, so two writers never overwrite each other's needs. A newer import of the same campaign replaces that campaign's needs; what it drops or relaxes against the import before is kept and said (asset ingest_all.need_rows).",
+    "id is unique in the document, and a class and subject pair appears once: asset refuses a document that asks the same thing twice.",
+    "class is a row of asset's class registry; asset refuses an unknown class, a class of the input record (handoff.inputs/1 asks those) and company_note (a look class that covers no need). x-vocabulary.class points to the shared vocabulary (vocab/need-classes.jsonld, collection needs; v0.5.0, before it a copy of asset@3c0559c2's list): a writer uses one of its notations.",
+    "id and subject are at most 200 characters with no whitespace, slash, control or bidi character; label is one line of at most 200 characters (asset's need_core checks this beyond the schema).",
+    "asset's reader also takes the report of `kb compute standing --json` (`asset compute standing` before the split), whose `document` key holds the needs document.",
+    "Transport today: every writer writes the bare JSON (no first line `# handoff.needs/1`) and asset's reader parses the whole file as JSON; the contract key inside carries the mark. A writer that adds the first line must wait until asset strips it.",
+    "standard (v0.5.0) is written only on a certificate or a test_report need, by the writer that holds the client's standards (kb's standing needs); asset keeps it with the need and hands it on unchanged as the need's standard in handoff.coverage/1. A need without it: the standard's status is unknown, never confirmed.",
+    "An absent optional key means its default (want 1, required true, no beats).",
+    "A creative role that is the client's counterpart (such as video-creative) writes its own list under its own campaign and asks the client for it itself; asset reads it to keep track of what has arrived and asks the client nothing of it."
+  ],
+  "type": "object",
+  "required": [
+    "contract",
+    "campaign",
+    "needs"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's own mark, handoff.needs/1, repeated inside the document.",
+      "const": "handoff.needs/1"
+    },
+    "campaign": {
+      "description": "The campaign the needs belong to, which asset keeps as one ledger (a folder name: no slash, no space); for example standing (a b2b client's own), seo-coverage, or a recipe's campaign.",
+      "type": "string",
+      "pattern": "^[^/\\s]+$"
+    },
+    "needs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "class",
+          "subject"
+        ],
+        "properties": {
+          "id": {
+            "description": "The need's id, unique in the document: no slash, no space.",
+            "type": "string",
+            "pattern": "^[^/\\s]+$"
+          },
+          "class": {
+            "description": "The class of material, a notation of the shared need-class vocabulary's collection needs (vocab/need-classes.jsonld#needs; x-vocabulary.class); never a class of the product input record (selling_point, never_words, brand_tone, target_scene, certification), which handoff.inputs/1 carries, and never company_note.",
+            "type": "string"
+          },
+          "subject": {
+            "description": "The writer's id of the place or the object the material is about; the same in every need and look about it (no space, no slash, no control character); a class and subject pair is one need.",
+            "type": "string",
+            "pattern": "^[^\\s/]+$"
+          },
+          "label": {
+            "description": "The subject's name in the client's words; the asks use it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "want": {
+            "description": "How many pieces are wanted, 1 to 1000; absent means 1.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "required": {
+            "description": "False for a nice-to-have; absent means true.",
+            "type": "boolean"
+          },
+          "beats": {
+            "description": "The script's line ids (or a reader's pages) the need serves: no space and no comma, a slash allowed (a recipe's beat is RECIPE_ID#n, RECIPE_ID being SOURCE/AD_ID).",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[^\\s,]+$",
+              "description": "One line id."
+            }
+          },
+          "standard": {
+            "description": "On a certificate or a test_report need (v0.5.0): the standard it is about, as the client's own row says it; the same shape as a need's standard in handoff.coverage/1.",
+            "type": "object",
+            "required": [
+              "id",
+              "status"
+            ],
+            "properties": {
+              "id": {
+                "description": "The standard's id (for example a market's safety-glass standard); the subject's part after the @ on a test_report need.",
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "description": "confirmed (the client's own word, a person confirmed) or draft (the standards table's guess, not yet confirmed).",
+                "enum": [
+                  "confirmed",
+                  "draft"
+                ]
+              },
+              "certificate": {
+                "description": "Whether the standard asks for a certificate: yes, or warn (worth having, never a block).",
+                "enum": [
+                  "yes",
+                  "warn"
+                ]
+              },
+              "report": {
+                "description": "Whether the standard asks for a test report: yes or no.",
+                "enum": [
+                  "yes",
+                  "no"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "description": "The needs, at least one; one class and subject pair appears once (a larger want, never a second need)."
+    }
+  }
+}

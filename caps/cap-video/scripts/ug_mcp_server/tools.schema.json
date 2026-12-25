@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ug-mcp-tools-1.schema.json",
+  "$comment": "The meta schema of a module's declaration, modules/<namespace>/tools.json, and of its bundled form decl/<namespace>/tools.json (docs/design.md chapter 3, 4.2-4.7, chapter 8). Checked by M3 at registration and in CI, and by the entry when it loads a declaration. The rules a schema cannot say (M1-M8, M11) are in ug_mcp_server/server/checks.py. Keywords: the protocol 12.2 subset.",
+  "title": "ug MCP module declaration",
+  "type": "object",
+  "required": ["namespace", "pack", "ruleSet", "tools"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string", "description": "Ends with ug-mcp-tools-1.schema.json."},
+    "namespace": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "The module's namespace: the pack's short name without '-', [a-z][a-z0-9]* (4.2, checked by M4); every tool name starts with it and '_'."
+    },
+    "pack": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "The pack's short name (protocol [contracts].short) the namespace stands for, e.g. video-creative."
+    },
+    "ruleSet": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9.-]*$",
+      "maxLength": 64,
+      "description": "The rule-set version every result carries (4.6, hosted design 6.2): a name, never the rules."
+    },
+    "contracts": {
+      "type": "object",
+      "description": "Bundled declarations only (written by the bundler): the protocol version the contract parts were taken from and each bundled contract's SHA-256 (JCS of the pinned file as it is).",
+      "required": ["protocol", "sha256"],
+      "properties": {
+        "protocol": {"type": "string", "description": "ug-protocol version."},
+        "sha256": {"type": "object", "description": "Contract name and version (spend.grant/1) to SHA-256 hex.", "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}
+      }
+    },
+    "tools": {
+      "type": "array",
+      "description": "The module's tools.",
+      "items": {"$ref": "#/$defs/tool"}
+    },
+    "retired": {
+      "type": "array",
+      "description": "Tools taken out of service (chapter 8): their names answer VERSION_RETIRED for ever and are never reused.",
+      "items": {
+        "type": "object",
+        "required": ["name", "replacement"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 64, "description": "The retired name."},
+          "replacement": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 64, "description": "The tool to use instead."}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "tool": {
+      "type": "object",
+      "required": ["name", "title", "description", "inputSchema", "outputSchema", "annotations", "_meta", "entry"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1, "description": "<namespace>_<verb>_<object> (4.2, M4)."},
+        "title": {"type": "string", "minLength": 1, "maxLength": 120, "description": "A short human name (public text)."},
+        "description": {"type": "string", "minLength": 1, "description": "What the tool decides, for the model and the developer (public text)."},
+        "inputSchema": {"$ref": "#/$defs/objectSchema"},
+        "outputSchema": {"$ref": "#/$defs/objectSchema"},
+        "annotations": {
+          "type": "object",
+          "description": "The four MCP annotations, all written out (4.3).",
+          "additionalProperties": false,
+          "properties": {
+            "readOnlyHint": {"type": "boolean", "description": "MCP readOnlyHint."},
+            "destructiveHint": {"type": "boolean", "description": "MCP destructiveHint."},
+            "idempotentHint": {"type": "boolean", "description": "MCP idempotentHint."},
+            "openWorldHint": {"type": "boolean", "description": "MCP openWorldHint."}
+          }
+        },
+        "_meta": {
+          "type": "object",
+          "description": "Our own marks under the ug/ prefix (4.3).",
+          "additionalProperties": false,
+          "properties": {
+            "ug/category": {"enum": ["algorithm", "service", "platform_read", "platform_write"], "description": "Tool category."},
+            "ug/cost": {"enum": ["none", "metered"], "description": "metered: each call costs money outside."},
+            "ug/creditGate": {"enum": ["fresh", "deferred"], "description": "Credit gate."},
+            "ug/spendEffect": {"enum": ["none", "reducing", "increasing"], "description": "Direction of a platform write on ad spend."},
+            "ug/coupled": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "Group of tools that share a rule set."},
+            "ug/deprecated": {
+              "type": "object",
+              "required": ["replacement", "sunsetDate"],
+              "additionalProperties": false,
+              "description": "Deprecated: what replaces it and when it is retired.",
+              "properties": {
+                "replacement": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "The new tool."},
+                "sunsetDate": {"type": "string", "format": "date", "description": "The earliest retirement date."}
+              }
+            },
+            "ug/strict": {"const": false, "description": "Written by the registry only (4.5.1)."},
+            "ug/paramsUsed": {"type": "array", "items": {"type": "string"}, "description": "The module parameters this tool reads (4.7)."},
+            "ug/state": {
+              "type": "object",
+              "required": ["kind", "version"],
+              "additionalProperties": false,
+              "description": "This tool's `state` argument and result are sealed by the entry or the server (4.6); the module sees the payload.",
+              "properties": {
+                "kind": {"type": "string", "pattern": "^[a-z][a-zA-Z0-9.]*$", "description": "What the payload is; tools that read each other's state share it."},
+                "version": {"type": "integer", "minimum": 1, "description": "Raised when the payload's shape changes: older texts are refused."}
+              }
+            }
+          }
+        },
+        "entry": {
+          "type": "string",
+          "pattern": "^[a-z_][a-z0-9_]*$",
+          "description": "The submodule of modules/<namespace>/ whose run(args) does the work (M2). Not public: tools/list leaves it out."
+        }
+      }
+    },
+    "objectSchema": {
+      "type": "object",
+      "required": ["type"],
+      "description": "A JSON Schema whose root is an object.",
+      "properties": {"type": {"const": "object", "description": "Arguments and results are JSON objects."}}
+    }
+  }
+}

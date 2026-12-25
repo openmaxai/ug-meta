@@ -1,0 +1,33 @@
+# handoff.scenes/1
+{
+  "contract": "handoff.scenes/1",
+  "scenes": [
+    {
+      "ref": "9b1f0c2d3e4a5b6c7d8e9f00112233445566778899aabbccddeeff0011223344",
+      "scene": {
+        "framing": "full_body",
+        "light": "daylight_soft",
+        "person": "one_woman",
+        "pose": "walking",
+        "product_focus": "worn_whole",
+        "setting": "city_street",
+        "shot": "candid",
+        "text": "none"
+      }
+    },
+    {
+      "by": "vision_model",
+      "ref": "kb:demo-node-12",
+      "scene": {
+        "framing": "detail",
+        "light": "flash",
+        "person": "none",
+        "pose": "none",
+        "product_focus": "garment_only",
+        "setting": "studio_plain",
+        "shot": "flat",
+        "text": "some"
+      }
+    }
+  ]
+}

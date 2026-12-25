@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The voice capability records the result of a voice.clone_order/1 order.",
+  "$id": "voice.clone_result-1.schema.json",
+  "title": "voice.clone_result/1",
+  "description": "What the voice capability hands back for one voice.clone_order/1 order: the cloned voice's id, or why it was not made, and what was paid under which grant.",
+  "x-contract": "voice.clone_result/1",
+  "x-label": "克隆声音结果",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "pseudonymous",
+  "x-personal-fields": [
+    "clone.person_ref"
+  ],
+  "x-producer": [
+    "voice:planned"
+  ],
+  "x-consumers": [
+    "video-creative"
+  ],
+  "x-rules": [
+    "One document answers one order, partitioned by it (protocol 3.5): exchange/voice.clone_result/1/voice.<order>/<day>.json, the order id being the key as it stands. The files it names lie beside it with exactly the bytes and sha256 it states and, like it, are written once; a redone one is a new day or -rNN folder, never an overwrite.",
+    "`state` done names the clone; `state` refused names none and says why in one sentence.",
+    "clone.id is what voice.order/1 voice.id names with kind clone. It is the capability's name for the clone and carries no provider credential.",
+    "clone.expires_at, when the provider deletes an unused clone, is the capability's own count from the last use it recorded; the capability writes a new document when it moves and refuses an order for an expired clone. It never clones again on its own.",
+    "`person_ref` is a pseudonym, the same one handoff.originals/1 carries: `cr-` and eight hex digits drawn at random by the role when it first records the person, never derived from a name or a platform id; it holds within one installation and means nothing in another, and the record that ties it to a person stays on the client's host.",
+    "The first line of the file is `# voice.clone_result/1`."
+  ],
+  "$defs": {
+    "time": {
+      "description": "A moment, RFC 3339 date-time with its offset (Z or +hh:mm).",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "currency": {
+      "description": "An ISO 4217 alphabetic code (CNY, USD).",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "request": {
+      "description": "The request the order is made for: the scope a spend.grant/1 grant pays for (x-rules).",
+      "type": "object",
+      "required": [
+        "producer",
+        "request_id"
+      ],
+      "properties": {
+        "producer": {
+          "description": "The role whose request it is (for work no other role asked for, the role that orders it).",
+          "type": "string",
+          "minLength": 1
+        },
+        "request_id": {
+          "description": "That request's id.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "order",
+    "request",
+    "state",
+    "spend"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's own mark, voice.clone_result/1, repeated inside the document.",
+      "const": "voice.clone_result/1"
+    },
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written.",
+      "$ref": "#/$defs/time"
+    },
+    "order": {
+      "description": "The voice.clone_order/1 orders[].order answered.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_]*$",
+      "maxLength": 120
+    },
+    "request": {
+      "description": "The order's request, passed on unchanged.",
+      "$ref": "#/$defs/request"
+    },
+    "state": {
+      "description": "How the order ended.",
+      "enum": [
+        "done",
+        "refused"
+      ]
+    },
+    "why": {
+      "description": "On a refused order: one sentence on why, naming the check that failed.",
+      "type": "string",
+      "minLength": 1
+    },
+    "clone": {
+      "description": "On a done order: the cloned voice.",
+      "type": "object",
+      "required": [
+        "id",
+        "provider",
+        "person_ref"
+      ],
+      "properties": {
+        "id": {
+          "description": "The clone's id (x-rules).",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^\\S+$"
+        },
+        "provider": {
+          "description": "The provider and model it was cloned at (spend.quote/1 providers[].id); it reads with this one only.",
+          "type": "string",
+          "minLength": 1
+        },
+        "person_ref": {
+          "description": "The person whose voice it is, as the order's consent names them.",
+          "type": "string",
+          "pattern": "^cr-[0-9a-f]{8}$"
+        },
+        "expires_at": {
+          "description": "When the clone is lost if it is not used again (x-rules); absent when the provider keeps it.",
+          "$ref": "#/$defs/time"
+        }
+      }
+    },
+    "spend": {
+      "description": "What was paid, one entry per grant id, from the capability's own record of payments (spend.grant/1 x-rules 4); [] when nothing was paid.",
+      "type": "array",
+      "items": {
+        "description": "The payments under one grant.",
+        "type": "object",
+        "required": [
+          "grant",
+          "amount",
+          "currency",
+          "calls"
+        ],
+        "properties": {
+          "grant": {
+            "description": "The spend.grant/1 grants[].id paid under.",
+            "type": "string",
+            "minLength": 1
+          },
+          "amount": {
+            "description": "The total paid, in the currency's major unit.",
+            "type": "number",
+            "minimum": 0
+          },
+          "currency": {
+            "description": "The grant's currency.",
+            "$ref": "#/$defs/currency"
+          },
+          "calls": {
+            "description": "How many paid calls this is, retries the provider billed included; for a rented machine, the number of rentals.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "quote": {
+            "description": "The spend.quote/1 `quote` the payments were counted at.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

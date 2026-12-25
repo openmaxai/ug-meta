@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "A role requests a search for companies from company-research. Its former short name prospecting applied before v0.8.37.",
+  "$id": "prospect.request-1.schema.json",
+  "title": "prospect.request/1",
+  "description": "What the sales role asks the company-research capability to look for: words to find new companies with, or known companies whose LinkedIn page and people are wanted, what to leave out and the most it may spend.",
+  "x-contract": "prospect.request/1",
+  "x-label": "开发新客户：搜索要求",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "pseudonymous",
+  "x-personal-fields": [
+    "companies[].contact_ids"
+  ],
+  "x-producer": [
+    "outbound:planned"
+  ],
+  "x-consumers": [
+    "company-research:planned"
+  ],
+  "x-rules": [
+    "The capability never spends past `spend_cap`; a cap of 0 means free sources only.",
+    "It contacts nobody.",
+    "A request has `words`, `companies` or both.",
+    "A word is searched in its own country only.",
+    "`contact_ids` are pseudonyms made on this installation by the capability; it takes the names from its own records, and no name is in this file."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "request",
+    "line",
+    "spend_cap"
+  ],
+  "anyOf": [
+    {
+      "required": [
+        "words"
+      ]
+    },
+    {
+      "required": [
+        "companies"
+      ]
+    }
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "request": {
+      "description": "This request's id, new for each file.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "line": {
+      "description": "The sales line it is for.",
+      "type": "string",
+      "minLength": 1
+    },
+    "words": {
+      "description": "Words to find new companies with.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "word",
+          "country",
+          "lang"
+        ],
+        "properties": {
+          "word": {
+            "description": "The word as it is searched.",
+            "type": "string",
+            "minLength": 1
+          },
+          "country": {
+            "description": "The country it is searched in, ISO 3166-1 alpha-2.",
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "lang": {
+            "description": "The language of the results page, ISO 639-1.",
+            "type": "string",
+            "pattern": "^[a-z]{2}$"
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "companies": {
+      "description": "Companies whose LinkedIn page, people and ways in are wanted.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "company_id",
+          "company",
+          "country",
+          "lang"
+        ],
+        "properties": {
+          "company_id": {
+            "description": "The asker's id of the company.",
+            "type": "string",
+            "minLength": 1
+          },
+          "company": {
+            "description": "Its name as it writes it, not its domain.",
+            "type": "string",
+            "minLength": 1
+          },
+          "country": {
+            "description": "Its country, ISO 3166-1 alpha-2.",
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "lang": {
+            "description": "The language of the results page, ISO 639-1.",
+            "type": "string",
+            "pattern": "^[a-z]{2}$"
+          },
+          "site": {
+            "description": "Its own site. Given, the site is read before any search is paid for, and its ways in are listed. A LinkedIn page it links to is not searched; `linkedin`, when given too, stands.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^https?://"
+          },
+          "linkedin": {
+            "description": "Its LinkedIn company page when its own site links to it: the page is then not searched.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^https?://"
+          },
+          "positions": {
+            "description": "Positions whose holders are wanted, in the local language. Without it and `contact_ids` no person is searched.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "contact_ids": {
+            "description": "People of the company to search by name, by the `contact_id` the capability gave them in company.profile/1. With it, `positions` is not searched.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "exclude": {
+      "description": "Companies or domains to leave out.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "spend_cap": {
+      "description": "The most paid sources may cost for this request",
+      "type": "object",
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "properties": {
+        "amount": {
+          "description": "The amount.",
+          "type": "number",
+          "minimum": 0
+        },
+        "currency": {
+          "description": "ISO 4217.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    }
+  }
+}

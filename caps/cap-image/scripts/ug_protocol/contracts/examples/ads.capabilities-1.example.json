@@ -1,0 +1,46 @@
+# ads.capabilities/1
+{
+  "accounts": [
+    {
+      "account": "demo-account-1",
+      "amount_kind": "index",
+      "pause_account": false,
+      "read_path": "relay",
+      "readable": true,
+      "write_kinds": []
+    },
+    {
+      "account": "demo-account-2",
+      "amount_kind": "index",
+      "pause_account": false,
+      "readable": false,
+      "unreadable_reason": "http_403",
+      "write_kinds": []
+    },
+    {
+      "account": "demo-account-3",
+      "amount_kind": "money",
+      "currency": "USD",
+      "pause_account": true,
+      "read_path": "api",
+      "readable": true,
+      "write_kinds": [
+        "budget_move",
+        "pause"
+      ]
+    }
+  ],
+  "contracts": [
+    "ads.spend/1",
+    "ads.status/1",
+    "ads.changes/1",
+    "ads.ops/1"
+  ],
+  "creative_specs": [
+    "demo_feed",
+    "demo_stories"
+  ],
+  "platform": "google",
+  "produced_at": "2026-11-24T08:00:00+08:00",
+  "producer": "gads"
+}

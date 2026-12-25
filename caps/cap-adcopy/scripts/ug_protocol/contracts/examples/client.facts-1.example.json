@@ -1,0 +1,60 @@
+# client.facts/1
+{
+ "contract": "client.facts/1",
+ "entries": [
+  {
+   "basis": "client's message 2026-12-01 in the demo shop's channel: \"we sell in the US and Australia\"",
+   "confirmed_at": "2026-12-01T10:15:00+08:00",
+   "confirmed_by": {"kind": "person", "name": "demo-operator"},
+   "key": "markets",
+   "kind": "fact",
+   "value": ["us", "au"]
+  },
+  {
+   "basis": "client's message 2026-12-02: fees, shipping both ways and packing come to about 18% of the price",
+   "confirmed_at": "2026-12-02T09:00:00+08:00",
+   "confirmed_by": {"kind": "person", "name": "demo-operator"},
+   "key": "variable_cost_share",
+   "kind": "fact",
+   "value": 0.18
+  },
+  {
+   "basis": "the email tool's account settings, Attribution window: 5 days (read 2026-12-03)",
+   "confirmed_at": "2026-12-03T08:30:00+08:00",
+   "confirmed_by": {"kind": "agent", "name": "demo-client-agent"},
+   "key": "tool_window_days",
+   "kind": "fact",
+   "value": 5
+  },
+  {
+   "basis": "client's message 2026-12-04: \"DEMO Year-end Sale in SG, 20 to 31 December\"",
+   "confirmed_at": "2026-12-04T11:00:00+08:00",
+   "confirmed_by": {"kind": "person", "name": "demo-operator"},
+   "entity": "sg-demo-year-end-2026",
+   "key": "promo_window",
+   "kind": "fact",
+   "market": "SG",
+   "value": {"end": "2026-12-31", "kind": "sale", "market": "SG", "name": "DEMO Year-end Sale", "start": "2026-12-20"}
+  },
+  {
+   "basis": "client's message 2026-12-04: \"the studio shots are ours, use them\"",
+   "confirmed_at": "2026-12-04T11:05:00+08:00",
+   "confirmed_by": {"kind": "person", "name": "demo-operator"},
+   "entity": "0000000000000000000000000000000000000000000000000000000000000001",
+   "key": "source.rights",
+   "kind": "decision",
+   "value": "owned"
+  },
+  {
+   "basis": "plan agreed in the demo weekly review 2026-12-05",
+   "confirmed_at": "2026-12-05T16:00:00+08:00",
+   "confirmed_by": {"kind": "person", "name": "demo-operator"},
+   "entity": "try-demo-1",
+   "key": "experiment.plan",
+   "kind": "decision",
+   "value": {"control": "other_market", "control_market": "AU", "direction": "up", "from": "2026-12-08", "market": "US", "metric": "new_per_day", "size": 0.15, "to": "2026-12-21", "what": "DEMO free-shipping banner"}
+  }
+ ],
+ "produced_at": "2026-12-05T16:05:00+08:00",
+ "producer": "shared"
+}

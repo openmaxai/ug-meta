@@ -1,0 +1,10 @@
+# inquiries/1
+{
+ "producer": "website",
+ "produced_at": "2026-12-07T10:00:00Z",
+ "inquiries": [
+  {"inquiry_id": "form-20261205-0042", "received_at": "2026-12-05T08:31:00Z", "channel": "form",
+   "record": "inbound/inquiry-events/2026-12.jsonl#form-20261205-0042", "language": "en", "country": "DE",
+   "landing_page": "/products/tempered-glass", "product": "tempered glass"}
+ ]
+}

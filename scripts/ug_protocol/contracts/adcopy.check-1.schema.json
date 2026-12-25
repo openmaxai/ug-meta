@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in v0.5.25 (#58). Names and first fields only: the two repos settle the fields together when the code is written. adcopy.review/1 is a platform's review receipt, not this.",
+  "$comment": "New in v0.5.25. Names and first fields only: the two repos settle the fields together when the code is written. adcopy.review/1 is a platform's review receipt, not this.",
   "$id": "adcopy.check-1.schema.json",
   "title": "adcopy.check/1",
   "description": "A long draft sent to the copy capability to be checked against the claim rules before it is published.",

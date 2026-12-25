@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "migration-1.schema.json",
+  "$comment": "Protocol 12.15 (v0.5.16): a role's migrations/<4 digits>-<slug>.yaml, what happened to fact keys. Forward only: a released file is never edited. Read by the engine's facts migration (agent-flow/engine engines/flow/facts.py; tools/facts_check.py, L12, was removed in protocol 0.6.0); who runs it over a client's records on upgrade is the engine's.",
+  "title": "事实 key 迁移",
+  "description": "What happened to keys of facts.yaml in one step.",
+  "type": "object",
+  "required": ["changes"],
+  "additionalProperties": false,
+  "properties": {
+    "changes": {
+      "description": "One change per key.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "description": "A key and where it went.",
+        "type": "object",
+        "required": ["from", "to", "why"],
+        "additionalProperties": false,
+        "properties": {
+          "from": {"description": "The key as it was released.", "type": "string", "minLength": 1},
+          "to": {"description": "The key that holds the record now; null: the fact is dropped; the same key: the wording changed, not the meaning.",
+                 "anyOf": [{"description": "A key.", "type": "string", "minLength": 1}, {"description": "Dropped.", "type": "null"}]},
+          "why": {"description": "One sentence.", "type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}

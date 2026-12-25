@@ -1,0 +1,31 @@
+# brochure.order/1
+{
+  "contract": "brochure.order/1",
+  "producer": "catalog",
+  "produced_at": "2026-12-15T10:00:00Z",
+  "order": "catalog_demo_proof_1",
+  "job": "proof",
+  "catalog": "demo",
+  "today": "2026-12-15",
+  "inputs": {
+    "profile": {
+      "name": "general"
+    },
+    "record": {
+      "product": "demo pump"
+    },
+    "pages": {
+      "layout": "technical",
+      "pages": []
+    },
+    "rulings": [],
+    "markets": [
+      "DE"
+    ],
+    "images": {
+      "photo.jpg": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "logo.png": null
+    },
+    "files_dir": "/data/books/demo/files"
+  }
+}

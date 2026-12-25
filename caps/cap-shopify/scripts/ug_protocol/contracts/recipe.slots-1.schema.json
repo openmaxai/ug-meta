@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Each beat of a recipe records its route and the material slots required to make it. One document holds the rows for the recipe.",
+  "$id": "recipe.slots-1.schema.json",
+  "title": "recipe.slots/1",
+  "description": "What each recipe asks to be filled, beat by beat: how the beat is made (its route) and the material it needs, which the creative role fills slot by slot from what the client gave before anything is generated.",
+  "x-contract": "recipe.slots/1",
+  "x-label": "配方每段要填的素材",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "video:planned"
+  ],
+  "x-consumers": [
+    "video-creative:planned"
+  ],
+  "x-vocabulary": {
+    "route": [
+      "real_shoot",
+      "client_footage",
+      "licensed_ugc",
+      "photo_motion",
+      "ai_broll_no_product",
+      "ai_avatar",
+      "edit_only",
+      "graphic_motion",
+      "screen_capture"
+    ],
+    "standin": [
+      "allowed",
+      "never"
+    ]
+  },
+  "x-rules": [
+    "recipe names a recipe the same producer hands out (a recipe/2 form's id); n is the beat's place in it, 1 the first, and kind that beat's kind, so a recipe that moved under this file is seen, not guessed.",
+    "One recipe is listed once, and in it each beat once; one beat names a kind and value once.",
+    "A slot is a kind and value, written <kind>.<value> (product_image.side). One slot serves every beat that asks for it: it is required when any of them requires it, may be stood in for only when all of them allow it, and wants the most any of them wants.",
+    "standin says whether a generated stand-in may fill the slot while the client has not supplied it. A close-up of the product, the brand's own pack and compliance wording are never stood in for.",
+    "The routes: real_shoot (someone films it with the product), client_footage (footage the client already holds: cut, never re-made), licensed_ugc (a real clip, only with the owner's licence, never generated), photo_motion (the product's real photos moved; its shape always comes from the photos), ai_broll_no_product (a generated mood shot with no product and no person's body), ai_avatar (a made-up presenter speaking the brand's lines, where the reference used one), edit_only (text, cards, captions and synthetic voice made in the edit), graphic_motion (drawn graphics), screen_capture (an app or page recorded as it is).",
+    "The first line of the file is '# recipe.slots/1'; each document is the producer's whole current set."
+  ],
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "recipes"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's own mark.",
+      "const": "recipe.slots/1"
+    },
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written (RFC 3339).",
+      "type": "string",
+      "format": "date-time",
+      "minLength": 1
+    },
+    "recipes": {
+      "description": "One entry per recipe that has slots.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "One recipe.",
+        "required": [
+          "recipe",
+          "beats"
+        ],
+        "properties": {
+          "recipe": {
+            "description": "The recipe's id.",
+            "type": "string",
+            "minLength": 1
+          },
+          "beats": {
+            "description": "The recipe's beats that ask for something or whose route is set.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "description": "One beat.",
+              "required": [
+                "n",
+                "kind",
+                "route",
+                "needs"
+              ],
+              "properties": {
+                "n": {
+                  "description": "The beat's place in the recipe, 1 the first.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "kind": {
+                  "description": "That beat's kind, as the recipe words it.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "route": {
+                  "description": "How the beat is made.",
+                  "type": "string",
+                  "enum": [
+                    "real_shoot",
+                    "client_footage",
+                    "licensed_ugc",
+                    "photo_motion",
+                    "ai_broll_no_product",
+                    "ai_avatar",
+                    "edit_only",
+                    "graphic_motion",
+                    "screen_capture"
+                  ]
+                },
+                "needs": {
+                  "description": "The material the beat needs; empty when it needs none from the client.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "description": "One need.",
+                    "required": [
+                      "kind",
+                      "value",
+                      "required",
+                      "standin"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "description": "What sort of material (product_image, music, ...).",
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]*$"
+                      },
+                      "value": {
+                        "description": "Which one of that sort (side, detail_screen, upbeat).",
+                        "type": "string",
+                        "pattern": "^[a-z0-9_]+$"
+                      },
+                      "required": {
+                        "description": "Whether the beat cannot be made without it.",
+                        "type": "boolean"
+                      },
+                      "want": {
+                        "description": "How many are wanted; absent means 1.",
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "standin": {
+                        "description": "Whether a generated stand-in may take its place.",
+                        "type": "string",
+                        "enum": [
+                          "allowed",
+                          "never"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+# shop.fees/1
+{
+  "producer": "shopee-store",
+  "produced_at": "2026-12-08T09:00:00+08:00",
+  "platform": "shopee",
+  "country": "MY",
+  "shop_id": "1",
+  "currency": "MYR",
+  "from": "2026-09-09",
+  "to": "2026-12-07",
+  "status": "read",
+  "min_orders": 30,
+  "shop": {
+    "orders": 420,
+    "sales": 17600.0,
+    "settle_ratio": 0.81,
+    "cost_share": 0.98,
+    "platform_fee_ratio": 0.13,
+    "voucher_ratio": 0.03,
+    "affiliate_ratio": 0.01,
+    "refund_ratio": 0.02,
+    "shipping_net_ratio": 0.0,
+    "other_ratio": 0.0
+  },
+  "items": []
+}

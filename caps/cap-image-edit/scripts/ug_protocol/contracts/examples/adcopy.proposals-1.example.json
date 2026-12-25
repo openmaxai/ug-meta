@@ -1,0 +1,70 @@
+# adcopy.proposals/1
+{
+  "defaults": {
+    "cta": {
+      "basis": "a sales ad on a shop",
+      "kind": "meta_cta",
+      "value": "SHOP_NOW"
+    }
+  },
+  "market": "US-en",
+  "produced_at": "2026-10-23T08:00:00+08:00",
+  "producer": "adcopy",
+  "proposals": [
+    {
+      "ad": "rsa-1",
+      "direction": "dimming",
+      "field": "headline",
+      "findings": [],
+      "id": "cp-001",
+      "insight_id": "ins-001",
+      "length": 18,
+      "placement": "google_rsa",
+      "status": "clean",
+      "text": "Dimmable desk lamp"
+    },
+    {
+      "ad": "rsa-1",
+      "direction": "night light",
+      "field": "headline",
+      "findings": [
+        {
+          "check": "limit_hard_passed",
+          "message": "30 is the most a headline may have",
+          "severity": "block"
+        }
+      ],
+      "id": "cp-002",
+      "length": 55,
+      "placement": "google_rsa",
+      "status": "blocked",
+      "text": "Warm light that dims to a glow at night, for small flats"
+    },
+    {
+      "ad": "DEMO-V001",
+      "angle": "feature",
+      "base_id": "matrix:0a1b2c3d4e5f",
+      "cell": "default/feature",
+      "direction": "the product's own facts",
+      "field": "primary_text",
+      "findings": [],
+      "id": "DEMO-V001:matrix:0a1b2c3d4e5f",
+      "item": "demo-lamp",
+      "length": 54,
+      "modules": {
+        "emoji_style": "none",
+        "length_band": "short",
+        "offer_set": [],
+        "segment": "default"
+      },
+      "placement": "meta_feed",
+      "segment": "default",
+      "source": {
+        "by": "ask",
+        "kind": "none"
+      },
+      "status": "clean",
+      "text": "A desk lamp that dims from bright work light to a glow"
+    }
+  ]
+}

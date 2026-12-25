@@ -1,0 +1,144 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "music-1.schema.json",
+ "$comment": "The tracks a video may be cut to (scripts/videolib/music.json), as `openmax-video music` measured them. Code data, not business judgement: which one a video takes is the role's to say.",
+ "title": "video music",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "license",
+  "tracks"
+ ],
+ "properties": {
+  "$schema": {
+   "type": "string",
+   "description": "The definition this file is checked against."
+  },
+  "license": {
+   "description": "The one licence of every listed track.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "name",
+    "url",
+    "read_on",
+    "allows",
+    "forbids"
+   ],
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "description": "What the maker's site calls it."
+    },
+    "url": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Where its words are."
+    },
+    "read_on": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The day those words were read."
+    },
+    "allows": {
+     "type": "string",
+     "minLength": 1,
+     "description": "What a video may do with the track, for a person to read."
+    },
+    "forbids": {
+     "type": "string",
+     "minLength": 1,
+     "description": "What it may not, for a person to read."
+    }
+   }
+  },
+  "tracks": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "title",
+     "maker",
+     "genre",
+     "url",
+     "sha256",
+     "bpm",
+     "beat_s",
+     "clear",
+     "start_s",
+     "seconds",
+     "volume_alone"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$",
+      "description": "What `pull music --id` takes."
+     },
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The track's name."
+     },
+     "maker": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Who made it."
+     },
+     "genre": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The kind of music, as the site says it."
+     },
+     "url": {
+      "description": "Where the track is downloaded from, by its maker's site.",
+      "type": "string",
+      "pattern": "^https://"
+     },
+     "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "The file that was measured."
+     },
+     "bpm": {
+      "description": "Beats a minute.",
+      "type": "number",
+      "minimum": 60,
+      "maximum": 200
+     },
+     "beat_s": {
+      "description": "One beat, seconds.",
+      "type": "number",
+      "exclusiveMinimum": 0
+     },
+     "clear": {
+      "description": "How much stronger the beats are than the rest.",
+      "type": "number"
+     },
+     "start_s": {
+      "description": "The first beat of a bar where the drums are in: a video starts here.",
+      "type": "number",
+      "minimum": 0
+     },
+     "seconds": {
+      "type": "number",
+      "minimum": 30,
+      "description": "How long the file is."
+     },
+     "volume_alone": {
+      "description": "How loud to play it when it is all there is to hear: 1 is the file as it is.",
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1
+     }
+    },
+    "description": "One track."
+   },
+   "description": "One track each, slowest first."
+  }
+ }
+}

@@ -1,0 +1,67 @@
+# media.rates/1
+{
+ "producer": "meijiehezi",
+ "produced_at": "2026-12-23T10:00:00+08:00",
+ "site": "meijiehezi",
+ "currency": "CNY",
+ "read_at": "2026-12-23T09:59:40+08:00",
+ "searches": [
+  {
+   "id": "same_site",
+   "media_kind": "news",
+   "name": "示例日报",
+   "found": 1,
+   "complete": true
+  },
+  {
+   "id": "same_platform",
+   "media_kind": "account",
+   "filters": {
+    "platform": "百家号",
+    "field": "科技",
+    "assistant": "豆包"
+   },
+   "found": 240,
+   "complete": false
+  }
+ ],
+ "media": [
+  {
+   "media_kind": "news",
+   "media_id": "100001",
+   "name": "示例日报",
+   "price": 90,
+   "search": [
+    "same_site"
+   ],
+   "links": "不可带网址",
+   "publish_rate": "100%",
+   "publish_time": "5小时",
+   "inclusion_rate": "34%",
+   "remark": "发稿快，略微修改不通知",
+   "remark_cut": false,
+   "example_url": "https://news.example.com/a/1",
+   "answers_for": [
+    "豆包"
+   ]
+  },
+  {
+   "media_kind": "account",
+   "media_id": "200002",
+   "name": "示例科技说",
+   "price": 60,
+   "search": [
+    "same_platform"
+   ],
+   "platform": "百家号",
+   "publish_rate": "98%",
+   "publish_time": "3小时",
+   "fans": "1.2万",
+   "activity": "高",
+   "answers_for": [
+    "豆包",
+    "DeepSeek"
+   ]
+  }
+ ]
+}

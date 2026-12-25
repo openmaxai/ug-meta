@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in v0.5.25 (#58, ug/roles/organic/seo#36): role to role. Names and first fields only: the two repos settle the fields together when the code is written.",
+  "$comment": "New in v0.5.25 (ug/roles/organic/seo#36): role to role. Names and first fields only: the two repos settle the fields together when the code is written.",
   "$id": "site.index_status-1.schema.json",
   "title": "site.index_status/1",
   "description": "The SEO role's reading of whether the client's own pages can be crawled and are indexed.",

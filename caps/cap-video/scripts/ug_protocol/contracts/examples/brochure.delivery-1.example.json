@@ -1,0 +1,32 @@
+# brochure.delivery/1
+{
+  "producer": "catalog",
+  "produced_at": "2026-12-08T09:00:00Z",
+  "catalog": "demo-pump",
+  "version": "2",
+  "status": "current",
+  "product": "Demo pump",
+  "models": [
+    "DP-100",
+    "DP-200"
+  ],
+  "language": "en",
+  "markets": [
+    "DE"
+  ],
+  "buyers": [
+    "distributor"
+  ],
+  "files": [
+    {
+      "kind": "catalog",
+      "path": "catalog/demo-pump/v2/catalog.pdf",
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "pages": 8
+    }
+  ],
+  "signed": {
+    "at": "2026-12-07T10:00:00Z",
+    "content_hash": "2222222222222222222222222222222222222222222222222222222222222222"
+  }
+}

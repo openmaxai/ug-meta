@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://git.coco.xyz/ug/base/protocol/-/raw/main/ssot/ug_extensions-1.schema.json",
+  "$id": "ug_extensions-1.schema.json",
   "title": "ug 扩展的词表：允许的 ug 元素、属性和值语法（协议 §2.5，C9）",
   "description": "ssot/ug_extensions.json 的定义。agent-flow/engine 的可移植性检查读那份文件；tests/test_contracts.py 用本 schema 验它（v0.6.0）。",
   "type": "object",

@@ -1,0 +1,425 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Base version from skill-pack-playbook@a7e14606:contracts/recipe-1.schema.json, byte-identical to the kit copy (scripts/kit/contracts.d/recipe-1.schema.json) every pack vendors and validates with; the older kit copy still vendored in sdr-skill-pack and social-library-skill-pack differs only in prose (adcut for video-creatives) and in x-producer/x-consumers being prose. Changes vs that source: $schema kept (2020-12); pack names mapped (video-recipes writes, video-creatives reads: both the capability `video`, the craft part; meta-ads: `meta`; adcopy reads it in no code: `copy:planned`); two top-level keys and one form key that the writers already write and the readers already read were added as optional, documented properties, so the schema states what is exchanged: `contract` (always recipe/1; the local file carries no first-line mark and video-creatives' vidc/vrecread.py refuses a file without it), `trust` (draft today; read by vrecread and social-video's studio), and forms[].`insight` (written by the beat-pattern writer, _lib/beat_insight.py); forms[].id's description now says its shape (form-<8 hex>, a pattern adds .<6 hex>); `needs` is kept unchanged but marked as written by no recipe/1 writer today. The playbook's note that the dissect folder is not a contract is superseded: dissect.json and elements.json are vrec.dissect/1 and vrec.elements/1. The example's post links were moved to a .test demo host and contract/trust added. v0.5.80: video writes recipe/2 only and reads no recipe/1, so its sides are planned and the status is draft; a reader moves to recipe/2.",
+  "$id": "recipe-1.schema.json",
+  "title": "recipe/1",
+  "description": "The forms a set of public short videos share: for each form its beats in seconds, its shots, its text and audio rules in our own words, what varies, the counts that back it and the posts it was seen in, as links. The video capability's recipe step writes it; the video capability's makers, social-video's studio and the Meta role's demand sheet read it.",
+  "x-contract": "recipe/1",
+  "x-label": "短视频做法配方",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "video:planned"
+  ],
+  "x-consumers": [
+    "adcopy:planned",
+    "meta:planned",
+    "video-creative:planned",
+    "video:planned"
+  ],
+  "x-evidence": [
+    "video-recipes-skill-pack:scripts/_lib/recipe_write.py:159 writes contract, trust, producer 'vrec', produced_at, niche, coverage.taken/covered, forms; :162 platforms",
+    "video-recipes-skill-pack:scripts/_lib/recipe_write.py:150 writes forms[].id, name, beats[kind,start_s,end_s], evidence.videos/accounts/campaigns, shares[what,n,of], varies; :156 posts",
+    "video-recipes-skill-pack:scripts/_lib/beat_insight.py:132 adds forms[].insight; :155 the same envelope",
+    "video-recipes-skill-pack:scripts/_lib/hub.py:34 renders and parses the body with the kit's recipe-1 schema (this schema's keywords) before writing to the hub (recipe_write.py:84)",
+    "meta-ads-skill-pack:scripts/_lib/competitor_ideas.py:71 recipes_of parses with the kit's schema and reads producer, forms[].id, name, posts",
+    "video-creatives-skill-pack:vidc/vrecread.py:212 read_recipe reads contract, trust, producer, niche, produced_at, coverage.taken/covered; :185 forms[].id, name, evidence.videos (2 or more), shares, varies, posts; :170 beats[kind,start_s<end_s]",
+    "social-video-skill-pack:scripts/studio/_recipe.py:79 reads contract; :101 producer, trust, forms[].id and beats[kind,start_s,end_s]"
+  ],
+  "x-rules": [
+    "A recipe carries structure only: never a source's lines, transcript, faces, voices, music, footage or stills, and no media file or a link to one; every text field is our own words. A replica the client orders word for word (remake.brief/1 option `verbatim`) takes the lines and the sound from the reference video itself; a recipe still holds none of them.",
+    "Every proportion is a share with both counts, n of `of`; a document never carries a rate or a percentage without them, and n is never above `of`.",
+    "A form is a way of making a video that two or more of the videos taken apart share, so evidence.videos is 2 or more.",
+    "A post is named by its public link only; a client, a product or a claim never appears (they belong to the maker's formula card).",
+    "A form's id is stable: the same form keeps its id in every later document of the same niche, and no document has one id twice.",
+    "An absent optional key means unknown, never null and never an empty string.",
+    "needs, when present, is what a maker needs filmed for the form, in shot types and counts; a client's footage is compared with it by footage.request/1, and it never names a client or a product.",
+    "The document travels two ways with the same body: the producer's local file (recipe/1 under its data folder, no first-line mark, the version in `contract`) read by makers by path, and the hub copy `<hub>/exchange/recipe/1/<producer>/<day>.json` (the mark '# recipe/1' then the body) read by the Meta role; a reader of the local file refuses a body whose `contract` is not recipe/1.",
+    "`producer` is the writer's CLI word (`vrec` today); the Meta role takes forms only from a producer it knows as a video recipe pack.",
+    "needs.spec (aspect, least height) is a footage requirement of the form, not a placement spec; a platform's own sizes come from the channel role's channels/1 (D5)."
+  ],
+  "$defs": {
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "share": {
+      "type": "object",
+      "required": [
+        "what",
+        "n",
+        "of"
+      ],
+      "properties": {
+        "what": {
+          "description": "What the share counts, in our own words (shows the product in hand in the first 2 seconds).",
+          "type": "string",
+          "minLength": 1
+        },
+        "n": {
+          "description": "How many of the form's videos have it.",
+          "$ref": "#/$defs/count"
+        },
+        "of": {
+          "description": "How many videos it was counted over.",
+          "$ref": "#/$defs/count"
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "niche",
+    "coverage",
+    "forms"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's name and version inside the document, always recipe/1: the file under the producer's data folder has no first-line mark, so its readers (video's vrecread, social-video's studio) take the version from this key.",
+      "type": "string",
+      "const": "recipe/1"
+    },
+    "trust": {
+      "description": "How far the producer trusts the recipe: draft, checked or trusted (draft today; a reader takes the lower of this and its own floor, and an unknown word as draft).",
+      "type": "string",
+      "minLength": 1,
+      "x-vocabulary": [
+        "draft",
+        "checked",
+        "trusted"
+      ]
+    },
+    "producer": {
+      "description": "The pack that wrote the document (its CLI word).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written: ISO 8601 with its zone.",
+      "$ref": "#/$defs/time"
+    },
+    "niche": {
+      "description": "The niche the forms were found in, an id of the producer's form lists.",
+      "type": "string",
+      "minLength": 1
+    },
+    "platforms": {
+      "description": "The platforms the videos were posted on (instagram, tiktok, douyin).",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "coverage": {
+      "description": "How much of what was looked at the forms explain.",
+      "type": "object",
+      "required": [
+        "taken",
+        "covered"
+      ],
+      "properties": {
+        "selected": {
+          "description": "Videos that passed selection (views over the account's median, old enough).",
+          "$ref": "#/$defs/count"
+        },
+        "taken": {
+          "description": "Videos taken apart.",
+          "$ref": "#/$defs/count"
+        },
+        "covered": {
+          "description": "Videos taken apart that fall in one of the forms.",
+          "$ref": "#/$defs/count"
+        }
+      }
+    },
+    "forms": {
+      "description": "The forms found, each with its evidence.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "beats",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "description": "The form's stable id within the niche: form- and eight hex digits of the hash of its order of beats, and for a pattern of an insight a dot and six more hex digits (form-1a2b3c4d.9f8e7d).",
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "description": "The form's name in our own words.",
+            "type": "string",
+            "minLength": 1
+          },
+          "beats": {
+            "description": "The form's beats in order, in seconds from the start.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "kind",
+                "start_s",
+                "end_s"
+              ],
+              "properties": {
+                "kind": {
+                  "description": "What the beat does (title, set-up, process, close-up, to camera, ending).",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "start_s": {
+                  "description": "Where the beat starts, typical across the form's videos, in seconds.",
+                  "type": "number",
+                  "minimum": 0
+                },
+                "end_s": {
+                  "description": "Where the beat ends, in seconds.",
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "shots": {
+            "description": "The shots a crew or a maker films, in order.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "description": "The shot's kind, one of the beat kinds.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "note": {
+                  "description": "How it is framed or moved, in our own words.",
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "text_rules": {
+            "description": "The rules on-screen text follows, in our own words (never a source's text).",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "audio_rules": {
+            "description": "The rules sound follows (voice-over or none, music or none, where it changes), in our own words.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "varies": {
+            "description": "What changes from one video of the form to the next.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "evidence": {
+            "description": "The counts that back the form.",
+            "type": "object",
+            "required": [
+              "videos"
+            ],
+            "properties": {
+              "videos": {
+                "description": "Videos taken apart that share the form.",
+                "type": "integer",
+                "minimum": 2
+              },
+              "campaigns": {
+                "description": "Campaigns those videos belong to, each counted once.",
+                "$ref": "#/$defs/count"
+              },
+              "accounts": {
+                "description": "Accounts that posted them.",
+                "$ref": "#/$defs/count"
+              }
+            }
+          },
+          "shares": {
+            "description": "Proportions within the form, each with its counts.",
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/share"
+            }
+          },
+          "posts": {
+            "description": "Public links to posts in the form (links only, no media).",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^https://"
+            }
+          },
+          "needs": {
+            "description": "What footage the form needs, so a footage request can be computed against a product's footage_inventory/1; no recipe/1 writer fills it today (the remake templates and the asset_needs side file carry needs instead).",
+            "type": "object",
+            "properties": {
+              "distinct": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "min"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "looks",
+                        "colours",
+                        "features"
+                      ],
+                      "description": "What is counted."
+                    },
+                    "min": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "The fewest."
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "The most."
+                    }
+                  }
+                },
+                "description": "How many distinct looks, colours or features the form needs."
+              },
+              "shots": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "shot_type",
+                    "per",
+                    "n"
+                  ],
+                  "properties": {
+                    "shot_type": {
+                      "type": "string",
+                      "enum": [
+                        "full_body",
+                        "close_up",
+                        "wear_demo",
+                        "detail"
+                      ],
+                      "description": "What the shot shows."
+                    },
+                    "per": {
+                      "type": "string",
+                      "enum": [
+                        "look",
+                        "colour",
+                        "total"
+                      ],
+                      "description": "What the count is per."
+                    },
+                    "n": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "description": "How many."
+                    },
+                    "min_s": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "The shortest a shot may be, in seconds."
+                    }
+                  }
+                },
+                "description": "The shots the form needs, per look, colour or in total."
+              },
+              "spec": {
+                "type": "object",
+                "required": [
+                  "aspect",
+                  "min_height_px"
+                ],
+                "properties": {
+                  "aspect": {
+                    "description": "Width to height as two whole numbers (9:16, 4:5, 1:1, 16:9).",
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]*:[1-9][0-9]*$"
+                  },
+                  "min_height_px": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The least height in pixels."
+                  }
+                },
+                "description": "The size a shot must have."
+              }
+            }
+          },
+          "insight": {
+            "description": "Written only by the insight-patterns writer (vrec beats pattern, _lib/beat_insight.py): the buyer insight the form's videos answer, in kinds and plain words only, never a quote; it carries pain or objection, whichever doubt the videos answer.",
+            "type": "object",
+            "properties": {
+              "segment": {
+                "description": "The buyer segment the videos speak to, as the insight reading named it.",
+                "type": "string",
+                "minLength": 1
+              },
+              "angle": {
+                "description": "The angle every video of the pattern took, present only when all of them took the same one.",
+                "type": "string",
+                "minLength": 1
+              },
+              "proof_beat": {
+                "description": "The beat that carries the proof, present only when every video of the pattern put it in the same place.",
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "description": "The kind of the proof beat.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "at": {
+                    "description": "The 1-based position of the proof beat among the form's beats.",
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              },
+              "pain": {
+                "description": "The buyer's pain the videos answer, as the insight reading named it (present when the doubt is a pain).",
+                "type": "string",
+                "minLength": 1
+              },
+              "objection": {
+                "description": "The buyer's objection the videos answer, as the insight reading named it (present when the doubt is an objection).",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

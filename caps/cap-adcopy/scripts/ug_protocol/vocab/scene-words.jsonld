@@ -1,0 +1,478 @@
+{
+ "@context": {
+  "skos": "http://www.w3.org/2004/02/skos/core#",
+  "dct": "http://purl.org/dc/terms/",
+  "ug": "https://git.coco.xyz/ug/ns/ug/1#",
+  "id": "@id",
+  "type": "@type",
+  "included": "@included",
+  "ConceptScheme": "skos:ConceptScheme",
+  "Concept": "skos:Concept",
+  "Collection": "skos:Collection",
+  "notation": "skos:notation",
+  "prefLabel": {
+   "@id": "skos:prefLabel",
+   "@container": "@language"
+  },
+  "altLabel": {
+   "@id": "skos:altLabel",
+   "@container": "@language"
+  },
+  "definition": {
+   "@id": "skos:definition",
+   "@container": "@language"
+  },
+  "example": {
+   "@id": "skos:example",
+   "@container": "@language"
+  },
+  "hasTopConcept": {
+   "@id": "skos:hasTopConcept",
+   "@type": "@id"
+  },
+  "member": {
+   "@id": "skos:member",
+   "@type": "@id"
+  },
+  "source": "dct:source",
+  "maintainer": "ug:maintainer",
+  "readers": {
+   "@id": "ug:readers",
+   "@container": "@set"
+  },
+  "publish": "ug:publish",
+  "blockLevel": "ug:blockLevel",
+  "usuallyOn": {
+   "@id": "ug:usuallyOn",
+   "@container": "@set"
+  },
+  "risk": "ug:risk",
+  "owl": "http://www.w3.org/2002/07/owl#",
+  "deprecated": "owl:deprecated",
+  "isReplacedBy": {
+   "@id": "dct:isReplacedBy",
+   "@type": "@id",
+   "@container": "@set"
+  },
+  "keeps": {
+   "@id": "ug:keeps",
+   "@type": "@id"
+  },
+  "says": "ug:says"
+ },
+ "id": "https://git.coco.xyz/ug/ns/vocab/scene-words",
+ "type": "ConceptScheme",
+ "prefLabel": {
+  "en": "Scene words: the closed words for what a photo or a generated picture shows",
+  "zh": "场景词：照片或生成图画面内容的封闭词表"
+ },
+ "maintainer": "asset",
+ "source": "skill-pack-playbook@4ca88099:kit/scene_words.d/words.tsv (field, id, zh, en, note), all 32 words",
+ "hasTopConcept": [
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#setting.cafe_counter",
+   "type": "Concept",
+   "notation": "cafe_counter",
+   "prefLabel": {
+    "en": "a cafe counter",
+    "zh": "咖啡店吧台"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#setting.boutique_door",
+   "type": "Concept",
+   "notation": "boutique_door",
+   "prefLabel": {
+    "en": "a boutique's doorway",
+    "zh": "精品店门口"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#setting.club_terrace",
+   "type": "Concept",
+   "notation": "club_terrace",
+   "prefLabel": {
+    "en": "a club terrace",
+    "zh": "会所露台"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#setting.city_street",
+   "type": "Concept",
+   "notation": "city_street",
+   "prefLabel": {
+    "en": "a city street",
+    "zh": "街头"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#setting.home_interior",
+   "type": "Concept",
+   "notation": "home_interior",
+   "prefLabel": {
+    "en": "at home, indoors",
+    "zh": "家中"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#setting.studio_plain",
+   "type": "Concept",
+   "notation": "studio_plain",
+   "prefLabel": {
+    "en": "a plain studio backdrop",
+    "zh": "影棚纯色背景"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#light.daylight_soft",
+   "type": "Concept",
+   "notation": "daylight_soft",
+   "prefLabel": {
+    "en": "soft daylight",
+    "zh": "柔和日光"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#light.golden_hour",
+   "type": "Concept",
+   "notation": "golden_hour",
+   "prefLabel": {
+    "en": "golden-hour warm light",
+    "zh": "傍晚暖光"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#light.indoor_warm",
+   "type": "Concept",
+   "notation": "indoor_warm",
+   "prefLabel": {
+    "en": "warm indoor light",
+    "zh": "室内暖光"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#light.flash",
+   "type": "Concept",
+   "notation": "flash",
+   "prefLabel": {
+    "en": "flash",
+    "zh": "闪光灯"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#shot.candid",
+   "type": "Concept",
+   "notation": "candid",
+   "prefLabel": {
+    "en": "candid",
+    "zh": "抓拍"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#shot.studio",
+   "type": "Concept",
+   "notation": "studio",
+   "prefLabel": {
+    "en": "studio",
+    "zh": "棚拍"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#shot.flat",
+   "type": "Concept",
+   "notation": "flat",
+   "prefLabel": {
+    "en": "flat lay",
+    "zh": "平铺"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#person.one_woman",
+   "type": "Concept",
+   "notation": "one_woman",
+   "prefLabel": {
+    "en": "one woman",
+    "zh": "一位女性"
+   },
+   "definition": {
+    "en": "casting only: how many and which kind of person, never who or what they look like"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#person.one_man",
+   "type": "Concept",
+   "notation": "one_man",
+   "prefLabel": {
+    "en": "one man",
+    "zh": "一位男性"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#person.hands",
+   "type": "Concept",
+   "notation": "hands",
+   "prefLabel": {
+    "en": "hands only",
+    "zh": "只有手"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#person.none",
+   "type": "Concept",
+   "notation": "none",
+   "prefLabel": {
+    "en": "no person",
+    "zh": "无人"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#pose.walking",
+   "type": "Concept",
+   "notation": "walking",
+   "prefLabel": {
+    "en": "walking",
+    "zh": "走动"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#pose.seated",
+   "type": "Concept",
+   "notation": "seated",
+   "prefLabel": {
+    "en": "seated",
+    "zh": "坐着"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#pose.leaning",
+   "type": "Concept",
+   "notation": "leaning",
+   "prefLabel": {
+    "en": "leaning",
+    "zh": "倚靠"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#pose.standing",
+   "type": "Concept",
+   "notation": "standing",
+   "prefLabel": {
+    "en": "standing",
+    "zh": "站立"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#pose.none",
+   "type": "Concept",
+   "notation": "none",
+   "prefLabel": {
+    "en": "none",
+    "zh": "无"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#framing.full_body",
+   "type": "Concept",
+   "notation": "full_body",
+   "prefLabel": {
+    "en": "full body",
+    "zh": "全身"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#framing.three_quarter",
+   "type": "Concept",
+   "notation": "three_quarter",
+   "prefLabel": {
+    "en": "three quarter",
+    "zh": "七分身"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#framing.half_body",
+   "type": "Concept",
+   "notation": "half_body",
+   "prefLabel": {
+    "en": "half body",
+    "zh": "半身"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#framing.detail",
+   "type": "Concept",
+   "notation": "detail",
+   "prefLabel": {
+    "en": "detail close-up",
+    "zh": "局部特写"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#product_focus.worn_whole",
+   "type": "Concept",
+   "notation": "worn_whole",
+   "prefLabel": {
+    "en": "a whole outfit worn",
+    "zh": "整套上身"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#product_focus.worn_top",
+   "type": "Concept",
+   "notation": "worn_top",
+   "prefLabel": {
+    "en": "a top worn",
+    "zh": "上装为主"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#product_focus.garment_only",
+   "type": "Concept",
+   "notation": "garment_only",
+   "prefLabel": {
+    "en": "the garment alone",
+    "zh": "只有衣服"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#product_focus.accessory",
+   "type": "Concept",
+   "notation": "accessory",
+   "prefLabel": {
+    "en": "an accessory",
+    "zh": "配饰"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#text.none",
+   "type": "Concept",
+   "notation": "none",
+   "prefLabel": {
+    "en": "no text on the picture",
+    "zh": "无字"
+   }
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#text.some",
+   "type": "Concept",
+   "notation": "some",
+   "prefLabel": {
+    "en": "text on the picture",
+    "zh": "有字"
+   }
+  }
+ ],
+ "included": [
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#setting",
+   "type": "Collection",
+   "prefLabel": {
+    "en": "the place",
+    "zh": "场景"
+   },
+   "member": [
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#setting.cafe_counter",
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#setting.boutique_door",
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#setting.club_terrace",
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#setting.city_street",
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#setting.home_interior",
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#setting.studio_plain"
+   ]
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#light",
+   "type": "Collection",
+   "prefLabel": {
+    "en": "the light",
+    "zh": "光线"
+   },
+   "member": [
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#light.daylight_soft",
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#light.golden_hour",
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#light.indoor_warm",
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#light.flash"
+   ]
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#shot",
+   "type": "Collection",
+   "prefLabel": {
+    "en": "the kind of shot",
+    "zh": "拍法"
+   },
+   "member": [
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#shot.candid",
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#shot.studio",
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#shot.flat"
+   ]
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#person",
+   "type": "Collection",
+   "prefLabel": {
+    "en": "the casting",
+    "zh": "画面里的人"
+   },
+   "member": [
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#person.one_woman",
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#person.one_man",
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#person.hands",
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#person.none"
+   ]
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#pose",
+   "type": "Collection",
+   "prefLabel": {
+    "en": "the pose",
+    "zh": "姿势"
+   },
+   "member": [
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#pose.walking",
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#pose.seated",
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#pose.leaning",
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#pose.standing",
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#pose.none"
+   ]
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#framing",
+   "type": "Collection",
+   "prefLabel": {
+    "en": "the framing",
+    "zh": "景别"
+   },
+   "member": [
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#framing.full_body",
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#framing.three_quarter",
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#framing.half_body",
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#framing.detail"
+   ]
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#product_focus",
+   "type": "Collection",
+   "prefLabel": {
+    "en": "what of the product the picture is about",
+    "zh": "产品焦点"
+   },
+   "member": [
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#product_focus.worn_whole",
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#product_focus.worn_top",
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#product_focus.garment_only",
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#product_focus.accessory"
+   ]
+  },
+  {
+   "id": "https://git.coco.xyz/ug/ns/vocab/scene-words#text",
+   "type": "Collection",
+   "prefLabel": {
+    "en": "text on the picture",
+    "zh": "画面文字"
+   },
+   "member": [
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#text.none",
+    "https://git.coco.xyz/ug/ns/vocab/scene-words#text.some"
+   ]
+  }
+ ]
+}

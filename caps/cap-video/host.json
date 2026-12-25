@@ -1,0 +1,44 @@
+{
+  "format": "agent-flow.host/1",
+  "install_name": "cap-video",
+  "short": "video",
+  "kind": "capability",
+  "version": "0.12.1",
+  "engine": "0.10.0",
+  "card": {
+    "needs": [
+      "主机上要有 ffmpeg 和 ffprobe（在 PATH 上，或用 VIDEO_FFMPEG、VIDEO_FFPROBE 指）",
+      "画字、读字要有中文字体；缺了 doctor 只给提醒，出片会受影响",
+      "拆解听话要先跑 pull speech_model 下好模型（每台主机一次）"
+    ],
+    "not": [
+      "不把成片上传到任何广告平台，只交素材编号和交付清单给渠道岗位",
+      "不自己算分、定预算、决定哪条创意上线，这些在核心判断服务和岗位里",
+      "没有岗位的付费授权（spend.grant/1），不做要花钱的开口段和生成镜头"
+    ]
+  },
+  "cli": {
+    "bin": "openmax-video",
+    "entry": "scripts/video.py",
+    "doctor": ["doctor", "--json"]
+  },
+  "data": {"env": "VIDEO_DATA_DIR", "exchange": "UG_HUB_DIR"},
+  "connections": [
+    {"env": "UG_MCP_KEY_VIDEO", "kind": "secret", "means": "核心判断服务给这台安装的钥匙，这个安装的 key，ugmk_test_ 连 int、ugmk_live_ 连 prod：没有它，要核心判断的事都做不了；向给你装包的人要，不要从别的机器拷", "required": true},
+    {"env": "VIDEO_GATEWAY_URL", "kind": "setting", "means": "视频网关的地址（https），数字人出片和生成镜头（MiniMax H3）用；不设就不做开口段，生成镜头只能用 HappyWan", "required": false},
+    {"env": "VIDEO_GATEWAY_KEY", "kind": "secret", "means": "视频网关给这个客户的钥匙，按秒计费，一条最少收 6 秒", "required": false},
+    {"env": "VIDEO_GATEWAY_ACCESS_ID", "kind": "setting", "means": "网关外网门禁（Cloudflare Access）的 Client ID；网关前面没有门禁就不设，设就和下一项一起设", "required": false},
+    {"env": "VIDEO_GATEWAY_ACCESS_SECRET", "kind": "secret", "means": "网关外网门禁的 Client Secret", "required": false},
+    {"env": "APIFLOW_BASE_URL", "kind": "setting", "means": "apiflow 网关地址（https），HappyWan 用，客户自己有钥匙时才设；不设，MiniMax H3 做不了的生成镜头（照参考图做、只照文字做、超过 15 秒、别的画幅、webp 图）就做不了，别的不影响", "required": false},
+    {"env": "APIFLOW_API_KEY", "kind": "secret", "means": "客户自己的 apiflow 钥匙，HappyWan 按生成秒数计费，参考图任务先预扣、完成后退差", "required": false},
+    {"env": "HAPPYWAN_CNY_PER_S", "kind": "setting", "means": "HappyWan 每秒单价（元，客户合同价）；不设就按 apiflow 的标价", "required": false},
+    {"env": "HAPPYWAN_RESOLUTION", "kind": "setting", "means": "HappyWan 出片清晰度：480P、720P（默认）或 1080P", "required": false}
+  ],
+  "verbs": [
+    {"name": "export", "means": "客户的成片上素材架、拿编号、列清单；给成片补 4:5 和 9:16（裁剪或加模糊背景）；拆解视频；从拆解写配方和复刻卡", "writes": false,
+     "contracts": ["adcut.delivery/1", "ads.creatives/1", "recipe/2", "remake.brief/1", "shelf.delivery/1", "spend.quote/1", "video.reuse_result/1", "vrec.dissect/1", "vrec.elements/1"]},
+    {"name": "import", "means": "收渠道岗位给的视频规格、投放结果和输赢，和创意岗位的订单、付费授权", "writes": false, "contracts": ["ads.results/2", "channels/1", "creative.learnings/1", "creative.order/1", "spend.grant/1"]},
+    {"name": "pull", "means": "下听话用的模型（pull speech_model，每台主机一次）；下一首可以商用的曲子（pull music，用到时才下）", "writes": false},
+    {"name": "doctor", "means": "自检", "writes": false}
+  ]
+}

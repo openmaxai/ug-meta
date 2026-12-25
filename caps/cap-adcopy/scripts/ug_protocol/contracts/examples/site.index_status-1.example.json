@@ -1,0 +1,13 @@
+# site.index_status/1
+{
+  "producer": "seo",
+  "produced_at": "2026-12-08T09:00:00Z",
+  "pages": [
+    {
+      "page": "https://example.test/pumps",
+      "indexed": "no",
+      "why": "blocked by robots rules",
+      "read_at": "2026-12-08T08:00:00Z"
+    }
+  ]
+}

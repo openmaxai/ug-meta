@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "A role hands files to the capabilities that keep them, with the relative names needed to find each file.",
+  "$id": "source.files-1.schema.json",
+  "title": "source.files/1",
+  "description": "The files a role hands to a capability to keep: what the client sent (data sheets, certificates, test reports, old catalogs, photos), the role's record of confirmed product facts, and the finished files the client signed off. kb keeps them and reads the ones asked; asset puts the pictures and videos on its shelf.",
+  "x-contract": "source.files/1",
+  "x-label": "交来保存的资料文件",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "catalog:planned"
+  ],
+  "x-consumers": [
+    "asset:planned",
+    "kb:planned"
+  ],
+  "x-rules": [
+    "One document is one hand-over, partitioned by its request (protocol 3.5): exchange/source.files/1/<producer>.<key>/<day>.json, the key being the request when it is lower-case letters, digits and underscores only, else the first 12 hex digits of the request's sha256.",
+    "The files lie beside the document, each named by its sha256 and its extension (`<sha256>.pdf`), so no name carries what the client called it; the writer puts them there before the document, once.",
+    "A reader checks every file against its sha256 and refuses the document when one is missing or differs. It keeps a file once, however often it is handed.",
+    "The role hands the document to the capability that is to keep the files. kb keeps every file listed and, for each with `read` true, reads its values and answers with source.reads/1 under the same `request`. asset takes the pictures and videos that name `item` into that product's source layer, in the `category` folder when one is given, and leaves the rest.",
+    "A `record` or `delivery` file is the role's own work: no value is read out of it as a fact about the product.",
+    "The first line of the file is `# source.files/1`."
+  ],
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "request",
+    "files"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's own mark, source.files/1, repeated inside the document.",
+      "const": "source.files/1"
+    },
+    "producer": {
+      "description": "The role that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "produced_at": {
+      "description": "When the document was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "request": {
+      "description": "The hand-over's id as the role names it.",
+      "type": "string",
+      "minLength": 1
+    },
+    "files": {
+      "description": "The files handed.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "description": "One file.",
+        "required": [
+          "name",
+          "sha256",
+          "role"
+        ],
+        "properties": {
+          "name": {
+            "description": "The file's name in the document's folder: its sha256 and its extension.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{64}(\\.[a-z0-9]+)?$"
+          },
+          "sha256": {
+            "description": "The file's SHA-256, lowercase hex.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "role": {
+            "description": "original (as the client sent it), record (the role's record of confirmed facts) or delivery (a finished file the client signed off).",
+            "type": "string",
+            "enum": [
+              "original",
+              "record",
+              "delivery"
+            ]
+          },
+          "item": {
+            "description": "The product it is about, by the client's own id of it; absent when it is about the client as a whole.",
+            "type": "string",
+            "minLength": 1
+          },
+          "doc_kind": {
+            "description": "The kind of document, in source.reads/1's words; absent when it is not known.",
+            "type": "string",
+            "enum": [
+              "datasheet",
+              "manual",
+              "brochure",
+              "certificate",
+              "packaging_photo",
+              "price_list",
+              "drawing",
+              "test_report",
+              "declaration",
+              "other"
+            ]
+          },
+          "category": {
+            "description": "The folder of the product's source layer asset files a picture or video under.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^/\\\\]+$"
+          },
+          "read": {
+            "description": "kb is to read the values out of this file (x-rules); absent means it is only kept.",
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The advertising capability hands summarized style signals to the shop and creative readers. The contract records reported results, not a decision on what to produce next.",
+  "$id": "ads.style_signals-1.schema.json",
+  "title": "ads.style_signals/1",
+  "description": "What a channel role's ads say about the shop's styles (a style is the item its colour listings share): per style, the shoppers who landed on one colour and bought another, the spend and impressions per colour listing, and the ROAS of catalog against manual ads; and which shop products the ads point to, per creative. The shop capability reads it to judge whether listing a style's colours apart helps, and which draft or archived listing ads still point to; the channel role states facts only.",
+  "x-contract": "ads.style_signals/1",
+  "x-label": "广告给款式的信号",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "meta:planned"
+  ],
+  "x-consumers": [
+    "shopify:planned"
+  ],
+  "x-rules": [
+    "The file is <hub>/exchange/ads.style_signals/1/<the producer's short name>/<as_of>.json (protocol §3.5), one per channel role and day; a reader takes the newest of each producer.",
+    "A style key is catalog/1 `style` of the listings (the grouping a person confirmed, else the shop's default); the reader compares keys with their whitespace collapsed. A style the shop does not list with two or more colours is reported by the reader, not an error.",
+    "`styles` absent means the producer did not compute the style numbers (the reader says not read); present and empty means it did and no style has numbers. The same holds for `creatives` and for each key inside a style: absent is unknown, never zero.",
+    "landed_bought_other is at most landed. spend is in `currency`; colours lists the style's colour listings the ads spent on or showed, by shop handle, including those with zero impressions.",
+    "roas_catalog and roas_manual are revenue over spend in the window, for the style's catalog (dynamic product) ads and for its manually built ads.",
+    "A creative's `item` is the shop handles its ads' destination link names; empty for a collection link or the home page. The products the ads point to are the union of every creative's item.",
+    "An absent optional key means unknown, never null and never an empty string."
+  ],
+  "$defs": {
+    "day": {
+      "description": "A calendar day, YYYY-MM-DD.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "time": {
+      "description": "A moment, ISO 8601 with its zone.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    },
+    "style": {
+      "description": "The ad side's numbers for one style; every key is optional.",
+      "type": "object",
+      "properties": {
+        "landed": {
+          "description": "Shoppers who came from an ad to one colour listing of the style in the window.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "landed_bought_other": {
+          "description": "Of those, the ones who bought another colour of the same style.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "colours": {
+          "description": "Spend and impressions per colour listing of the style.",
+          "type": "array",
+          "items": {
+            "description": "One colour listing.",
+            "type": "object",
+            "required": [
+              "handle",
+              "spend",
+              "impressions"
+            ],
+            "properties": {
+              "handle": {
+                "description": "The colour listing's shop handle.",
+                "type": "string",
+                "minLength": 1
+              },
+              "spend": {
+                "description": "What the ads spent on it in the window, in `currency`.",
+                "type": "number",
+                "minimum": 0
+              },
+              "impressions": {
+                "description": "How often the ads showed it in the window.",
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "roas_catalog": {
+          "description": "Revenue over spend of the style's catalog (dynamic product) ads in the window.",
+          "type": "number",
+          "minimum": 0
+        },
+        "roas_manual": {
+          "description": "Revenue over spend of the style's manually built ads in the window.",
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "creative": {
+      "description": "One creative the account's ads use.",
+      "type": "object",
+      "required": [
+        "creative_id",
+        "ads",
+        "on",
+        "item"
+      ],
+      "properties": {
+        "creative_id": {
+          "description": "The platform's creative id.",
+          "type": "string",
+          "minLength": 1
+        },
+        "ads": {
+          "description": "How many of the account's ads (not deleted or archived) use it.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "on": {
+          "description": "How many of those are switched on.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "item": {
+          "description": "The shop handles its ads' destination link names; empty for a collection link or the home page.",
+          "type": "array",
+          "items": {
+            "description": "A shop product handle.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "as_of"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The channel role that wrote it (its packs.yaml short name).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was made.",
+      "$ref": "#/$defs/time"
+    },
+    "as_of": {
+      "description": "The last day the numbers cover, and the day of the file's name.",
+      "$ref": "#/$defs/day"
+    },
+    "window": {
+      "description": "The days the style numbers cover; absent when the producer reports only creatives.",
+      "type": "object",
+      "required": [
+        "from",
+        "to"
+      ],
+      "properties": {
+        "from": {
+          "description": "The first day.",
+          "$ref": "#/$defs/day"
+        },
+        "to": {
+          "description": "The last day, inclusive; the same as as_of.",
+          "$ref": "#/$defs/day"
+        }
+      }
+    },
+    "market": {
+      "description": "The hub's market word the numbers are for, when the account serves one market.",
+      "type": "string",
+      "minLength": 1
+    },
+    "currency": {
+      "description": "The currency of every spend, ISO 4217; present whenever a style carries colours.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "styles": {
+      "description": "Per style (the key, catalog/1 `style`), the ad side's numbers.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/style"
+      }
+    },
+    "creatives": {
+      "description": "The creatives the account's ads use, with the shop products each points to.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/creative"
+      }
+    }
+  }
+}

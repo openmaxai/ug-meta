@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in protocol v0.6.8 (#164, asked by ug/capabilities/shopify#6 for meta's console, ruling R469 point 2: what is left after the cost of the goods and the ads). The ask was an optional key unit_cost in catalog/1. It is a contract of its own because catalog/1 is read by support, which answers shoppers from it, and by roles that write public pages: a note in the schema would not keep a purchase cost out of an answer, a file they do not accept does. Shopify states it as the inventory item's cost (InventoryItem.unitCost; the REST field cost). Status draft. v0.6.9 (!143 review R1): one row per sku and market is a rule, checked by contract_rules.",
+  "$comment": "Internal costs belong in shop.costs/1. catalog/1 stays suitable for customer assistance and contains no unit costs. Keeping unit costs in a separate contract prevents them from reaching support and public-page readers of catalog/1.",
   "$id": "shop.costs-1.schema.json",
   "title": "shop.costs/1",
   "description": "What one unit of each SKU costs the shop, as the shop states it: an internal figure, for the role that works out what is left of the sales after the goods and the ads.",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in protocol v0.5.71 (ug/base/protocol#121; the owner's decision of 2026-12-10: the generating capabilities of the old video pack are split into video, image, voice and gpu, a role orders from each, and money goes only through spend.grant/1); no earlier schema. The answer to one voice.clone_order/1 order.",
+  "$comment": "The voice capability records the result of a voice.clone_order/1 order.",
   "$id": "voice.clone_result-1.schema.json",
   "title": "voice.clone_result/1",
   "description": "What the voice capability hands back for one voice.clone_order/1 order: the cloned voice's id, or why it was not made, and what was paid under which grant.",

@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.5.25. Names and first fields only: the two repos settle the fields together when the code is written.",
+  "$id": "questions.set-1.schema.json",
+  "title": "questions.set/1",
+  "description": "The buyers' questions the GEO role keeps: versioned, sorted into kinds, each marked as guessed or seen.",
+  "x-contract": "questions.set/1",
+  "x-label": "买家问题集",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "geo:planned"
+  ],
+  "x-consumers": [
+    "ai-answers",
+    "seo:planned"
+  ],
+  "x-rules": [
+    "A question's id never means another question in a later version."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "version",
+    "questions",
+    "brands"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "version": {
+      "description": "The set's version.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "questions": {
+      "description": "The questions.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "text",
+          "kind",
+          "origin",
+          "language"
+        ],
+        "properties": {
+          "id": {
+            "description": "The question's id, kept across versions.",
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "description": "The question as a buyer would ask it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "description": "The role's own kind of question.",
+            "type": "string",
+            "minLength": 1
+          },
+          "origin": {
+            "description": "guessed by the role, or observed from buyers or assistants.",
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "guessed",
+              "observed"
+            ]
+          },
+          "language": {
+            "description": "BCP 47.",
+            "type": "string",
+            "minLength": 2
+          },
+          "market": {
+            "description": "The market, an ISO 3166-1 alpha-2 country.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Z]{2}$"
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "brands": {
+      "description": "The brands to watch for in answers.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "brand",
+          "ours"
+        ],
+        "properties": {
+          "brand": {
+            "description": "The brand.",
+            "type": "string",
+            "minLength": 1
+          },
+          "aliases": {
+            "description": "Other spellings.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "ours": {
+            "description": "Whether it is the client's.",
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

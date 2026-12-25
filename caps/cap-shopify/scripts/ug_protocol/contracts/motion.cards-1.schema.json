@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "motion.cards-1.schema.json",
+  "title": "motion.cards/1",
+  "description": "The small movements a person makes to show one thing about a product, for a product shown one way (worn, held or placed): what each movement proves, how it starts and is filmed, and whether anyone has seen it work.",
+  "$comment": "New in protocol v0.9.14: the reply of video's `motions --form <form>` asked without `--proves`, field for field; no earlier schema. The role that writes creative.order/1 picks a card and names it in `scenes[].motion`.",
+  "type": "object",
+  "x-contract": "motion.cards/1",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "video:planned"
+  ],
+  "x-consumers": [
+    "video-creative:planned"
+  ],
+  "x-rules": [
+    "What a shot has to show is the role's to say; a card says only the movement. The capability recommends none.",
+    "`status` is what trial clips showed for this `form` alone: a card tried on a worn product only is untested on a held one. `usable` is true for tested and tested_limited, and only for them; a role orders only a usable card.",
+    "The cards are sorted by `status`: tested, tested_limited, untested, failed. `cards` may be empty, and a thing to prove that no usable card shows is named in `warnings` (no_motion_tested).",
+    "`id` never changes its meaning: it is the `scenes[].motion` of creative.order/1, and the codes of `proves` are its `scenes[].proves`.",
+    "One document is every card of one form, whole, partitioned by it (protocol 3.5): exchange/motion.cards/1/<producer>.<form>/<day>.json. The first line is `# motion.cards/1`."
+  ],
+  "required": [
+    "producer",
+    "produced_at",
+    "form",
+    "proves",
+    "cards",
+    "rules",
+    "warnings"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "form": {
+      "description": "How the product is shown: worn on the body, held in the hand, or placed and used.",
+      "type": "string",
+      "enum": [
+        "worn",
+        "held",
+        "placed"
+      ]
+    },
+    "proves": {
+      "description": "What a shot can show about a product: each code with its words in Chinese.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "cards": {
+      "description": "One movement each.",
+      "type": "array",
+      "items": {
+        "description": "One card.",
+        "type": "object",
+        "required": [
+          "id",
+          "proves",
+          "start_frame",
+          "action",
+          "camera",
+          "avoid",
+          "seen",
+          "status",
+          "usable",
+          "tried_with_generate"
+        ],
+        "properties": {
+          "id": {
+            "description": "The card's name.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "proves": {
+            "description": "What it shows: codes of the top-level `proves`.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "start_frame": {
+            "description": "What the first picture must already show.",
+            "type": "string",
+            "minLength": 1
+          },
+          "action": {
+            "description": "What the person does.",
+            "type": "string",
+            "minLength": 1
+          },
+          "camera": {
+            "description": "Shot size and how the camera moves.",
+            "type": "string",
+            "minLength": 1
+          },
+          "avoid": {
+            "description": "What it must not do.",
+            "type": "string",
+            "minLength": 1
+          },
+          "seen": {
+            "description": "What the trial clips showed.",
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "description": "Whether it was seen to work for this form.",
+            "type": "string",
+            "enum": [
+              "tested",
+              "tested_limited",
+              "untested",
+              "failed"
+            ]
+          },
+          "usable": {
+            "description": "Whether a role may order it (x-rules).",
+            "type": "boolean"
+          },
+          "tried_with_generate": {
+            "description": "True once it was seen to work in a clip the capability itself generated.",
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "rules": {
+      "description": "What holds for every card, in words.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "warnings": {
+      "description": "Things worth knowing before choosing; empty when none.",
+      "type": "array",
+      "items": {
+        "description": "One warning.",
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "description": "The warning's code (no_motion_tested, not_tried_with_generate).",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "params": {
+            "description": "The values it names.",
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

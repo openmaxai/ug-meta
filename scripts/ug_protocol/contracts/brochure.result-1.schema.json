@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in 0.8.18 (ug/roles/sales/catalog#15, ruling R30). The answer to brochure.order/1; names and the envelope, the documents inside `outputs` are the capability's own formats.",
+  "$comment": "New in 0.8.18. The answer to brochure.order/1; names and the envelope, the documents inside `outputs` are the capability's own formats.",
   "$id": "brochure.result-1.schema.json",
   "title": "brochure.result/1",
   "description": "What the brochure capability hands back for one order: whether the job was done, what it made (documents and files) or why it refused.",

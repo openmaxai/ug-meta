@@ -1,0 +1,714 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "social.comment_digest-1.schema.json",
+  "title": "social.comment_digest/1",
+  "description": "Who says what under one post, counted by people: the fixed intents of the producer's comment vocabulary (`groups`), the open topics of this post (`topics`), worries and aspirations that point to the groups they come from, and the coverage of the comments read.",
+  "$comment": "A platform-neutral summary of comments counting people, with fixed and open topic vocabulary. The listed consumers are planned.",
+  "type": "object",
+  "x-contract": "social.comment_digest/1",
+  "x-label": "帖子评论归类",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "competitor-research:planned"
+  ],
+  "x-consumers": [
+    "meta:planned",
+    "video:planned"
+  ],
+  "x-evidence": [
+    "competitor-research:scripts/_lib/comment_digest.py:318 _count() writes schema, post, coverage (total, fetched, coverage, order, span, source, unread_ages, periods, ready, noise, labels), comments, people, state, unassigned, signals, groups, topics, worries, aspirations",
+    "competitor-research:scripts/_lib/comment_digest.py:300 a group row writes group, intent, label_en, label_zh, comments, people, share, periods, quotes, weighted_share, kinds; :653 with_baseline() writes baseline and usual_share, times_usual, against_usual",
+    "competitor-research:scripts/comments.py:105 --out writes the bare JSON document (no mark line)",
+    "video-recipes-skill-pack:scripts/_lib/replication_point.py:127 digest_table() reads post.id/posted_at, coverage.fetched/total/order/span.first, people, groups[].group/people/quotes, worries and aspirations line/groups, topics; scripts/replicate_card.py:91 checks `schema`",
+    "meta-ads-skill-pack:scripts/compute_comments.py:62 builds the digest in-process with its copy of the code (scripts/_lib/comment_digest.py) and reads no digest file"
+  ],
+  "x-rules": [
+    "One post per file. People are counted by the anonymous `person` ordinal of social.post_comments/1 (a comment with none counts as its own person); every share is people over people, never comments.",
+    "`state` is `mechanical` while `unassigned` holds comment numbers, `complete` once an agent's grouping was imported and checked and `unassigned` is empty.",
+    "A worry's or aspiration's `groups` name groups of `groups`; a quote is a substring of a comment of the post, never rewritten; the pack never translates (`*_i18n` and `glosses` are the agent's).",
+    "`baseline`, `usual_share`, `times_usual` and `against_usual` are present only when the pooled ordinary posts' digest was read and large enough; never guessed.",
+    "Framing: the contract form is the mark line `# social.comment_digest/1` then one JSON document whose `schema` is `social.comment_digest/1`; today competitor-research writes the bare document and video reads it bare, so until the writer adds the mark a reader strips a first line that is the mark and accepts a bare document that carries `schema`."
+  ],
+  "required": [
+    "schema",
+    "post",
+    "coverage",
+    "comments",
+    "people",
+    "state",
+    "unassigned",
+    "groups",
+    "worries",
+    "aspirations"
+  ],
+  "properties": {
+    "schema": {
+      "const": "social.comment_digest/1",
+      "description": "The contract name inside the document, kept because readers of the bare form check it."
+    },
+    "post": {
+      "type": "object",
+      "description": "The post the digest is of, as its social.post_comments/1 entry names it.",
+      "required": [
+        "platform",
+        "id",
+        "url",
+        "posted_at"
+      ],
+      "properties": {
+        "platform": {
+          "enum": [
+            "instagram",
+            "facebook",
+            "tiktok",
+            "youtube"
+          ],
+          "description": "The platform the post is on."
+        },
+        "id": {
+          "type": "string",
+          "description": "The post's id on the platform; a pooled baseline digest is `<pick id>-usual`."
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The post's public address; null when unknown."
+        },
+        "posted_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The day (or ISO 8601 time) the post went up; null when unknown."
+        },
+        "handle": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The posting account's own public handle; null when unknown."
+        },
+        "usual_of": {
+          "type": "string",
+          "description": "Only on a pooled baseline digest: the pick whose account's ordinary posts are pooled."
+        },
+        "posts": {
+          "type": "integer",
+          "description": "Only on a pooled baseline digest: the ordinary posts pooled.",
+          "minimum": 0
+        },
+        "per_post": {
+          "type": "integer",
+          "description": "Only on a pooled baseline digest: the most comments one post contributed.",
+          "minimum": 0
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "description": "How much of the post's comments the digest rests on.",
+      "required": [
+        "total",
+        "fetched",
+        "coverage",
+        "order",
+        "labels"
+      ],
+      "properties": {
+        "total": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "The platform's own comment count; null when unknown.",
+          "minimum": 0
+        },
+        "fetched": {
+          "type": "integer",
+          "description": "The comments read.",
+          "minimum": 0
+        },
+        "coverage": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "fetched / total, at most 1; null when the total is unknown.",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "order": {
+          "enum": [
+            "top",
+            "newest",
+            "relevance",
+            "page",
+            "unknown"
+          ],
+          "description": "The order the source read the comments in."
+        },
+        "span": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "The first and last comment day, as in social.post_comments/1; null when none is dated.",
+          "properties": {
+            "first": {
+              "type": "string",
+              "description": "The earliest comment day."
+            },
+            "last": {
+              "type": "string",
+              "description": "The latest comment day."
+            }
+          }
+        },
+        "source": {
+          "type": "string",
+          "description": "Where the comments came from (`dataset`, `page`, `post_record`)."
+        },
+        "unread_ages": {
+          "type": "integer",
+          "description": "Only for a saved-page read: comments whose age could not be turned into a day.",
+          "minimum": 0
+        },
+        "periods": {
+          "type": "object",
+          "description": "The comments of the first early_days after posting against the rest, in comments and people, with early_days and early_covered.",
+          "properties": {
+            "early_days": {
+              "type": "integer",
+              "description": "The days from posting that count as early.",
+              "minimum": 0
+            },
+            "early_covered": {
+              "type": "boolean",
+              "description": "True when the read reached the early window."
+            },
+            "early": {
+              "type": "object",
+              "description": "Comments and people of the early window.",
+              "properties": {
+                "comments": {
+                  "type": "integer",
+                  "description": "Comments in the window.",
+                  "minimum": 0
+                },
+                "people": {
+                  "type": "integer",
+                  "description": "People in the window.",
+                  "minimum": 0
+                }
+              }
+            },
+            "later": {
+              "type": "object",
+              "description": "Comments and people after the early window.",
+              "properties": {
+                "comments": {
+                  "type": "integer",
+                  "description": "Comments after the window.",
+                  "minimum": 0
+                },
+                "people": {
+                  "type": "integer",
+                  "description": "People after the window.",
+                  "minimum": 0
+                }
+              }
+            },
+            "undated": {
+              "type": "object",
+              "description": "Comments and people with no day.",
+              "properties": {
+                "comments": {
+                  "type": "integer",
+                  "description": "Undated comments.",
+                  "minimum": 0
+                },
+                "people": {
+                  "type": "integer",
+                  "description": "People of the undated comments.",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "ready": {
+          "type": "boolean",
+          "description": "True when the sample reaches the producer's floor (the early window was read, or enough comments and enough of the total); a ready sample may still carry early_missing."
+        },
+        "noise": {
+          "type": "object",
+          "description": "Comments read and left out of every count: `dropped`, then by reason (`duplicate`, `tags_only`, `giveaway`, `link`).",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "labels": {
+          "type": "array",
+          "description": "What a reader must be told about the sample.",
+          "items": {
+            "enum": [
+              "thin_sample",
+              "newest_only",
+              "record_sample",
+              "early_missing",
+              "ages_unread"
+            ]
+          }
+        }
+      }
+    },
+    "comments": {
+      "type": "integer",
+      "description": "The comments of the post's entry that the digest read.",
+      "minimum": 0
+    },
+    "people": {
+      "type": "integer",
+      "description": "The distinct people among the kept comments.",
+      "minimum": 0
+    },
+    "state": {
+      "enum": [
+        "mechanical",
+        "complete"
+      ],
+      "description": "`mechanical` while comments are unassigned, `complete` once an agent's grouping was imported and checked."
+    },
+    "unassigned": {
+      "type": "array",
+      "description": "The `n` of every comment no group holds yet.",
+      "items": {
+        "type": "integer"
+      }
+    },
+    "groups": {
+      "type": "array",
+      "description": "One row per intent group that holds at least one comment, in the vocabulary's order.",
+      "items": {
+        "type": "object",
+        "required": [
+          "group",
+          "comments",
+          "people",
+          "share",
+          "quotes"
+        ],
+        "properties": {
+          "group": {
+            "type": "string",
+            "description": "The wire id readers already know: the old name where the intent was renamed (`own_story`, `product_feature`, `blame_debate`)."
+          },
+          "intent": {
+            "type": "string",
+            "description": "The intent id of the producer's comment vocabulary, category neutral."
+          },
+          "label_en": {
+            "type": "string",
+            "description": "The group's English label."
+          },
+          "label_zh": {
+            "type": "string",
+            "description": "The group's Chinese label."
+          },
+          "comments": {
+            "type": "integer",
+            "description": "The comments in the group.",
+            "minimum": 0
+          },
+          "people": {
+            "type": "integer",
+            "description": "The distinct people in the group.",
+            "minimum": 0
+          },
+          "share": {
+            "type": "number",
+            "description": "The group's people over all people.",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "quotes": {
+            "type": "array",
+            "description": "At most 3 short quotes of the group's comments.",
+            "maxItems": 3,
+            "items": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          "weighted_share": {
+            "type": "number",
+            "description": "(people + likes on the group's comments) / (all people + all likes); present only when every comment has a like count and one is above 0.",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "usual_share": {
+            "type": "number",
+            "description": "The group's share under the account's ordinary posts (baseline).",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "times_usual": {
+            "type": "number",
+            "description": "share / usual_share, when enough people are behind the usual share.",
+            "minimum": 0
+          },
+          "against_usual": {
+            "enum": [
+              "above",
+              "below",
+              "usual"
+            ],
+            "description": "Whether the share stands notably above or below the usual share, by the producer's statistical floors."
+          },
+          "kinds": {
+            "type": "object",
+            "description": "Only on purchase_intent: people per purchase-ask kind (price, model, link, want, instalments).",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "periods": {
+            "type": "object",
+            "description": "The same people split by period: `early` (the first coverage.periods.early_days from posting) and `later`, each {people, share} over that period's people; undated comments are in neither.",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "people": {
+                  "type": "integer",
+                  "description": "The people of the period behind it.",
+                  "minimum": 0
+                },
+                "share": {
+                  "type": "number",
+                  "description": "Its share of the period's people.",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "worries": {
+      "type": "array",
+      "description": "The worries the comments voice.",
+      "items": {
+        "type": "object",
+        "required": [
+          "line",
+          "groups"
+        ],
+        "properties": {
+          "line": {
+            "type": "string",
+            "description": "The worry or aspiration in one sentence, worded by the agent."
+          },
+          "groups": {
+            "type": "array",
+            "description": "The group ids the line comes from.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "line_i18n": {
+            "type": "object",
+            "description": "The line in a page language (`en`, `zh`), worded by the agent.",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "people": {
+            "type": "integer",
+            "description": "The people among the comments that voice the line; absent when the file named none.",
+            "minimum": 0
+          },
+          "quotes": {
+            "type": "array",
+            "description": "At most 2, each a substring of a comment that voices the line.",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "aspirations": {
+      "type": "array",
+      "description": "The aspirations the comments voice.",
+      "items": {
+        "type": "object",
+        "required": [
+          "line",
+          "groups"
+        ],
+        "properties": {
+          "line": {
+            "type": "string",
+            "description": "The worry or aspiration in one sentence, worded by the agent."
+          },
+          "groups": {
+            "type": "array",
+            "description": "The group ids the line comes from.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "line_i18n": {
+            "type": "object",
+            "description": "The line in a page language (`en`, `zh`), worded by the agent.",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "people": {
+            "type": "integer",
+            "description": "The people among the comments that voice the line; absent when the file named none.",
+            "minimum": 0
+          },
+          "quotes": {
+            "type": "array",
+            "description": "At most 2, each a substring of a comment that voices the line.",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "signals": {
+      "type": "object",
+      "description": "What the comments carry beyond text.",
+      "properties": {
+        "missing": {
+          "type": "array",
+          "description": "The comment fields the source did not give.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "replies": {
+          "type": "integer",
+          "description": "Comments that are replies.",
+          "minimum": 0
+        },
+        "brand_answers": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Replies by the post's own account; null when unknown.",
+          "minimum": 0
+        },
+        "tagged": {
+          "type": "integer",
+          "description": "Comments that tag someone.",
+          "minimum": 0
+        }
+      }
+    },
+    "topics": {
+      "type": "array",
+      "description": "What this post's commenters talk about, in its own terms, most people first; empty until an agent's grouping with topics was imported.",
+      "items": {
+        "type": "object",
+        "required": [
+          "topic",
+          "side",
+          "comments",
+          "people",
+          "share",
+          "intents",
+          "groups",
+          "quotes"
+        ],
+        "properties": {
+          "topic": {
+            "type": "string",
+            "description": "The topic's name."
+          },
+          "side": {
+            "enum": [
+              "worry",
+              "aspiration",
+              "attribute"
+            ],
+            "description": "Whether the topic is a worry, an aspiration or a product attribute."
+          },
+          "comments": {
+            "type": "integer",
+            "description": "The comments of the topic.",
+            "minimum": 0
+          },
+          "people": {
+            "type": "integer",
+            "description": "The distinct people of the topic.",
+            "minimum": 0
+          },
+          "share": {
+            "type": "number",
+            "description": "The topic's people over all people.",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "intents": {
+            "type": "object",
+            "description": "Intent id to the topic's comments in it.",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "groups": {
+            "type": "array",
+            "description": "The groups the topic's comments are in.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "quotes": {
+            "type": "array",
+            "description": "Short quotes of the topic's comments.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "topic_i18n": {
+            "type": "object",
+            "description": "The topic in a page language, worded by the agent.",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "line": {
+            "type": "string",
+            "description": "The topic in one sentence, worded by the agent."
+          },
+          "line_i18n": {
+            "type": "object",
+            "description": "The line in a page language, worded by the agent.",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "seed": {
+            "type": "string",
+            "description": "The seed question of the producer's topic seeds the topic answers."
+          },
+          "periods": {
+            "type": "object",
+            "description": "The same people split by period: `early` (the first coverage.periods.early_days from posting) and `later`, each {people, share} over that period's people; undated comments are in neither.",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "people": {
+                  "type": "integer",
+                  "description": "The people of the period behind it.",
+                  "minimum": 0
+                },
+                "share": {
+                  "type": "number",
+                  "description": "Its share of the period's people.",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "baseline": {
+      "type": "object",
+      "description": "The same intents' shares over the account's ordinary posts, their comments pooled; present only when that digest was read and is large enough.",
+      "required": [
+        "posts",
+        "per_post",
+        "comments",
+        "people",
+        "groups"
+      ],
+      "properties": {
+        "posts": {
+          "type": "integer",
+          "description": "The ordinary posts pooled.",
+          "minimum": 0
+        },
+        "per_post": {
+          "type": "integer",
+          "description": "The most comments one post contributed.",
+          "minimum": 0
+        },
+        "comments": {
+          "type": "integer",
+          "description": "The pooled comments.",
+          "minimum": 0
+        },
+        "people": {
+          "type": "integer",
+          "description": "The pooled people.",
+          "minimum": 0
+        },
+        "thin_sample": {
+          "type": "boolean",
+          "description": "The ordinary posts' own digest is labelled thin_sample: the ratios against it are only a hint, and the reader is told."
+        },
+        "groups": {
+          "type": "object",
+          "description": "Group id to its people and share in the baseline.",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "people",
+              "share"
+            ],
+            "properties": {
+              "people": {
+                "type": "integer",
+                "description": "People of the group in the baseline.",
+                "minimum": 0
+              },
+              "share": {
+                "type": "number",
+                "description": "Share of the group in the baseline.",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "topics_tagged": {
+      "type": "integer",
+      "description": "Comments a tagging step answered; absent when the topics' comments are the batches' own lists.",
+      "minimum": 0
+    },
+    "topics_unmerged": {
+      "type": "array",
+      "description": "Batch candidate topics the merge step named in no topic.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "glosses": {
+      "type": "object",
+      "description": "{quote: {en|zh: text}}: an agent's gloss of a quote of the digest; the pack never translates.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The sentence library used by the video-creative role.",
+  "$id": "vrec.sentences-1.schema.json",
+  "title": "vrec.sentences/1",
+  "description": "The sentences of one video in which the client's own people talk to camera: the speech written down, cut into sentences, each marked usable or not, so a creative role can build new videos from sentences the client really said.",
+  "x-contract": "vrec.sentences/1",
+  "x-label": "视频里的口播句子",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "video:planned"
+  ],
+  "x-consumers": [
+    "video-creative:planned"
+  ],
+  "x-rules": [
+    "One document is one video, named by the sha256 of its file (the clips of handoff.originals/1 name the same bytes).",
+    "The exchange copy is partitioned by the video (protocol 3.5), the key that sha256: exchange/vrec.sentences/1/<producer>.<sha256>/<day>.json. The first line of the file is '# vrec.sentences/1'.",
+    "The words are the speaker's, as said: nothing is corrected, translated or added. The document names no speaker.",
+    "A sentence ends after it starts, sentences are in the order they are said, and no id is used twice.",
+    "usable false says why in `why` (a slip, cut off, noise, a claim the client has not confirmed); a reader builds only from usable sentences.",
+    "An empty sentences list means the video was listened to and holds no speech; a video that was not listened to has no document."
+  ],
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "sha256",
+    "sentences"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's own mark.",
+      "const": "vrec.sentences/1"
+    },
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written (RFC 3339).",
+      "type": "string",
+      "format": "date-time",
+      "minLength": 1
+    },
+    "sha256": {
+      "description": "The SHA-256 of the video file the sentences are from, lowercase hex.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "lang": {
+      "description": "The language spoken, a BCP 47 tag; absent when not detected or set.",
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]+)*$"
+    },
+    "sentences": {
+      "description": "The sentences in the order they are said.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "One sentence.",
+        "required": [
+          "id",
+          "start_s",
+          "end_s",
+          "text",
+          "usable"
+        ],
+        "properties": {
+          "id": {
+            "description": "The sentence's id within the video, kept when the document is written again.",
+            "type": "string",
+            "minLength": 1
+          },
+          "start_s": {
+            "description": "Where it starts, in seconds from the start of the video.",
+            "type": "number",
+            "minimum": 0
+          },
+          "end_s": {
+            "description": "Where it ends, in seconds.",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "text": {
+            "description": "The words as said.",
+            "type": "string",
+            "minLength": 1
+          },
+          "usable": {
+            "description": "Whether a new video may be built from this sentence.",
+            "type": "boolean"
+          },
+          "why": {
+            "description": "Why it may not be used, in words a person can read; written when usable is false.",
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "if": {
+          "properties": {
+            "usable": {
+              "description": "Not usable.",
+              "const": false
+            }
+          },
+          "required": [
+            "usable"
+          ]
+        },
+        "then": {
+          "required": [
+            "why"
+          ]
+        }
+      }
+    }
+  }
+}

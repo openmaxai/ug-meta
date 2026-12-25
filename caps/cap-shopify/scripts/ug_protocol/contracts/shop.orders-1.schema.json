@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Base version from skill-pack-playbook@a7e14606:contracts/shop.orders-1.schema.json (session attribution uses these order-level facts offline. The producer records tags without interpreting them). The vendored copies kit/contracts.d/shop.orders-1.schema.json in the playbook and in every old pack (shopify, meta-ads, lifecycle, measurement, ...) are byte-identical to it; the older kit copy in sdr-skill-pack and social-library-skill-pack differs only in writing x-producer/x-consumers as prose. Changes against that source, after checking shopify-skill-pack@e7ed590d:scripts/export_orders.py and scripts/_lib/shop_orders.py (the only writer) field by field: (1) `customer_key` added as an optional order key: the writer has put it on every order with a customer and meta-ads keeps it, but no schema named it; (2) `lines[].product_id` is no longer required: the writer omits it on a custom line (a line with no product, kept so the lines add up to the order), which the old schema would have refused at write time; (3) x-producer/x-consumers mapped to the new short names (lifecycle, the reader of `export sends --shop-orders`, is now measurement; meta-ads is meta) and verified in code; status draft -> agreed with x-evidence. No business threshold is in the document (D4): `status` is the shop's own (counted, cancelled, test), not a judgement.",
+  "$id": "shop.orders-1.schema.json",
+  "title": "shop.orders/1",
+  "description": "One row per order of the days the shop was read, with its landing-page tags, its money after refunds and its lines, and no person: the shop's finest grain for a pack that attributes orders to ads.",
+  "x-contract": "shop.orders/1",
+  "x-label": "店铺订单",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "pseudonymous",
+  "x-personal-fields": [
+    "orders[].customer_key"
+  ],
+  "x-producer": [
+    "amazon-store",
+    "shopify"
+  ],
+  "x-consumers": [
+    "amazon-consult",
+    "google:planned",
+    "measurement:planned",
+    "meta:planned",
+    "qianchuan:planned",
+    "tencent:planned",
+    "website:planned"
+  ],
+  "x-evidence": [
+    "shopify-skill-pack:scripts/export_orders.py:132 writes {producer, produced_at, meta {timezone, from, to, history_complete}, orders} with kit.contracts.write (mark first line) at :154",
+    "shopify-skill-pack:scripts/_lib/shop_orders.py:69 writes order_id, created_at, day, hour, status, currency, net_revenue, utm; :73 customer_key; :75 customer_order_index; country; :82-88 lines {quantity, net, product_id when the line has a product, variant_id}",
+    "meta-ads-skill-pack:scripts/_lib/shop_orders.py:48 parses the file with kit contracts.parse (mark checked); :63-66 reads order_id, created_at, day, hour, status, currency, net_revenue, customer_order_index, country, utm (utm_source, utm_content, utm_term, utm_id) and customer_key",
+    "meta-ads-skill-pack:scripts/_lib/shop_orders.py:50 reads meta.from, meta.to, meta.history_complete; :103 and :128-135 read lines[].quantity, lines[].variant_id, lines[].net",
+    "meta-ads-skill-pack:scripts/routine_run.py:211 imports the newest shop.orders*.json of <P>_SHOP_ORDERS_DIR each morning",
+    "lifecycle-skill-pack:scripts/export_sends.py:87 reads the file with kit contracts.read; :95 meta.to; scripts/_lib/life_rows.py:183 orders[].order_id, :215 status, :245 customer_order_index, :249 net_revenue"
+  ],
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    }
+  },
+  "x-rules": [
+    "An order appears once. `created_at` is the order's instant in the shop's own offset, and `day` and `hour` are the shop's calendar day and hour of that instant, so a reader never needs the zone to cut days.",
+    "`status` is counted, cancelled or test: only counted orders are sales, and a reader that counts sales counts those.",
+    "`net_revenue` is the lines' price less their discounts, less their tax when the shop's prices include tax, without shipping and without gift cards, less the refunds booked to date: it moves when a later refund is read, so a reader that keeps an older document keeps an older number.",
+    "`utm` holds every `utm_*` tag of the landing page, names lower-cased and values exactly as the shop sent them; the producer reads none of them, and an order with no tag has an empty object. The same tag name can mean different things in different months, so a reader decides what a tag means from its own evidence.",
+    "`customer_order_index` is the order's place among its customer's counted orders (1 for the first). It is present only when `meta.history_complete` is true and the order has a customer and is counted; absent means unknown, never 1.",
+    "A day is in the document only when an orders reading covers it through its end (`meta.from` to `meta.to`); a day nobody read has no rows, which is not the same as a day with no orders.",
+    "An absent optional key means unknown, never null and never an empty string.",
+    "`customer_key` is a pseudonym of the order's customer, the same within one installation's exports and unrelated across installations; it joins to nothing outside the document. A guest order has none (absent, never null). The shopify writer writes 32 lowercase hex characters, the first half of an HMAC-SHA256 of the shop's customer id under a secret of 32 random bytes made on the installation and never leaving it (shopify-skill-pack@e7ed590d:scripts/_lib/customer_key.py:1-8), so the id itself is never in a document; a reader keeps any opaque text of 1 to 64 characters without white space or `@`, and drops (never stores) anything else.",
+    "No customer id, name, email, address, phone, IP or note is in the document.",
+    "A line with no product (a custom line) has no `product_id` and is kept, so the lines still add up to the order; a gift card line is left out.",
+    "The writer's producer word is its CLI word (`shop` for the shopify pack); the file is written by the shopify pack's `export orders` into its exports folder or `--out`, and a reader takes the newest one."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "meta",
+    "orders"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document (its CLI word).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written: ISO 8601 with its zone.",
+      "$ref": "#/$defs/time"
+    },
+    "meta": {
+      "description": "What the document covers and how far its history reaches.",
+      "type": "object",
+      "required": [
+        "timezone",
+        "from",
+        "to",
+        "history_complete"
+      ],
+      "properties": {
+        "timezone": {
+          "description": "The shop's IANA time zone, in which every day and hour of the document is cut.",
+          "type": "string",
+          "minLength": 1
+        },
+        "from": {
+          "description": "The first shop day of the document, YYYY-MM-DD.",
+          "$ref": "#/$defs/date"
+        },
+        "to": {
+          "description": "The last shop day of the document, YYYY-MM-DD, a day already over.",
+          "$ref": "#/$defs/date"
+        },
+        "history_complete": {
+          "description": "True when the readings hold every order the shop ever took up to the end of `to`, so `customer_order_index` is told for every customer.",
+          "type": "boolean"
+        }
+      }
+    },
+    "orders": {
+      "description": "The orders of the days from `meta.from` to `meta.to`; empty when there are none.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "order_id",
+          "created_at",
+          "day",
+          "hour",
+          "status",
+          "currency",
+          "net_revenue",
+          "lines"
+        ],
+        "properties": {
+          "order_id": {
+            "description": "The shop's id of the order, as text.",
+            "type": "string",
+            "minLength": 1
+          },
+          "created_at": {
+            "description": "When the order was created, in the shop's own offset.",
+            "$ref": "#/$defs/time"
+          },
+          "day": {
+            "description": "The shop's calendar day of created_at, YYYY-MM-DD.",
+            "$ref": "#/$defs/date"
+          },
+          "hour": {
+            "description": "The shop's hour of created_at, 0 to 23.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23
+          },
+          "status": {
+            "description": "Whether the order is a sale, was cancelled, or is a test order.",
+            "enum": [
+              "counted",
+              "cancelled",
+              "test"
+            ]
+          },
+          "currency": {
+            "description": "ISO 4217 currency code of net_revenue and of every line's net.",
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "net_revenue": {
+            "description": "The order's revenue after the refunds booked to date, by the rule above.",
+            "type": "number"
+          },
+          "entry_product_id": {
+            "description": "The shop's id of the product whose page the ordering visit landed on, the same id as lines[].product_id. Empty text: the landing page was read and is not a product page. Absent: the landing page could not be read, or its product could not be identified (a product page whose handle the current catalog does not have: removed, or the handle changed); never empty text for that case, which would say it is no product page.",
+            "type": "string"
+          },
+          "utm": {
+            "description": "Every utm_* tag of the landing page, name to value, as the shop sent them; an empty object when there is none.",
+            "type": "object"
+          },
+          "customer_key": {
+            "description": "A pseudonymous key of the order's customer, the same customer the same key within one installation; absent for a guest order.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[^\\s@]+$"
+          },
+          "customer_order_index": {
+            "description": "The order's place among its customer's counted orders: 1 for the first; absent when unknown.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "country": {
+            "description": "The ship-to country as an ISO 3166 alpha-2 code; absent when the order has none.",
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "lines": {
+            "description": "The order's lines, gift cards left out; empty when the order has none.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "quantity",
+                "net"
+              ],
+              "properties": {
+                "product_id": {
+                  "description": "The shop's id of the line's product, as text; absent on a custom line that has no product.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "variant_id": {
+                  "description": "The shop's id of the line's variant, as text; absent when the variant is gone.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "quantity": {
+                  "description": "Units on the line before refunds.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "net": {
+                  "description": "The line's revenue after the refunds booked to date, by the same rule as net_revenue.",
+                  "type": "number"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

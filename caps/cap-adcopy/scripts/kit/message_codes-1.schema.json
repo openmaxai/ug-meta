@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "message_codes-1.schema.json",
+  "title": "kit message codes",
+  "description": "The kit's own message-code registry: kit/message_codes.json (codes shared by the base) and kit/message_codes.d/<module>.json (one per kit module, which only that module adds to or edits; it travels with the module). Each code is a stable machine name for a message the kit emits; an agent renders it in the client's language from meaning_<lang> with the params filled in. Read by kit/messages.py (read_codes) with the standard library, which also refuses what one JSON Schema cannot say: a key written twice, a code in two files. A skill pack's own registry is its TSV ([ssot].message_codes), not this.",
+  "type": "object",
+  "required": ["$schema", "codes"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"description": "The schema this file is written against: ./ from kit/message_codes.json, ../ from a fragment in message_codes.d/.", "enum": ["./message_codes-1.schema.json", "../message_codes-1.schema.json"]},
+    "codes": {
+      "description": "One entry per code, keyed by the code (lowercase snake_case).",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"pattern": "^[a-z][a-z0-9_]*$"},
+      "additionalProperties": {"$ref": "#/$defs/code"}
+    }
+  },
+  "$defs": {
+    "code": {
+      "type": "object",
+      "required": ["params", "meaning_en", "meaning_zh"],
+      "additionalProperties": false,
+      "properties": {
+        "params": {"description": "The names a msg() call of this code passes, exactly these; each {name} in a meaning is one of them.", "type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"}},
+        "meaning_en": {"description": "What the code says, in English, with {param} placeholders.", "type": "string", "minLength": 1},
+        "meaning_zh": {"description": "What the code says, in Chinese, with {param} placeholders.", "type": "string", "minLength": 1}
+      }
+    }
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.5.25. Names and first fields only: the two repos settle the fields together when the code is written.",
+  "$id": "amazon.fees-1.schema.json",
+  "title": "amazon.fees/1",
+  "description": "The marketplace's estimated fees per product at a price: referral and fulfilment.",
+  "x-contract": "amazon.fees/1",
+  "x-label": "亚马逊费用估算",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "amazon-store"
+  ],
+  "x-consumers": [
+    "amazon-consult"
+  ],
+  "x-rules": [
+    "An estimate is the marketplace's own for that price; a reader does not scale it to another price.",
+    "A product whose fees were not read has no row, never zero fees."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "market",
+    "fees"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "market": {
+      "description": "The market, an ISO 3166-1 alpha-2 country.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Z]{2}$"
+    },
+    "fees": {
+      "description": "One row per product and price.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "asin",
+          "price",
+          "referral",
+          "fulfilment",
+          "read_at"
+        ],
+        "properties": {
+          "asin": {
+            "description": "The product's ASIN.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Z0-9]{10}$"
+          },
+          "price": {
+            "description": "The price the estimate is for",
+            "type": "object",
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "properties": {
+              "amount": {
+                "description": "The amount.",
+                "type": "number",
+                "minimum": 0
+              },
+              "currency": {
+                "description": "ISO 4217.",
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z]{3}$"
+              }
+            }
+          },
+          "referral": {
+            "description": "The referral fee",
+            "type": "object",
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "properties": {
+              "amount": {
+                "description": "The amount.",
+                "type": "number",
+                "minimum": 0
+              },
+              "currency": {
+                "description": "ISO 4217.",
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z]{3}$"
+              }
+            }
+          },
+          "fulfilment": {
+            "description": "The fulfilment fee",
+            "type": "object",
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "properties": {
+              "amount": {
+                "description": "The amount.",
+                "type": "number",
+                "minimum": 0
+              },
+              "currency": {
+                "description": "ISO 4217.",
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z]{3}$"
+              }
+            }
+          },
+          "read_at": {
+            "description": "When the marketplace was asked (RFC 3339).",
+            "type": "string",
+            "minLength": 1,
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  }
+}

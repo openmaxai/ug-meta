@@ -1,0 +1,638 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "One finished creative and its media, sources, vocabulary attributes and checks. The identifier is shared with ads.creatives/1.",
+  "$id": "shelf.delivery-1.schema.json",
+  "title": "shelf.delivery/1",
+  "description": "The delivery note of one finished creative: which creative it is (one id space with ads.creatives/1), who made it, which source images it was made from, and optionally the hash of each size file delivered. A maker (a pack, a creative agent or the client) writes it once into the creative's folder; asset reads it to place the creative, to check its sources against the shelf and to hand it on in handoff.batch/1. A note with no creative says that less than was asked for, or nothing, will be delivered for a request.",
+  "x-contract": "shelf.delivery/1",
+  "x-label": "一个成品的交付单",
+  "x-status": "agreed",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "image",
+    "image-creative",
+    "image-edit",
+    "video",
+    "video-creative"
+  ],
+  "x-consumers": [
+    "amazon:planned",
+    "asset",
+    "creative-strategist",
+    "google:planned",
+    "image-creative:planned",
+    "meta",
+    "metaleads:planned",
+    "qianchuan:planned",
+    "tencent:planned",
+    "video-creative"
+  ],
+  "x-evidence": [
+    "video-creatives-skill-pack:tools/recipe_storyboard.py:1145 writes creative, maker (adcut), made_at, product, item, sources, files, recipe and the loop ids; :1165 checks it against the vendored schema",
+    "video-creatives-skill-pack:tools/video_orders.py:368 writes creative, maker, made_at, product, sources, files, order, attrs, claims",
+    "image-creatives-skill-pack:scripts/_lib/imgc_core.py:97 writes creative, maker (imgc), made_at, item, claims, sources, files[].file/sha256 plus class/rights_code/rights_params passed on",
+    "image-creatives-skill-pack:scripts/ingest_stills.py:212 checks the note against the vendored schema before writing it (:218)",
+    "image@b2ed65e5:scripts/lib/delivery.py:193-194 writes the note using the marked JSON renderer at image@b2ed65e5:scripts/lib/contracts.py:81-86",
+    "image-edit@cc78686e:scripts/lib/fit.py:387 renders the marked note via image-edit@cc78686e:scripts/lib/contracts.py:63-68 and writes it at image-edit@cc78686e:scripts/lib/fit.py:335-341",
+    "video@8283091a:scripts/videolib/shelf.py:164-165 and video@8283091a:scripts/videolib/fit.py:405-406 write notes using the marked JSON renderer at video@8283091a:scripts/videolib/contracts.py:35-49",
+    "video-creative@2974b936:scripts/exchange.py:81-92 writes not_made and stop notes through the marked JSON writer at video-creative@2974b936:scripts/exchange.py:40-49",
+    "image-creative@42065cab:scripts/flow_3_deliver/handlers.py:60-71 writes marked sources.json. image-creative@42065cab:scripts/exchange.py:84-104 writes marked shortfall notes",
+    "asset@70993c89:scripts/assetlib/shelf.py:172-181 reads sources.json with or without the shelf.delivery/1 mark line and rejects a different mark",
+    "meta@a7affb5a:scripts/creative_order/__init__.py:170-177 read_marked reads bare JSON or drops the '# shelf.delivery/1' mark line and refuses another mark; meta@a7affb5a:scripts/adrun/shelf.py:271-278 (_note) and meta@a7affb5a:scripts/creative_order/__init__.py:185 (_short) and :207 (_made) read notes through it",
+    "video-creative@7b82c8e6:scripts/video_cli.py:100-107 _read_marked reads bare JSON or drops the '# shelf.delivery/1' mark line and refuses another mark; video-creative@7b82c8e6:scripts/video_cli.py:378 (_delivered) reads the delivered note through it",
+    "creative-strategist@369ab332:scripts/exchange.py:53-63 requires the matching mark and skips bare JSON (delivery callers at creative-strategist@369ab332:scripts/exchange.py:140-156)",
+    "asset-skill-pack:scripts/_lib/shelf_core.py:505 reads creative (must equal the folder), maker, sources (sha256; empty allowed for maker person), product, class, rights_code, rights_params, order, attrs, files[].sha256/cover_sha256, item, claims",
+    "asset-skill-pack:scripts/_lib/shelf_core.py:568 reads recipe (string or object), structure_id, adaptation_id, use_id, variant",
+    "meta-ads-skill-pack:scripts/_lib/demand_status.py:22 counts a shelf.delivery/1 file in the hub's exchange folder as an answer to a request (presence only)"
+  ],
+  "x-rules": [
+    "A generated person gives no opinion and shows no result, and is nobody's voice but the brand's: `talent` ai_person with a `content_kind` that states one (ug:says in vocab/creative-attrs.jsonld), or with a `voice` other than brand, is refused from a writer and named by a reader, which keeps both words. `voice` says whose content it is, and the rule is about a generated person's content only: a real person's cloned or original voice is not refused by it. A replica the client ordered shot for shot (`verbatim_of`) is the exception: its lines and original sound are the source's own and count as the client's words.",
+    "The first line is '# shelf.delivery/1' (rule 1). A writer always writes it. A reader drops the mark when it is there and refuses another mark. A note with no mark line comes from no current writer: it is an old file or one a person wrote by hand. A reader may take it as this contract or leave it out, and no writer relies on it being read. How each reader does it is in x-evidence.",
+    "`attrs` (playbook docs/design/creative-attributes.md) is what the made creative shows, in the closed creative attributes (vocab/creative-attrs.jsonld and, for person, product_focus, shot, setting and framing, vocab/scene-words.jsonld: content_kind, voice, talent, person_style, the scene attributes person, product_focus, shot, setting and framing, motion, head, view, ground, packaging, text_position, text_backing, text_tone, audience_lens, gaze). It is optional and holds only what somebody set or looked at: a key that is absent is unknown, there is no word for unknown, null is not written and no reader fills a key in. A writer refuses an attribute or a word outside these (tools/contract_rules.py); a reader leaves it out, so it is unknown, and says so, and never stores or routes on it. The maker sets it and the shelf passes it on unchanged into handoff.batch/1. Where the note also carries `lens_id` or `gaze_flags`, `attrs.audience_lens` and `attrs.gaze` say the same (tools/contract_rules.py names a disagreement). `content_kind` (what it shows) and `voice` (whose content it is) follow docs/design/koc-creatives.md: the source's `class` is the client's folder word and no maker reads an attribute off it; `talent` says only whether the person is real, and its retired words (pro_model, creator_koc, ordinary) are refused from a writer and upgraded by a reader.",
+    "`attrs.packaging` is the one main way the picture is dressed (vocab/creative-attrs.jsonld#packaging: text laid on a photo, a callout, a sticky note, a screenshot and so on), and it is written only when the delivered picture really has it. A brief's `look.packaging` is what was asked, never what was made: a maker that cannot make it does not write it and does not put something near it under that word; the picture it was asked for is then not delivered and `not_made` says why, as for the other keys of `look`. A word of the list that imitates something real (those with ug:says: review_card, press, ai_chat, text_message, notes_app, comment_reply, statistic, case_study) is written only on a picture whose words and figures are the client's confirmed ones (`claims`). A reader takes `attrs.packaging` as what the picture shows and never fills it in from the brief. Whether the picture really has it, nothing here can check: whoever makes it, or looks at it, says.",
+    "`attrs.text_position`, `attrs.text_backing` and `attrs.text_tone` say how the words laid on a photo look on the finished picture, whatever the brief's `look` started from: the maker chose them for this photo. They have no colour code. Absent when no words are laid on a photo.",
+    "`files[].kind`, `files[].duration_s` and `files[].cover_sha256` are passed on unchanged into handoff.batch/1: a video file says kind video and its measured length, and `cover_sha256`, on a video only, names another entry of `files` (kind image) the maker chose as its cover; absent means none was chosen. A video made by a person (maker person) is delivered the same way as one a maker cut.",
+    "The shelf has three layers by role, whatever the client calls them: source (the client writes; one folder per category of source image, file names free), final (a maker writes; one folder per creative) and archive (nobody deletes; what is no longer used is moved here). Layout: <source layer>/<product>/<file> (a category folder in between where the client keeps one), <final layer>/<product>/<creative id>/<size>.<ext> with sources.json beside the size files, and <archive layer>/; asset's shelf names the source and final layers originals and finished. A size file is named by its size (for example 4x5, 9x16, 1x1, 1.91x1), never by a platform; which destination a creative is ready for is the reader's verdict, not a folder.",
+    "One id space: the creative id is the code a maker mints for the creative, a string the reader treats as opaque. Where the maker also writes ads.creatives/1 (video-creatives), the creative id is that manifest's code with its check digit (for example DEMO-0007-6), the same string in the folder name, in `creative` here, in the name the ad carries and in the report rows, so a creative never has two identities. A maker that mints no code takes the next free id from the client's registry, never its own scheme beside video-creatives'. An id is never changed and never reused; two makers never write the same id.",
+    "`creative` is the creative's folder name exactly; a reader refuses a note whose `creative` differs from the folder it is in.",
+    "A creative with several sizes is one folder and one id; ads.creatives/1 keeps its one row per exported file with a code on one row only, so a maker with images in several sizes writes the code on the row of its primary file and lists the sizes here under `files`.",
+    "A folder holds one video or picture per size. Two channel versions of one ordered creative that differ (an AI mark, a legal line, another length) are two creatives, each with its own id and note, both naming the same `creative_id` and `order_batch` and its own `channels`; versions that are identical are one creative naming all its channels.",
+    "`sources` are the SHA-256 of the source-layer images the creative was made from, lowercase, each one a file that exists on the shelf of the same product. It is the maker's declaration: a reader can check that the images exist, not that the creative was made from them. A creative's note that is not this document, has an empty `sources` without `no_shelf_source`, or is not directly in the creative's folder counts as no note, which is unknown, never cleared.",
+    "`files`, when given, lists the size files as delivered; a reader that finds a size file with another hash treats it as replaced after delivery.",
+    "`item` and `claims` are facts about the picture, declared by the maker or by a person who looked: `item` lists the items (handoff.originals/1 items[].item) the picture shows, `claims` what the picture itself states (a promotion, a date, a price; an ad's own text is adcopy's, in adcopy.proposals/1). `claims: []` means someone looked and found none, an absent `claims` means no one looked, which a reader treats as unknown, never as none; an absent `item` is unknown the same way. asset passes both on unchanged in handoff.batch/1 and judges neither.",
+    "`recipe`, `structure_id`, `adaptation_id`, `use_id` and `variant` are the maker's recipe ids, all optional and additive, passed on unchanged: the shelf judges none of them. `recipe` is a string (a video maker's recipe name) or an object (an image maker's, for example `{\"form\": \"...\"}`); `structure_id`, `adaptation_id` and `use_id` name the structure, adaptation and use of a remake_use/1 plan; `variant` is the plan's variant, an object holding `recipe` and one value per dimension. The join key to results stays the creative id.",
+    "`lens_id` and `gaze_flags` are the audience lens of user-insight's closed list (ssot/audience_lenses.tsv), optional and passed on unchanged: `lens_id` is one lens.* id the creative was made to show women buyers; `gaze_flags` lists the gaze.* ids a frame check found, sorted, and `[]` means the check ran and found none, absent means it did not run. A reader that finds an id outside the list refuses it with a coded error. The same two values are the last columns of ads.creatives/1, where `gaze_flags` is one ';'-separated text.",
+    "`class` and `rights_code` (with `rights_params`) are the source photo's class tag and rights reminder in handoff.originals/1, passed on unchanged by the maker and the shelf: a tag for reporting and rights that no reader chooses a path by; the reminder never holds anything back, a reader shows it to the person who decides.",
+    "`maker` `person` (a creative a person made, for example a hand-cut video) may leave `sources` out or empty; every other maker declares at least one source on a creative's note, or says `no_shelf_source`.",
+    "`no_shelf_source: true`, written instead of `sources`, says the maker used no file of the source layer (for example a video of drawn pictures and a voice). It is a declaration like `sources`: a maker that used such a file lists it, and never lists a file it did not use to fill the key.",
+    "`order`, when given, is the order id of handoff.orders/1 (retired) the creative fulfils, as the maker had it; the shelf passes it on and judges nothing by it.",
+    "A creative role answering an ads.demand/1 request hands each finished creative back with this note and names the request in `request_id`; whoever placed the request reads it: the ad role that asked, the client, or the Agent the client names. Whether the creative passes the ad platform's policy is checked by the role that places it or by a capability, never assumed from the note.",
+    "`brief_id`, optional: the creative.brief/1 brief the maker worked from, copied unchanged, so the creative can be judged against its brief. Absent when there was no brief.",
+    "`selling_point`, optional: the selling point the brief leads with, copied unchanged from creative.brief/1, so whoever places the ads can compare selling points without reading the brief. The maker never sets one of its own.",
+    "`not_made`, optional and only with `request_id` or `batch_id`: what of that request or batch will not be delivered, as rows of a count and why. It speaks for the whole request, so a reader takes it from the newest note of the request or batch (made_at) and never adds notes up.",
+    "`spend`, optional and only with `order_batch`: what the maker's own record of payments says that batch of the order has cost so far, one entry per spend.grant/1 grant id, every paid call of the order counted, those that gave nothing included. It speaks for the whole batch, never for the one creative: a reader takes it from the newest note of that `order_batch` (made_at), never adds the notes of one batch up, and adds batches up for a request made in several. A batch that cost money and gave no creative says it on its note with no `creative`, which then also carries `order_batch`; <key> of its partition is then made from `order_batch`, so that one batch's note never hides another's. The shelf does not pass it on into handoff.batch/1.",
+    "A request of which nothing, or less than was asked, can be made is answered by a note with no `creative`: `request_id`, `not_made` and `made_at` (a batch with no request: `batch_id` instead), no files and no sources; `maker` may be left out, the exchange folder's producer says who answers. It has no creative folder, so it goes into the exchange folder, partitioned by request (protocol 3.5): exchange/shelf.delivery/1/<producer>.<key>/<day>.json, <key> the first 12 hex digits of the SHA-256 of request_id (or batch_id) in UTF-8; on a note that carries `spend`, of order_batch. A reader shelves nothing for it.",
+    "`files[].text_on_image` is filled by whoever knows the words (the maker that set them, a reader of the picture or a person who looked) and passed on unchanged into handoff.batch/1, on the entry with the same `sha256`.",
+    "`verbatim_of` is written only on a replica the client ordered shot for shot, with `request_id` naming that order: the note says where the lines, the sound and the cut points came from.",
+    "`replaces`, optional, is on the note of the newer creative and names the older one it takes the place of; the older note and its files stay (a file is written once), and a reader stops handing the older one on.",
+    "`placeholders`, optional, lists what the creative still lacks and shows a stand-in for. A note that carries it is an internal sample: its files are never put in the shelf's final layer, handed on or uploaded to a platform, and a reader refuses to place it. The maker keeps it in a folder of its own and delivers the finished creative later, naming the sample in `replaces` only if the sample had been handed to someone.",
+    "`warnings`, optional, names each automatic check the delivered creative did not pass. The creative is still delivered: whoever places it decides, and shows the warnings to the person who decides.",
+    "`stop`, optional, names older creatives that must stop running (a claim withdrawn, a platform rejection, a person who withdrew consent). Whoever places ads stops them as soon as it reads the note, whatever its spending cap. Entries add up over every note a reader has seen and are never taken back by a later note.",
+    "A note with no creative carries `made_at`, `request_id` or `batch_id`, and `not_made` or `stop`. `batch_id` is the maker's own id of a batch no request asked for; it takes the place of `request_id` in the partition key and in 'the newest note' of `not_made`. A note that carries both ids is read by `request_id`."
+  ],
+  "$defs": {
+    "claim": {
+      "type": "object",
+      "required": [
+        "kind",
+        "text"
+      ],
+      "properties": {
+        "kind": {
+          "description": "What the picture states: promotion (a sale, an offer, a festival), date (a day or a period) or price (an amount).",
+          "enum": [
+            "promotion",
+            "date",
+            "price"
+          ]
+        },
+        "text": {
+          "description": "The claim as it is written in the picture.",
+          "type": "string",
+          "minLength": 1
+        },
+        "on": {
+          "description": "The day the claim names or holds until, YYYY-MM-DD, when it names one.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      }
+    }
+  },
+  "type": "object",
+  "properties": {
+    "creative": {
+      "description": "The creative's id: the folder name, and the maker's code (ads.creatives/1 `code`, check digit included) where the maker writes that manifest. Absent only on a note that says nothing of a request will be delivered.",
+      "type": "string",
+      "minLength": 1
+    },
+    "maker": {
+      "description": "Who made the creative, as the maker declares itself (for example video-creatives, an agent, the client).",
+      "type": "string",
+      "minLength": 1
+    },
+    "made_at": {
+      "description": "When the creative was finished: ISO 8601 with its zone.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    },
+    "product": {
+      "description": "The product the creative is for, as ads.creatives/1 `product` names it, when the maker writes that manifest.",
+      "type": "string",
+      "minLength": 1
+    },
+    "item": {
+      "description": "The items (handoff.originals/1 items[].item) the picture shows; absent when no one said, which is unknown.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "class": {
+      "description": "The class of the source photo (handoff.originals/1 originals[].class), passed on unchanged: a tag for reporting and rights; absent is the client's default kind.",
+      "type": "string",
+      "minLength": 1
+    },
+    "rights_code": {
+      "description": "The rights reminder of the source photo (handoff.originals/1 originals[].rights_code, for example kb_koc_rights_unstated), passed on unchanged; absent when it had none. It never holds anything back.",
+      "type": "string",
+      "minLength": 1
+    },
+    "rights_params": {
+      "description": "The parameters of rights_code, present with it when the code has any.",
+      "type": "object"
+    },
+    "claims": {
+      "description": "What the picture itself states, declared by the maker or a person who looked; [] means looked and none, absent means no one looked.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/claim"
+      }
+    },
+    "lens_id": {
+      "description": "The one lens.* id the creative was made to show women buyers; absent when it carries none.",
+      "type": "string",
+      "pattern": "^lens\\.[a-z0-9_]+$"
+    },
+    "gaze_flags": {
+      "description": "The gaze.* ids a frame check found, sorted; [] means the check ran and found none, absent means it did not run.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^gaze\\.[a-z0-9_]+$"
+      }
+    },
+    "attrs": {
+      "description": "What the made creative shows, in the closed creative attributes (vocab/creative-attrs.jsonld): set by the maker, optional; a key that is absent is unknown, never a default.",
+      "type": "object",
+      "properties": {
+        "content_kind": {
+          "description": "What the creative shows, one closed list for a product image and a creator's content: packshot, detail, scale, in_use (a person wears, holds or uses the product), in_scene, demo, unboxing, how_to, before_after, review or other (someone looked, and it is none of these).",
+          "type": "string",
+          "x-vocabulary": "vocab/creative-attrs.jsonld#content_kind"
+        },
+        "voice": {
+          "description": "Whose content it is: brand (the brand's own shoot or make, whoever is in it), creator (a person with her own audience) or customer (a buyer).",
+          "type": "string",
+          "x-vocabulary": "vocab/creative-attrs.jsonld#voice"
+        },
+        "talent": {
+          "description": "Whether the person shown is real or generated: real, ai_person or none (nobody is shown). pro_model, creator_koc and ordinary are retired words: a writer is refused them and a reader upgrades them (vocab/creative-attrs.jsonld, isReplacedBy).",
+          "type": "string",
+          "x-vocabulary": "vocab/creative-attrs.jsonld#talent"
+        },
+        "person_style": {
+          "description": "How the person is presented: everyday or polished.",
+          "type": "string",
+          "x-vocabulary": "vocab/creative-attrs.jsonld#person_style"
+        },
+        "person": {
+          "description": "The casting, a word of the scene field person (vocab/scene-words.jsonld).",
+          "type": "string",
+          "x-vocabulary": "vocab/scene-words.jsonld#person"
+        },
+        "product_focus": {
+          "description": "What of the product the picture is about, a word of the scene field product_focus (vocab/scene-words.jsonld).",
+          "type": "string",
+          "x-vocabulary": "vocab/scene-words.jsonld#product_focus"
+        },
+        "shot": {
+          "description": "The kind of shot, a word of the scene field shot (vocab/scene-words.jsonld).",
+          "type": "string",
+          "x-vocabulary": "vocab/scene-words.jsonld#shot"
+        },
+        "setting": {
+          "description": "The place, a word of the scene field setting (vocab/scene-words.jsonld).",
+          "type": "string",
+          "x-vocabulary": "vocab/scene-words.jsonld#setting"
+        },
+        "motion": {
+          "description": "How much the subject moves in a video: none, micro, medium or large; an image carries no motion.",
+          "type": "string",
+          "x-vocabulary": "vocab/creative-attrs.jsonld#motion"
+        },
+        "framing": {
+          "description": "How much of the person is in the picture: full_body, three_quarter, half_body or detail.",
+          "type": "string",
+          "x-vocabulary": "vocab/scene-words.jsonld#framing"
+        },
+        "head": {
+          "description": "How much of the head is in the picture: in_frame, lips_down or chin_down; absent when nobody is in it.",
+          "type": "string",
+          "x-vocabulary": "vocab/creative-attrs.jsonld#head"
+        },
+        "view": {
+          "description": "The side the product is seen from: front, side or back.",
+          "type": "string",
+          "x-vocabulary": "vocab/creative-attrs.jsonld#view"
+        },
+        "ground": {
+          "description": "What is behind the subject: as_shot, white or plain (one colour).",
+          "type": "string",
+          "x-vocabulary": "vocab/creative-attrs.jsonld#ground"
+        },
+        "packaging": {
+          "description": "How the picture is dressed, the one main layout or device on it (a word of vocab/creative-attrs.jsonld#packaging, for example text_overlay, feature_callout, post_it). What the maker made, never what was asked for: a packaging it could not make is not written here and is named in `not_made`.",
+          "type": "string",
+          "x-vocabulary": "vocab/creative-attrs.jsonld#packaging"
+        },
+        "text_position": {
+          "description": "Where the words laid on a photo stand: top, bottom or side (beside the subject). What the finished picture has, never what was asked for.",
+          "type": "string",
+          "x-vocabulary": "vocab/creative-attrs.jsonld#text_position"
+        },
+        "text_backing": {
+          "description": "What is under the words laid on a photo: none, gradient or block (a block of colour). What the finished picture has, never what was asked for.",
+          "type": "string",
+          "x-vocabulary": "vocab/creative-attrs.jsonld#text_backing"
+        },
+        "text_tone": {
+          "description": "Whether the words laid on a photo are dark or light against what is under them. What the finished picture has, never what was asked for.",
+          "type": "string",
+          "x-vocabulary": "vocab/creative-attrs.jsonld#text_tone"
+        },
+        "audience_lens": {
+          "description": "The one lens.* id of user-insight's audience lenses the creative was made to show, or none when it was made for no lens.",
+          "type": "string",
+          "pattern": "^(lens\\.[a-z0-9_]+|none)$"
+        },
+        "gaze": {
+          "description": "The gaze.* ids a frame check found, sorted; [] means the check ran and found none, absent means it did not run.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^gaze\\.[a-z0-9_]+$"
+          }
+        }
+      }
+    },
+    "recipe": {
+      "description": "The recipe the creative was made from, as the maker names it: a string (video) or an object (image, for example with `form`); passed on unchanged.",
+      "type": [
+        "string",
+        "object"
+      ]
+    },
+    "structure_id": {
+      "description": "The structure id of the remake_use/1 plan the creative follows; absent when none.",
+      "type": "string",
+      "minLength": 1
+    },
+    "adaptation_id": {
+      "description": "The adaptation id of the plan; absent when none.",
+      "type": "string",
+      "minLength": 1
+    },
+    "use_id": {
+      "description": "The use id of the plan; absent when none.",
+      "type": "string",
+      "minLength": 1
+    },
+    "variant": {
+      "description": "The plan's variant: an object with `recipe` and one value per dimension (the dimensions are the plan's own and open); passed on unchanged.",
+      "type": "object",
+      "properties": {
+        "recipe": {
+          "description": "The recipe the variant belongs to.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "order": {
+      "description": "The order id (handoff.orders/1) this creative fulfils, as the maker had it; absent when it was not made for an order.",
+      "type": "string",
+      "minLength": 1
+    },
+    "verbatim_of": {
+      "description": "A replica the client ordered shot for shot (remake.brief/1 option verbatim): the video it was remade from, by its public link, or the SHA-256 of the file the client sent. Written with request_id, the client's order.",
+      "type": "string",
+      "minLength": 1
+    },
+    "replaces": {
+      "description": "The creative id of the older delivery this one takes the place of (a revised version handed in again).",
+      "type": "string",
+      "minLength": 1
+    },
+    "request_id": {
+      "description": "The ads.demand/1 request_id this creative answers; absent when it was not made for a request.",
+      "type": "string",
+      "minLength": 1
+    },
+    "brief_id": {
+      "description": "The creative.brief/1 brief_id this creative was made from; absent when it was made without a brief.",
+      "type": "string",
+      "minLength": 1
+    },
+    "selling_point": {
+      "description": "The creative.brief/1 selling_point of the brief it was made from, copied unchanged; absent when the brief names none or there was no brief.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*$",
+      "maxLength": 64
+    },
+    "not_made": {
+      "description": "Of the request named in request_id, or of the batch named in batch_id, the creatives that will not be delivered, and why. Absent: nothing to report.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "description": "One reason.",
+        "type": "object",
+        "required": [
+          "count",
+          "reason"
+        ],
+        "properties": {
+          "count": {
+            "description": "How many creatives this reason kept from being made.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "description": "Why, in words a person can read.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "order_batch": {"description": "The creative.order/1 orders[].batch this creative was made for; absent when it was not made for such an order.", "type": "string", "minLength": 1},
+    "creative_id": {"description": "The creative.order/1 orders[].creatives[].id this creative is a version of; absent when the order listed no creatives.", "type": "string", "minLength": 1},
+    "channels": {"description": "The creative.order/1 creatives[].channel entries these files were made for. It says what was ordered, not where the creative may run.", "type": "array", "minItems": 1, "items": {"description": "One channel, as the order named it.", "type": "string", "minLength": 1}},
+    "sources": {
+      "description": "The SHA-256 of each source file the creative was made from (a photo of handoff.originals/1 `originals`, or a video of its `clips`), lowercase hex; at least one unless maker is person or `no_shelf_source` is true.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "no_shelf_source": {"description": "true: the creative was made from no file of the shelf's source layer. Written instead of `sources`, never beside a non-empty one.", "const": true},
+    "files": {
+      "description": "The size files delivered, one entry each; absent when the maker lists none.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "sha256"
+        ],
+        "properties": {
+          "file": {
+            "description": "The file's name in the creative's folder, for example 4x5.jpg.",
+            "type": "string",
+            "minLength": 1
+          },
+          "sha256": {
+            "description": "The file's SHA-256, lowercase hex.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "kind": {
+            "description": "What the file is: image or video. Absent means not stated, which a reader judges by the file's own extension as it did before the key.",
+            "enum": [
+              "image",
+              "video"
+            ]
+          },
+          "duration_s": {
+            "description": "A video's length in seconds, as measured; absent for an image or a video not measured.",
+            "type": "number",
+            "minimum": 0.1
+          },
+          "cover_sha256": {
+            "description": "On a video: the SHA-256 of another entry of files (kind image) chosen as its cover; absent when none was chosen.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "text_on_image": {
+            "description": "The words on this picture, one entry per piece of text, so a reader can check them (for example against the language a market's ads must be in). [] means someone read the picture and found none; absent means no one read it, which a reader never takes for no text. Image files only.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "text"
+              ],
+              "properties": {
+                "text": {
+                  "description": "The words as they stand on the picture.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "lang": {
+                  "description": "The language of this piece, a BCP 47 tag (for example en or zh-Hant), when the producer detected or set it; absent means not stated.",
+                  "type": "string",
+                  "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]+)*$"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "spend": {
+      "description": "What has been paid so far for the whole batch this creative was ordered in (order_batch), by grant; absent when nothing is said of it (x-rules).",
+      "type": "array",
+      "items": {
+        "description": "The payments under one grant.",
+        "type": "object",
+        "required": [
+          "grant",
+          "amount",
+          "currency",
+          "calls"
+        ],
+        "properties": {
+          "grant": {
+            "description": "The spend.grant/1 grants[].id paid under.",
+            "type": "string",
+            "minLength": 1
+          },
+          "amount": {
+            "description": "The total paid, in the currency's major unit.",
+            "type": "number",
+            "minimum": 0
+          },
+          "currency": {
+            "description": "The grant's currency, ISO 4217.",
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "calls": {
+            "description": "How many paid calls this is, retries the provider billed included.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "quote": {
+            "description": "The spend.quote/1 `quote` the payments were counted at.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "batch_id": {
+      "description": "The maker's own id of a batch no request asked for (a client's daily batch).",
+      "type": "string",
+      "minLength": 1
+    },
+    "placeholders": {
+      "description": "What is stood in for; present means an internal sample that must not be uploaded.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "ai_generated": {
+      "description": "Whether the creative is AI-generated, as its maker declares it: true it is, false it is not, absent not declared (never read as false). The producer of the final video sets it from what it was made of (voice.result/1, image.edit_result/1 ai_generated, and the `ai_sources` of creative.order/1: a file there that the creative uses makes it true) and uses it to add an on-screen AI label (and the platform declaration).",
+      "type": "boolean"
+    },
+    "warnings": {
+      "description": "Automatic checks the delivered creative did not pass.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "description": "One failed check.",
+        "type": "object",
+        "required": [
+          "check",
+          "detail"
+        ],
+        "properties": {
+          "check": {
+            "description": "The check's name, as the maker calls it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "detail": {
+            "description": "What did not pass, in words a person can read.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "stop": {
+      "description": "Older creatives that must stop running.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "description": "One creative to stop.",
+        "type": "object",
+        "required": [
+          "creative",
+          "reason"
+        ],
+        "properties": {
+          "creative": {
+            "description": "The creative's id.",
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "description": "Why, in words a person can read.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "anyOf": [
+    {
+      "description": "The note of a creative.",
+      "required": [
+        "creative"
+      ]
+    },
+    {
+      "description": "The note with no creative: what will not be delivered of request_id.",
+      "required": [
+        "made_at",
+        "not_made",
+        "request_id"
+      ]
+    },
+    {
+      "description": "The note with no creative: what will not be delivered of batch_id.",
+      "required": [
+        "made_at",
+        "not_made",
+        "batch_id"
+      ]
+    },
+    {
+      "description": "The note with no creative: what must stop of request_id.",
+      "required": [
+        "made_at",
+        "stop",
+        "request_id"
+      ]
+    },
+    {
+      "description": "The note with no creative: what must stop of batch_id.",
+      "required": [
+        "made_at",
+        "stop",
+        "batch_id"
+      ]
+    }
+  ],
+  "if": {
+    "required": [
+      "creative"
+    ]
+  },
+  "then": {
+    "required": [
+      "maker"
+    ],
+    "if": {
+      "properties": {
+        "maker": {
+          "const": "person",
+          "description": "The maker is a person."
+        }
+      },
+      "required": [
+        "maker"
+      ]
+    },
+    "else": {
+      "anyOf": [
+        {
+          "description": "At least one source hash for any maker but a person.",
+          "required": [
+            "sources"
+          ],
+          "properties": {
+            "sources": {
+              "description": "At least one source hash.",
+              "minItems": 1
+            }
+          }
+        },
+        {
+          "description": "Or the maker says it used no file of the source layer.",
+          "required": [
+            "no_shelf_source"
+          ]
+        }
+      ]
+    }
+  }
+}

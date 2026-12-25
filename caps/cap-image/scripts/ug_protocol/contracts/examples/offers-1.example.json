@@ -1,0 +1,223 @@
+# offers/1
+{
+ "as_of": "2026-11-26",
+ "currency": "USD",
+ "inactive": {
+  "expired": 1,
+  "scheduled": 1
+ },
+ "left_out": [
+  {
+   "id": "9007",
+   "reason_code": "offers_code_not_single",
+   "title": "DEMO Many Codes"
+  }
+ ],
+ "market": "US",
+ "next_event": {
+  "days_left": 3,
+  "days_to_start": 0,
+  "end": "2026-11-29",
+  "kind": "other",
+  "name": "DEMO Ship Free Week",
+  "source": "shopify price rule 9006",
+  "start": "2026-11-25",
+  "status": "running"
+ },
+ "offers": [
+  {
+   "ends": "2026-11-29",
+   "id": "9006",
+   "kind": "free_shipping",
+   "market_basis": "shop_country",
+   "markets": [
+    "US"
+   ],
+   "pulled_on": "2026-11-26",
+   "reach": "shop",
+   "source": "price_rules",
+   "starts": "2026-11-25",
+   "time": "dated",
+   "title": "DEMO Ship Free Week",
+   "who": "everyone"
+  },
+  {
+   "collections": [
+    "demo-summer"
+   ],
+   "ends": "2026-11-30",
+   "event": {
+    "end": "2026-11-30",
+    "kind": "sale",
+    "name": "DEMO Autumn Sale",
+    "start": "2026-11-23"
+   },
+   "id": "9003",
+   "items": [
+    "demo-cap",
+    "demo-tee"
+   ],
+   "kind": "pct_off_auto",
+   "market_basis": "shop_country",
+   "markets": [
+    "US"
+   ],
+   "percent": 20,
+   "pulled_on": "2026-11-26",
+   "reach": "collections",
+   "source": "price_rules",
+   "starts": "2026-11-23",
+   "time": "event",
+   "title": "DEMO Autumn Sale",
+   "who": "everyone"
+  },
+  {
+   "amount": 10,
+   "ends": "2026-12-15",
+   "id": "9004",
+   "kind": "amount_off_min_spend",
+   "market_basis": "decision",
+   "markets": "all",
+   "min_spend": 100,
+   "pulled_on": "2026-11-26",
+   "reach": "shop",
+   "source": "price_rules",
+   "starts": "2026-11-01",
+   "time": "dated",
+   "title": "DEMO Spend And Save",
+   "who": "everyone"
+  },
+  {
+   "code": "DEMOTEN",
+   "ends": "2026-12-31",
+   "id": "9002",
+   "items": [
+    "demo-hoodie"
+   ],
+   "kind": "pct_off_code",
+   "market_basis": "decision",
+   "markets": [
+    "AU",
+    "US"
+   ],
+   "percent": 10,
+   "pulled_on": "2026-11-26",
+   "reach": "items",
+   "source": "price_rules",
+   "starts": "2026-11-01",
+   "time": "dated",
+   "title": "DEMO Once Ten",
+   "who": "once_per_customer"
+  },
+  {
+   "code": "DEMOWELCOME",
+   "id": "9001",
+   "kind": "first_order_code",
+   "market_basis": "shop_country",
+   "markets": [
+    "US"
+   ],
+   "percent": 15,
+   "pulled_on": "2026-11-26",
+   "reach": "shop",
+   "source": "price_rules",
+   "starts": "2026-01-01",
+   "time": "always",
+   "title": "DEMO Welcome",
+   "who": "first_order"
+  },
+  {
+   "id": "9005",
+   "items": [
+    "demo-tee"
+   ],
+   "kind": "buy_n_save",
+   "market_basis": "shop_country",
+   "markets": [
+    "US"
+   ],
+   "n": 2,
+   "percent": 25,
+   "pulled_on": "2026-11-26",
+   "reach": "items",
+   "source": "price_rules",
+   "starts": "2026-11-01",
+   "time": "always",
+   "title": "DEMO Two Pack",
+   "who": "everyone"
+  },
+  {
+   "id": "shipping",
+   "kind": "free_shipping_over",
+   "market_basis": "delivery_profile",
+   "markets": [
+    "US"
+   ],
+   "pulled_on": "2026-11-26",
+   "reach": "shop",
+   "source": "delivery_profile",
+   "threshold": 75,
+   "time": "always",
+   "who": "everyone"
+  },
+  {
+   "days": 30,
+   "id": "returns",
+   "kind": "returns",
+   "market_basis": "refund_policy",
+   "markets": "all",
+   "pulled_on": "2026-11-26",
+   "reach": "shop",
+   "source": "refund_policy",
+   "time": "always",
+   "who": "everyone"
+  }
+ ],
+ "produced_at": "2026-11-26T15:05:00Z",
+ "producer": "shop-us",
+ "products": [
+  {
+   "available": true,
+   "item": "demo-cap",
+   "launched_on": "2026-11-18",
+   "title": "DEMO Cap"
+  },
+  {
+   "available": true,
+   "item": "demo-hoodie",
+   "launched_on": "2026-02-01",
+   "restocked_on": "2026-11-20",
+   "sold_out_times": 2,
+   "title": "DEMO Hoodie"
+  },
+  {
+   "available": false,
+   "item": "demo-parka",
+   "launched_on": "2026-03-01",
+   "preorder": {
+    "ships_on": "2026-12-15"
+   },
+   "title": "DEMO Parka"
+  },
+  {
+   "available": true,
+   "item": "demo-tee",
+   "launched_on": "2026-01-05",
+   "new_colours": [
+    {
+     "added_on": "2026-11-20",
+     "name": "Sand"
+    }
+   ],
+   "title": "DEMO Tee"
+  }
+ ],
+ "reads": {
+  "collections": "read",
+  "discount_codes": "read",
+  "policies": "read",
+  "price_rules": "read",
+  "shipping_rates": "read"
+ },
+ "timezone": "America/New_York"
+}

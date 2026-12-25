@@ -1,0 +1,59 @@
+# adcopy.review/1
+{
+  "contract": "adcopy.review/1",
+  "rows": [
+    {
+      "ad_id": "DEMO-AD-1",
+      "claim_types": [
+        "effect",
+        "body_shaping",
+        "before_after"
+      ],
+      "market": "US-en",
+      "platform": "meta",
+      "policy_topic": "mr02",
+      "read_at": "2026-12-01T08:00:00.000000+00:00",
+      "reason_code": "HEALTH_AND_WELLNESS",
+      "reason_text": "Ads must not imply results about health.",
+      "text": {
+        "headline": "DEMO lamp",
+        "primary_text": "It relieves back pain while you sit"
+      },
+      "verdict": "disapproved"
+    },
+    {
+      "ad_id": "DEMO-AD-2",
+      "claim_types": [
+        "landing_mismatch",
+        "discount",
+        "scarcity"
+      ],
+      "market": "US-en",
+      "platform": "meta",
+      "policy_topic": "mr10",
+      "read_at": "2026-12-01T08:00:00.000001+00:00",
+      "reason_code": "LOW_QUALITY",
+      "reason_text": "Limited delivery.",
+      "text": {
+        "headline": "DEMO lamp",
+        "primary_text": "Warm light for small flats"
+      },
+      "verdict": "limited"
+    },
+    {
+      "ad_id": "DEMO-AD-3",
+      "claim_types": [],
+      "market": "US-en",
+      "platform": "meta",
+      "policy_topic": null,
+      "read_at": "2026-12-02T08:00:00.000000+00:00",
+      "reason_code": "unknown",
+      "reason_text": "",
+      "text": {
+        "headline": null,
+        "primary_text": "DEMO words"
+      },
+      "verdict": "disapproved"
+    }
+  ]
+}

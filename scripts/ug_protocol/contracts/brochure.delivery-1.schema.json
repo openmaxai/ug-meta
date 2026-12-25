@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in v0.5.21 (#56). The catalog role hands the sales role the catalog it made. The name is not catalog/1, which is the shop's product list. The fields are the catalog role's (its p4_D7, p4_D9); the outbound role reads them at p3_C12.",
+  "$comment": "New in v0.5.21. The catalog role hands the sales role the catalog it made. The name is not catalog/1, which is the shop's product list. The fields are the catalog role's (its p4_D7, p4_D9); the outbound role reads them at p3_C12.",
   "$id": "brochure.delivery-1.schema.json",
   "title": "brochure.delivery/1",
   "description": "One product catalog (or datasheet) as delivered: which product, which version, the files with their hashes, and what was signed; sent again with status withdrawn when it no longer stands.",

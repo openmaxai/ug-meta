@@ -1,0 +1,21 @@
+# questions.set/1
+{
+  "producer": "geo",
+  "produced_at": "2026-12-08T09:00:00Z",
+  "version": 1,
+  "questions": [
+    {
+      "id": "q1",
+      "text": "which pump lasts longest",
+      "kind": "compare",
+      "origin": "guessed",
+      "language": "en"
+    }
+  ],
+  "brands": [
+    {
+      "brand": "Demo",
+      "ours": true
+    }
+  ]
+}

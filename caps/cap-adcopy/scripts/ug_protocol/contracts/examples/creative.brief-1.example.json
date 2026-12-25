@@ -1,0 +1,72 @@
+# creative.brief/1
+{
+  "producer": "creative-strategist",
+  "produced_at": "2026-12-15T09:00:00+08:00",
+  "briefs": [
+    {
+      "brief_id": "b-2026w51-01",
+      "request_id": "req-0007",
+      "maker": "video-creative",
+      "product": "SKU-104",
+      "audience": "People who cook in a small kitchen",
+      "claims": [
+        {
+          "text": "Folds flat to 4 cm",
+          "source": "offering/1 line folding-rack"
+        }
+      ],
+      "selling_point": "folds-flat",
+      "opening": "A crowded counter is cleared in one move",
+      "visual_form": "Hand demo, one take",
+      "look": {
+        "view": "front",
+        "ground": "plain",
+        "ground_colour": "#EDE6DA",
+        "packaging": "feature_callout",
+        "text_position": "top",
+        "text_backing": "none",
+        "text_tone": "dark"
+      },
+      "references": [
+        {
+          "url": "https://www.facebook.com/ads/library/?id=1234567890",
+          "learn": "Shows the problem before the product"
+        }
+      ],
+      "do_not_copy": [
+        "the voice-over wording",
+        "the presenter"
+      ],
+      "tries": "Open on the problem instead of the product",
+      "win_when": "The ordering role's verdict on it is a win",
+      "recipe": {
+        "contract": "recipe/2",
+        "form_id": "form-1a2b3c4d"
+      }
+    },
+    {
+      "brief_id": "b-2026w51-02",
+      "request_id": "req-0008",
+      "maker": "image-creative",
+      "product": "SKU-104",
+      "audience": "Shops that sell kitchen goods",
+      "claims": [
+        {
+          "text": "Folds flat to 4 cm",
+          "source": "offering/1 line folding-rack"
+        }
+      ],
+      "selling_point": "folds-flat",
+      "words": {
+        "title": "Flach gefaltet nur 4 cm",
+        "language": "de"
+      },
+      "opening": "The rack standing folded beside a drawer",
+      "visual_form": "The product in an empty kitchen",
+      "references": [],
+      "do_not_copy": [],
+      "tries": "The size said in the headline",
+      "win_when": "The ordering role's verdict on it is a win"
+    }
+  ]
+}

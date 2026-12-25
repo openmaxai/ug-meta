@@ -1,0 +1,443 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The public organic post library. posted_time can carry the time of day given by the source, and vs_usual can express comparison with the account’s usual posts.",
+  "$id": "posts.library-1.schema.json",
+  "title": "posts.library/1",
+  "description": "Other accounts' public organic posts, as a person saved them from the platform's public pages while logged out or as a service read those pages (x-rules): the source's post id, the account, the caption as published, the permanent link, the days the pack saw it. Only brand and creator accounts a person confirmed, and, for an account with a real person on camera, only after the client confirmed it may be tracked. social-lib-instagram writes it from what it read, competitor-research for the LinkedIn company pages and YouTube channels it reads; the creative strategist, the competitive analyst and the two recipe packs read it. It collects; it never analyses, and it researches no person.",
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "metric": {
+      "type": "object",
+      "required": [
+        "name",
+        "published_as",
+        "read_on"
+      ],
+      "properties": {
+        "name": {
+          "description": "What the source calls the number (impressions, spend, reach, likes, ctr_label).",
+          "type": "string",
+          "minLength": 1
+        },
+        "published_as": {
+          "description": "The figure exactly as the source wrote it, a band or a label included.",
+          "type": "string",
+          "minLength": 1
+        },
+        "lower": {
+          "description": "The lower end of a band the source published, as a number.",
+          "type": "number",
+          "minimum": 0
+        },
+        "upper": {
+          "description": "The upper end of a band the source published, as a number.",
+          "type": "number",
+          "minimum": 0
+        },
+        "value": {
+          "description": "A single figure the source published, as a number.",
+          "type": "number",
+          "minimum": 0
+        },
+        "unit": {
+          "description": "The unit the source states: count, percent, or an ISO 4217 currency code.",
+          "type": "string",
+          "minLength": 1
+        },
+        "read_on": {
+          "description": "The day the figure was read, YYYY-MM-DD.",
+          "$ref": "#/$defs/date"
+        }
+      }
+    },
+    "media": {
+      "type": "object",
+      "required": [
+        "kind",
+        "sha256"
+      ],
+      "properties": {
+        "kind": {
+          "description": "What the file is.",
+          "type": "string",
+          "enum": [
+            "image",
+            "video",
+            "thumbnail",
+            "other"
+          ]
+        },
+        "sha256": {
+          "description": "The sha256 of the bytes as downloaded; the kept file is never altered; where it is, see `path`.",
+          "$ref": "#/$defs/sha256"
+        },
+        "path": {
+          "description": "Where this file is on this host: an absolute path, written by the pack that kept it; the layout under it is the pack's own. A reader checks the file's sha256 against `sha256` before using it. Absent means the file is not reachable from this document: a reader does not guess a folder and does not look for the sha256 under the pack's directories.",
+          "type": "string",
+          "pattern": "^/"
+        },
+        "bytes": {
+          "description": "The file's size in bytes.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "mime": {
+          "description": "The media type the source declared.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "x-contract": "posts.library/1",
+  "x-label": "别家账号的公开帖子",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "competitor-research:planned",
+    "social-lib-instagram"
+  ],
+  "x-consumers": [
+    "competitive-analyst:planned",
+    "creative-strategist",
+    "image-recipes:planned",
+    "video-recipes:planned"
+  ],
+  "x-rules": [
+    "Rows come from public pages a person saved while logged out (`person_drop`; a file saved while logged in is refused whole), from the official Business Discovery API (`instagram_business_discovery`: the client's own professional account asks for another business or creator account's posts, counts as the API returned them), one chosen reel at a time, from a person's own signed-in browser (`instagram_reel`: its rows say `layer: login`, and its counts are what that page showed on that day), and, as a fallback, from a paid scraping service that read the public profile (`brightdata_instagram`: posts as the service returns them, pictures and reels, with a reel's length and who posted it; plays are not always returned). competitor-research's rows are the posts of LinkedIn company pages and YouTube channels, read by a paid service from the public pages; `source` names the service.",
+    "The words are as published: never rewritten, translated or completed; a caption the source cut short stays cut and says so (text_truncated).",
+    "A post is the source's own id inside one source and one market; a post_id the person did not have is made from the post's public link, the same each time.",
+    "Every row says its source, the day it was read and its public permanent link (post_url); a row without them is refused, and a number without its read_on is refused.",
+    "A metric is present only where the source itself showed it. Absent means unknown, never 0. Views are not sales: a consumer says 'people watched', never 'it sold'.",
+    "A post_url is kept without its query string and fragment: a query can carry a person's or a campaign's identifier. A YouTube video's id stands in the query of its usual link, so its post_url is `https://youtu.be/<id>`, or `https://www.youtube.com/shorts/<id>` for a short.",
+    "A reader takes the posts of the `medium`s it can work with and leaves the rest. A post's files are fetched by the pack that wrote the document, never by another platform's.",
+    "Only the account's own public posts: no comment, no follower, no viewer, no profile of a person is in the contract. The rows are a reference record, not content to reuse.",
+    "Only accounts a person confirmed as a brand or a creator are kept; a private person's account, an account nobody confirmed and an account with a real person on camera whose tracking the client has not confirmed are dropped and counted in coverage by reason code (private_person, not_confirmed, not_on_list, person_not_confirmed, declined, retired).",
+    "first_seen and last_seen are the pack's own observations, not what the source says: what the source says is posted_at. times_seen counts the reads that showed the post, never views.",
+    "The rows are a sample of what a person saved on the days they looked, never a census: a post not seen is not a post not made.",
+    "`metrics` named likes, comments and plays are the three figures a reader compares. Plays are often not shown: a post whose source showed none has no plays figure, never a plays of 0.",
+    "`vs_usual` says what the post is next to the account's own usual: `metric` is the figure compared (the name of an entry in metrics, for example plays or likes; a reader never compares a play count with a like count), `usual_value` is the account's usual of that figure, `usual_posts` is how many of the account's posts it was worked out from, and `percent` is the post's figure as a percent of `usual_value` (100 is the usual). It is written only when all four are known.",
+    "`unread_accounts` lists accounts of the confirmed list that a read could not read, with the reason: `post_budget_short` (the read's post budget ran out first), `account_private`, `account_renamed` (the account's name changed and the old one shows nothing), `account_gone` (the account is deleted or closed), `service_error` (the paid service returned an error) and `no_posts_returned` (the service returned no post and said nothing about why). `reason` is free text: a reader that meets another reason shows it as written. A reader does not take a missing account for an account that posted nothing.",
+    "`accounts_without_posts` and `unread_accounts` are two answers: the first was read and is silent, the second is not known. An account is in one of them at most, `accounts_without_posts` comes with `posted_since`, and an account the service returned nothing for without saying why is unread (`no_posts_returned`).",
+    "A LinkedIn post has no plays figure: the page shows none, so it is absent, never null and never 0. On LinkedIn and YouTube `account` is the handle in lower case, without @, as in the key of social.accounts/1. The number of comments is a metric; who commented is not in the contract."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "posts",
+    "coverage"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document (its CLI word).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written: ISO 8601 with its zone.",
+      "$ref": "#/$defs/time"
+    },
+    "posts": {
+      "description": "The posts seen; empty when none was looked for.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "post_id",
+          "source",
+          "medium",
+          "account",
+          "market",
+          "format",
+          "post_url",
+          "first_seen",
+          "last_seen",
+          "times_seen"
+        ],
+        "properties": {
+          "post_id": {
+            "description": "The source's own id of the post (the platform's, when the person saved it), else one the pack made from the post's public link; unique inside its source and market.",
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "description": "The pack's id of the route the row came from (a row of its sources table).",
+            "type": "string",
+            "minLength": 1
+          },
+          "medium": {
+            "description": "The platform the post is on: instagram, tiktok, douyin, wechat_channels, linkedin, youtube ...",
+            "type": "string",
+            "minLength": 1
+          },
+          "account": {
+            "description": "The account's name as the source published it (the handle or the display name the page shows).",
+            "type": "string",
+            "minLength": 1
+          },
+          "account_id": {
+            "description": "The source's own public id of the account, as published; never the id of the account that read it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "account_kind": {
+            "description": "What a person confirmed the account is: a brand or a creator. A private person's account is never kept, and an account with a real person on camera is kept only after the client confirmed it may be tracked.",
+            "type": "string",
+            "enum": [
+              "brand",
+              "creator"
+            ]
+          },
+          "role": {
+            "description": "What a person decided the advertiser is to the client.",
+            "type": "string",
+            "enum": [
+              "own",
+              "competitor",
+              "benchmark",
+              "unclear"
+            ]
+          },
+          "market": {
+            "description": "The market the post was read for (the hub's market word, or an ISO 3166 alpha-2 code).",
+            "type": "string",
+            "minLength": 1
+          },
+          "language": {
+            "description": "The language of the caption, an ISO 639-1 code, when the source or the text makes it plain.",
+            "type": "string",
+            "pattern": "^[a-z]{2}$"
+          },
+          "format": {
+            "description": "The shape of the post.",
+            "type": "string",
+            "enum": [
+              "video",
+              "image",
+              "carousel",
+              "text",
+              "live",
+              "other"
+            ]
+          },
+          "caption": {
+            "description": "The caption as published.",
+            "type": "string",
+            "minLength": 1
+          },
+          "text_truncated": {
+            "description": "True when the source cut the caption short.",
+            "type": "boolean"
+          },
+          "post_url": {
+            "description": "The post's public permanent link, without query string and fragment.",
+            "type": "string",
+            "pattern": "^https?://[^?#\\s]+$"
+          },
+          "posted_at": {
+            "description": "The day the source says the post was made, when it says so.",
+            "$ref": "#/$defs/date"
+          },
+          "posted_time": {
+            "description": "The time of day the source says the post was made, with its zone, when it says so; posted_at is the day alone.",
+            "$ref": "#/$defs/time"
+          },
+          "duration_s": {
+            "description": "The video's length in seconds, when the source returned it.",
+            "type": "number",
+            "minimum": 0
+          },
+          "posted_by": {
+            "description": "Whether the account itself made the post (account) or another account did and this account is a co-author of it (other_account); absent when the source did not say. No handle of another account is kept.",
+            "type": "string",
+            "enum": [
+              "account",
+              "other_account"
+            ]
+          },
+          "collab": {
+            "description": "True when the source lists co-authors of the post (a collaboration post); false when it lists none; absent when the source did not say.",
+            "type": "boolean"
+          },
+          "paid_partnership": {
+            "description": "True when the post is marked as a paid partnership, as the source published it.",
+            "type": "boolean"
+          },
+          "first_seen": {
+            "description": "The day the pack first read the post, YYYY-MM-DD.",
+            "$ref": "#/$defs/date"
+          },
+          "last_seen": {
+            "description": "The day the pack last read the post, YYYY-MM-DD.",
+            "$ref": "#/$defs/date"
+          },
+          "times_seen": {
+            "description": "How many reads showed the post (a saved page is one read); never views.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "metrics": {
+            "description": "Numbers the source itself showed for this post (views, likes), as written, with the day they were read; absent means the source showed none, never 0.",
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/metric"
+            }
+          },
+          "vs_usual": {
+            "description": "How the post's figure compares with the account's usual; absent when it was not worked out.",
+            "type": "object",
+            "required": [
+              "metric",
+              "percent",
+              "usual_value",
+              "usual_posts"
+            ],
+            "properties": {
+              "metric": {
+                "description": "The figure compared, the name of an entry in metrics (for example plays or likes).",
+                "type": "string",
+                "minLength": 1
+              },
+              "percent": {
+                "description": "The post's figure as a percent of usual_value; 100 is the usual.",
+                "type": "number",
+                "minimum": 0
+              },
+              "usual_value": {
+                "description": "The account's usual of that figure, a number.",
+                "type": "number",
+                "minimum": 0
+              },
+              "usual_posts": {
+                "description": "How many of the account's posts usual_value was worked out from.",
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "media": {
+            "description": "Files kept for this post by sha256; absent means no bytes were kept.",
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/media"
+            }
+          },
+          "same_as": {
+            "description": "Keys 'source/post_id' of rows that look like the same post; a hint, never a merge.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 3
+            }
+          },
+          "layer": {
+            "description": "Which layer read the row: `login` when a person's signed-in browser was read inside an attended window (design page 11, R3), so its numbers are not public numbers; absent means the public layer (a public page, a public file or a person's saved page).",
+            "type": "string",
+            "enum": [
+              "public",
+              "login"
+            ]
+          }
+        }
+      }
+    },
+    "coverage": {
+      "description": "What each read looked at, so a list never overstates itself: one entry per read, that is per source, market and day.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "source",
+          "market",
+          "read_on",
+          "accounts_looked",
+          "posts_kept"
+        ],
+        "properties": {
+          "source": {
+            "description": "The route's id.",
+            "type": "string",
+            "minLength": 1
+          },
+          "market": {
+            "description": "The market looked at.",
+            "type": "string",
+            "minLength": 1
+          },
+          "read_on": {
+            "description": "The day of the read, YYYY-MM-DD.",
+            "$ref": "#/$defs/date"
+          },
+          "accounts_looked": {
+            "description": "How many accounts of the confirmed list the read showed a post of.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "posts_kept": {
+            "description": "How many posts the read kept.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "dropped": {
+            "description": "Posts the read dropped, as a count per reason code; an absent reason is 0.",
+            "type": "object"
+          },
+          "not_covered": {
+            "description": "In words: what the source does not show, so a reader does not take silence for absence.",
+            "type": "string",
+            "minLength": 1
+          },
+          "unread_accounts": {
+            "description": "Accounts of the confirmed list that this read could not read, and why.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "account",
+                "reason"
+              ],
+              "properties": {
+                "account": {
+                  "description": "The account's name as the list has it.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "reason": {
+                  "description": "Why it was not read: post_budget_short, account_private, account_renamed, account_gone, service_error (the service returned an error) or no_posts_returned (the service returned no post and no reason). Free text, not an enumeration.",
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "posted_since": {
+            "description": "The first day of the window the read asked for: posts older than it were not looked for. Absent when the read asked for no window.",
+            "$ref": "#/$defs/date"
+          },
+          "accounts_without_posts": {
+            "description": "Accounts of the confirmed list that were read and had posted nothing since `posted_since`, by the name the list has. Absent means the read does not say.",
+            "type": "array",
+            "items": {
+              "description": "One account.",
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}

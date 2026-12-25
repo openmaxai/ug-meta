@@ -1,0 +1,32 @@
+# 能力包 asset（素材架与交接）：协议第 12 节的包声明和收/交清单。
+# provides / accepts 只列有岗位流程步骤调用的合约（schema 的 x-producer / x-consumers 不带 :planned；P4、P5、P14）；改清单先改底座的 schema。
+# 检查：协议包 ug-protocol 的 contract_check.py（README「检查」）。
+
+# 打版本标签时，CI 把这个版本发到私有仓 zylos-ug/cap-asset，主机从那里 `zylos add` / `zylos upgrade`（引擎的 engines.release）。
+[publish]
+github = true
+org = "zylos-ug"
+token_var = "ZYLOS_UG_PUBLISH_TOKEN"   # 组 CI 变量的名字，不是值
+
+[contracts]
+kind = "capability"
+short = "asset"
+provides = ["handoff.batch/1", "handoff.coverage/1", "handoff.inputs/1", "handoff.originals/1"]
+accepts = ["ads.demand/1", "channels/1", "handoff.needs/1", "offering/1", "shelf.delivery/1"]
+
+[pull.folder]
+env = []
+
+[pull.shelf]
+env = []
+
+[pull.shop]
+env = []
+
+# 本包的 GitHub 发布地址。这份文件随包发到客户主机，不写内网地址。
+[feedback]
+repo = "https://github.com/zylos-ug/cap-asset"
+
+# 引擎固定会发的文件（scripts/、host.json、SKILL.md 等）之外，还要发哪些。引擎 v0.11.0 起没有这一段就不给打包。
+[release]
+ship = ["README.md", "params/"]

@@ -1,0 +1,101 @@
+{
+  "$comment": "协议 §2.5（v0.5.0，C9）：ug: 扩展只放引用。这里逐个列出每个标准里允许的 ug 元素、每个元素允许的属性、标准元素上允许的 ug: 属性，以及每个属性的值语法。不在这里的 ug 属性 = C9 失败；值不合它的语法 = C9 失败；ug 元素有正文 = C9 失败。生意数值（数、时长、阈值、钱、百分比）只住 params/*.params-1.schema.json（§12.5），这里只许写它的参数名（语法 param / params，检查器验名字在本包的 params schema 里）。例外只有一种：节点的显示名 zh（语法 label，v0.5.3）——SCXML 没有放名字的标准位置，名字是名字、不是业务内容（同 BPMN 的 name）；说明、问句、理由仍不收，写 XML 注释或 DMN description。改这张表是协议仓库的一次独立改动；形状由 ug_extensions-1.schema.json 定义，agent-flow/engine 的可移植性检查读它（0.6.0 起；tools/business_check.py 删了）。",
+  "x-contract": "ug.extensions/1",
+  "grammars": {
+    "id": {"pattern": "^(?:-|—|[A-Za-z_@*][A-Za-z0-9_.:@*-]*)$", "zh": "一个 id：节点、步骤、迁移、事实、闸、事件、区、决策键……；不以数字开头，没有空格；- 或 — 表示没有"},
+    "ids": {"pattern": "^[A-Za-z_@*][A-Za-z0-9_.:@*-]*(?:(?:\\||,\\s?|\\s|>)[A-Za-z_@*][A-Za-z0-9_.:@*-]*)*$", "zh": "几个 id，用 | 、逗号、空格或 >（先后）连"},
+    "ordinal": {"pattern": "^[0-9]+$", "zh": "文档里的位置（行序、状态号、线索的排序），不是数量；只许 row、n、rank 三个属性用"},
+    "ruling": {"pattern": "^(?:R\\+|[A-Z][A-Za-z0-9.-]*|#[0-9]+(?:-[0-9]+)*)(?:\\|(?:[A-Z][A-Za-z0-9.-]*|#[0-9]+(?:-[0-9]+)*))*$", "zh": "裁决 id 或别名（R<n>、Q10、旧号 #583-8；C2 验查得到）；正文不进来（C5）"},
+    "issue": {"pattern": "^(?:(?:[a-z0-9][a-z0-9_./-]*)?#[0-9]+|https://[^\\s]+)$", "zh": "议题引用：#n、ug/hq#n 或 https:// 地址"},
+    "contract": {"pattern": "^[a-z][a-z0-9_-]*(?:\\.[a-z][a-z0-9_-]*)*@[1-9][0-9]*$", "zh": "合约引用 <合约名>@<大版本>（§12.6）"},
+    "capability": {"pattern": "^[a-z][a-z0-9-]*$", "zh": "能力短名（contracts/packs.yaml；P8 验它是能力）"},
+    "tool": {"pattern": "^[a-z][a-z0-9_]*$", "zh": "核心的工具名（mcp-server 的 tools.json；写法由 P33 查，在不在由评审核对；§12.6、§12.22）"},
+    "param": {"pattern": "^[a-z][a-z0-9_]*$", "zh": "参数名：必须是本包 params/*.params-1.schema.json 的一个属性（或 params/<能力>.yaml 覆盖的一个键）；值只住那里（§12.5）"},
+    "params": {"pattern": "^[a-z][a-z0-9_]*(?:(?:,\\s?|\\|)[a-z][a-z0-9_]*)*$", "zh": "几个参数名，用逗号或 | 连；每一个都要在 params schema 里"},
+    "verb": {"pattern": "^(?:-|[a-z][a-z0-9_-]*(?: [a-z][a-z0-9_-]*)?)$", "zh": "包的命令（compute build、claims refresh），至多两个小写词；- 表示没有"},
+    "argv": {"pattern": "^(?:--?[a-z][a-z0-9_-]*\\*?|\\{[a-z_]+\\}|[a-z][a-z0-9_-]*\\*?)(?:(?: |\\|)(?:--?[a-z][a-z0-9_-]*\\*?|\\{[a-z_]+\\}|[a-z][a-z0-9_-]*\\*?))*$", "zh": "命令行参数的样子：--选项、{占位}、子命令，空格或 | 连；不写值"},
+    "path": {"pattern": "^[A-Za-z0-9_.{}/-]+\\.tsv$", "zh": "generated/ 下平表的相对路径"},
+    "columns": {"pattern": "^[a-z_][a-z0-9_]*(?:=[a-z_][a-z0-9_]*)?(?: [a-z_][a-z0-9_]*(?:=[a-z_][a-z0-9_]*)?)*$", "zh": "平表的列名，空格连；一列可写 列=来源（§2.4）"},
+    "fork": {"pattern": "^fork-[0-9]{2}$", "zh": "分叉清单条目 fork-<两位序号>"},
+    "date": {"pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "zh": "日期 YYYY-MM-DD（流程状态是哪天定的；不是生意日期）"},
+    "person": {"pattern": "^[^\\s0-9<>=&|%$]{1,20}$", "zh": "一个人或角色的称呼，不带数字、空格"},
+    "label": {"pattern": "^(?=.{1,40}$)[^\\s\\d<>=&|%‰$€¥£+*/^×÷？?。！!；;]+(?: [^\\s\\d<>=&|%‰$€¥£+*/^×÷？?。！!；;]+)*$", "zh": "节点的显示名（区、状态、闸、事件、线索来源、判断节点的短中文名；v0.5.3）：一行、至多 40 字、词之间至多一个空格；不带数字、运算符（< > = & | + * / ^）、钱或百分号、句读（？ ? 。 ！ ! ； ;）——名字不是数、条件、问句或说明"}
+  },
+  "attributes": {
+    "scxml": {
+      "scxml": {"ug:of": {"enum": ["region"]}},
+      "state": {
+        "ug:of": {"enum": ["region", "level", "root"]},
+        "ug:n": ["ordinal", "id"],
+        "ug:row": "ordinal",
+        "ug:region": "id",
+        "ug:from": "ids",
+        "ug:reads": "ids",
+        "ug:phase": "id",
+        "ug:sop": "id",
+        "ug:wallet": "id",
+        "ug:cmmn": "id",
+        "ug:limit": "param",
+        "ug:zh": "label"
+      },
+      "transition": {
+        "ug:id": "id",
+        "ug:kind": {"enum": ["move", "act", "ignore", "refuse"]},
+        "ug:row": "ordinal",
+        "ug:region": "id",
+        "ug:trigger": "id",
+        "ug:act": "id",
+        "ug:cmmn": "id",
+        "ug:rule": "id",
+        "ug:from": "ids",
+        "ug:to": "ids"
+      },
+      "data": {
+        "ug:kind": "id",
+        "ug:domain": "ids",
+        "ug:scope": "id",
+        "ug:region": "id",
+        "ug:derives": "ids",
+        "ug:row": "ordinal",
+        "ug:default": "param"
+      }
+    },
+    "bpmn": {},
+    "dmn": {
+      "rule": {"ug:row": "ordinal"}
+    }
+  },
+  "elements": {
+    "scxml": {
+      "flat": {"kind": "id", "columns": "columns", "path": "path", "each": "path", "regions": "ids"},
+      "region": {"region": "id", "under": "id", "delegate": "id", "subject": "id", "reader": "verb", "row": "ordinal", "zh": "label"},
+      "event": {"event": "id", "region": "id", "source": "id", "row": "ordinal", "zh": "label"},
+      "action": {"verb": "verb", "id": "id", "region": "id", "args": "argv", "writes": "id", "gates": "ids", "clears": "ids", "via": ["verb", "id"], "row": "ordinal"},
+      "clue": {"source": "id", "id": "id", "fact": "id", "expires_days": "param", "reader": "verb", "region": "id", "row": "ordinal"},
+      "clue-source": {"source": "id", "rank": "ordinal", "assumed": {"enum": ["yes", "no"]}, "row": "ordinal", "zh": "label"},
+      "gate": {"id": "id", "gate": "id", "reason": "id", "code": "id", "source": "id", "row": "ordinal", "zh": "label"},
+      "question": {"node": "id", "level": "id", "constants": "params", "reread": [{"enum": ["daily", "weekly", "gap"]}, "param"], "kit": {"enum": ["both", "kit", "pack"]}, "region": "id", "row": "ordinal", "zh": "label"},
+      "routine": {"id": "id", "routine": "id", "action": "id", "kind": "id", "verb": "verb", "home": {"enum": ["transition", "event", "decision"]}, "at": "ids", "plan": "id", "owner": "issue", "gates": "ids", "region": "id", "row": "ordinal"},
+      "start": {"source": "id", "event": "id", "raised_by": "verb", "verb": "verb", "args": "argv", "region": "id", "row": "ordinal"},
+      "reopens": {"ref": "id"}
+    },
+    "bpmn": {
+      "node": {"ref": "id"},
+      "ruling": {"ref": "ruling"},
+      "decision": {"ref": "id"},
+      "gate": {"ref": "id"},
+      "capability": {"ref": "capability", "contract": "contract", "mode": {"enum": ["read", "run", "apply", "library"]}},
+      "core": {"tool": "tool"},
+      "pending": {"reason": [{"enum": ["依据待定"]}, "issue"]},
+      "fact": {"key": "id"},
+      "fork": {"ref": "fork"},
+      "status": {"value": {"enum": ["草稿", "已确认", "approved"]}, "by": "person", "date": "date"}
+    },
+    "dmn": {
+      "ruling": {"ref": "ruling"},
+      "flat": {"kind": "id", "columns": "columns", "path": "path", "each": "path", "regions": "ids"},
+      "table": {"kind": "id", "keys": "ids", "facts": "ids"},
+      "expect": {"level": "id", "rule": "id", "object": "id", "attribute": "id", "op": {"enum": ["eq", "ne", "absent", "present"]}, "value": "id", "row": "ordinal"}
+    }
+  }
+}

@@ -1,0 +1,30 @@
+# lifecycle.orders/1
+{
+  "meta": {
+    "from": "2026-11-10",
+    "lookback_days": 30,
+    "reported_window": "5 days after an email open or click",
+    "timezone": "Asia/Demo",
+    "to": "2026-11-10",
+    "tool": "klaviyo"
+  },
+  "orders": [
+    {
+      "hours_since_received": 20.5,
+      "last_received_channel": "email",
+      "last_received_message_id": "DEMO-M1",
+      "order_id": "9001",
+      "placed_at": "2026-11-10T21:30:00+08:00",
+      "received_30d": 3,
+      "reported_channel": "email",
+      "reported_message_id": "DEMO-M1"
+    },
+    {
+      "order_id": "9002",
+      "placed_at": "2026-11-10T23:05:00+08:00",
+      "received_30d": 0
+    }
+  ],
+  "produced_at": "2026-11-18T07:00:00+08:00",
+  "producer": "measurement"
+}

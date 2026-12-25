@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in protocol v0.5.78 (ug/base/protocol#129, ruling R19): video-creative's p3_C3 checks a whole batch for reused shots by calling the video capability's core tool shot_reuse, because no contract carried it. This pair takes that tool's own input and output (ug/capabilities/aigc/video@68a7a03:tools.json) and adds what a file between two packs needs: the mark, who wrote it, when, and a check id the answer repeats. Draft: neither side has the code yet.",
+  "$comment": "New in protocol v0.5.78: video-creative's p3_C3 checks a whole batch for reused shots by calling the video capability's core tool shot_reuse, because no contract carried it. This pair takes that tool's own input and output (ug/capabilities/aigc/video@68a7a03:tools.json) and adds what a file between two packs needs: the mark, who wrote it, when, and a check id the answer repeats. Draft: neither side has the code yet.",
   "$id": "video.reuse_order-1.schema.json",
   "title": "video.reuse_order/1",
   "description": "What a creative role asks before it orders a batch: whether the batch reuses too many shots, among its own films and against delivered ones. The shot keys of every film, the delivered films to compare against, and the client's cap.",

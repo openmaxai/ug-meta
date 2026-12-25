@@ -1,0 +1,281 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Product facts and claims available as inputs to creative work.",
+  "$id": "handoff.inputs-1.schema.json",
+  "title": "handoff.inputs/1",
+  "description": "What a creative or a text is made from, per product: selling points, words never to use, brand tone, scene of use and certifications, each with where it came from and whether the client confirmed it. asset writes it from its decisions table (`asset export inputs`, the record part of `asset compute inputs --json`); makers, copy and ad roles read it, and a creative can carry a selling point of it as a tag.",
+  "x-contract": "handoff.inputs/1",
+  "x-label": "做创意和文案的原料（按商品）",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "asset"
+  ],
+  "x-consumers": [
+    "adcopy:planned",
+    "image-creative:planned",
+    "image:planned",
+    "meta:planned",
+    "video-creative:planned",
+    "video:planned"
+  ],
+  "x-evidence": [
+    "asset@70993c89:scripts/assetlib/inputs.py:89-97 builds contract, client, items and rows",
+    "asset@70993c89:scripts/assetlib/inputs.py:113-114 exports through exchange.write. asset@70993c89:scripts/assetlib/exchange.py:43-48 writes the mark line before the JSON",
+    "meta@69ecc8b4:skill-pack.toml:16, video@8283091a:skill-pack.toml:10 and video-creative@2974b936:skill-pack.toml:17 do not declare this input"
+  ],
+  "x-rules": [
+    "A row is one value of one input of one item: {item_id, input, value, source, status, asked_on, evidence, pending}. item_id is null in what is asked once per client (never_words, brand_tone). A product with several selling points has several rows.",
+    "source says whose words they are: client (the client's own answer), shop (the shop's own description), reviews (buyers' reviews or user insight, the document named in evidence), agent (the agent's draft from what it saw). evidence says what the value was drawn from.",
+    "status: confirmed (a person confirmed the client's answer), agent_assumed (used at once, not confirmed; pending true when the client has answered and a person has not confirmed it yet), client_says_none (the client said there is nothing: one row, value null, never asked again).",
+    "A reader may use an agent_assumed value at once: nothing waits for the confirmation. A reader that names a claim a law or a platform wants proof for judges it by its own evidence rule; this record is not that proof.",
+    "never_words is a list of words not to use, never words to use.",
+    "An input with nothing recorded is an entry with status missing and no row. certification appears only where the pack's industry table asks for it, or where something is recorded.",
+    "A selling point is identified by its words: a reader that tags a creative with it keeps the words as written.",
+    "Transport today: asset's `export handoff.inputs/1` writes `# handoff.inputs/1` on the first line, followed by the JSON record. All six consumers are planned. No reader was found on the inspected main branches of meta, video or video-creative. Reader behavior in adcopy, image and image-creative is unverified.",
+    "The record has no producer and no produced_at key today; a reader that needs when it was made takes it from the exchange file's day or the import record."
+  ],
+  "$defs": {
+    "day": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "description": "A day, YYYY-MM-DD."
+    },
+    "value": {
+      "type": "object",
+      "required": [
+        "value",
+        "source",
+        "evidence"
+      ],
+      "properties": {
+        "value": {
+          "description": "The value as written: one line of at most 200 characters with no space around it (a selling point, a word never to use, a tone, a scene, a certification).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "source": {
+          "description": "Whose words the value is: client (the client's own answer), shop (the shop's own description), reviews (buyers' reviews or user insight, named in evidence) or agent (the agent's draft from what it saw).",
+          "type": "string",
+          "enum": [
+            "client",
+            "shop",
+            "reviews",
+            "agent"
+          ]
+        },
+        "evidence": {
+          "description": "What the value was drawn from (a page, a review, the channel the client answered on), or null when nobody said.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "description": "One value of an input with where it came from."
+    },
+    "entry": {
+      "type": "object",
+      "required": [
+        "status",
+        "pending",
+        "values",
+        "asked_on"
+      ],
+      "properties": {
+        "status": {
+          "description": "confirmed (a person confirmed the client's answer), agent_assumed (in force at once, not confirmed), client_says_none (the client said there is nothing; never asked again) or missing (nothing recorded yet).",
+          "type": "string",
+          "enum": [
+            "confirmed",
+            "agent_assumed",
+            "client_says_none",
+            "missing"
+          ]
+        },
+        "pending": {
+          "description": "True when the client has answered and a person has not confirmed the answer yet.",
+          "type": "boolean"
+        },
+        "values": {
+          "description": "The values in force, at most 20; empty for client_says_none and missing.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/value"
+          }
+        },
+        "asked_on": {
+          "description": "The day the input was last in the batched ask sent to the client, YYYY-MM-DD, or null when it never was.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "description": "One input of one item (or of the client) as it stands now, the form `compute inputs` reads it in."
+    },
+    "row": {
+      "type": "object",
+      "required": [
+        "item_id",
+        "input",
+        "value",
+        "source",
+        "status",
+        "asked_on",
+        "evidence",
+        "pending"
+      ],
+      "properties": {
+        "item_id": {
+          "description": "The producer's id of the item (the same item_id as handoff.originals/1 items[].item_id), or null for what is asked once per client (never_words, brand_tone).",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "input": {
+          "description": "Which input the row is a value of.",
+          "type": "string",
+          "enum": [
+            "selling_point",
+            "never_words",
+            "brand_tone",
+            "target_scene",
+            "certification"
+          ]
+        },
+        "value": {
+          "description": "The value as written, or null on the one row of a client_says_none input.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "source": {
+          "description": "Whose words the value is: client (the client's own answer), shop (the shop's own description), reviews (buyers' reviews or user insight, named in evidence) or agent (the agent's draft from what it saw).",
+          "type": "string",
+          "enum": [
+            "client",
+            "shop",
+            "reviews",
+            "agent"
+          ]
+        },
+        "status": {
+          "description": "The input's status (as entry.status, never missing: a missing input has no row).",
+          "type": "string",
+          "enum": [
+            "confirmed",
+            "agent_assumed",
+            "client_says_none"
+          ]
+        },
+        "asked_on": {
+          "description": "The day the input was last asked, YYYY-MM-DD, or null.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence": {
+          "description": "What the value was drawn from, or null.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pending": {
+          "description": "True when a client's answer waits for a person's confirmation.",
+          "type": "boolean"
+        }
+      },
+      "description": "One value of one input of one item, flattened: what a reader that wants a table reads."
+    }
+  },
+  "type": "object",
+  "required": [
+    "contract",
+    "client",
+    "items",
+    "rows"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's own mark, handoff.inputs/1, repeated inside the document.",
+      "type": "string",
+      "enum": [
+        "handoff.inputs/1"
+      ]
+    },
+    "client": {
+      "description": "The inputs asked once per client, by input name (never_words, brand_tone, and any other client-level input of asset's class registry).",
+      "type": "object",
+      "properties": {
+        "never_words": {
+          "$ref": "#/$defs/entry"
+        },
+        "brand_tone": {
+          "$ref": "#/$defs/entry"
+        }
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/entry"
+      }
+    },
+    "items": {
+      "description": "One entry per item the producer knows, with its per-item inputs.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "item_id",
+          "name",
+          "inputs"
+        ],
+        "properties": {
+          "item_id": {
+            "description": "The producer's id of the item (handoff.originals/1 items[].item_id).",
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "description": "The item's name in the client's words, as the asks show it.",
+            "type": "string"
+          },
+          "inputs": {
+            "description": "The item's inputs by input name (selling_point, target_scene, certification, and any other item-level input of asset's class registry); certification only where the industry table asks for it or something is recorded.",
+            "type": "object",
+            "properties": {
+              "selling_point": {
+                "$ref": "#/$defs/entry"
+              },
+              "target_scene": {
+                "$ref": "#/$defs/entry"
+              },
+              "certification": {
+                "$ref": "#/$defs/entry"
+              }
+            },
+            "additionalProperties": {
+              "$ref": "#/$defs/entry"
+            }
+          }
+        }
+      }
+    },
+    "rows": {
+      "description": "Every value of every input as one flat row; the same facts as client and items, for a reader that wants a table.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/row"
+      }
+    }
+  }
+}

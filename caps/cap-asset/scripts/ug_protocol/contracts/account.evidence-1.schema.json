@@ -1,0 +1,321 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Retired under protocol 12.2. The last writer was removed at measurement-skill-pack@180a3582. There are no current producers or consumers.",
+  "$id": "account.evidence-1.schema.json",
+  "title": "account.evidence/1",
+  "description": "Retired: no pack writes or reads it. The evidence events one account's state machine takes, as measurement derives them from the shop's new customers per day: the baseline closed with enough volume, a review due, and the review's verdict against the baseline. measurement writes one file a day when there is an event; the meta-ads account machine reads it for the baseline (S2) and the review (S5).",
+  "x-contract": "account.evidence/1",
+  "x-status": "retired",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [],
+  "x-consumers": [],
+  "x-rules": [
+    "The first line is '# account.evidence/1'; the document repeats it as `contract` (a reader accepts a file whose mark is only the `contract` key, as the retired system-1 writer made it, and requires `contract` either way). The file is `exchange/account.evidence/1/<producer>/<day>.json` (protocol 3.5: `<producer>` a packs.yaml short name, or during the transition a system-1 CLI word), written once a day and only when the day has an event.",
+    "Feeds: the account machine's baseline state (S2), whose exit evidence is `baseline_closed`, and its review state (S5), whose trigger is `review_due:N` and whose evidence is `review_read:N`.",
+    "An event's id carries its period; a reader that took an id never takes it twice. `baseline_closed` is repeated every day, with the same id, until the reader has it. Only the current period's events are in a file.",
+    "`waiting` lists what is not an event yet and why (the baseline has not run its days, or too few new customers); a waiting entry is never a verdict and a reader never turns one into an event.",
+    "D4: `review_read:N` carries the result window per day over the baseline window per day (`ratio`, with its 95% interval `low`..`high`) and no verdict; the role decides keep, adjust or restrategy against its own thresholds. The events `review_keep`, `review_adjust`, `review_restrategy`, the field `clear` and the thresholds `review_keep_ratio` and `review_restrategy_ratio` are deprecated: a base producer never writes them, and a reader that meets them reads only the facts (ratio, low, high, window).",
+    "`evidence_level` is observational: new customers read against their own noise, never an experiment and never an increment. `start_state` pending means the baseline start is a fact no person has confirmed yet, and the events stand on it until one does.",
+    "No customer and no customer id is in the file: counts and ratios only.",
+    "A later version only adds fields."
+  ],
+  "$defs": {
+    "day": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    },
+    "window": {
+      "type": "object",
+      "required": [
+        "from",
+        "to",
+        "days",
+        "covered",
+        "new",
+        "per_day",
+        "se"
+      ],
+      "properties": {
+        "from": {
+          "description": "First day of the window, YYYY-MM-DD.",
+          "$ref": "#/$defs/day"
+        },
+        "to": {
+          "description": "Last day of the window, YYYY-MM-DD.",
+          "$ref": "#/$defs/day"
+        },
+        "days": {
+          "description": "Days in the window.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "covered": {
+          "description": "Days of the window the shop's file has a row for; a day with no row counts 0.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "new": {
+          "description": "New customers over the window, summed over the markets asked.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "per_day": {
+          "description": "New customers per day over the window.",
+          "type": "number",
+          "minimum": 0
+        },
+        "se": {
+          "description": "The standard error of that per-day mean.",
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "event": {
+      "type": "object",
+      "required": [
+        "id",
+        "event"
+      ],
+      "properties": {
+        "id": {
+          "description": "The event's id, with its period after a colon for a review (review_due:2, review_read:2), so a reader that saw one never takes it twice.",
+          "type": "string",
+          "pattern": "^(baseline_closed|review_(due|read|keep|adjust|restrategy):[0-9]+)$"
+        },
+        "event": {
+          "description": "The event's name: baseline_closed, review_due or review_read (review_keep, review_adjust and review_restrategy are deprecated verdicts, D4).",
+          "enum": [
+            "baseline_closed",
+            "review_due",
+            "review_read",
+            "review_keep",
+            "review_adjust",
+            "review_restrategy"
+          ]
+        },
+        "period": {
+          "description": "The review period, 1 for the first one after the baseline closed; absent on baseline_closed.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "closed_on": {
+          "description": "The day the baseline closed (the day after its last day), YYYY-MM-DD; on baseline_closed only.",
+          "$ref": "#/$defs/day"
+        },
+        "window": {
+          "description": "The window the event is read from: the baseline's own on baseline_closed, the period's result window on a review.",
+          "$ref": "#/$defs/window"
+        },
+        "ratio": {
+          "description": "The result per day over the baseline per day, on review_read (and on a deprecated verdict).",
+          "type": "number",
+          "minimum": 0
+        },
+        "low": {
+          "description": "The lower end of the ratio's 95% interval, on review_read.",
+          "type": "number",
+          "minimum": 0
+        },
+        "high": {
+          "description": "The upper end of the ratio's 95% interval, on review_read.",
+          "type": "number",
+          "minimum": 0
+        },
+        "clear": {
+          "description": "Deprecated (D4): true when the whole interval lies on one side of the role's keep and restrategy thresholds; a role computes this itself.",
+          "type": "boolean"
+        }
+      }
+    },
+    "waiting": {
+      "type": "object",
+      "required": [
+        "id",
+        "why"
+      ],
+      "properties": {
+        "id": {
+          "description": "The id of the event that is not there yet (baseline_closed, verdict_waiting:2).",
+          "type": "string",
+          "minLength": 1
+        },
+        "why": {
+          "description": "Why it waits: window_running (the baseline has not run its days) or volume_short (too few new customers to close or to judge).",
+          "type": "string",
+          "minLength": 1
+        },
+        "need": {
+          "description": "The new customers it needs.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "have": {
+          "description": "The new customers it has so far; null before the window has run.",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "period": {
+          "description": "The review period it waits for, on a verdict_waiting.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "start": {
+          "description": "The baseline's start day, on a waiting baseline_closed.",
+          "$ref": "#/$defs/day"
+        },
+        "ends": {
+          "description": "The day the running baseline window ends, on window_running.",
+          "$ref": "#/$defs/day"
+        },
+        "covered": {
+          "description": "Days of the window the file covers, on volume_short.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "days": {
+          "description": "Days in the window, on volume_short.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "thresholds": {
+      "type": "object",
+      "required": [
+        "baseline_days",
+        "baseline_max_days",
+        "baseline_min_new",
+        "baseline_cover_min_pct",
+        "review_every_days",
+        "review_min_new"
+      ],
+      "properties": {
+        "baseline_days": {
+          "description": "Length of the baseline window in days.",
+          "type": "number",
+          "minimum": 1
+        },
+        "baseline_max_days": {
+          "description": "The longest the baseline window may grow before it stays open for good.",
+          "type": "number",
+          "minimum": 1
+        },
+        "baseline_min_new": {
+          "description": "New customers the baseline window must hold to close.",
+          "type": "number",
+          "minimum": 0
+        },
+        "baseline_cover_min_pct": {
+          "description": "Percent of the baseline window's days the file must cover to close.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "review_every_days": {
+          "description": "Days between two reviews, and the length of a review's result window.",
+          "type": "number",
+          "minimum": 1
+        },
+        "review_keep_ratio": {
+          "description": "Deprecated (D4): the role's ratio at or above which a review was a keep.",
+          "type": "number",
+          "minimum": 0
+        },
+        "review_restrategy_ratio": {
+          "description": "Deprecated (D4): the role's ratio below which a review was a restrategy.",
+          "type": "number",
+          "minimum": 0
+        },
+        "review_min_new": {
+          "description": "New customers a result window must hold for a verdict to be made.",
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "day",
+    "baseline_start",
+    "start_state",
+    "market",
+    "evidence_level",
+    "events",
+    "waiting"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract the file is, account.evidence/1.",
+      "enum": [
+        "account.evidence/1"
+      ]
+    },
+    "producer": {
+      "description": "The writing pack's cli word, for example meas.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was made: ISO 8601 with its zone.",
+      "$ref": "#/$defs/time"
+    },
+    "day": {
+      "description": "The day the events are read as of, YYYY-MM-DD; also the file's name.",
+      "$ref": "#/$defs/day"
+    },
+    "baseline_start": {
+      "description": "The first day of the baseline window, YYYY-MM-DD.",
+      "$ref": "#/$defs/day"
+    },
+    "start_state": {
+      "description": "Where the start day came from: given (a flag), confirmed (a confirmed fact) or pending (a fact nobody has confirmed).",
+      "enum": [
+        "given",
+        "confirmed",
+        "pending"
+      ]
+    },
+    "market": {
+      "description": "The market the new customers are counted over: a ship-to country code, or all.",
+      "type": "string",
+      "minLength": 1
+    },
+    "evidence_level": {
+      "description": "What kind of evidence this is; observational is the only one.",
+      "enum": [
+        "observational"
+      ]
+    },
+    "events": {
+      "description": "The events of the day, in the order the account machine takes them; not empty in a file that is written.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/event"
+      },
+      "minItems": 1
+    },
+    "waiting": {
+      "description": "What is not an event yet and why.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/waiting"
+      }
+    },
+    "thresholds": {
+      "description": "The evidence parameters in force when the events were made (when a baseline closes, how often a review is read, how many new customers it needs).",
+      "$ref": "#/$defs/thresholds"
+    }
+  }
+}

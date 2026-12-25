@@ -1,0 +1,320 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.8.37: for processes 6 of the role inbound, before any code; draft. v0.8.38: read and written by the code of inbound 0.2.0 and of leads 0.3.0 or company-research 0.1.0, so their `:planned` is gone. v0.8.39: `trial`, for process 5 (p5_A4), where old leads are scored with a new version before anyone approves it; `approved_on` is required without it. v0.8.42: optional `intents`, `sites` and a table's `factors` (graded items, no points).",
+  "$id": "scoring.rules-1.schema.json",
+  "title": "scoring.rules/1",
+  "description": "One product's scoring rules: what is taken for each intent, the classes of site the product suits, what each of the four tables requires and weighs, and the version.",
+  "x-contract": "scoring.rules/1",
+  "x-label": "打分表",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "inbound"
+  ],
+  "x-consumers": [
+    "leads"
+  ],
+  "x-rules": [
+    "One file for one product: the directory is partitioned by `product`. What is written here is in force, approved by the client or under the role's own calibration rule (process 5), unless `trial` is true.",
+    "All four tables are present, each once; a table nobody has given requirements for has `defined` false and empty lists.",
+    "A requirement's `id` is used once in the file.",
+    "For a table without `factors` the reader works out conclusion and score from the answers to these requirements and adds no rule of its own; a table with `factors` is judged by the server's module, and the reader works out nothing.",
+    "A file with `trial` true has no `approved_on`. The reader scores with it, keeps nothing of the result and marks its lead.verdict/1 `trial`; the tables in force stay in force.",
+    "An intent not in `intents` has no way to be scored; `take` false says it is not taken. A taken intent names its tables, each with `defined` true. A file without `intents` says nothing about intent.",
+    "A table with `factors` has `bonuses` []: how a factor is banded and what a band is worth is the server's (protocol 12.22), never in this file."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "product",
+    "version",
+    "tables"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "product": {
+      "description": "The product's key.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "version": {
+      "description": "The version of these tables; a change is a new one.",
+      "type": "string",
+      "minLength": 1
+    },
+    "approved_on": {
+      "description": "The day the client approved it.",
+      "type": "string",
+      "minLength": 1,
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "trial": {
+      "description": "A version being tried on old leads, not yet in force.",
+      "type": "boolean",
+      "const": true
+    },
+    "intents": {
+      "description": "What is done with each intent.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "intent",
+          "take",
+          "from"
+        ],
+        "properties": {
+          "intent": {
+            "description": "`distribute`: wants to be an agent or distributor; `own_use`: buys for its own use; `partner`: wants to work together; `selling`: is selling to us; `unrelated`: neither.",
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "distribute",
+              "own_use",
+              "partner",
+              "selling",
+              "unrelated"
+            ]
+          },
+          "take": {
+            "description": "False: leads of this intent are not taken.",
+            "type": "boolean"
+          },
+          "tables": {
+            "description": "The tables it is scored with; more than one when the company's size chooses.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "distributor",
+                "channel_partner",
+                "key_account",
+                "end_customer"
+              ]
+            }
+          },
+          "from": {
+            "description": "`sales`: sales said it; `ours`: the role set it until sales says.",
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "sales",
+              "ours"
+            ]
+          }
+        }
+      }
+    },
+    "sites": {
+      "description": "The classes of site the product suits or does not.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "fits",
+          "from"
+        ],
+        "properties": {
+          "id": {
+            "description": "The class's id, kept across versions.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "name": {
+            "description": "The class in plain words.",
+            "type": "string",
+            "minLength": 1
+          },
+          "fits": {
+            "description": "Whether the product can be used there.",
+            "type": "boolean"
+          },
+          "cleaned_by": {
+            "description": "Who looks after the cleaning there.",
+            "type": "string",
+            "minLength": 1
+          },
+          "from": {
+            "description": "`sales`: sales said it; `ours`: the role set it until sales says.",
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "sales",
+              "ours"
+            ]
+          }
+        }
+      }
+    },
+    "tables": {
+      "description": "The four tables.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "defined",
+          "musts",
+          "bonuses"
+        ],
+        "properties": {
+          "kind": {
+            "description": "Which table.",
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "distributor",
+              "channel_partner",
+              "key_account",
+              "end_customer"
+            ]
+          },
+          "defined": {
+            "description": "False when there is no requirement yet.",
+            "type": "boolean"
+          },
+          "musts": {
+            "description": "What must be satisfied.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "text",
+                "from"
+              ],
+              "properties": {
+                "id": {
+                  "description": "The requirement's id, kept across versions.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[a-z0-9_]+$"
+                },
+                "text": {
+                  "description": "The requirement in plain words.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "from": {
+                  "description": "`sales`: sales said it; `ours`: the role set it until sales says.",
+                  "type": "string",
+                  "minLength": 1,
+                  "enum": [
+                    "sales",
+                    "ours"
+                  ]
+                }
+              }
+            }
+          },
+          "bonuses": {
+            "description": "What earns points.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "text",
+                "from",
+                "points"
+              ],
+              "properties": {
+                "id": {
+                  "description": "The requirement's id, kept across versions.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[a-z0-9_]+$"
+                },
+                "text": {
+                  "description": "The requirement in plain words.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "from": {
+                  "description": "`sales`: sales said it; `ours`: the role set it until sales says.",
+                  "type": "string",
+                  "minLength": 1,
+                  "enum": [
+                    "sales",
+                    "ours"
+                  ]
+                },
+                "points": {
+                  "description": "The points.",
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              }
+            }
+          },
+          "factors": {
+            "description": "What is graded, and so what has to be looked up.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "text",
+                "from"
+              ],
+              "properties": {
+                "id": {
+                  "description": "The item's id, kept across versions.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[a-z0-9_]+$"
+                },
+                "text": {
+                  "description": "The item in plain words.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "from": {
+                  "description": "`sales`: sales said it; `ours`: the role set it until sales says.",
+                  "type": "string",
+                  "minLength": 1,
+                  "enum": [
+                    "sales",
+                    "ours"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "minItems": 4,
+      "maxItems": 4
+    }
+  },
+  "anyOf": [
+    {
+      "required": [
+        "approved_on"
+      ]
+    },
+    {
+      "required": [
+        "trial"
+      ]
+    }
+  ]
+}

@@ -9,10 +9,10 @@
  "x-format": "json",
  "x-status": "draft",
  "x-producer": [
-  "video-recipes:planned"
+  "video-recipes"
  ],
  "x-consumers": [
-  "creative-strategist:planned"
+  "creative-strategist"
  ],
  "x-personal-data": "none",
  "x-rules": [

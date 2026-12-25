@@ -1,17 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in protocol v0.5.71 (ug/base/protocol#121; the owner's decision of 2026-12-10: the generating capabilities of the old video pack are split into video, image, voice and gpu, a role orders from each, and money goes only through spend.grant/1); no earlier schema. The other half of spend.grant/1: before a role grants, it must know the unit price, and spend.grant/1 x-rules 3 refuses an unknown one. The video-creative role already needs it: processes/8-order.bpmn p8_H1 estimates a batch with the unit price the making capability reports, and its ruling R38 counts a price nobody confirmed as over the cap. One shape for every capability that pays. v0.5.78 (ug/base/protocol#129): video-creative's code reads this document today (p8_H1's estimate), so its side loses :planned.",
+  "$comment": "A capability publishes the observed pricing and supported billing units of its providers, so a caller can estimate a cost and choose what to approve.",
   "$id": "spend.quote-1.schema.json",
   "title": "spend.quote/1",
-  "description": "The paid providers (an API model, or a machine to rent) a capability can call on this installation, each with the unit price it pays and where that price comes from, and optionally what an order it holds would cost: what a role needs to estimate a batch and to write spend.grant/1.",
+  "description": "The paid providers (API models) a capability can call on this installation, each with the unit price it pays and where that price comes from, and optionally what an order it holds would cost: what a role needs to estimate a batch and to write spend.grant/1.",
   "x-contract": "spend.quote/1",
   "x-label": "付费供应商报价",
   "x-status": "draft",
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
-    "gpu:planned",
-    "image:planned",
+    "image",
     "video",
     "voice:planned"
   ],
@@ -22,10 +21,9 @@
   "x-rules": [
     "One document lists every provider the capability can call on this installation that day; a provider not listed is not callable. The capability writes a new document when a price, a provider or its availability changes, and at least once a day while any order of it is open.",
     "`quote` names the document: orders and results refer to it. Before valid_from or from valid_until on, no price of it is confirmed. Units of a per-character price are counted as `counting` says, so an estimate and a bill count the same way.",
-    "A price is confirmed exactly when unit_amount is present with its price_source and checked_at. A provider with no unit_amount is listed so a person can see it, but no paid call is made to it (spend.grant/1 x-rules 3) and a role counts its estimate as unconfirmed. A provider with on_lease true is the one exception: it runs on a rented machine, a call costs nothing by itself, and the money is the machine's (gpu.order/1).",
-    "Transition (the owner, 2026-12-10): until the product team's unified API publishes its prices, the prices read off autodl count as confirmed when they carry unit_amount and price_source. When the unified prices are out, they replace these and the autodl rows go.",
+    "A price is confirmed exactly when unit_amount is present with its price_source and checked_at. A provider with no unit_amount is listed so a person can see it, but no paid call is made to it (spend.grant/1 x-rules 3) and a role counts its estimate as unconfirmed.",
     "unit_amount is per `unit` in `currency`; it is what the capability counts against a grant for one unit, so a grant's cap.unit_amount is compared with unit_amount times the units of one call. When the provider bills failed or blocked calls, `billed_on_failure` is true and the capability counts them too.",
-    "`id` is the capability's name for one provider and model or one machine type (for example minimax-speech-02-hd, autodl-rtx4090); orders name providers by it, and it keeps its meaning: a different model or a different billing is a new id.",
+    "`id` is the capability's name for one provider and model (for example minimax-speech-02-hd); orders name providers by it, and it keeps its meaning: a different model or a different billing is a new id.",
     "`estimates` are the capability's own estimate of orders it holds, expected retries counted in; a role may use them or compute its own. An estimate is no grant and no promise.",
     "The first line of the file is `# spend.quote/1`; each producer writes into exchange/spend.quote/1/<producer>/ (protocol 3.5)."
   ],
@@ -67,7 +65,7 @@
       "description": "The providers callable on this installation; empty when none is (no credential set).",
       "type": "array",
       "items": {
-        "description": "One provider and model, or one machine type.",
+        "description": "One provider and model.",
         "type": "object",
         "required": [
           "id",
@@ -84,7 +82,7 @@
             "maxLength": 80
           },
           "work": {
-            "description": "What one call makes, in the capability's words (for example tts, voice_clone, text_to_image, image_to_video, gpu_rental).",
+            "description": "What one call makes, in the capability's words (for example tts, voice_clone, text_to_image, image_to_video).",
             "type": "string",
             "minLength": 1
           },
@@ -122,11 +120,11 @@
             "type": "boolean"
           },
           "on_lease": {
-            "description": "True when the provider runs on a rented machine and a call costs nothing by itself (x-rules); absent means false.",
+            "description": "Not used since v0.9.9 (no machine is rented any more); a new quote leaves it out. Was: true when the provider runs on a rented machine and a call costs nothing by itself; absent means false.",
             "type": "boolean"
           },
           "traits": {
-            "description": "Craft facts a role or another capability may choose by, in the capability's words (for example stock_voices_zh, vram_24gb, voice_clone), sorted.",
+            "description": "Craft facts a role or another capability may choose by, in the capability's words (for example stock_voices_zh, voice_clone), sorted.",
             "type": "array",
             "items": {
               "description": "One trait.",
@@ -196,7 +194,7 @@
             "minimum": 0
           },
           "amount": {
-            "description": "units times the provider's unit_amount; 0 for an on_lease provider.",
+            "description": "units times the provider's unit_amount.",
             "type": "number",
             "minimum": 0
           },
@@ -205,7 +203,7 @@
             "$ref": "#/$defs/currency"
           },
           "machine_seconds": {
-            "description": "For an on_lease provider: how long the work is expected to hold a rented machine, in seconds.",
+            "description": "Not used since v0.9.9 (no machine is rented any more); a new quote leaves it out. Was: for an on_lease provider, how long the work is expected to hold a rented machine, in seconds.",
             "type": "number",
             "minimum": 0
           }
@@ -227,5 +225,8 @@
       "description": "Until when they hold, that moment excluded; absent means until a newer quote.",
       "$ref": "#/$defs/time"
     }
-  }
+  },
+  "x-evidence": [
+    "ug/capabilities/aigc/image:scripts/lib/orders.py:187 writes the quote into the exchange folder (export spend.quote/1)"
+  ]
 }

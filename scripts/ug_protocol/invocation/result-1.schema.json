@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "result-1.schema.json",
  "title": "invocation.result/1",
- "$comment": "v0.5.0 (#18 item 1, note 479078 item 6): the one document a pack verb of the protocol prints on stdout under --json, for export, import, pull, apply and doctor (protocol 12.9). The failure half is the old kit's output contract (playbook kit/contract.py: {error, next, code, params}, exit 2 for a named refusal, 1 for anything else) with ok and verb added, so a caller branches on one key. Only the keywords of protocol 12.2; a reader ignores a key it does not know (a verb may add its own keys).",
+ "$comment": "v0.5.0: the one document a pack verb of the protocol prints on stdout under --json, for export, import, pull, apply and doctor (protocol 12.9). The failure half is the old kit's output contract (playbook kit/contract.py: {error, next, code, params}, exit 2 for a named refusal, 1 for anything else) with ok and verb added, so a caller branches on one key. Only the keywords of protocol 12.2; a reader ignores a key it does not know (a verb may add its own keys).",
  "description": "What one run of export, import, pull, apply, doctor or a verb of the pack's own says, success or failure, as one JSON document on stdout; nothing else is printed on stdout.",
  "type": "object",
  "required": [
@@ -218,7 +218,7 @@
    "minLength": 1
   },
   "plan_sha256": {
-   "description": "apply: sha256 of the plan file the role approved; a real write is confirmed with --approved <this sha256> and nothing else (R22).",
+   "description": "apply: sha256 of the plan file the role approved; a real write is confirmed with --approved <this sha256> and nothing else.",
    "type": "string",
    "pattern": "^[0-9a-f]{64}$"
   },
@@ -229,6 +229,11 @@
   "replayed": {
    "description": "apply: true when this plan_id had already been applied and the earlier result is returned without writing again.",
    "type": "boolean"
+  },
+  "limit": {
+   "description": "apply: the `--limit <n>` of the call, on a contract that may be written in several calls (12.9); absent when the call had none. Only with it may a success leave changes `skipped`.",
+   "type": "integer",
+   "minimum": 1
   },
   "changes": {
    "description": "apply: one entry per change of the plan, in plan order; a partial success lists every one, never a summary.",
@@ -247,7 +252,7 @@
       "minLength": 1
      },
      "status": {
-      "description": "would_apply: dry run, would be written; applied: written and read back equal; stale: the current value is not the one the plan carries, not written; failed: the write did not happen; unverified: written but the read-back does not match, the external system may have changed; skipped: not tried because an earlier change did not succeed.",
+      "description": "would_apply: dry run, would be written; applied: written and read back equal; stale: the current value is not the one the plan carries, not written; failed: the write did not happen; unverified: written but the read-back does not match, the external system may have changed; skipped: not tried, because an earlier change did not succeed or because the call's `limit` left it for a later one.",
       "enum": [
        "would_apply",
        "applied",
@@ -416,9 +421,10 @@
         "status": {
          "enum": [
           "would_apply",
-          "applied"
+          "applied",
+          "skipped"
          ],
-         "description": "Only would_apply or applied on a success."
+         "description": "Only would_apply or applied on a success, and skipped for what a limit left out."
         }
        }
       },
@@ -489,18 +495,44 @@
     ]
    },
    "then": {
-    "properties": {
-     "changes": {
-      "items": {
-       "type": "object",
-       "properties": {
-        "status": {
-         "const": "applied",
-         "description": "A dry run only says would_apply, a real write only applied."
+    "if": {
+     "required": [
+      "limit"
+     ]
+    },
+    "then": {
+     "properties": {
+      "changes": {
+       "items": {
+        "type": "object",
+        "properties": {
+         "status": {
+          "enum": [
+           "applied",
+           "skipped"
+          ],
+          "description": "What the limit left out is skipped."
+         }
         }
-       }
-      },
-      "description": "The plan's changes, in plan order."
+       },
+       "description": "The plan's changes, in plan order."
+      }
+     }
+    },
+    "else": {
+     "properties": {
+      "changes": {
+       "items": {
+        "type": "object",
+        "properties": {
+         "status": {
+          "const": "applied",
+          "description": "A dry run only says would_apply, a real write only applied."
+         }
+        }
+       },
+       "description": "The plan's changes, in plan order."
+      }
      }
     }
    }

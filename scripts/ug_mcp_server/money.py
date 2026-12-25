@@ -5,6 +5,12 @@ exactly, from the number's decimal text, never through binary floating point.
     from_minor(115, "CNY")  -> 1.15
     check({"amount": 5.1, "currency": "CNY"}) -> []      the three checks of 4.4.2 (1)-(3), as public messages
 
+A price or the amount of one call may be finer than the currency's minor unit (speech is priced by the character): a MoneyPrecise,
+at most six decimals, turned into an integer of 10**-6 of the major unit.
+
+    to_micros(0.0014, "CNY")  -> 1400
+    check_precise({"amount": 0.0014, "currency": "CNY"}) -> []
+
 The rules (4.4.2):
   (1) the number's decimal text: Decimal(repr(x)) for a float, Decimal(x) for an int (a bool is not a number); the decimals are
       checked on that value: d * 10**minor must be a whole number (5.10 and 100.0 pass);
@@ -20,8 +26,10 @@ the arithmetic (sums, comparisons, ceil of price x time) happens in the module, 
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from decimal import Decimal, InvalidOperation
 
+PRECISE_DECIMALS = 6  # a MoneyPrecise has at most this many, whatever the currency (4.4.2 (7)); no currency's minor unit is finer
 LIMIT = 10**15  # the minor-unit integer of any amount is below this (4.4.2 (2)); Money.amount's schema maximum is LIMIT - 1
 
 # ISO 4217 List One as published by its maintenance agency (SIX), with each code's minor unit; None = "N.A." (no minor unit: refused).
@@ -255,6 +263,22 @@ def to_minor(amount: object, currency: object) -> int:
     return minor
 
 
+def to_micros(amount: object, currency: object) -> int:
+    """The amount as an integer of 10**-6 of the major unit (4.4.2 (7)); MoneyError when it is negative, has more than six decimals, or
+    is too large: every amount Money takes is taken, and a finer one while the integer is below 10**15."""
+    unit = minor_unit(currency)
+    d = decimal_of(amount)
+    if d < 0:
+        raise MoneyError("amount is negative")
+    scaled = d.scaleb(PRECISE_DECIMALS)
+    if scaled != scaled.to_integral_value():
+        raise MoneyError(f"amount has more than {PRECISE_DECIMALS} decimal places")
+    minor = d.scaleb(unit)
+    if (minor if minor == minor.to_integral_value() else scaled) >= LIMIT:
+        raise MoneyError(f"amount is too large for {currency}")
+    return int(scaled)
+
+
 def from_minor(minor: int, currency: str) -> int | float:
     """The major-unit amount of a minor-unit integer, for a result (an int for a currency with no decimals)."""
     if isinstance(minor, bool) or not isinstance(minor, int) or minor < 0 or minor >= LIMIT:
@@ -265,10 +289,19 @@ def from_minor(minor: int, currency: str) -> int | float:
 
 def check(value: object) -> list[str]:
     """The 4.4.2 (1)-(3) problems of one Money object {amount, currency}, as public messages ([] when it is fine)."""
+    return _problems(value, to_minor)
+
+
+def check_precise(value: object) -> list[str]:
+    """The same for one MoneyPrecise object (4.4.2 (7))."""
+    return _problems(value, to_micros)
+
+
+def _problems(value: object, convert: Callable[[object, object], int]) -> list[str]:
     if not isinstance(value, dict) or "amount" not in value or "currency" not in value:
         return ["is not an amount of money {amount, currency}"]
     try:
-        to_minor(value["amount"], value["currency"])
+        convert(value["amount"], value["currency"])
     except MoneyError as e:
         return [str(e)]
     return []

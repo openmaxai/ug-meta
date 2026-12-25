@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in protocol v0.8.17 (ug/base/protocol#184, R29); no earlier schema. One shape for the two paid reads the seo role uses: who ranks for a set of words (its markets flow finds competitors with it), and which words a domain ranks for (traffic, market size, topics). Checked against ug/capabilities/competitor-research@e099d03 scripts/lib/dataforseo.py (serp_competitors, ranked_keywords) and ug/roles/organic/seo@1fa8c84 scripts/flow_2_markets/handlers.py keep() and server/_lib/competitors.py ranked(), server/_lib/markets.py traffic(): only what those steps read is here. What was paid is not in it: the capability reports it in the output of `pull`, by grant id (spend.grant/1 x-rules 4).",
+  "$comment": "New in protocol v0.8.17; no earlier schema. One shape for the two paid reads the seo role uses: who ranks for a set of words (its markets flow finds competitors with it), and which words a domain ranks for (traffic, market size, topics). Checked against ug/capabilities/competitor-research@e099d03 scripts/lib/dataforseo.py (serp_competitors, ranked_keywords) and ug/roles/organic/seo@1fa8c84 scripts/flow_2_markets/handlers.py keep() and server/_lib/competitors.py ranked(), server/_lib/markets.py traffic(): only what those steps read is here. What was paid is not in it: the capability reports it in the output of `pull`, by grant id (spend.grant/1 x-rules 4).",
   "$id": "search.ranked-1.schema.json",
   "title": "search.ranked/1",
   "description": "Who ranks where in one market's organic search results, as a paid search-data source reported it: for a set of words the sites that rank for them, and for a domain the words it ranks for.",
@@ -10,10 +10,11 @@
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
-    "competitor-research:planned"
+    "competitor-research"
   ],
   "x-consumers": [
-    "seo:planned"
+    "competitive-analyst:planned",
+    "seo"
   ],
   "x-rules": [
     "One document is one market, partitioned by its country (protocol 3.5): exchange/search.ranked/1/<producer>.<country in lower case>/<day>.json. It holds the newest kept answer of every read asked for in that export.",

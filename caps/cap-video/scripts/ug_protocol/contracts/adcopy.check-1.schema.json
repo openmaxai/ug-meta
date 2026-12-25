@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.5.25. Names and first fields only: the two repos settle the fields together when the code is written. adcopy.review/1 is a platform's review receipt, not this.",
+  "$id": "adcopy.check-1.schema.json",
+  "title": "adcopy.check/1",
+  "description": "A long draft sent to the copy capability to be checked against the claim rules before it is published.",
+  "x-contract": "adcopy.check/1",
+  "x-label": "送查红线的长稿",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "geo"
+  ],
+  "x-consumers": [
+    "adcopy"
+  ],
+  "x-rules": [
+    "The draft carries no person's data."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "draft",
+    "language",
+    "text"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "draft": {
+      "description": "The draft's id.",
+      "type": "string",
+      "minLength": 1
+    },
+    "language": {
+      "description": "BCP 47.",
+      "type": "string",
+      "minLength": 2
+    },
+    "market": {
+      "description": "The market, an ISO 3166-1 alpha-2 country.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Z]{2}$"
+    },
+    "text": {
+      "description": "The whole draft.",
+      "type": "string",
+      "minLength": 1
+    },
+    "evidence": {
+      "description": "What the client can show for its claims.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "claim",
+          "source"
+        ],
+        "properties": {
+          "claim": {
+            "description": "The claim.",
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "description": "What backs it.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

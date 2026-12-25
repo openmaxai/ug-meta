@@ -1,0 +1,236 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Retired since protocol v0.5.4. The sole producer was user-insight, archived at ug/capabilities/user-insight@5e6e6c98c78341d4cd964150dca80afb1449b4ff. The schema remains as a record and the name is reserved.",
+  "$id": "audience.lenses-1.schema.json",
+  "title": "audience.lenses/1",
+  "description": "Every audience lens of one client's ledger with its status, for the makers: a lens.* says what a buyer wants to see, a gaze.* what reads as made for another eye. A confirmed lens is enforced (a lens.* is a must, a gaze.* a must-not), a refuted one is off, a guess or an inconclusive one is only preferred or avoided.",
+  "x-contract": "audience.lenses/1",
+  "x-status": "retired",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [],
+  "x-consumers": [],
+  "x-evidence": [
+    "user-insight-skill-pack@7d312755:scripts/_lib/lensverdict.py:296-304 document writes {producer, produced_at, lenses [{id, kind, status, basis, trust, hypothesis_id, result?}]}; :194-202 _result the result object; :205-220 standing the words; :307-308,320-334 the mark line, then the JSON, into the hub's exchange or --out once; scripts/lenses.py",
+    "adcopy-skill-pack@239cf9fe:scripts/_lib/insight_wording.py:51,79-107 reads the newest file of each producer: lenses[].id (lens.* or gaze.*), status (absent = guess), trust, basis, hypothesis_id",
+    "image-creatives-skill-pack@6a40c8b7:scripts/_lib/audience.py:49-52,97-126 parse requires producer, produced_at, lenses[].id ^(lens|gaze)\\.[a-z0-9_]+$ once, status one of confirmed, guess, inconclusive, refuted, hypothesis_id a string; scripts/_lib/audience_files.py:61-79 the pull's looser check; image-recipes-skill-pack@491b2fc8:scripts/_lib/audience_files.py:61 the same pull",
+    "video-recipes-skill-pack@a0ce96a2:scripts/_lib/photo_variants.py:161-188 lens_steer reads lenses[].id and status (confirmed, refuted, guess, inconclusive), never trust; scripts/variants.py:100,107 --lenses FILE read and steered"
+  ],
+  "x-rules": [
+    "One entry per lens the client's ledger holds, in the seed list's order; a lens id appears once. A lens the ledger does not hold is not in the file (it is not a guess of this client).",
+    "status is what a maker acts on: confirmed enforce, refuted off, guess and inconclusive prefer (or avoid) only. trust is a person's word only (a result never makes it confirmed); a maker that enforces only what a person stood behind reads trust instead, and then a result alone makes it prefer, never hold.",
+    "basis says whose word status is: none (nobody's yet: status guess), result (the newest ad-result verdict), person (a person's word through the producer's gate, which stands over any later result).",
+    "result, when present, is the newest evidence row whoever's word stands; it is shown, never keyed on.",
+    "Transport: the first line `# audience.lenses/1`, then the JSON; in the hub at exchange/audience.lenses/1/<producer>/<day>.json. A day's file already saying the same lenses is left as it is; other lenses the same day are refused (written once), the next day's file carries the change. A reader takes the newest file (by day, then producer).",
+    "An absent optional key means unknown, never null and never an empty string."
+  ],
+  "x-vocabulary": {
+    "kind": [
+      "lens",
+      "gaze"
+    ],
+    "status": [
+      "guess",
+      "confirmed",
+      "refuted",
+      "inconclusive"
+    ],
+    "basis": [
+      "none",
+      "result",
+      "person"
+    ],
+    "trust": [
+      "guess",
+      "evidence",
+      "confirmed",
+      "dropped"
+    ],
+    "verdict": [
+      "a_ahead",
+      "b_ahead",
+      "level"
+    ]
+  },
+  "$defs": {
+    "date": {
+      "description": "A day, YYYY-MM-DD.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "side": {
+      "description": "One side of the comparison: how many creatives and purchases it had.",
+      "type": "object",
+      "required": [
+        "creatives",
+        "purchases"
+      ],
+      "properties": {
+        "creatives": {
+          "description": "How many creatives showed this side.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "purchases": {
+          "description": "How many purchases they had (a count the operator wrote; may be fractional when attributed).",
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "lenses"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document (its CLI word, insight today).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written: UTC, ISO 8601 to the second (YYYY-MM-DDTHH:MM:SSZ).",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "lenses": {
+      "description": "Every lens the client's ledger holds, in the seed list's order; empty when it holds none.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "description": "The lens id from the producer's seed list: lens.<word> (what the buyer wants to see) or gaze.<word> (what reads as made for another eye); once in the file.",
+            "type": "string",
+            "pattern": "^(lens|gaze)\\.[a-z0-9_]+$"
+          },
+          "kind": {
+            "description": "lens or gaze, the id's own prefix.",
+            "enum": [
+              "lens",
+              "gaze"
+            ]
+          },
+          "status": {
+            "description": "What a maker acts on (x-vocabulary.status): confirmed enforce, refuted off, guess and inconclusive prefer or avoid only.",
+            "enum": [
+              "guess",
+              "confirmed",
+              "refuted",
+              "inconclusive"
+            ]
+          },
+          "basis": {
+            "description": "Whose word status is: none, result or person (x-rules).",
+            "enum": [
+              "none",
+              "result",
+              "person"
+            ]
+          },
+          "trust": {
+            "description": "A person's word only: confirmed (a person confirmed it), evidence (a result confirmed it or was level), dropped (refuted, by a person or a result), guess otherwise.",
+            "enum": [
+              "guess",
+              "evidence",
+              "confirmed",
+              "dropped"
+            ]
+          },
+          "hypothesis_id": {
+            "description": "The id of the client's hypothesis that answers the lens (H<n>), which a scene.brief/1 also names.",
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "result": {
+            "description": "The newest ad-result verdict on the lens, whoever's word stands; absent when there is none.",
+            "type": "object",
+            "properties": {
+              "status": {
+                "description": "What the result said: confirmed, refuted or inconclusive.",
+                "enum": [
+                  "confirmed",
+                  "refuted",
+                  "inconclusive"
+                ]
+              },
+              "verdict": {
+                "description": "The operator's word on the comparison (creative.learnings/1 attrs): a_ahead, b_ahead or level.",
+                "type": "string",
+                "minLength": 1
+              },
+              "attr": {
+                "description": "The creative attribute compared (the lens's seed row attr).",
+                "type": "string",
+                "minLength": 1
+              },
+              "arm": {
+                "description": "The attribute value the lens stands for.",
+                "type": "string",
+                "minLength": 1
+              },
+              "control": {
+                "description": "The value it was compared with.",
+                "type": "string",
+                "minLength": 1
+              },
+              "sample": {
+                "description": "The counts of the two sides.",
+                "type": "object",
+                "properties": {
+                  "arm": {
+                    "description": "The lens's side.",
+                    "$ref": "#/$defs/side"
+                  },
+                  "control": {
+                    "description": "The control's side.",
+                    "$ref": "#/$defs/side"
+                  }
+                }
+              },
+              "window": {
+                "description": "The days the comparison covers.",
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "description": "The first day.",
+                    "$ref": "#/$defs/date"
+                  },
+                  "to": {
+                    "description": "The last day.",
+                    "$ref": "#/$defs/date"
+                  }
+                }
+              },
+              "as_of": {
+                "description": "The as_of of the creative.learnings/1 document the verdict came from.",
+                "$ref": "#/$defs/date"
+              },
+              "producer": {
+                "description": "The producer of that document.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source_sha256": {
+                "description": "SHA-256 of that document's bytes.",
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "at": {
+                "description": "The day the verdict was kept.",
+                "$ref": "#/$defs/date"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

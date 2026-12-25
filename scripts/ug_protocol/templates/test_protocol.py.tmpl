@@ -10,7 +10,7 @@ Then, either way:
   * contract_check --pack-root: the pack's [contracts] list against the protocol's contracts (P1–P12), no failure;
   * a seed proves the check is not vacuous: a contract the pack does not have, added to its accepts, fails P2.
 Stdlib plus PyYAML (contract_check reads packs.yaml). Last line `RESULT: N passed` (or `…, M failed`), exit 1 on a failure.
-Imported instead of run (`python -m unittest discover`, pytest), a failure raises, so it never ends the other tests' run (#166).
+Imported instead of run (`python -m unittest discover`, pytest), a failure raises, so it never ends the other tests' run.
 v0.6.0 removed the format checks this template used to run (format_check, format_tables, C6–C9); CHANGELOG 0.6.0.
 """
 

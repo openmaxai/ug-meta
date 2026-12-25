@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.8.39: for processes 1 (p1_A12, p1_A13) and 2 (p2_A1) of the role inbound, before any code; draft.",
+  "$id": "lead.progress-1.schema.json",
+  "title": "lead.progress/1",
+  "description": "Who has each lead and where it has stopped: the role writes the salesperson and a step that failed into the lead store; the lead store hands back the leads stuck half way.",
+  "x-contract": "lead.progress/1",
+  "x-label": "线索的负责人和停在哪一步",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "pseudonymous",
+  "x-personal-fields": [
+    "leads[].lead_id",
+    "leads[].owner"
+  ],
+  "x-producer": [
+    "inbound:planned",
+    "leads:planned"
+  ],
+  "x-consumers": [
+    "inbound:planned",
+    "leads:planned"
+  ],
+  "x-rules": [
+    "One file is one hand-over, in its own directory: partitioned by `batch`. A reader reads every batch.",
+    "A row is the whole record of one `lead_id`'s progress; across files the row with the later `at` wins and replaces the other.",
+    "`lead_id` is the lead store's id and `owner` the salesperson's key in the role's own roster; both mean nothing outside the installation.",
+    "The role writes `stopped_at` `notify` with the owner, and a later row without it once the mail is sent.",
+    "A row the lead store hands back is a lead that has had no judgment, no owner or a `stopped_at` for longer than the caller said (the call's own argument). It always names `stopped_at`: `judge` or `assign` when that is what is missing. Its `at` is the role's row's, or when the lead was received if there is none; on equal `at` the role's row wins.",
+    "A thank-you letter that was not sent stops no lead.",
+    "No person's name, email address or telephone number is in this file."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "batch",
+    "leads"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "batch": {
+      "description": "This hand-over's id, new for each file.",
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "leads": {
+      "description": "The leads.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "lead_id",
+          "at"
+        ],
+        "properties": {
+          "lead_id": {
+            "description": "The lead's id in the lead store.",
+            "type": "string",
+            "minLength": 1
+          },
+          "at": {
+            "description": "When this progress was reached (RFC 3339, UTC, ending in Z).",
+            "type": "string",
+            "minLength": 1,
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "owner": {
+            "description": "The salesperson's key.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "stopped_at": {
+            "description": "The step that is not done: the judgment, choosing the salesperson, telling the salesperson, or handing the stage back; absent when none.",
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "judge",
+              "assign",
+              "notify",
+              "stage"
+            ]
+          }
+        }
+      },
+      "minItems": 1
+    }
+  }
+}

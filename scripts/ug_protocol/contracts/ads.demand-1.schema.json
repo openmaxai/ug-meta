@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Base: skill-pack-playbook@a7e14606:contracts/ads.demand-1.schema.json (agreed there). Changed vs that source: pack names mapped (meta-ads -> meta, qianchuan-ads -> qianchuan, tencent-ads -> tencent, google-ads/amazon-ppc -> google/amazon planned; video-creatives, whose vidc/demand.py takes the order, -> creative; image-creatives -> image); one x-rule added that video-creatives' reader already enforces (a request_id on one request only); this provenance and x-evidence. No key changed. Checked field by field against meta-ads-skill-pack@a77c15f7 (its verb hands the builder kit.export_demand the request, writes it once into exchange/ads.demand/1/<cli>/<day>.json) and the readers in video-creatives-skill-pack@ee2bb571, image-creatives-skill-pack@6a40c8b7 and asset-skill-pack@3c0559c2. The optional `basis` list is in use from v0.5.31 (owner, 2026-12-08): meta writes the id of the recipe a request is made from and both creative roles read it; absent when there is none. The count is the ordering role's decision and the cost of judging one creative is a fact; no budget or cap is carried (D4: the business threshold stays with the producer, a role). qianchuan-ads and tencent-ads are kept as producers from the playbook's agreed table; their repos were not in the checked set. v0.5.0 (protocol#18 note 479248, item 1): the role `creative` is renamed `video-creative` (GitLab project 441, now ug/roles/content/video-creative) and the role part of image-creatives is the new role `image-creative` (project 460); no alias is kept. Both roles take orders, so the consumer `creative` became `image-creative` and `video-creative`: video-creative is the order-taking part of video-creatives (vidc/demand.py, vidc/contracts.py read_demand, cited below); image-creative is the order-taking part of image-creatives-skill-pack@6a40c8b7 (scripts/compute_demand.py:47-48 and scripts/ingest_demand.py:96-97 read the newest request through scripts/_lib/demand.py). The consumer `image` stays for now: whether the image capability's own code still reads it is decided when image-creatives is split (the same image-creatives lines back it today).",
+  "$comment": "Base: skill-pack-playbook@a7e14606:contracts/ads.demand-1.schema.json (agreed there). Changed vs that source: pack names mapped (meta-ads -> meta, qianchuan-ads -> qianchuan, tencent-ads -> tencent, google-ads/amazon-ppc -> google/amazon planned; video-creatives, whose vidc/demand.py takes the order, -> creative; image-creatives -> image); one x-rule added that video-creatives' reader already enforces (a request_id on one request only); this provenance and x-evidence. No key changed. Checked field by field against meta-ads-skill-pack@a77c15f7 (its verb hands the builder kit.export_demand the request, writes it once into exchange/ads.demand/1/<cli>/<day>.json) and the readers in video-creatives-skill-pack@ee2bb571, image-creatives-skill-pack@6a40c8b7 and asset-skill-pack@3c0559c2. The optional `basis` list is in use from v0.5.31: meta writes the id of the recipe a request is made from and both creative roles read it; absent when there is none. The count is the ordering role's decision and the cost of judging one creative is a fact; no budget or cap is carried (D4: the business threshold stays with the producer, a role). qianchuan-ads and tencent-ads are kept as producers from the playbook's agreed table; their repos were not in the checked set. v0.5.0: the role `creative` is renamed `video-creative` (GitLab project 441, now ug/roles/content/video-creative) and the role part of image-creatives is the new role `image-creative` (project 460); no alias is kept. Both roles take orders, so the consumer `creative` became `image-creative` and `video-creative`: video-creative is the order-taking part of video-creatives (vidc/demand.py, vidc/contracts.py read_demand, cited below); image-creative is the order-taking part of image-creatives-skill-pack@6a40c8b7 (scripts/compute_demand.py:47-48 and scripts/ingest_demand.py:96-97 read the newest request through scripts/_lib/demand.py). The consumer `image` stays for now: whether the image capability's own code still reads it is decided when image-creatives is split (the same image-creatives lines back it today).",
   "$id": "ads.demand-1.schema.json",
   "title": "ads.demand/1",
   "description": "What whoever orders needs from the makers (an ad role, or the client itself): how many creatives, of which format and slot, by when.",
@@ -19,7 +19,7 @@
   ],
   "x-consumers": [
     "asset",
-    "creative-strategist:planned",
+    "creative-strategist",
     "image",
     "image-creative",
     "video-creative"
@@ -35,7 +35,7 @@
     }
   },
   "x-rules": [
-    "A request goes to a creative role, which picks the recipe form and orders from the making capability with creative.order/1; the video capability does not read this document (#43 add-on B, meta#24). image stays a consumer until image-creative's processes are drawn.",
+    "A request goes to a creative role, which picks the recipe form and orders from the making capability with creative.order/1; the video capability does not read this document. image stays a consumer until image-creative's processes are drawn.",
     "A request is a number of creatives wanted, not a promise to take that many: a maker answers with a plan of N, never padded.",
     "The budget stays with the operator: a request carries a count and the cost of judging one creative, never a budget or a cap.",
     "unit_cost is written with its currency or not at all; a figure is never converted to another currency.",
@@ -43,7 +43,7 @@
     "An absent optional key means unknown, never null and never an empty string.",
     "A basis entry points at the recipe that took a reference apart (a recipe/1 or image.recipe/1 form, or a remake.brief/1), never at the raw ad: no link, no media, no line of a source. An entry with no recipe is not taken apart yet; a maker starts only from the ones that have one.",
     "basis is ordered by place, and the count above is still the operator's: the entries never raise it, a maker takes the first `count` it can make.",
-    "The one who orders is an ad role, or the client, or the Agent the client names, ordering directly (R21). A direct order is this same document with producer `client`, handed to the creative role; the client is no pack, so x-producer lists the ad roles only. The creative role orders the making with creative.order/1 naming itself in orders[].request.producer and this request_id, and pays under its own spend.grant/1 (source client_cap)."
+    "The one who orders is an ad role, or the client, or the Agent the client names, ordering directly. A direct order is this same document with producer `client`, handed to the creative role; the client is no pack, so x-producer lists the ad roles only. The creative role orders the making with creative.order/1 naming itself in orders[].request.producer and this request_id, and pays under its own spend.grant/1 (source client_cap)."
   ],
   "type": "object",
   "required": [
@@ -122,6 +122,12 @@
             "description": "The days the count is meant to cover.",
             "type": "integer",
             "minimum": 1
+          },
+          "market": {
+            "description": "The market the creatives are for, the market code of the producer's market registry, as in competitors.list/1 (DE, SG, ...). Absent: the request does not say.",
+            "type": "string",
+            "minLength": 2,
+            "pattern": "^[A-Za-z0-9_]+$"
           },
           "audience": {
             "description": "Who the creatives are shown to: distributor (someone to recruit as an agent or reseller) or end_customer (someone who uses it, chain and other large accounts included). Absent: the request does not say.",

@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "States a format already in use; changes nothing in it. Base: skill-pack-playbook@a7e14606:contracts/ads.creatives-1.schema.json (itself stating video-creatives' vidc/contracts.py contract A and the archived video-ads pack's docs/contract.md). Changed vs that source: only the pack names (video-creatives' writer of this manifest is its role part, the delivery to the ad side, so the producer is creative; meta-ads -> meta, qianchuan-ads -> qianchuan, tencent-ads -> tencent), this provenance and x-evidence. Checked against video-creatives-skill-pack@ee2bb571 (writer: contracts.py write_creatives, called by handoff.py:378, deliver.py:974, variantspast.py:342) and the readers in meta-ads-skill-pack@a77c15f7 and user-insight-skill-pack@7d312755; columns, order and optional tail match. qianchuan-ads and tencent-ads are kept as consumers from the playbook's in-use table; their repos were not in the checked set. v0.5.0: the role `creative` is renamed `video-creative` (GitLab project 441, now ug/roles/content/video-creative) and the role part of image-creatives is the new role `image-creative` (project 460); no alias is kept. The producer `creative` became `video`: handing out a product is the capability's part (protocol 12.1) and a person clicking 'deliver' is the role deciding when the capability hands it out, which does not change who writes the file. The writer is video-creatives-skill-pack@ee2bb571 vidc/deliver.py (it writes creatives.tsv, docstring :11, rows at :461, through contracts.py write_creatives), and video's `was` includes video-creatives.",
+  "$id": "ads.creatives-1.schema.json",
+  "title": "ads.creatives/1",
+  "description": "A creatives manifest: one row per exported creative file. A maker writes it beside its upload sheet; an operator reads it to find a report row's creative by the code in the material's name.",
+  "x-contract": "ads.creatives/1",
+  "x-label": "创意文件清单",
+  "x-status": "in-use",
+  "x-format": "tsv",
+  "x-personal-data": "none",
+  "x-producer": [
+    "video"
+  ],
+  "x-consumers": [
+    "meta:planned",
+    "qianchuan",
+    "tencent"
+  ],
+  "x-columns": [
+    "code",
+    "md5",
+    "file",
+    "platform",
+    "exported_at",
+    "product"
+  ],
+  "x-rules": [
+    "The first line is '# ads.creatives/1'; the old mark '# cads.creatives/1' is refused by video-creatives' reader; the video-ads skill pack's reader, which still read it, is archived.",
+    "No cell of the six columns is blank, and no cell holds a tab or a line break.",
+    "A code is on one row only.",
+    "A code's md5 never changes: the reader refuses a later manifest that moves it.",
+    "A material id is on one row only, per platform.",
+    "A later version only adds columns at the end.",
+    "A code is also the creative id of shelf.delivery/1 (check digit included), the folder name of the creative on the asset shelf: one id space, so a creative has one identity; a maker does not mint a second scheme beside it.",
+    "insight_id, when given, is an insight_id of the messages/1 document of the same product, whose ids are never reused, so it names the same row in every later document; a reader that does not know the column ignores it.",
+    "lens_id and gaze_flags, when given, are the audience lens of user-insight's closed list (ssot/audience_lenses.tsv): lens_id is one lens.* id the creative was made to show women buyers, or blank; gaze_flags is the ';'-separated, sorted gaze.* ids a frame check found, blank when clean. The maker writes lens_id, the frame check writes gaze_flags. A reader that finds an id outside the list refuses it with a coded error; a reader that does not know the columns ignores them. They are category-level and are not an insight_id or a hypothesis_id."
+  ],
+  "type": "object",
+  "required": [
+    "code",
+    "md5",
+    "file",
+    "platform",
+    "exported_at",
+    "product"
+  ],
+  "properties": {
+    "code": {
+      "description": "The creative's code with its check digit (for example DEMO-0007-6): the token the material's name carries, so the reader finds codes in names by these strings alone and knows nothing of their format.",
+      "type": "string",
+      "minLength": 1
+    },
+    "md5": {
+      "description": "The exported file's MD5, 32 lowercase hex digits.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "file": {
+      "description": "The exported file's name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "platform": {
+      "description": "The reader's platform id for where the file goes (for example qianchuan for douyin).",
+      "type": "string",
+      "minLength": 1
+    },
+    "exported_at": {
+      "description": "When the file was exported: ISO 8601 with its zone.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    },
+    "product": {
+      "description": "The product the creative is for.",
+      "type": "string",
+      "minLength": 1
+    },
+    "material_ids": {
+      "description": "Optional, last. The ids the platform gave the file once it was uploaded (千川's 素材ID): digits, separated by ';'. Written only when a row has one; blank on a row without. The reader maps report rows filed under these ids to the code.",
+      "type": "string",
+      "pattern": "^[0-9]+(;[0-9]+)*$"
+    },
+    "insight_id": {
+      "description": "Optional, last. The row of messages/1 the creative was made to serve: that document's insight_id, for the same product; one row per creative, written only when a row has one, blank on a row without.",
+      "type": "string",
+      "minLength": 1
+    },
+    "lens_id": {
+      "description": "Optional, last. The one lens.* id the creative was made to show women buyers (user-insight's audience lens list); blank when it carries none.",
+      "type": "string",
+      "pattern": "^lens\\.[a-z0-9_]+$"
+    },
+    "gaze_flags": {
+      "description": "Optional, last. The gaze.* ids a frame check found in the creative, separated by ';' and sorted; blank when the check found none or did not run.",
+      "type": "string",
+      "pattern": "^gaze\\.[a-z0-9_]+(;gaze\\.[a-z0-9_]+)*$"
+    }
+  },
+  "x-evidence": [
+    "video-creatives-skill-pack:vidc/contracts.py:79 CREATIVES_COLUMNS = code, md5, file, platform, exported_at, product (the six x-columns, in order)",
+    "video-creatives-skill-pack:vidc/contracts.py:80 CREATIVES_OPTIONAL = material_ids, insight_id, lens_id, gaze_flags (optional, last)",
+    "video-creatives-skill-pack:vidc/contracts.py:150 write_creatives refuses a code twice and a material id on two codes per platform, writes material_ids ';'-joined and insight_id, then parses its own bytes with kit.contracts",
+    "video-creatives-skill-pack:vidc/deliver.py:461 creatives_rows writes code, md5, file, platform, exported_at (code_given_at), product",
+    "meta-ads-skill-pack:scripts/_lib/smartly_delivery.py:376 reads '# ads.creatives/1' beside the delivery manifest, needs columns code, md5, file and checks each uploaded file's md5 against its row",
+    "user-insight-skill-pack:scripts/_lib/creatives.py:32 reads md5, file, platform, exported_at, product, insight_id per code; refuses a code twice (:57) and a moved md5 (:81)",
+    "meta-ads-skill-pack:scripts/_lib/demand_status.py:22 counts an ads.creatives/1 file as an answer to an ads.demand/1 request"
+  ]
+}

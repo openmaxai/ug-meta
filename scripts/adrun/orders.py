@@ -8,13 +8,14 @@ from zoneinfo import ZoneInfo
 from ug_meta_api import edit
 from ug_meta_api.graph import MetaError, Unknown
 
-from . import Refusal, Unclear, ads, money, shelf
+from . import Refusal, Unclear, ads, fit, money, shelf, texts
 from .round import Round
 
 ASK = {"account": "广告账户编号", "page_id": "Facebook 主页编号", "pixel_id": "像素编号", "creatives": "素材文件夹"}
 OPTIONAL = {"instagram_id", "brand", "excluded", "rules", "folders", "library", "stop_roas", "target_roas", "catalog_id", "console_url", "make_sizes"}
 RETIRED = ("min_stock", "no_sale")          # rules there were once: what a settings file or the kept settings still say is dropped
 SAID = {"done": "改好了", "restored": "读回不对，已还原", "stuck": "读回不对，还原不了，要人看", "unclear": "Meta 没回话，要再查"}          # what a named ad's change came to
+SIZE = {"tall": "9:16", "feed": "4:5"}          # the size that can be put on an ad that runs; the 4:5 on one of a 9:16 alone
 CHANGE = 240            # seconds an order waits for the round that is running; the round is asked to end early
 
 
@@ -35,7 +36,7 @@ def kept(store):
         return store.settings()
     except Refusal as e:
         if e.code != "not_set_up":
-            raise Refusal(e.code, "旧的投放设置读不了。先把它挪走，再重新上岗", e.next) from None
+            raise Refusal(e.code, "投放设置读不了，没有改任何东西。先把它挪走，再重新上岗", e.next) from None
         return {}
 
 
@@ -105,7 +106,7 @@ def _keep(store, doc, old, a, now):
     if old and old["account"] != doc["account"]:
         raise Refusal("other_account", "这里已经在管另一个广告账户，换账户要换一个数据文件夹", "openmax-meta doctor --live")
     new = {"brand": "", "instagram_id": "", **doc, "currency": cur, "zone": a["timezone_name"], "least": low,
-           "stopped": old.get("stopped", []), "started": old.get("started", False), "auto_open": old.get("auto_open", False), "sync_asked": old.get("sync_asked", 0) + 1}
+           "stopped": old.get("stopped", []), "started": old.get("started", False), "auto_open": old.get("auto_open", False), "sync_asked": old.get("sync_asked", 0) + 1, "sales": old.get("sales", [])}
     store.save_settings(new)
     day = now.astimezone(ZoneInfo(new["zone"])).date()
     high = [cc for cc, c in lands.items() if c.get("stop_loss") and money.minor(c["stop_loss"], cur) > money.daily(money.minor(c["monthly"], cur), day)]
@@ -120,6 +121,13 @@ def read(meta, path, fields):
         return meta.get(path, fields=fields)
     except (MetaError, Unknown) as e:
         raise Refusal("meta_refused", str(e), "openmax-meta doctor --live") from None
+
+
+def shop(hub, now, so=""):
+    try:
+        return shelf.catalog(hub, now)
+    except Unclear as e:
+        raise Refusal("no_shop", f"{e}{so}", "装好店铺数据包，让它先交一次商品数据") from None
 
 
 def order(store, verb, args, hub, now):
@@ -161,7 +169,7 @@ def order(store, verb, args, hub, now):
 def _asked(store, s, cc, now):
     """The month's money that goes with the amount somebody set by hand, as the client was asked."""
     q = (store.peek()["campaigns"].get(cc) or {}).get("asked")
-    if not q or (now.astimezone(ZoneInfo(s["zone"])).date() - date.fromisoformat(q["day"])).days > 7:
+    if not q or not q["monthly"] or (now.astimezone(ZoneInfo(s["zone"])).date() - date.fromisoformat(q["day"])).days > 7:
         raise Refusal("nothing_asked", f"{cc} 这几天没有人手改过预算，没有可以保持的", f"openmax-meta budget {cc} AMOUNT")
     return q["monthly"]
 
@@ -234,9 +242,8 @@ def carry_out(store, meta, verb, lands, hub, now, args=()):
     with store.lock(wait=CHANGE, ask=True):
         store.open(now)
         s = store.settings()
-        if verb == "resume":
-            for cc in lands:                        # the client's word: also what a person paused by hand, or took away
-                revive(store, meta, cc)
+        for cc in lands if verb == "resume" else ():            # the client's word: also what a person paused by hand, or took away
+            revive(store, meta, cc)
         unmade = remake(store, meta, args, hub, now) if verb == "include" else []
         r = Round(store, meta, s, now, hub, only=set(lands), make=False, sync=verb in ("sync", "exclude", "include"))
         r.run()
@@ -284,20 +291,63 @@ def revive(store, meta, cc):
     store.save()
 
 
+def beside(store, seen, hub, now, side):
+    """{ad number: (the newest creative with the accepted size made for the file that ad shows, the file to add, the file it shows)} (R37, R38). An ad without one is refused before any write."""
+    s, state, got, size = store.settings(), store.peek(), {}, SIZE[side]
+    shelves = shelf.Creatives(now, dict(state["hashes"]), shop(hub, now, "。没有动"), s.get("folders")).read(s["creatives"], hub, s.get("library"))
+    for c in sorted((c for rows in shelves.found.values() for c in rows if c["upright"]), key=lambda c: (not c["unseen"], c["at"]), reverse=True):
+        got = {**{i: (c, c["upright"] if side == "tall" else c, own) for i, own in shelf.showing(state["made"], c).items() if i in seen and (own == c["upright"]["sha"]) == (side == "feed")}, **got}
+    def why(c, new, _own):
+        return f"补的 {size} 客户还没验收" if c["unseen"] else "；".join((fits := fit.judge({**c, **new, "tall": None}))["blocked"]) or (f"那个文件不是 {size}" if size in fits["absent"] else "")
+    if bad := [f"{i}：{no}" for i in seen if (no := why(*got[i]) if i in got else f"没有给它现在这个文件做的 {size}（或者不是程序建的广告）")]:
+        raise Refusal("no_size", "这几条广告补不了，都没有动。" + "；".join(bad), "openmax-meta check FILE")
+    return got
 
-def named(store, meta, ids, want, now, dry=False):
+
+def words(store, ids, hub, now):
+    """({ad number: what to ask of it: the texts a new ad of its product would get now}, {text: [formula, last day]}) (R41). All or none of them."""
+    s, doc, got, told = store.settings(), texts.agreed(hub), {}, {}
+    goods = {ads.code(cc, pid): (cc, p) for pid, p in shop(hub, now, "。没有动").items() for cc in s["countries"]}
+    for i, (cc, p) in [(v["id"], goods[k.split()[0]]) for k, v in store.peek()["made"].items() if v["id"] in ids and " " in k and k.split()[0] in goods]:
+        got[i], said = texts.deck(doc, p["names"], cc, shelf.label(p), s.get("brand", ""), now.astimezone(ZoneInfo(s["zone"])).date())
+        told.update(said)
+    if lost := [i for i in ids if i not in got]:
+        raise Refusal("not_ours", f"这几条广告认不出是哪款在售的商品，都没有动：{'、'.join(lost)}", "openmax-meta status")
+    return {i: {"texts": x} for i, x in got.items()}, told
+
+
+def named(store, meta, ids, want, now, dry=False, hub=None):
     """Flow 4, the ads of the client's account that the client names (R29). Dry (D9): each as it is and what is asked. Else (D11): each is kept
     as it is first, and the first goes alone: the others only when it reads back right and Meta has nothing against it. No round turns an ad on."""
-    seen = {i: edit.read(meta, i) for i in ids}
+    seen, have = {i: edit.read(meta, i) for i in ids}, store.peek()["media"]
     if other := [i for i, b in seen.items() if f"act_{b.get('account_id')}" != meta.account]:
         raise Refusal("other_account", f"这几条广告不在客户的广告账户里：{'、'.join(other)}", "openmax-meta edit AD --set status=PAUSED --dry")
+    files = beside(store, seen, hub, now, side) if (side := next((x for x in SIZE if want == {x: True}), None)) else {}
+    wants, told = words(store, ids, hub, now) if want == {"texts": True} else ({}, {})
     if dry:
-        return {"ads": [{**edit.brief(b), "to": want, **edit.plan(b, want)} for b in seen.values()]}
+        look = wants or {i: {side: {"hash" if c["kind"] == "image" else "video_id": have.get(new["sha"], "new"), **({} if c["kind"] == "image" else {"thumbnail_url": "new"}), **({"beside": have[own]} if own in have else {})}} for i, (c, new, own) in files.items()}
+        return {"ads": [{**edit.brief(b), "to": {side: files[i][1]["path"]} if files else wants.get(i, want), **edit.plan(b, look.get(i, want))} for i, b in seen.items()]}
     with store.lock(wait=CHANGE, ask=True):
         state = store.open(now)
-        got = edit.each(meta, ids, want, lambda b: store.put(f"edited/{b['id']}.json", json.dumps(b, ensure_ascii=False)), one_first=True)
-        for a in [a for a in got["ads"] if a["code"] in SAID]:
-            state["journal"].append({"at": now.isoformat(), "country": next((v["country"] for v in state["made"].values() if v.get("id") == a["ad"] and v.get("country")), "广告"),
-                                     "text": f"按客户点名改了 {a['ad']}：{SAID[a['code']]}"})
+        state["wrote"].update(told)
+        r, recs, was = Round(store, meta, store.settings(), now, hub), {v["id"]: v for v in state["made"].values()}, {}
+
+        def size(i):
+            """What to ask of this ad. Written down before it is done: the rounds make no second ad of that file, and a stop of it stops this ad."""
+            c, new, own = files[i]
+            if not (media := r.media(new, 8)):
+                raise Unknown("Meta 还在处理这段视频，过几分钟再跑一次同样的命令")
+            if c["kind"] == "image" and (mine := next((f for f in (c, c["upright"]) if f["sha"] == own), None)):
+                r.media(mine, 1)                       # an ad taken over: Meta gives the same bytes the same name
+            was[i], recs[i]["size"] = recs[i].get("size"), [c["id"], new["sha"]]
+            store.save()
+            return {side: {**media, "beside": state["media"].get(own, "unknown")}}
+
+        got = edit.each(meta, ids, size if files else wants.get if wants else want, lambda b: store.put(f"edited/{b['id']}.json", json.dumps(b, ensure_ascii=False)), one_first=True)
+        for i, code in [(a["ad"], a["code"]) for a in got["ads"]]:
+            if i in was and code in ("untouched", "moved", "restored"):
+                recs[i]["size"] = was[i]            # it is not on this ad
+            if code in SAID:
+                state["journal"].append({"at": now.isoformat(), "country": recs.get(i, {}).get("country") or "广告", "text": f"按客户点名改了 {i}：{SAID[code]}"})
         store.save()
     return {**got, "ads": [{**edit.brief(a["after"]), **{k: v for k, v in a.items() if k != "after"}} for a in got["ads"]]}

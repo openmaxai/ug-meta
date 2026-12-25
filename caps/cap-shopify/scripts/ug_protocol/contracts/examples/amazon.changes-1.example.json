@@ -1,0 +1,66 @@
+# amazon.changes/1
+{
+  "producer": "amazon",
+  "produced_at": "2026-12-03T03:00:00Z",
+  "plan_id": "words-2026-12-03",
+  "target": "amazon_ads",
+  "market": "AA",
+  "currency": "XTS",
+  "changes": [
+    {
+      "id": "c1",
+      "kind": "set_bid",
+      "campaign_id": "1001",
+      "ad_group_id": "2001",
+      "target_id": "4001",
+      "target_kind": "keyword",
+      "before": 0.6,
+      "after": 0.54
+    },
+    {
+      "id": "c2",
+      "kind": "set_budget",
+      "campaign_id": "1001",
+      "before": 20,
+      "after": 25
+    },
+    {
+      "id": "c3",
+      "kind": "pause_target",
+      "campaign_id": "1001",
+      "ad_group_id": "2001",
+      "target_id": "4002",
+      "target_kind": "target",
+      "before": "enabled",
+      "after": "paused"
+    },
+    {
+      "id": "c4",
+      "kind": "add_negative",
+      "campaign_id": "1001",
+      "ad_group_id": "2001",
+      "match": "phrase",
+      "text": "demo lamp repair",
+      "before": null,
+      "after": "enabled"
+    },
+    {
+      "id": "c5",
+      "kind": "add_keyword",
+      "campaign_id": "1001",
+      "ad_group_id": "2001",
+      "text": "small demo lamp",
+      "before": null,
+      "after": 0.58
+    },
+    {
+      "id": "c6",
+      "kind": "add_target",
+      "campaign_id": "1001",
+      "ad_group_id": "2001",
+      "asin": "B000000008",
+      "before": null,
+      "after": 0.4
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+# kb.writes/1
+{
+  "contract": "kb.writes/1",
+  "producer": "meta",
+  "produced_at": "2026-12-12T09:00:00+08:00",
+  "request": "demo-writes-1",
+  "root": "main",
+  "ops": [
+    {
+      "op": "1",
+      "kind": "folder",
+      "path": "products/demo-tee/ads/c-001"
+    },
+    {
+      "op": "2",
+      "kind": "file",
+      "path": "products/demo-tee/ads/c-001",
+      "name": "sources.json",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+      "size": 120,
+      "on_same_name": "archive_old"
+    },
+    {
+      "op": "3",
+      "kind": "file",
+      "path": "products/demo-tee/ads/c-001",
+      "name": "demo-tee-1x1.jpg",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000002",
+      "size": 204800,
+      "on_same_name": "skip"
+    },
+    {
+      "op": "4",
+      "kind": "refile",
+      "node_id": "demo-node-9",
+      "token": "demo-artifact-9@2026-12-11T10:00:00Z",
+      "to_path": "products/demo-tee/photos",
+      "name": "demo-tee-front.jpg"
+    },
+    {
+      "op": "5",
+      "kind": "page",
+      "path": "products/demo-tee",
+      "key": "demo-tee-facts",
+      "title": "Demo Tee 商品资料",
+      "format": "markdown",
+      "body_sha256": "0000000000000000000000000000000000000000000000000000000000000003",
+      "on_conflict": "overwrite"
+    },
+    {
+      "op": "6",
+      "kind": "page",
+      "page_id": "demo-page-7",
+      "base_revision_id": 7,
+      "format": "markdown",
+      "body_sha256": "0000000000000000000000000000000000000000000000000000000000000004"
+    }
+  ]
+}
