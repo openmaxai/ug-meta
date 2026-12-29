@@ -1,16 +1,16 @@
 # ug 合约协议：包与包怎么交接（Contract and Handoff Protocol）
 
-版本：0.8.36（与仓库根 `VERSION` 相同；CI 守）
+版本：0.9.26（与仓库根 `VERSION` 相同；CI 守）
 
 住在：协议仓库（本仓库，地址见 README 开头）。包用它的两种办法（装成 Python 包，或过渡期的 vendored 拷贝）见 README「包怎么用」；包里不改它。
 本文件是 SSOT：和别的文档冲突时以本文件为准，或先改本文件。0.6.0 把它瘦到只剩合约和交接：流程怎么写、引擎怎么执行，以引擎仓
-`agent-flow/engine` 的 [docs/bpmn-support.md](https://git.coco.xyz/agent-flow/engine/-/blob/main/docs/bpmn-support.md) 为准；删掉的节（治理、迁移、历史、旧写法）去哪了见文末「0.6.0 删掉的节」，原文在 git（`git show v0.5.81:docs/format-protocol.md`）和 CHANGELOG 里。
+`agent-flow/engine` 的 `docs/bpmn-support.md` 为准；删掉的节（治理、迁移、历史、旧写法）去哪了见文末「0.6.0 删掉的节」，原文在 git（`git show v0.5.81:docs/format-protocol.md`）和 CHANGELOG 里。
 节号沿用 0.5.x：合约、包和议题里引的「协议 12.2」「3.5」照旧有效。
 
 ## 0. 这份协议管什么，不管什么
 
 **管：** ug 的岗位（`ug/roles/*`）和能力（`ug/capabilities/*`）之间交什么、怎么交、谁交谁收——合约（`contracts/`）、包的登记（`contracts/packs.yaml`）、
-包的收/交清单、生意参数、调用方式和交换目录，以及守这些的检查（`tools/contract_check.py` 的 R1–R7、P1–P14、P30，`tools/registry_check.py` 的 R8、R9）。
+包的收/交清单、生意参数、调用方式和交换目录，以及守这些的检查（`tools/contract_check.py` 的 R1–R7、P1–P14、P30–P34，`tools/registry_check.py` 的 R8–R10）。
 
 **不管：** 流程（BPMN）和决策表（DMN）怎么执行、哪些元素能用——那是引擎的事，见 `agent-flow/engine` 的 `docs/bpmn-support.md`；流程画法、泳道、
 流程页、迁移卫生、评审流程也不在这里（0.6.0 删掉，见文末）。
@@ -24,7 +24,7 @@
 | 合约、参数、包内文件格式 | JSON Schema | 2020-12（只用 12.2 的关键字） | `contract_check.py` R1–R5、P7、P12 |
 | 受控词表 | W3C SKOS，写成 JSON-LD 1.1 | SKOS 2009-08-18；JSON-LD 1.1 2020-07-16 | `contract_check.py` R7 |
 | 业务流程、决策表 | OMG BPMN 2.0.2、OMG DMN 1.4 | 执行的子集由引擎定 | 引擎的执行器和 `portability_check`（`docs/bpmn-support.md`） |
-| 状态机（待定） | W3C SCXML | Recommendation 2015-09-01 | `correspondence_check.py` C1–C4（SCXML 机器层留不留等负责人定，见 CHANGELOG 0.6.0） |
+| 状态机（待定） | W3C SCXML | Recommendation 2015-09-01 | `correspondence_check.py` C1–C4（SCXML 机器层待定，见 CHANGELOG 0.6.0） |
 
 ### 1.1 共用词表（W3C SKOS，v0.5.0）
 
@@ -37,7 +37,7 @@
 - **SKOS 之外的属性**只有 Dublin Core 的 `source` 和 `vocab/skos-vocab-1.schema.json` 定义的 `ug:` 属性（`maintainer`、`readers`、`publish`、`blockLevel`、`usuallyOn`、`risk`）；别的键一律拒。
 - **合约怎么引用**：`x-vocabulary` 写指针 `vocab/<名字>.jsonld` 或 `vocab/<名字>.jsonld#<集合名>`，不再抄清单（只属于这份合约的小词表仍可写清单）。
 - **检查**（R7）：每个文件过 `skos-vocab-1.schema.json`；表 `id` 和文件名一致；概念 `id`、`notation` 不重复；集合成员是本表的概念；`maintainer`、`readers` 是 `packs.yaml` 里没退役的包；
-  每个 `x-vocabulary` 指针解析得到。现有的表：`need-classes`（asset）、`claim-types`（adcopy）、`industry-materials`（video-creative，裁决 R18）。
+  每个 `x-vocabulary` 指针解析得到。现有的表：`need-classes`（asset）、`claim-types`（adcopy）、`industry-materials`（video-creative）。
 
 ## 2. ug 扩展：只作标注，只放引用
 
@@ -47,7 +47,7 @@
 - **一个命名空间**：`https://git.coco.xyz/ug/ns/ug/1`，前缀 `ug:`。BPMN 写在 `<extensionElements>` 里的 `<ug:*>` 子元素；DMN 直接放 `<ug:*>` 子元素；SCXML 用 `ug:` 属性和 `<ug:*>` 子元素。
   永不在标准自己的命名空间里自造属性或元素，也不用别的引擎私有命名空间（`camunda:`、`zeebe:`）。
 - **只作标注**：执行器不读任何 `ug:`；去掉全部扩展，流程的行为不变。
-- **只放引用**（负责人 2026-12-07：业务只住标准文件）：`ug:` 的值只能是 id、合约 `<合约名>@<大版本>`、能力短名、裁决 id、议题号、本包 params schema 里的参数名；
+- **只放引用**：`ug:` 的值只能是 id、合约 `<合约名>@<大版本>`、能力短名、裁决 id、议题号、本包 params schema 里的参数名；
   永不是数、时长、钱、百分比、条件表达式或说明文字（数值住参数的 JSON Schema，12.5；判断住 DMN、BPMN 的标准位置；文字写 `name` / `documentation` / XML 注释）。
 - **允许哪些、值是什么语法，只登记在一处**：`ssot/ug_extensions.json`（形状 `ssot/ug_extensions-1.schema.json`）。引擎的可移植性检查按它查（引擎 v0.7.1 起先读装好的 `ug_protocol` 里的这份，
   读不到再读包里拷贝的 `protocol/ssot/ug_extensions.json`，两处都读不到判红；见引擎 `docs/bpmn-support.md`「ug 协议从哪读」）；不在表里的 ug 元素、属性失败。改这张表是本仓库的一次 MR。
@@ -65,18 +65,18 @@
 
 一个合约 id 全体系只有一份 schema，不许手拷；第二个包开始读写时，先进本仓库。
 
-**交付位置**（#18 note 479168 G5）。相对布局由协议定，根目录 `<hub>` 由运行时给：环境变量 `UG_HUB_DIR`。
+**交付位置**。相对布局由协议定，根目录 `<hub>` 由运行时给：环境变量 `UG_HUB_DIR`。
 
 - `<kind>/<大版本>` 就是首行标记里的名字（`# customer.value/1` → `exchange/customer.value/1/`）；`<交出方>` 是 `packs.yaml` 的短名；文件名是交出那天 `YYYY-MM-DD`
   （按 `as_of` 出的用 `as_of` 那天）；后缀随 `x-format`。
-- **一份文件写一次**（12.2 第 4 条）：不改、不覆盖。
+- **一份文件写一次**（12.2 第 4 条）：不改、不覆盖（删人除外，见 12.2）。
 - **按键分区**：合约的 `x-rules` 声明了分区键的，每个键值一个目录 `<短名>.<键值>`（`shopify.sg`）；键值转小写，只用 `a-z`、`0-9`、`_`。没有分区键的合约，目录名里没有 `.`。
 - **同日补写 `-rNN`**：同一天要再交一份时不动原文件，写进同级新目录 `<基础目录>-r02/<日>.json`，再补 `-r03`……（`02`–`99`）；`-rNN` 永远在最后（`shopify.sg-r02`）。
 - **读者**：列出 `exchange/<kind>/<大版本>/` 下的目录，去掉末尾 `-rNN` 按基础目录分组（一组 = 一个交出方，分区合约是一个交出方的一个键值）；组内按（文件名的日期，目录全名）
   取最大的一份，首行或 schema 不过的退到下一份。不同的组互不顶替；几个交出方之间怎么取舍由该合约的 `x-rules` 说。
 - **过渡期**：旧包把交出方目录写成 CLI 短词（`meas`、`shop`、`mads`……），读者同时接受，直到旧包停写；新交出方只写短名。
 
-**快照型和窗口型**（#18 note 479454 L-G2）。根上的 `x-file`：`snapshot`（默认）是交出那天的整份现状，读最新一份就够；`window` 是一段日子里的行，近处的行还会变。窗口型：
+**快照型和窗口型**。根上的 `x-file`：`snapshot`（默认）是交出那天的整份现状，读最新一份就够；`window` 是一段日子里的行，近处的行还会变。窗口型：
 
 - 交换目录一天只放一份常备窗口（窗口起止写在文件里，长度是交出方的代码数据，不是参数）；`--from` / `--to` 的临时窗口只走 `--out` 或 `--json`，不进 `exchange/`。
 - 根上写 `x-row-key`（唯一确定一行的字段，JSON 写 `<数组>[].<字段>`，TSV 写列名；字段在行里必填），`x-rules` 里有一句点名全部行键字段；快照型不写 `x-row-key`（R4 守）。
@@ -86,7 +86,7 @@
 
 - 不引入 OSLC、SBVR；不把算式塞进 DMN 的 FEEL（算式留在代码，DMN 只引用）。
 - 代码的数据（常数、消息码这类表）不转成 XML：用 YAML / JSON ＋ JSON Schema。
-- **不引入第三方工作流引擎**（Camunda、Zeebe 等）：执行只由 `agent-flow/engine` 承担（protocol#31 A，达太 12-08），包不自造推进器。
+- **不引入第三方工作流引擎**（Camunda、Zeebe 等）：执行只由 `agent-flow/engine` 承担，包不自造推进器。
 
 ## 11. id 语法（合约和标记里用到的）
 
@@ -96,20 +96,21 @@
 | 合约引用（BPMN 标记里） | `<合约名>@<大版本>` | `handoff.inputs@1` |
 | 包短名 | `[a-z][a-z0-9-]*`，`contracts/packs.yaml` 的键；合约里 `<短名>:planned` 表示今天没有代码读写 | `asset`、`video-creative` |
 | 流程 / 流程步骤 | `p<n>` / `p<n>_<步骤号>`（步骤号照抄，不重排） | `p6`、`p6_F5` |
-| 能力调用 | `<ug:capability ref="<能力短名>" contract="<合约名>@<大版本>" [mode="read｜run｜apply"]/>`，放在 task 的 `extensionElements` 里（12.6） | `<ug:capability ref="asset" contract="handoff.inputs@1"/>` |
+| 能力调用 | `<ug:capability ref="<能力短名>" contract="<合约名>@<大版本>" [mode="read｜run｜apply"]/>`，放在 task 的 `extensionElements` 里；库依赖写 `mode="library"`、不写 `contract`（12.6） | `<ug:capability ref="asset" contract="handoff.inputs@1"/>` |
+| 交给核心的工具 | `<ug:core tool="<工具名>"/>`，放在 task 的 `extensionElements` 里，一步可以有几个；工具名 `[a-z][a-z0-9_]*`，是 mcp-server 的 `tools.json` 里的名字（12.6、12.22） | `<ug:core tool="score_ads"/>` |
 | 共用子流程调用 | `<callActivity id="p<n>_C<序号>" calledElement="<被调流程的 process id>"/>`（12.6） | `<callActivity id="p1_C1" calledElement="p7"/>` |
 | 生意参数 | `[a-z][a-z0-9_]*`，`params/<短名>.params-1.schema.json` 的属性名；`x-contract` 是 `<短名>.params/1` | `stockout_days` |
 
 ## 12. 岗位与能力：包的类别、合约和收/交清单
 
-依据：role × capability 对照（2026-12-07）与 Thaddeus 同日批准的 D3–D7。检查器是 `tools/contract_check.py`（标准库加 PyYAML）：本仓库里跑 R1–R7，包里 `--pack-root` 跑 P1–P14 和 P30；`--card` 打印能力卡（12.25）。
+检查器是 `tools/contract_check.py`（标准库加 PyYAML）：本仓库里跑 R1–R7，包里 `--pack-root` 跑 P1–P14、P30–P34；`--card` 打印能力卡（12.25）。
 新加的结构化数据只用标准格式：数据用 YAML 或 JSON，定义用 JSON Schema 2020-12。
 
 ### 12.1 包的类别（D3）
 
 一句话判据：**有业务目标、要做取舍、对应一个人的岗位 → 岗位（role）；按请求交出一件产物、不做业务取舍、可以给两个以上岗位用 → 能力（capability）。**
 
-「可以给两个以上岗位用」看的是**会不会被复用**，不看现在有几个岗位在用：只有一个岗位在用也可以是能力（假设例：只有 `meta` 岗位在用的 Shopify 拉数代码，照样可以做成能力）。调外部系统 API 的**拉数据**默认归能力（「默认」容得下既有例外：`ads.results/2` 今天由 `meta`、`qianchuan`、`tencent` 岗位交出，是既有安排，迁移见 #175）；**写**外部系统的归属不在这一段定，按本节后文「能力对外部系统只读，除非声明了 `[apply.<目标>]`」和 12.9 的 `apply`（裁决 R22）办。
+「可以给两个以上岗位用」看的是**会不会被复用**，不看现在有几个岗位在用：只有一个岗位在用也可以是能力（假设例：只有 `meta` 岗位在用的 Shopify 拉数代码，照样可以做成能力）。调外部系统 API 的**拉数据**默认归能力（「默认」容得下既有例外：`ads.results/2` 今天由 `meta`、`qianchuan`、`tencent` 岗位交出，属于现有例外）；**写**外部系统的归属不在这一段定，按本节后文「能力对外部系统只读，除非声明了 `[apply.<目标>]`」和 12.9 的 `apply`办。
 
 | | 岗位 role | 能力 capability |
 | --- | --- | --- |
@@ -127,7 +128,7 @@ provides = ["handoff.batch/1", "offering/1"]   # 本包交出的合约，排序�
 accepts = ["ads.demand/1", "handoff.needs/1"]  # 本包收入的合约
 ```
 
-**`contracts/packs.yaml`** 是包短名、类别、仓库、状态、`was`、`runs` 的**唯一出处**（#12），定义 `contracts/packs-1.schema.json`，R1 用它验；`kind` 和 `repo` 的组对得上
+**`contracts/packs.yaml`** 是包短名、类别、仓库、状态、`was`、`runs` 的**唯一出处**，定义 `contracts/packs-1.schema.json`，R1 用它验；`kind` 和 `repo` 的组对得上
 （role 在 `ug/roles/`，capability 在 `ug/capabilities/`，base 在 `ug/base/` 或 `ug/core/`）。`status`：
 
 | 值 | 什么时候 |
@@ -137,14 +138,24 @@ accepts = ["ads.demand/1", "handoff.needs/1"]  # 本包收入的合约
 | `retired` | 不再开发：仓已归档或不在了。这一行留着当记录，短名不再用；任何合约、词表、`runs` 都不写它（R1、R4、R7）；短名是 retired 的包 P1 失败 |
 
 合约里的 `:planned` 说的是**代码**（12.2），不是 `status`。登记表和 GitLab 对不对得上，由本仓库的 `tools/registry_check.py`（不进包）每天对照：R8 失败（状态和仓库对不上、
-有内容的活仓没登记），R8、R9 报黄（active 包流水线失败、空仓没登记；包没依赖 `ug-protocol`、依赖的版本落后、还提交着协议拷贝）。能力条目可以有 `runs`：`{合约: 岗位短名}`，见 12.6「让能力跑」。
+有内容的活仓没登记），R8、R9 报黄（active 包流水线失败、空仓没登记，反馈收件仓除外，它缺失或归档才报；包没依赖 `ug-protocol`、依赖的版本落后、还提交着协议拷贝）。能力条目可以有 `runs`：`{合约: 岗位短名}`，见 12.6「让能力跑」。
+
+**内容能力放哪**。做内容的能力分三层，开新仓之前先对这张表：
+
+| 层 | 放什么 | 位置 | 例子 |
+| --- | --- | --- | --- |
+| 制作工具 | 拍片、剪片、做图、改图，不管用不用 AI 生成 | `ug/capabilities/video/`、`ug/capabilities/image/` | `video`、`image-edit` |
+| 内容形式 | 一种内容怎么组织、怎么画；可以是视频、图文或别的 | 默认只写一份配方，不建仓；要建仓时放 `ug/capabilities/content-types/` | 现在没有（`white-board` 已退役） |
+| 平台要求 | 画幅、时长等 | 只是设置，不建仓；由渠道岗位声明（12.4） | 抖音、小红书 |
+
+新的内容形式，现有制作工具做得出来的，只写配方；要有自己的画法、现有工具做不出来的，才建仓。
 
 **包里还可以有的目录**：`evals/<名>/`（Agent 行为评测，检查器不查）；`schemas/<名>-<版本>.schema.json`，包的**内部文件格式**（只有本包写、本包读）：JSON Schema 2020-12，
 `$schema` 第一个键，12.2 的关键字，每个属性有 `description`，可以写 `additionalProperties: false`，不写 `x-producer` / `x-consumers`，顶层 `x-` 只许 `x-rules`，名字不和合约重名（P12）。
 
 **能力能留哪些数据**：(a) 能从输入重建的缓存（含从合约收进来的 `client.facts/1`）可以；(b) Agent 自己推出来、带出处、只追加的记录可以；(c) 人确认过的值和会随时间推进的状态**不可以**，
-归岗位，岗位经 `client.facts/1` 交回。工具自己的人 id（如邮件工具的 `profile_id`）只留在客户主机的原始文件里、只用来连接，不进任何合约。
-**能力对外部系统只读，除非声明了 `[apply.<目标>]`**：只有在 `skill-pack.toml` 里声明了 `[apply.<目标>]` 的能力才可以写外部系统，写法只有 `apply` 一个动词（12.9，裁决 R22）；给终端客户发消息时，同意、退订、屏蔽一律以发送工具的名单为准；没有工具名单时「不要再联系」的记录归 outbound 岗位（裁决 R12）。
+归岗位，岗位经 `client.facts/1` 交回。例外：`leads` 就是岗位 inbound 的数据库，线索的负责人、停在哪一步、销售填的结论由岗位给或读回，存在它里面。工具自己的人 id（如邮件工具的 `profile_id`）只留在客户主机的原始文件里、只用来连接，不进任何合约。
+**能力对外部系统只读，除非声明了 `[apply.<目标>]`**：只有在 `skill-pack.toml` 里声明了 `[apply.<目标>]` 的能力才可以写外部系统，写法只有 `apply` 一个动词（12.9）；给终端客户发消息时，同意、退订、屏蔽一律以发送工具的名单为准；没有工具名单时「不要再联系」的记录归 outbound 岗位。
 
 ### 12.2 合约的写法
 
@@ -153,6 +164,8 @@ accepts = ["ads.demand/1", "handoff.needs/1"]  # 本包收入的合约
 3. 破坏性改动是新版本（删键、改名、改含义或类型、加必填键）：新旧两版并写一个发布周期，再停旧的。合并基上已有的 schema 不改形状（`draft` 除外）。
 4. 一份文件只写一次：同名不同字节拒绝。
 
+删人是第 4 条的例外：一个包删一个人以后，它自己写的交换文件和它留下的原样拷贝里不许再有这个人的行。做法是原地改写；只有读者每份都读、按行里的时间定新旧的合约（`lead.verdict/1`），才可以整份删掉、其余行另写一份（按文件新旧取最新的合约这样做会让旧数据盖过新数据）。别人写的文件不动，由写它的包删：岗位对见过这个假名的每个包调 `forget`；包发现别人的文件里还有这个人时，在结果里列出来。
+
 第一个键 `"$schema": "https://json-schema.org/draft/2020-12/schema"`（R1）；顶层 `type` 是 `object`，JSON 合约也可以是 `array`（R2）。关键字只许：`type`、`properties`、`required`、
 `items`、`enum`、`const`、`pattern`、`minLength`、`maxLength`、`minItems`、`maxItems`、`minimum`、`maximum`、`exclusiveMinimum`、`minProperties`、`additionalProperties`（只作映射值的 schema 或 `true`）、
 文件内 `$ref` / `$defs`、`anyOf`、`allOf`、`oneOf`、`if` / `then` / `else`；给人看的 `title`、`description`、`$id`、`$comment`、`format`、`examples`、`default`。
@@ -160,10 +173,10 @@ accepts = ["ads.demand/1", "handoff.needs/1"]  # 本包收入的合约
 `x-file`、`x-row-key`（3.5）、`x-personal-data` / `x-personal-fields`、`x-label`（可选，一行中文短名，给人看，能力卡用，12.25）；`x-vocabulary` 哪层都可以。每个属性一句 `description`（R3）。每个合约带一个例子
 `contracts/examples/<kind>-<版本>.example.json|tsv`，首行是标记，能过 schema（R5）。`x-rules` 里写得成代码的规则在 `tools/contract_rules.py`（包在运行时对自己写出的文件跑）。
 
-**个人数据**（#18 note 479454 L-G1）。合约里最多只有「本装机内的假名」；能还原到人的东西（邮箱、电话、姓名、地址、工具自己的人 id）不进任何合约。根上必填 `x-personal-data`（R4）：
+**个人数据**。合约里最多只有「本装机内的假名」；能还原到人的东西（邮箱、电话、姓名、地址、工具自己的人 id）不进任何合约。根上必填 `x-personal-data`（R4）：
 `none`（没有人，不写 `x-personal-fields`）或 `pseudonymous`（`x-personal-fields` 列出放假名的字段路径，排序；`x-rules` 有一句用反引号写出字段名并写到 installation）。
 路径从根的 `properties` 起，`.` 连，`[]` 走进数组（`orders[].customer_key`）。任何一层都不许有 `email`、`phone`、`first_name`、`full_name`、`street_address`、`ip_address`、`customer_id`、
-`user_id`、`profile_id` 这类名字的属性（封闭清单见 `contract_check.py` 的 `DIRECT_NAMES`）。明文例外：`handoff.batch/1` 的 `partner.handle`（达人公开的商业账号名）。
+`user_id`、`profile_id` 这类名字的属性（封闭清单见 `contract_check.py` 的 `DIRECT_NAMES`）。明文例外：`handoff.batch/1` 的 `partner.handle`（达人公开的商业账号名）；`prospect.list/1` 和 `company.profile/1` 的 `ways_in[].value`（公司在自己官网上公布的公用邮箱和电话，如 info@、总机；看着像某个人的不算）。
 
 状态 `x-status`：
 
@@ -182,7 +195,7 @@ accepts = ["ads.demand/1", "handoff.needs/1"]  # 本包收入的合约
 
 **一个能力被第二个岗位使用之前，它的收/交合约必须已经写在这里。** 检查（P2–P5）：清单里每个合约在协议的 `contracts/` 或本包 `contracts/` 里找得到（P2）；本包的合约只给本包用，
 和共享的同名就是手拷（P3）；`provides` 的合约 `x-producer` 有本包，`accepts` 对 `x-consumers` 同理，`retired` 的不许列（P4）；反过来，schema 里不带 `:planned` 写着本包的，清单里必须有（P5）。
-**岗位的 `uses`（P13，v0.8.0，裁决 R24）**：岗位在 `[contracts]` 里写 `uses = [...]`，列出它流程里调用的能力短名：升序、每个一次、每个都是 `packs.yaml` 里的能力。这份清单和 `processes/*.bpmn` 里 `<ug:capability ref>` 的集合必须相同（12.6）：调了没列、列了没调都不过；不写等于空。宿主装这个岗位时据此一起装它用的能力。能力包不写 `uses`。
+**岗位的 `uses`（P13，v0.8.0）**：岗位在 `[contracts]` 里写 `uses = [...]`，列出它流程里调用的能力短名：升序、每个一次、每个都是 `packs.yaml` 里的能力。这份清单和 `processes/*.bpmn` 里 `<ug:capability ref>` 的集合必须相同（12.6）：调了没列、列了没调都不过；不写等于空。宿主装这个岗位时据此一起装它用的能力。能力包不写 `uses`。
 `contracts/INDEX.md` 是生成的视图（`contract_check.py --write-index`，R6 守）：每个岗位从哪个能力收什么、交什么；`retired` 的单列「已退役」。
 
 ### 12.4 平台规格归渠道（D5）
@@ -192,7 +205,7 @@ accepts = ["ads.demand/1", "handoff.needs/1"]  # 本包收入的合约
 
 ### 12.5 生意判断：能力包里带默认值的参数（D4）
 
-停不停、花多少、什么算赢、多少转化算成熟——这些判断在能力包里做成带默认值的参数，岗位调用时可覆盖；停不停、加不加由岗位决定；动作经 `apply` 由声明了 `[apply.<目标>]` 的能力执行（12.9，裁决 R22），底座不放生意阈值。岗位不替客户判内容对错（裁决 R18）。
+停不停、花多少、什么算赢、多少转化算成熟——这些判断在能力包里做成带默认值的参数，岗位调用时可覆盖；停不停、加不加由岗位决定；动作经 `apply` 由声明了 `[apply.<目标>]` 的能力执行（12.9），底座不放生意阈值。岗位不替客户判内容对错。
 
 - **定义**：每个能力包一份 `params/<短名>.params-1.schema.json`（模板 `templates/params.schema.json.tmpl`；能力包必有，`properties` 可以先空）。岗位自己的生意参数同样写在岗位仓 `params/<岗位短名>.params-1.schema.json`。
 
@@ -202,14 +215,17 @@ accepts = ["ads.demand/1", "handoff.needs/1"]  # 本包收入的合约
 | 属性名 | 参数名，`[a-z][a-z0-9_]*`；岗位覆盖时用这个名字 |
 | `description`、`type`、`minimum` 等 | 这个判断是什么；值的类型和**这个量本身**的范围（12.2 的关键字），不写围着默认值划的「合理区间」 |
 | `x-unit` / `kind` | 单位（UCUM：`d`、`%`、`[USD]`）；`kind: duration` 只标等待和期限（数值加时间单位，或 `type: string` 加 `format: duration`） |
+| `x-default` | 只有一个值 `"core"`：默认值在 mcp-server 的模块里，只说有、不说是多少。依赖里要有 `ug-mcp-decl-*`；不在 `required` 里，不用写 `x-issue`，不同时写 `default` |
 | `x-roles` / `x-where` / `x-issue` | 可以覆盖它的岗位短名（排序）；出处 `<仓>@<提交>:<文件>:<行>` 或 `new`；没有默认值时，岗位仓里要这个值的议题 URL |
 
-- **默认值不公开**（负责人 12-10）：公开的 params 文件随包装到客户主机上，所以默认值写在 `server/data/params.defaults.json`（参数名 → 值，12.22），不写在 `default` 里。
-  例外是时长（BPMN 计时指的参数、`kind: duration` 的参数）：等待从行为上就看得出来，默认值可以留在公开文件。两处都没有默认值 = 岗位必须给值：放进 `required`，写 `x-issue`。
+- **默认值不公开**：公开的 params 文件随包装到客户主机上，所以默认值写在 `server/data/params.defaults.json`（参数名 → 值，12.22），不写在 `default` 里。
+  核心搬到 mcp-server 的包，默认值在模块自己的 `params.defaults.json`，公开文件里写 `x-default: "core"`。
+  例外是时长（BPMN 计时指的参数、`kind: duration` 的参数）：等待从行为上就看得出来，默认值可以留在公开文件。哪里都没有默认值 = 岗位必须给值：放进 `required`，写 `x-issue`。
   旧文件里还写着 `default` 的照旧认（P7）。
 - **岗位的覆盖值**：岗位仓 `params/<能力短名>.yaml`，「参数名 → 值」的映射，用能力的 params schema 验（P7 查文件名是 `packs.yaml` 里的能力）。
+  核心在 mcp-server 模块里的岗位（`skill-pack.toml` 有 `[core] modules`），要改模块默认值时写在 `params/<本岗位短名>.yaml`，同样是「参数名 → 值」。模块的 schema 不在包里，P7 只查形状；参数名和值由模块在调用时用自己的 `params.schema.json` 验，写错就拒。
 - **回显**：能力交出按参数算出的结论时，合约里写明所用值和来源：`"params": {"stockout_days": {"value": 5, "source": "meta"}}`。来源是 `default` 时只写来源、不写值
-  （`{"source": "default"}`），默认值就不会进交换文件。这一条要引擎先认只写来源的回显（agent-flow/engine#80），调用这个能力的岗位都换上那一版引擎后，合约才改，包最后删公开默认值。
+  （`{"source": "default"}`），默认值就不会进交换文件。等所有调用方的引擎都支持只写来源的回显后，包才能移除合约里公开的默认值。
 - **params 和代码数据的分界**：params 只放岗位可覆盖的生意判断（证据门槛也算）；岗位不许改的方法常数是能力仓的代码数据（YAML / JSON ＋ JSON Schema），核心算法用的放 `server/data/`。
 
 ### 12.6 流程里的能力调用与共用子流程（BPMN）
@@ -224,13 +240,30 @@ accepts = ["ads.demand/1", "handoff.needs/1"]  # 本包收入的合约
 </serviceTask>
 ```
 
-- `ref` 是能力短名，`contract` 是 `<合约名>@<大版本>`。P8：合约在协议或本包的 `contracts/` 里；`ref` 是 `packs.yaml` 里的能力；能力在合约一侧、本包在另一侧；标记只在 task / userTask / serviceTask 上。
+- `ref` 是能力短名，`contract` 是 `<合约名>@<大版本>`。P8：合约在协议或本包的 `contracts/` 里；`ref` 是 `packs.yaml` 里的能力；能力在合约一侧、本包在另一侧（例外：别的岗位交给本岗位的合约，本岗位原样交给能力时，两者同在收方一侧，标记照挂，例如线索库收 `inquiries/1`）；标记只在 task / userTask / serviceTask 上。
 - **能力交给能力**：同一步挂两个标记、同一份合约，先写交出的能力，再写收入的能力；这一步由用到结果的岗位调度，岗位自己可以不在合约的任何一侧（P8 算过）。只挂一半、分在两步、两个能力在同一侧，都不算。
 - **让能力跑**：标记的可选属性 `mode`：`read`（默认）读能力已经交出的那份；`run` 这一步让能力跑、交出这份合约。一份常备产物只由一个岗位让它跑（一份文件只写一次），
   谁跑写在 `packs.yaml` 这个能力下的 `runs`：`{合约: 岗位短名}`（R1：合约的 `x-producer` 有这个能力，值是没退役的岗位）。P8：`run` 的 `ref` 是交出方，本包是 `runs` 登记的那个岗位。
 - **让能力写**（`apply`，12.9）：`mode="apply"` 这一步，岗位把一份**它批准过的改动单**交给能力去写外部系统。P8：`ref` 是收入方（合约的 `x-consumers` 有这个能力），本包是这份合约的 `x-producer`（岗位交出、能力收入）。写外部系统的钱和风险判断仍在岗位（12.5 的判断仍在岗位，执行经 `apply`；12.4 不变）。
+- **按库依赖的能力**：岗位在 `pyproject.toml` 里依赖能力的代码包、在自己进程里跑它的代码时，用到它的步骤标 `<ug:capability ref="crawler" mode="library"/>`，不写 `contract`，也不列进 `uses`（`uses` 是主机要另装的能力，库随岗位一起装）。
+  P32 报黄：`[tool.uv.sources]` 里来源仓是 `packs.yaml` 某个能力的依赖，没有一步标到它。
+- **交给核心的步骤**（`<ug:core>`，P33）：岗位包公开时，核心算法只在 `ug/base/mcp-server`（12.22）。流程里这一步把决定交给核心的哪支工具，用标记写出来：
+
+  ```xml
+  <serviceTask id="p3_F4" name="定下周预算">
+    <extensionElements>
+      <ug:core tool="budget_decide"/>
+    </extensionElements>
+  </serviceTask>
+  ```
+
+  - 只有一个属性 `tool`，值是工具名，匹配 `[a-z][a-z0-9_]*`；一步可以挂几个，同一个工具名不写两次；只在 task / userTask / serviceTask 上。**只写工具名，不写数字、公式、阈值或做法**——公开的流程只说「这一步交给核心的哪支工具」，做法和数字在 mcp-server 该模块的私有中文逻辑说明里。
+  - P33 只查写法。工具名是不是真在 mcp-server 的 `tools.json` 里，检查器不核（核心不是协议的依赖，不为它联网或跨仓读），**由评审核对**：改流程的 MR 对着 mcp-server 的 `tools.json` 看一眼；改工具名的 mcp-server MR 搜一遍岗位仓里的标记。
+- **自动开始的流程要有东西开它**（P31）：起点是定时（`timerEventDefinition`）或条件（`conditionalEventDefinition`）的流程，在 `host.json` 里要有自己的 `schedule` 触发，或者包里有定时任务（`tasks`，例如每十分钟醒一次的 `wake`）；两样都没有就报错。
+  有定时任务时，它开不开这一条由包的代码决定，P31 看不到，由包的测试守。`host.json` 没列的流程还没有代码，不查。
+- **编号不重复**（P34）：同一个 `.bpmn` 里每个 `id` 只出现一次，图形部分也算；重复就失败。重复的连线编号会让流程走错地方，画图时看不出来。
 - **P9**：岗位 `accepts` 里由能力交出的每个合约，至少有一步带这个标记（`read`、`run` 都算，但只在能力把它交给本岗位时）——**岗位读别的包的东西，必须经过流程里看得见的一步**。
-  例外：合约的 `x-producer` 里还有一个别的现役（不带 `:planned`、不是本岗位）岗位时，本岗位照岗位之间的交接读它，不要求标记，`uses` 也不用为它列出那些能力（v0.8.8，#178：meta 只读 image-creative 写的 `shelf.delivery/1` 回执，不该因此装 image、video）。
+  例外：合约的 `x-producer` 里还有一个别的现役（不带 `:planned`、不是本岗位）岗位时，本岗位照岗位之间的交接读它，不要求标记，`uses` 也不用为它列出那些能力（v0.8.8：meta 只读 image-creative 写的 `shelf.delivery/1` 回执，不该因此装 image、video）。
 
 **共用子流程**：几条流程共用的一段只画一次，自己一个 `<process>`，调用处用 BPMN 的 `callActivity`。P10：`calledElement` 是本包另一个 `<process id>`，不许调自己；跨包共用走合约，不用 `callActivity`。
 `callActivity` 怎么执行（被调流程要可执行、数据怎么进出）以引擎的 `docs/bpmn-support.md` 为准。
@@ -270,52 +303,66 @@ accepts = ["ads.demand/1", "handoff.needs/1"]  # 本包收入的合约
   被拒的 `pull`（`ok: false`）不要求 `source`：调用方给了来源且符合 `^[a-z][a-z0-9_-]*$` 就原样带回；没给、或不符合格式（如命令行词 `--shop-url`），就不写 `source`，原值放进 `params`；不要填占位值（`unknown` 之类）；`source` 只在 `ok: true` 时必有。
 - **退出码**：0 = `ok: true`；2 = 包认得的拒绝（`ok: false`，有 `code`）；1 = 别的。`doctor` 有一条没过就是 `code: doctor_failed`、退出码 2。
 - **`pull` 的规矩**：只读；凭据只从本包自己的环境变量来，在 `skill-pack.toml` 的 `[pull.<来源>] env = [...]` 声明，不进命令行、输出、合约、日志，缺了就拒；`fetched` 列出每个文件的路径和 sha256；
-  别的包要读拉来的数据走本包 `export` 的合约；关键值读不到就拒，不拿默认值顶替，给人看的地方写「没读到」不写 0；分页读到最后一页，读不完就拒（#50）。
-- **`apply` 的规矩**（R22）：
+  别的包要读拉来的数据走本包 `export` 的合约；关键值读不到就拒，不拿默认值顶替，给人看的地方写「没读到」不写 0；分页读到最后一页，读不完就拒。
+- **`apply` 的规矩**：
   - 改动单是岗位交的一份合约文件，按 `plan_id` 和文件的 `sha256` 绑定：改过一个字就是另一份，要重新批准；能力不自己加、不自己改改动单里的任何一条。
-  - **默认只演练**（`dry_run: true`），只读外部系统、列出会改什么；要真写必须带 `--approved <sha256>`，名字统一不自己起：不带就是演练；带的值和改动单文件的 sha256 对不上就拒（`code: plan_not_approved`），不写。**能力只认 sha256，不认卡 id**：岗位用卡片批准时，卡归引擎（12.14），引擎在卡上记下这份文件的 sha256，调用能力时把它作为 `--approved` 的值传入；流程里 `mode="apply"` 的步骤从批准这份改动单的那张卡取 sha256，卡上没有就不调。
+  - **默认只演练**（`dry_run: true`），只读外部系统、列出会改什么；要真写必须带 `--approved <sha256>`，名字统一不自己起：不带就是演练；带的值和改动单文件的 sha256 对不上就拒（`code: plan_not_approved`），不写。**能力只认 sha256，不认卡 id**：岗位用卡片批准时，卡归引擎（12.14），引擎在卡上记下这份文件的 sha256，调用能力时把它作为 `--approved` 的值传入；流程里 `mode="apply"` 的步骤从批准这份改动单的那张卡取 sha256，卡上没有就不调；例外只有下面三条自批。
+  - **按客户事先同意的规则自批**（只给 `meta` 岗位没人在场的每小时那一轮调整 Meta 广告用；别的岗位、别的外部系统要用，先另有裁决）：岗位的程序把自己这份改动单的 sha256 作为 `--approved` 的值传入，不等人点卡片。要同时做到：
+    - 客户先在一张卡上同意过这套规则，卡上记下规则文件的 sha256；规则写明能改什么、每次和每天最多改多少、花费上限（写明按天还是按月、算哪些系列）。每次真写之前都重看一遍：读不到、没有这张卡、规则文件的 sha256 和卡上的对不上、或客户撤回了，就不自批。规则改过一个字，要客户重新同意。
+    - 改动单写明依据：顶层写那张卡和规则文件的 sha256，`changes[]` 每条写按哪条规则改。
+    - 整张单每一条都在规则内才自批。**按累计算**：本单全部条目，加上当天已经写成的和 `unverified` 的改动，自批的、人批的都算；花费上限看改完以后的总数，不看单条。读不到这些记录就不自批。超出规则的另写一张单，照旧等人点卡片；互相依赖的几条（如从一个系列挪钱到另一个）不拆开，一起等。
+    - 同一个广告账户同一时间只跑一轮，上一轮没结束就跳过这一轮。上次是 `unverified`、还没有人核过的对象不自批。判断在岗位的程序里做，不由模型说了算。
+    - 自批的每一轮都给人看得到：改了什么、按哪条规则、结果如何；人能停掉后面的轮次。
+    - 能力那边不变：照样只认 sha256，过期、停下、回读、钱的检查一条不少；卡上金额就是那张同意规则的卡上的花费上限。
+  - **不花钱的跟单动作自批**（只给 `geo` 岗位的 `media.order_action/1`，依据裁决 R40）：客户批准过的发稿单，之后的催稿（`urge`）和撤单（`withdraw`）由岗位的程序把这份操作单的 sha256 作为 `--approved` 的值传入，不再等人点卡片。条件：整张单只有这两种动作；撤单只在客户叫停、或到期还没发出来时做；每一条都能对上一张客户批准过的 `media.placement/1`；一张订单一种动作只自批一次；每一次都记下来给人看得到。改稿（`correct`）、删稿（`remove`）和下单都要客户点过的卡。
+  - **亚马逊广告的两种自批**（只给 `amazon` 岗位的 `amazon.changes/1`，依据裁决 R41）：岗位的程序把自己这份改动单的 sha256 作为 `--approved` 的值传入。改动都来自顾问岗位给客户看过的那份 `amazon.advice/1`，改动单的 `basis` 写它的 sha256，每条写它在那份单子上的 `line`。两种不写在同一张单里。
+    - **按客户同意过的设置**（`basis.kind` 是 `rules`）：上面「按客户事先同意的规则自批」的几条全部照做，只有触发不同（顾问交来新单子，不是每小时一轮）。规则文件就是客户在卡上同意的那页设置，写明哪几类改动不用问、一天最多改多少、每月花费上限；每条写 `rule`。没打开的那几类、超出上限的，留给客户点。
+    - **客户点了编号**（`basis.kind` 是 `picked`）：客户本人在自己的对话里写下单子的日期和编号（客户有多个站点时还有站点），就是批准那几条，不再发第二张卡。程序从收到的原话里核对说话的人、站点、日期和编号，不靠 Agent 转述；原话没写站点、而对得上的单子不止一份，就不写，请客户写明站点；客户点的是哪份单子，只写那份单子里那几条，值照单子，不替客户改；单子过期、账户现值变了、超过每月花费上限的不写，告诉客户为什么。同一条不写第二次。
   - **同一个 `plan_id` 只写一次**：再来一次、sha256 也相同，不重写，输出 `replayed: true` 和第一次的结果；sha256 不同就拒（`code: plan_changed`），既不写也不当重放。
   - **改动单最少字段**：顶层 `plan_id`（`replayed` 靠它）和 `target`（写到哪个外部系统；不是本包声明的 `[apply.<目标>]` 就拒，`code: unknown_target`）；`changes[]` 每条有 `id`、改的是哪个对象、`before`（写入时的前值，`stale` 靠它）以及要改成什么；字段名各合约自定，这几样必有。
   - **写之前先查是否过期**：改动单里每条带写入时的前值，外部系统现在的值对不上就不写这一条，`status: stale`。
-  - **按顺序写，遇到第一条没写成的（`stale`、`failed` 或 `unverified`）就停**，后面的全标 `skipped`，不跳过去接着写。
-  - **部分成功要列出来**：`changes[]` 每条有 `id`、`status`（演练时 `would_apply`、`stale`；真写时 `applied`、`stale`、`failed`、`unverified`、`skipped`）；`failed` 一定是没写成，写了但读回来对不上是 `unverified`（外部系统可能已经改了，按已写算，人去核）；演练遇到 `stale` 照样标出，演练整体 `ok: false`、`code: apply_partial` 不写；真写时 `stale`、`failed`、`unverified` 都算没写成功、触发后面全标 `skipped`；不是全部写成就是 `ok: false`、`code: apply_partial`，`next` 写怎么办；已写的不回滚、不悄悄重试。
-  - **写完回读**（R22）：`applied` 的每条要读回来核对，`after` 是读回来的值，不是发出去的值。
+  - **按顺序写，遇到第一条没写成的（`stale`、`failed` 或 `unverified`）就停**，后面的全标 `skipped`，不跳过去接着写。例外：`form.sends/1` 每条是另一家公司的网站，互不依赖，一条没写成照样写下一条。`site.edits/1` 的行也互不依赖，照此办；它还可以分几次写完同一张批准过的表：带 `--limit <n>` 只写还没试过的头 n 行，回话写上 `limit`，其余标 `skipped`、不算没写成；同一个 sha256 再来一次接着往下写，试过的行不重写、照旧报上次的结果，没有剩下的行才是 `replayed`。`media.order_action/1` 每条是一张互不依赖的订单，也照此写下一条（不带 `--limit`）。
+  - **部分成功要列出来**：`changes[]` 每条有 `id`、`status`（演练时 `would_apply`、`stale`；真写时 `applied`、`stale`、`failed`、`unverified`、`skipped`）；`failed` 一定是没写成，写了但读回来对不上是 `unverified`（外部系统可能已经改了，按已写算，人去核）；演练遇到 `stale` 照样标出，演练整体 `ok: false`、`code: apply_partial` 不写；真写时 `stale`、`failed`、`unverified` 都算没写成功、触发后面全标 `skipped`；不是全部写成就是 `ok: false`、`code: apply_partial`，`next` 写怎么办；已写的不回滚、不悄悄重试。例外：`media.placement/1` 下单结果是 `unverified` 时，之后完整读到的订单列表里没有这篇稿在这家媒体的单，才可以用同一个 `plan_id`、同一个 sha256 再提交；列表读不完整、或分不清是不是这一单，就不提交，人去核。
+  - **写完回读**：`applied` 的每条要读回来核对，`after` 是读回来的值，不是发出去的值。发邮件没有可回读的对象（`mail.sends/1`）：服务器收下即 `applied`、`after` 是 `sent`；没回话或回话不明是 `unverified`。提交官网表单也一样（`form.sends/1`）：网站显示收到才算 `applied`，留下那一页作凭证。
   - **凭据只从本包环境变量来**，在 `skill-pack.toml` 的 `[apply.<目标>] env = [...]` 声明，不进命令行、输出、合约、日志，缺了就拒。
-  - **花钱的改动单要过 R16**：钱的检查在包里，不在调用方；没过就拒，不写。
+  - **花钱的改动单要过包的金额检查**：钱的检查在包里，不在调用方；没过就拒，不写。
   - 12.5 的判断仍在岗位（执行经 `apply`），12.4（平台规格归渠道）不变：能力只执行，不替岗位决定改什么。
-- 经 `pull` 直接读别的包放下的合约文件的一方（#79），照样在 `x-consumers` 里登记成正式收入方，`accepts` 里列它。
-- **本包自己的动词**（P14，R26）：五个之外、别的包或流程要调的动作（如拆配方的 `dissect`），包可以自己加，列进 `skill-pack.toml` 的 `[contracts] verbs = [...]`：升序、每个一次、只用小写字母、数字和 `-`，不许和公共动词重名。输出、退出码照本节；各自多带的键写在包的 README。
+- 经 `pull` 直接读别的包放下的合约文件的一方，照样在 `x-consumers` 里登记成正式收入方，`accepts` 里列它。
+- **本包自己的动词**（P14）：五个之外、别的包或流程要调的动作（如拆配方的 `dissect`），包可以自己加，列进 `skill-pack.toml` 的 `[contracts] verbs = [...]`：升序、每个一次、只用小写字母、数字和 `-`，不许和公共动词重名。输出、退出码照本节；各自多带的键写在包的 README。
   公共动词能说清的事不另起名字：交合约仍只走 `export`，写外部系统仍只走 `apply`。
 - **不算接口的**：给 Agent 用的只读查询（`compute …`、`show …`）包可以随时改；别的包要稳定地读，走 `export` 合约。
 
 ### 12.14 岗位怎么被引擎跑 → 引擎文档
 
-0.6.0 起本节只是指向：运行时只有 `agent-flow/engine`（达太 12-08）。哪些机制归引擎（人工门禁、卡片、写闸、调度、数据库、消息、doctor、反馈）、流程怎么标可执行、
-步骤怎么注册、条件和计时怎么写、开始事件读哪些，都以引擎仓的 `docs/bpmn-support.md` 和 `docs/integration-guide.md` 为准。协议这边只剩一条：**花钱检查归业务包**（裁决 R16），
+0.6.0 起本节只是指向：运行时只有 `agent-flow/engine`。哪些机制归引擎（人工门禁、卡片、写闸、调度、数据库、消息、doctor、反馈）、流程怎么标可执行、
+步骤怎么注册、条件和计时怎么写、开始事件读哪些，都以引擎仓的 `docs/bpmn-support.md` 和 `docs/integration-guide.md` 为准。协议这边只剩一条：**花钱检查归业务包**，
 会花钱的写入步骤，包写自己的写前闸。
 
 ### 12.15 问过的事实不再问
 
-达太 12-08：**Agent 只问没有确认记录的事实。** 确认记录就是 `client.facts/1` 的一条 entry（key、value、confirmed_by、confirmed_at、basis），人确认过的值归岗位（12.1 的 (c)）。
+**Agent 只问没有确认记录的事实。** 确认记录就是 `client.facts/1` 的一条 entry（key、value、confirmed_by、confirmed_at、basis），人确认过的值归岗位（12.1 的 (c)）。
 
-- **事实表**：岗位仓根目录的 `facts.yaml`（`schemas/facts-1.schema.json`）：每个事实的 key、一句话意思、值的形状（`client.facts/1` 认识的 key 不写）、问它的 userTask（`asked_by`），
+- **事实表**：岗位仓根目录的 `facts.yaml`（`schemas/facts-1.schema.json`）：每个事实的 key、一句话意思、值的形状、问它的 userTask（`asked_by`），
   或 `volunteered: true`（没有步骤去问、客户主动说了才记的）。引擎按它核对回答的形状。
+- **一个 key 只有一个意思**：`client.facts/1` 登记过的 key，意思和形状只写在合约里，`facts.yaml` 不再写；要别的意思就换一个 key。没登记的 key 只能一个岗位用，两个岗位都要问就去登记，或者其中一个改名。
+  `tools/registry_check.py` 每天比对各岗位的 `facts.yaml`（R10，先报黄）。意思相同、名字不同的查不出，评审时看。
+- **谁问客户**：由各岗位经批准的流程定（步骤上的 `<ug:fact>` 和 `facts.yaml`）。先读 kb 合并好的那份，没有的才问；谁先走到那一步谁问。
 - **意思和形状不许原地改**：变了就换新 key。改名或删 key 在 `migrations/<4 位序号>-<说明>.yaml`（`schemas/migration-1.schema.json`，引擎的 `facts migrate` 按它读）写 `from` / `to` / `why`；
   迁移只往前走，发过版的不改不删。
-- **记录存在哪**（裁决 R7、R8）：岗位数据目录里单独的 `facts.db`，和引擎的运行记录分开；表结构、写入和迁移归引擎；每次确认后导出一份 `client.facts/1` 到交换目录，能力从那里读。
+- **记录存在哪**：岗位数据目录里单独的 `facts.db`，和引擎的运行记录分开；表结构、写入和迁移归引擎；每次确认后导出一份 `client.facts/1` 到交换目录，能力从那里读。
 - **能力要用的客户值**：过了这一次还算数的，从 `client.facts/1` 读；只管这一次的选择走动词参数，不记成确认过的值。
 - **换包**：旧包自己写一次性导出，把同义的值写成一份 `client.facts/1` 文件；新岗位按合约收。导入器和旧名字只在旧包里。
 
 ### 12.17 Agent 往回报 → 引擎
 
-Agent 怎么往回报（`skill-pack.toml` 的 `[feedback]`：`inbox` 收件项目、`repo` 退回）归引擎管。kit 0.180.0 删了原来的 `feedback` 动词，现在由谁来做还没定，看 agent-flow/engine#96。
+Agent 怎么往回报（`skill-pack.toml` 的 `[feedback]`：`repo` 写本包的 GitHub 发布地址，引擎不再读 `inbox`）归引擎管。kit 0.180.0 删了原来的 `feedback` 动词，目前由人或 Agent 按反馈模板开议题。自动上报见 agent-flow/engine#184。
 议题模板 `templates/agent-feedback.md`，`vendor.py` 在包里没有时写一份；在引擎给出新的提交办法之前，由人或 Agent 照这份模板手开议题。
-0.6.0 起协议不再检查这一段（P18 删了），规矩以引擎文档为准。
+0.6.0 起协议不再检查这一段，规矩以引擎文档为准。
 
 ### 12.22 核心算法 `server/` 和调用口
 
-**什么进 `server/`**（负责人 12-10，反蒸馏预备）：算分数、算预算、做决定的代码和存阈值的地方，连同它们的决策表、阈值和参数默认值（12.5）。读写、搬数据、拼消息的粘合不进。
-提示词、配方和流程里写的做法也算要保护的内容（负责人 12-11，[video-creative#47](https://git.coco.xyz/ug/roles/content/video-creative/-/work_items/47)）。`server/` 里的代码不联网，要藏住生成用的提示词得由服务端自己调模型，那一步怎么做由 [mcp-server](https://git.coco.xyz/ug/base/mcp-server) 定。
+**什么进 `server/`**：算分数、算预算、做决定的代码和存阈值的地方，连同它们的决策表、阈值和参数默认值（12.5）。读写、搬数据、拼消息的粘合不进。
+提示词、配方和流程里写的做法也算要保护的内容。`server/` 里的代码不联网，要藏住生成用的提示词得由服务端自己调模型，那一步怎么做由 `ug/base/mcp-server` 定。
 
 - **一个入口**：包里的代码只经适配器调核心：`core = server_call.connect(<包根>)`，`core.call("<工具名>", 参数)`；`server/` 以外不 import `server/` 里的东西、不写指进它的路径。
   本地还是远程只写在 `skill-pack.toml` 的 `[core]`：`mode = "local"`（默认）或 `"remote"` 加 `endpoint = "https://…"`。换成服务端只改这一处，调用方一行不改。
@@ -326,10 +373,10 @@ Agent 怎么往回报（`skill-pack.toml` 的 `[feedback]`：`inbox` 收件项�
 - **工具的形状**（应该）：粗粒度，一个决定、一个预算、一个分数一支工具；结果给决定、档位、动作，不给精确分数、权重和所用的阈值。业务上的「拒绝」「数据不够」是结果里的档位，不是错误。
 - **`server/` 里的代码**：只用标准库和 `server/` 自己的模块（相对 import），不读环境变量、不连库、不联网、不起进程，JSON 进 JSON 出；有状态的写成「旧状态进、新状态出」，状态存在 `server/` 外面。
 
-**适配器 `tools/server_call.py` 是过渡件**：它要搬到 ug 的 MCP 服务端仓（名字待定，所有包的 `server/` 核心和 `server_call` 放在那里）。包去掉 `protocol/` 拷贝、改用新仓时一起换 import；
+**适配器 `tools/server_call.py` 是过渡件**：新的调用口在 `ug/base/mcp-server`（包经 `ug-mcp-call`，`from ug_mcp_server import call as server_call`，做法见它的 `docs/migrating-a-pack.md`）。包改经它调核心时换 import；
 搬完以后的某一版协议删掉它（CHANGELOG 会写）。在那之前它在这里照旧能用，接口不变。0.5.62–0.5.81 的 S1–S5 检查（`server_check.py`）0.6.0 删掉，各条规矩靠评审。
 
-### 12.23 素材怎么走：客户知识库的 Asset Library 是中枢（裁决 R23）
+### 12.23 素材怎么走：客户知识库的 Asset Library 是中枢
 
 原料和成品都从一个地方出发：客户知识库里的 **Asset Library**（一个独立的知识库，或知识库里的一个文件夹，都叫这个名字）。渠道岗位和创意岗位都不另存一份素材当出处；平台自己的素材库（Meta 的、Google 的）只是那个渠道的一份拷贝。
 
@@ -349,7 +396,7 @@ Agent 怎么往回报（`skill-pack.toml` 的 `[feedback]`：`inbox` 收件项�
 - **谁都能下单，做法不变**：创意岗位不认平台，尺寸和格式看需求单的 `slot`、`format` 和 `channels/1`。加一个渠道只是多一个写 `ads.demand/1` 的岗位，创意岗位和素材库不用改。
 - **人工做的创意一样收，和创意岗位做的分得开**：人做的放 `finished/`，走第 1、2、3、7 步就能投，不用下单，也不用写 `sources.json`；创意岗位的写进 `ads/`，一定带 `sources.json`。程序只看有没有 `sources.json`（客户的库里早先由程序做的成品也在 `finished/`，都带着它）：`handoff.batch/1` 的 `source` 写 `client_made`（人工）或 `maker`（创意岗位，`maker` 一栏写是哪个）。创意岗位不改人工做的文件。
 
-### 12.24 包不写死目录：位置由主机定（#179，bill 决定）
+### 12.24 包不写死目录：位置由主机定
 
 程序放在哪个目录、数据放在哪个目录，**由主机层定，协议不定**。协议只定一条规矩：**包不写死程序目录和数据目录**。
 
@@ -363,7 +410,7 @@ Agent 怎么往回报（`skill-pack.toml` 的 `[feedback]`：`inbox` 收件项�
 
 它消除的不一致：每个能力「能做什么、要什么、交什么、谁在用」分散在清单、合约、README 和岗位流程里，负责人看不到一张能对照、能挑毛病的总表。
 
-**卡是生成的，不手写、不提交**：`contract_check.py --card <能力仓>... --role <岗位仓>...` 打印 Markdown。要改卡上的话，改它的来源，再生成一次。
+**卡是生成的，不手写、不提交**：`contract_check.py --card <能力仓>... --role <岗位仓>...` 打印 Markdown。要改卡上的话，改它的来源，再生成一次。在协议仓里照抄能跑：`python3 -I tools/contract_check.py --card <能力仓> --role <岗位仓>...`（要 PyYAML）；`--role` 给的每个文件夹必须是岗位仓本身（有 `processes/`），装着几个岗位仓的上级文件夹读不到步骤，工具会在 stderr 提醒。
 每张卡六栏：
 
 | 栏 | 从哪里来 |
@@ -381,7 +428,13 @@ Agent 怎么往回报（`skill-pack.toml` 的 `[feedback]`：`inbox` 收件项�
 "card": {"needs": ["店铺网址能公开访问 products.json"], "not": ["不决定哪条文案上广告"]}
 ```
 
-两栏没写时，卡上写「还没写」，不留空。`host.json` 的其余字段归引擎；引擎认识 `card` 之前，它的 `doctor` 会对这个字段报一条 `manifest` 提醒（不拒装）。
+两栏没写时，卡上写「还没写」，不留空。`host.json` 的其余字段归引擎。
+
+**协议拥有的 `host.json` 字段怎么定义**：顶层字段 `<字段>` 只由 `schemas/host-<字段>-<大版本>.schema.json` 定义，随包装进 `ug_protocol/schemas/`，引擎从包锁定的 `ug-protocol` 里找到它来校验，`card` 就是这样。
+
+- 文件名合 `host-([a-z][a-z0-9_]*)-([1-9][0-9]*)\.schema\.json`；不合的引擎不认，也不报错。
+- 只用 12.2 的关键字；不用引擎 `agent-flow.host/1` 已有的字段名，也不和别的依赖包抢同一个字段。
+- 不兼容的变更出新的大版本文件，引擎取锁定版本里最大的那个。
 
 ## 0.6.0 删掉的节
 
@@ -401,4 +454,4 @@ Agent 怎么往回报（`skill-pack.toml` 的 `[feedback]`：`inbox` 收件项�
 | 12.16、12.20、12.21 | 泳道（P17、P19、P22）、流程图画法、流程地图（P25–P29） | 删（画法；流程页的生成器一起删了） |
 | 12.17 的 P18 | 反馈的检查 | 引擎 |
 | 12.18、12.19 | 包怎么装（P20）、流程外调用能力（P21，已搁置） | 引擎、kit 的文档；12.19 删 |
-| 12.22 的 S1–S5、迁移步骤 | `server/` 的检查和各包怎么迁 | 删；规矩留在 12.22，适配器搬去 ug 的 MCP 服务端仓 |
+| 12.22 的 S1–S5、迁移步骤 | `server/` 的检查和各包怎么迁 | 删；规矩留在 12.22，适配器搬去 `ug/base/mcp-server` |

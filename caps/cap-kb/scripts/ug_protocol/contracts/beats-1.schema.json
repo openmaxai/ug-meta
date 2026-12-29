@@ -1,0 +1,211 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "beats-1.schema.json",
+ "title": "beats/1",
+ "description": "The beats of taken-apart videos as the creative role read them from the contact sheets and the transcript, handed to the capability that puts them together: video-recipes for `export recipe/2`, video for `export recipe/2` and `remake.brief/1`. Ids, closed words and seconds only: no line of a video.",
+ "x-contract": "beats/1",
+ "x-label": "视频逐段拆解",
+ "x-format": "json",
+ "x-status": "draft",
+ "x-producer": [
+  "creative-strategist",
+  "video-creative"
+ ],
+ "x-consumers": [
+  "video",
+  "video-recipes:planned"
+ ],
+ "x-personal-data": "none",
+ "x-rules": [
+  "The `schema` key marks the file; today's writer writes no first-line mark, and a reader takes the file with or without the line '# beats/1'.",
+  "A video is named by the sha256 its vrec.dissect/1 card names; beats are in the order they play."
+ ],
+ "type": "object",
+ "required": [
+  "schema",
+  "videos"
+ ],
+ "properties": {
+  "schema": {
+   "description": "beats/1.",
+   "const": "beats/1"
+  },
+  "videos": {
+   "description": "The videos read.",
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "required": [
+     "sha256",
+     "beats"
+    ],
+    "properties": {
+     "sha256": {
+      "description": "The video file's sha256, as its dissect card names it.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "link": {
+      "description": "The public link to the post.",
+      "type": "string",
+      "pattern": "^https://"
+     },
+     "account": {
+      "description": "The account that posted it.",
+      "type": "string",
+      "minLength": 1
+     },
+     "campaign": {
+      "description": "The campaign it belongs to.",
+      "type": "string",
+      "minLength": 1
+     },
+     "creative_code": {
+      "description": "The code of a film that ran as the client's own ad (ads.results/2).",
+      "type": "string",
+      "minLength": 1
+     },
+     "beats": {
+      "description": "The beats in order.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "object",
+       "required": [
+        "kind",
+        "start_s",
+        "end_s"
+       ],
+       "properties": {
+        "kind": {
+         "description": "What the beat does.",
+         "enum": [
+          "hook_text",
+          "scene",
+          "closeup",
+          "intro_card",
+          "name_card",
+          "end_card",
+          "emotion_end",
+          "talking",
+          "demo",
+          "proof",
+          "other"
+         ]
+        },
+        "start_s": {
+         "description": "Where it starts, seconds.",
+         "type": "number",
+         "minimum": 0
+        },
+        "end_s": {
+         "description": "Where it ends, seconds.",
+         "type": "number",
+         "exclusiveMinimum": 0
+        },
+        "camera": {
+         "description": "How the camera moves.",
+         "enum": [
+          "pov_selfie",
+          "follow_behind",
+          "side_tracking",
+          "static",
+          "closeup_hand",
+          "graphic",
+          "mixed"
+         ]
+        },
+        "shot_size": {
+         "description": "Shot size.",
+         "enum": [
+          "wide",
+          "medium",
+          "close",
+          "extreme_close",
+          "graphic",
+          "mixed"
+         ]
+        },
+        "angle": {
+         "description": "Camera angle.",
+         "enum": [
+          "eye_level",
+          "high",
+          "low",
+          "overhead",
+          "first_person",
+          "graphic",
+          "mixed"
+         ]
+        },
+        "light": {
+         "description": "Light.",
+         "enum": [
+          "natural",
+          "studio_soft",
+          "hard",
+          "screen",
+          "graphic",
+          "mixed"
+         ]
+        },
+        "place": {
+         "description": "Where.",
+         "enum": [
+          "street",
+          "park_trail",
+          "shop",
+          "home",
+          "road",
+          "studio",
+          "graphic",
+          "mixed"
+         ]
+        },
+        "people": {
+         "description": "Who shows.",
+         "enum": [
+          "none",
+          "one",
+          "several"
+         ]
+        },
+        "text_style": {
+         "description": "Type of the on-screen text.",
+         "enum": [
+          "serif_small",
+          "handwriting",
+          "bold_sans",
+          "card_big",
+          "subtitle",
+          "none"
+         ]
+        },
+        "text_person": {
+         "description": "Who the text speaks as.",
+         "enum": [
+          "first_person",
+          "second_person",
+          "third_person",
+          "label_only",
+          "none"
+         ]
+        },
+        "make": {
+         "description": "What the film itself was made of, when it shows.",
+         "enum": [
+          "ai_person",
+          "product_still",
+          "program_card",
+          "real_only"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

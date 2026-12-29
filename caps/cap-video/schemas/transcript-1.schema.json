@@ -1,0 +1,29 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "transcript-1.schema.json",
+ "title": "video transcript",
+ "description": "transcript.json beside a vrec.dissect/1 card whose speech.transcript names it: the speech the voice gate kept.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["segments"],
+ "properties": {
+  "language": {"description": "The language the reader detected.", "type": ["string", "null"]},
+  "voice_s": {"description": "Seconds of voice the gate kept.", "type": "number", "minimum": 0},
+  "text": {"description": "The kept segments joined.", "type": "string"},
+  "segments": {
+   "description": "The kept segments.",
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["start", "end", "text"],
+    "properties": {
+     "start": {"description": "Start in seconds.", "type": "number", "minimum": 0},
+     "end": {"description": "End in seconds.", "type": "number", "minimum": 0},
+     "text": {"description": "What was said.", "type": "string"}
+    }
+   }
+  },
+  "words": {"description": "Each word with its times, as the reader gave them.", "type": "array", "items": {"type": "object"}}
+ }
+}

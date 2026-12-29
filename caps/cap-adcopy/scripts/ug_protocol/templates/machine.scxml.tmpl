@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  v0.6.0：SCXML 机器层待定（CHANGELOG 0.6.0）。白名单、XSD、C5–C9 和 format_tables.py 已删，下面提到它们的话
+  只是历史；还在的只有 tools/correspondence_check.py 的 C1–C4。
+  模板：一台机器 = 一个文件 machine/<顶层区>.scxml（生命层没被子区内联的，一层一个 machine/life-<层>.scxml）。
+  机器是手写源（协议 §2.1）：改机器就改这个文件。v0.5.7 起不生成平表，代码直接读本文件。
+  本模板本身是一个能过 C1–C8 的最小文件：拷过去，把 sample 换成你的区名，删掉用不上的部分。
+
+  写之前先读这几条：
+  1. id 的语法（协议 §11，CI 验，不许自创）
+       区型状态    <区>.<状态>                例 sample.idle
+       区型迁移    ug:id="<区>.<状态>.<事件>" 例 sample.idle.start
+       生命状态    <层>.<状态>                例 ad.finding
+       生命边      ug:id="<边名>"            例 ad.reach.low
+       事实        <data id="<事实名>">        例 data_landed（小写、下划线）
+       动作        <ug:action> 挂在同 id 的迁移里，id 不另写
+       闸          <ug:gate id="<闸>.<原因>" gate="<闸>">   例 write_switch.*（原因 * = 这道闸的总条）
+       触发器      ug:trigger="<名字>"      例 stale_pull
+       例行动作    <ug:routine id="<例行>.<动作>">   例 auto_run.close_off_window
+  2. 结构：顶层区的根写 ug:of="region"；子区（<ug:region under> 指它的父区）内联在父状态的 <parallel id="<父状态>.regions"> 里，
+     容器写 <state id="<子区>" ug:of="region">；被子区委托的生命层写 <state id="<层>" ug:of="level">；
+     有 @history 或触发器的顶层区，状态包在 <state id="<区>.root" ug:of="root"> 里（<history> 不能直接放在根下）。
+     不写 ug:of 的 <state> 都是状态表的一行。
+  3. 一行的列：标准里有地方放的放进标准（id、event、cond、target、<raise>）；没有地方放的写 ug: 属性（number 写 ug:n），
+     但只许 ssot/ug_extensions.json 列的那些，而且只放引用（v0.5.0，C9，协议 §2.5）：id、参数名、命令名；
+     数、时长、阈值、钱写成本包 params/*.params-1.schema.json 的参数名（如 ug:limit="onboarding_wait_days"），
+     说明文字不进 ug:（写成 XML 注释；流程上的话写在 BPMN 的 name / documentation）。不认识的 ug: 属性 CI 拦。
+     cond 照 SCXML 写；样例用 `字段 === '值'`，多个用 && 连。
+  4. 不写 <ug:flat>（v0.5.7）：没有它就不生成平表，也不用 ssot/format_bindings.tsv。只有包的代码还读某张平表时
+     才在根下声明它（旧写法，0.6.0 去掉）；那时 cond 只许 `字段 === '值'` 用 && 连，别的写法 format_tables.py 退出码 2。
+  5. 元素只许用协议仓库 ssot/format_profile.tsv 白名单里的（C7）；自有东西只走 ug 命名空间。BPMN 的 ug:node 引这里的 id（C1）。
+-->
+<scxml xmlns="http://www.w3.org/2005/07/scxml" xmlns:ug="https://git.coco.xyz/ug/ns/ug/1" version="1.0" datamodel="ecmascript" name="sample" initial="sample.idle" ug:of="region">
+  <!-- 样例区：从空闲到在跑 -->
+  <ug:region region="sample" subject="item" reader="read"/>
+  <datamodel>
+    <!-- 事实：fact = id，其余列写 ug_extensions.json 允许的 ug: 属性；它的线索 <ug:clue> 写在里面。ready：输入齐了没有 -->
+    <data id="ready" ug:kind="reading" ug:domain="yes|no">
+      <ug:clue id="ready.measured" source="measured" reader="compute inputs"/>
+    </data>
+  </datamodel>
+  <!-- 空闲 -->
+  <state id="sample.idle" ug:n="1">
+    <!-- move：有 target；ignore / refuse：没有 target，写 ug:kind；act：target 指向自己 -->
+    <transition event="start" cond="ready === 'yes'" target="sample.running" ug:id="sample.idle.start">
+      <raise event="sample.started"/>
+      <!-- 输入齐了就开跑：`compute start` 报告开了 -->
+      <ug:action verb="compute start"/>
+    </transition>
+    <transition event="stop" ug:kind="ignore" ug:id="sample.idle.stop"/>
+  </state>
+  <!-- 在跑 -->
+  <state id="sample.running" ug:n="2">
+    <transition event="stop" target="sample.idle" ug:id="sample.running.stop"/>
+  </state>
+</scxml>

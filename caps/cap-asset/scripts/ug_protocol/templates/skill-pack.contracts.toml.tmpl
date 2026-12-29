@@ -1,0 +1,25 @@
+# 协议第 12 节（v0.4.0 起；本模板对应 v0.6.0）：把这一段原样加进包的 skill-pack.toml，再按本包改。
+# 检查：python3 <协议>/tools/contract_check.py --pack-root .（P1–P12；<协议> 是拷贝 protocol/，或装好的包 ug_protocol.ROOT）
+# kind：岗位填 role，能力填 capability（判据见协议 12.1）；short：<拷贝>/contracts/packs.yaml 里本包的短名（packs 下的键）。
+# provides / accepts：本包交出 / 收入的合约 <kind>/<版本>，排序、不重复。共享合约的 x-producer / x-consumers 不带 :planned 写着本包的，
+# 这里必须列出（P5）；这里列出的，那边必须写着本包（P4）。只有本包用的合约放本包 contracts/，也列在这里。
+# 能力包另要生意参数 schema params/<short>.params-1.schema.json（照 <拷贝>/templates/params.schema.json.tmpl，properties 可以先是空的；协议 12.5）。
+# 岗位要覆盖某个能力的默认值：岗位仓 params/<能力短名>.yaml，用那个能力的 params schema 验。
+
+[contracts]
+kind = "capability"
+short = "asset"
+provides = []
+accepts = []
+
+# 运行中的 Agent 往回报问题和发现：repo 写本包的 GitHub 发布地址。这份文件随包发到客户主机，不写内网地址；引擎不再读 inbox，不用写。
+# 归引擎管、不画进流程；kit 0.180.0 删了原来的 `feedback` 动词，暂由人或 Agent 照议题模板手开，自动上报见 agent-flow/engine#184。v0.6.0 起协议不再检查这一段。
+[feedback]
+repo = "https://github.com/zylos-ug/cap-asset"
+
+# 用另一个能力的库（协议 12.7，v0.5.0；P11）：不用就不写这一段。包里每个带 VENDORED 文件的目录都要在这里声明；
+# 键是 packs.yaml 里那个能力的短名（不是本包）；dir 是拷贝在本包里的目录（相对包根）；commit 是来源提交（40 位十六进制，和 VENDORED 的 commit: 行一致）。
+# 只 import 代码，不读对方的数据目录和交换文件；拷贝原样不改；不许成环。
+# [deps.gpu]
+# dir = "cloudgpu"
+# commit = "f3a246423cc88a45a06de4f7bae31a158c36a51a"

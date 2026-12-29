@@ -1,0 +1,42 @@
+# prospect.request/1
+{
+  "producer": "outbound",
+  "produced_at": "2026-12-08T09:00:00Z",
+  "request": "demo_r1",
+  "line": "pumps",
+  "words": [
+    {
+      "word": "Pumpen Großhandel",
+      "country": "DE",
+      "lang": "de"
+    }
+  ],
+  "companies": [
+    {
+      "company_id": "demo_distribution",
+      "company": "Demo Distribution GmbH",
+      "country": "DE",
+      "lang": "de",
+      "site": "https://distribution.example.test/",
+      "positions": [
+        "Geschäftsführer"
+      ]
+    },
+    {
+      "company_id": "demo_named",
+      "company": "Demo Named GmbH",
+      "country": "DE",
+      "lang": "de",
+      "contact_ids": [
+        "c_3c4d"
+      ]
+    }
+  ],
+  "exclude": [
+    "example.test"
+  ],
+  "spend_cap": {
+    "amount": 0.5,
+    "currency": "USD"
+  }
+}

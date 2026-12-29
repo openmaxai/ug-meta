@@ -1,0 +1,157 @@
+# recipe/1
+{
+  "contract": "recipe/1",
+  "trust": "draft",
+  "coverage": {
+    "covered": 9,
+    "selected": 24,
+    "taken": 12
+  },
+  "forms": [
+    {
+      "audio_rules": [
+        "no voice-over; one music bed, cut on its beat"
+      ],
+      "beats": [
+        {
+          "end_s": 2,
+          "kind": "title",
+          "start_s": 0
+        },
+        {
+          "end_s": 9,
+          "kind": "process",
+          "start_s": 2
+        },
+        {
+          "end_s": 12,
+          "kind": "closeup",
+          "start_s": 9
+        },
+        {
+          "end_s": 14,
+          "kind": "end",
+          "start_s": 12
+        }
+      ],
+      "evidence": {
+        "accounts": 1,
+        "campaigns": 4,
+        "videos": 6
+      },
+      "id": "form-1a2b3c4d",
+      "name": "Steps to a reveal",
+      "posts": [
+        "https://posts.demo-medium-a.test/p/DEMO-A1",
+        "https://posts.demo-medium-a.test/p/DEMO-A2"
+      ],
+      "shares": [
+        {
+          "n": 5,
+          "of": 6,
+          "what": "the finished piece is shown only in the last beat"
+        }
+      ],
+      "shots": [
+        {
+          "kind": "title",
+          "note": "the material on a table, top-down"
+        },
+        {
+          "kind": "process",
+          "note": "hands only, four cuts"
+        },
+        {
+          "kind": "closeup",
+          "note": "one slow push-in"
+        }
+      ],
+      "text_rules": [
+        "one line of title text in the first beat, none after"
+      ],
+      "varies": [
+        "the material",
+        "the colour of the table"
+      ],
+      "needs": {
+        "distinct": [
+          {
+            "kind": "looks",
+            "min": 2,
+            "max": 3
+          }
+        ],
+        "shots": [
+          {
+            "shot_type": "full_body",
+            "per": "look",
+            "n": 1,
+            "min_s": 4
+          },
+          {
+            "shot_type": "detail",
+            "per": "total",
+            "n": 2,
+            "min_s": 2
+          }
+        ],
+        "spec": {
+          "aspect": "9:16",
+          "min_height_px": 1080
+        }
+      }
+    },
+    {
+      "audio_rules": [
+        "the speaker's own voice, no music"
+      ],
+      "beats": [
+        {
+          "end_s": 3,
+          "kind": "talk",
+          "start_s": 0
+        },
+        {
+          "end_s": 20,
+          "kind": "process",
+          "start_s": 3
+        }
+      ],
+      "evidence": {
+        "accounts": 2,
+        "campaigns": 3,
+        "videos": 3
+      },
+      "id": "form-5e6f7a8b.9c0d1e",
+      "name": "Say it, then show it",
+      "posts": [
+        "https://posts.demo-medium-a.test/p/DEMO-B1"
+      ],
+      "shares": [
+        {
+          "n": 2,
+          "of": 3,
+          "what": "the speaker faces the camera for the whole first beat"
+        }
+      ],
+      "varies": [
+        "who speaks"
+      ],
+      "insight": {
+        "segment": "demo-first-time-buyers",
+        "objection": "demo-too-hard-to-use",
+        "angle": "demo-show-the-process",
+        "proof_beat": {
+          "kind": "process",
+          "at": 2
+        }
+      }
+    }
+  ],
+  "niche": "demo-crafts",
+  "platforms": [
+    "instagram"
+  ],
+  "produced_at": "2026-11-04T10:00:00+08:00",
+  "producer": "vrec"
+}

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in v0.5.25 (#58). Names and first fields only: the two repos settle the fields together when the code is written. v0.5.54 (ug/base/protocol#84): status, surface, round, model and citations_shown added and citations became {url, title}; edited in place, draft with no code on either side. v0.5.63 (ug/base/protocol#110): method added and required, citations_read added; edited in place, draft, the only writer (ug/capabilities/ai-answers) already writes both.",
+  "$comment": "New in v0.5.25. Names and first fields only: the two repos settle the fields together when the code is written. v0.5.54: status, surface, round, model and citations_shown added and citations became {url, title}; edited in place, draft with no code on either side. v0.5.63: method added and required, citations_read added; edited in place, draft, the only writer (ug/capabilities/ai-answers) already writes both.",
   "$id": "ai.answers-1.schema.json",
   "title": "ai.answers/1",
   "description": "What AI assistants answered to a question set: who was named and in what place, which pages were cited, and where the full answer is kept.",

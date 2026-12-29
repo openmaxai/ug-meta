@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """format_lib.py — what vendor.py and correspondence_check.py (with scxml_layer.py) share: the copy's folder name, the namespaces,
-the pack's `[format]` and its ruling sources. v0.6.0 removed what only the removed format tools used. Stdlib only.
+the pack's `[format]` and its ruling sources. Stdlib only.
 
 A TSV (a ruling register) is read raw: one line per row, cells split on a tab, nothing unquoted.
 """
@@ -18,9 +18,9 @@ S = "{" + SCXML_NS + "}"
 D = "{" + DMN_NS + "}"
 M = "{" + UG_NS + "}"
 
-# v0.2.0: the rulings are the MADR files; a pack that still keeps a register or ROADMAP rows names them in `[format] rulings`.
+# A pack can list other sources alongside its MADR files in `[format] rulings`.
 DEFAULT_RULINGS = ["docs/decisions"]
-VENDOR_DIR = "protocol"     # the copy's folder in a pack (vendor.py), and the paths the generated pages print (v0.5.0, X10)
+VENDOR_DIR = "protocol"     # the copy's folder in a pack (vendor.py), and the paths the generated pages print (v0.5.0)
 # ROADMAP 的裁决行：`- [R<n>] …`，或还没编号的占位行 `- [R+] …`（tools/roadmap_ids.py 合进 main 时编号）。
 ROADMAP_ROW = re.compile(r'^- \[(R\d+|R\+)\]([^\n]*)$', re.M)
 # 12.22 (v0.5.62): a core decision table lives in server/decisions/, every other one in decisions/; the model tools read both, in this order.
@@ -71,7 +71,7 @@ _QUOTED_THEN_NOTE = re.compile(r"""^(["'])(.*)\1\s*\(.*\)$""", re.S)
 
 def unquote(v: str) -> str:
     """`"原话"` → 原话. A note in brackets after the closing quote is not the owner's words: `"b" (the owner's whole reply in
-    the thread: "b")` → b (seo-skill-pack R21–R30). Without that note the outer quotes go, whatever quotes sit inside."""
+    the thread: "b")` → b. Without that note the outer quotes go, whatever quotes sit inside."""
     v = v.strip()
     m = _QUOTED_THEN_NOTE.match(v)
     if m:

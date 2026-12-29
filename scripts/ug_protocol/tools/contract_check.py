@@ -12,7 +12,7 @@ contract is said once, in the schema (`x-producer`, `x-consumers`); a pack's `sk
 side (`provides`, `accepts`, D7), and this tool holds the two to each other. INDEX.md (the role × capability view: what each role
 receives from and provides to each capability) is generated from the schemas and contracts/packs.yaml.
 
-Repo checks (R): packs.yaml validates against packs-1.schema.json (JSON Schema 2020-12), and (v0.5.5, #32) a pack's repo is under the
+Repo checks (R): packs.yaml validates against packs-1.schema.json (JSON Schema 2020-12), and (v0.5.5) a pack's repo is under the
 group of its kind (role ug/roles/, capability ug/capabilities/, base ug/base/ or ug/core/) (R1); per schema: its name, `$schema` is 2020-12,
 the keywords it may use, a description on every property, the x- keys, the pack names against packs.yaml, `x-file` and a window
 contract's row key (`x-row-key`, protocol 3.5), (v0.5.5) no pack named is retired in packs.yaml, with or without :planned (R4), an agreed or in-use contract has a real producer and a real consumer, a retired one
@@ -36,7 +36,11 @@ declared in [deps] with its source commit (P11); (v0.5.0, protocol 12.1) every f
 the pack's internal file formats, in the keywords of 12.2 with a description on every property (P12). evals/ is not checked.
 packs.yaml `runs` names a contract that capability provides and a role (R1); (v0.5.5) neither the capability nor the role is retired (R1).
 Whether packs.yaml matches GitLab (a project, archived or empty, its skill-pack.toml) is not checked here, offline: the protocol repo's
-tools/registry_check.py does it (R8, R9), and is not vendored.
+tools/registry_check.py does it (R8–R10), and is not vendored.
+v0.8.55: a process that starts on a timer or a condition has something in host.json that opens it (P31); a warning when a library
+dependency on a capability is marked on no process step (P32).
+v0.9.0: <ug:core tool> on a step names the core tool it hands its decision to; the format is checked (P33), the name is left to review.
+v0.9.14: an `id` stands once in a .bpmn file (P34).
 v0.6.0 keeps these two series only (R1–R7, P1–P14). The dependency-direction warnings W1–W4, and the checks this tool used to run
 alongside on a pack (step_check P15/P16, debt_check L1–L10, facts_check L11–L13, server_check S1–S5) and P18, P20, P21 are removed
 (CHANGELOG 0.6.0). A parameter whose default is in server/data/params.defaults.json is not required (P7, 12.22).
@@ -48,6 +52,7 @@ Exit: 0 clean; 1 a finding (each printed as `FAIL <code> <where>: <why>`); 2 usa
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import math
 import pathlib
@@ -78,7 +83,7 @@ STOPPED_AT = re.compile(r"[^@\s]+@[0-9a-f]{7,40}")   # <repo>@<commit> in a reti
 KINDS = ("role", "capability", "base")
 # kind -> the GitLab groups its repo lives under (protocol 12.1, v0.5.5, R1)
 REPO_PREFIX = {"role": ("ug/roles/",), "capability": ("ug/capabilities/",), "base": ("ug/base/", "ug/core/")}
-# A pack's status in packs.yaml (v0.5.5, #32): planned | active | retired. A retired pack keeps its row as the record (the short name
+# A pack's status in packs.yaml (v0.5.5): planned | active | retired. A retired pack keeps its row as the record (the short name
 # is never reused); no contract, vocabulary or runs entry names it, and a pack whose short is retired fails P1.
 PACK_RETIRED = "retired"
 PACK_KINDS = ("role", "capability")
@@ -90,9 +95,11 @@ CARD_SCHEMA = "host-card-1.schema.json"   # schemas/: the card field of a capabi
 PARAM_NAME = re.compile(r"^[a-z][a-z0-9_]*$")
 PARAM_TOP = {"$schema", "$id", "$comment", "title", "description", "x-contract", "type", "properties", "required",
              "additionalProperties", "$defs"}
-PARAM_X = {"x-roles", "x-where", "x-issue", "x-unit"}
+PARAM_X = {"x-roles", "x-where", "x-issue", "x-unit", "x-default"}
+CORE_DEFAULT = "core"   # x-default: the default is in the pack's module of ug/base/mcp-server; says that there is one, not its value
+CORE_DECL = "ug-mcp-decl-"   # the dependency that brings such a module's declaration
 PARAM_KIND = "kind"   # a parameter's own key besides 12.2's keywords and PARAM_X: only "duration"
-# kind: duration (v0.5.62, coordinator 12-10): a wait or a deadline, seen in when the next step happens, so its default may stay
+# kind: duration (v0.5.62): a wait or a deadline, seen in when the next step happens, so its default may stay
 # public (as a parameter a BPMN timer names). A duration is a number with a UCUM time unit, or an
 # ISO 8601 duration string (type string, format duration).
 DURATION_UNITS = {"s", "min", "h", "d", "wk", "mo", "a"}
@@ -133,6 +140,7 @@ VENDORED = "VENDORED"
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
 PUBLIC_VERBS = ("export", "import", "pull", "apply", "doctor")   # protocol 12.9; a pack's own verbs are listed in [contracts] verbs (P14)
 VERB = re.compile(r"^[a-z][a-z0-9-]*$")   # the same form as invocation/result-1.schema.json `verb`
+LIBRARY = "library"   # <ug:capability mode>: the step runs code of the capability's package, a pyproject.toml dependency; no contract, not in `uses`
 MODES = ("read", "run", "apply")   # <ug:capability mode>: read what the capability has provided (default), make it run and provide, or hand it a change plan to apply (12.6)
 
 # The JSON Schema keywords a contract may use (protocol 12.2). A validator below checks every one that constrains; format is an
@@ -146,7 +154,7 @@ ROOT_ONLY_X = {"x-contract", "x-status", "x-format", "x-producer", "x-consumers"
                "x-label"}
 FILES = ("snapshot", "window")  # x-file (protocol 3.5): absent = snapshot
 ROW_KEY = re.compile(r"^(?:([a-z_][a-z0-9_]*)\[\]\.)?([a-z_][a-z0-9_]*)$")  # <array>[].<field> (JSON) or <column> (TSV)
-# Personal data in a contract (protocol 12.2, #18 note 479454 L-G1): at most a pseudonym that holds within one installation; nothing
+# Personal data in a contract (protocol 12.2): at most a pseudonym that holds within one installation; nothing
 # that names a person. v0.5.0 has no `direct`.
 PERSONAL = ("none", "pseudonymous")
 FIELD_PATH = re.compile(r"^[a-z_][a-z0-9_]*(\[\])?(\.[a-z_][a-z0-9_]*(\[\])?)*$")
@@ -165,7 +173,7 @@ INTERNAL_X = {"x-rules"}  # the cross-field rules the keywords cannot say; no x-
 class Findings:
     def __init__(self) -> None:
         self.items: list[tuple[str, str, str]] = []
-        self.warnings: list[tuple[str, str, str]] = []   # registry_check's WARN lines (R8, R9): printed, never counted in the exit code
+        self.warnings: list[tuple[str, str, str]] = []   # registry_check's WARN lines (R8–R10): printed, never counted in the exit code
 
     def add(self, code: str, where: str, why: str) -> None:
         self.items.append((code, where, why))
@@ -194,7 +202,7 @@ def read_yaml(path: pathlib.Path) -> object:
 
 def _unique_loader():
     """yaml.SafeLoader that refuses a repeated key in one mapping (PyYAML keeps the last one without a word; a repeated short name in
-    packs.yaml would silently replace the first, #174)."""
+    packs.yaml would silently replace the first)."""
     class Loader(yaml.SafeLoader):
         pass
 
@@ -313,6 +321,25 @@ def _resolve(ref: str, root: dict) -> dict | None:
     return node if isinstance(node, dict) else None
 
 
+@functools.lru_cache(maxsize=None)
+def ecma_end(pattern: str) -> str:
+    """The pattern with each `$` that is an anchor written `\\Z`: Python's `$` also matches before a final newline, ECMA's does not."""
+    out, in_class, i = [], False, 0
+    while i < len(pattern):
+        c = pattern[i]
+        if c == "\\":
+            out.append(pattern[i:i + 2])
+            i += 2
+            continue
+        if c == "[":
+            in_class = True
+        elif c == "]":
+            in_class = False
+        out.append("\\Z" if c == "$" and not in_class else c)
+        i += 1
+    return "".join(out)
+
+
 def validate(value: object, schema: object, root: dict, path: str = "$") -> list[str]:
     """The errors of `value` against `schema` (only the keywords of CONSTRAINTS; boolean schemas too)."""
     if schema is True or schema == {}:
@@ -340,7 +367,7 @@ def validate(value: object, schema: object, root: dict, path: str = "$") -> list
             errs.append(f"{path}: shorter than {schema['minLength']}")
         if "maxLength" in schema and len(value) > schema["maxLength"]:
             errs.append(f"{path}: longer than {schema['maxLength']}")
-        if "pattern" in schema and not re.search(schema["pattern"], value):
+        if "pattern" in schema and not re.search(ecma_end(schema["pattern"]), value):
             errs.append(f"{path}: {value!r} does not match {schema['pattern']}")
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         if "minimum" in schema and value < schema["minimum"]:
@@ -701,7 +728,7 @@ def check_repo(contracts: pathlib.Path = CONTRACTS) -> Findings:
         m = re.match(r"^(.+)-([1-9][0-9]*)\.example\.(json|tsv)$", ex.name)
         if not m or f"{m.group(1)}/{m.group(2)}" not in schemas:
             f.add("R5", f"contracts/examples/{ex.name}", "an example of no schema here")
-    for doc in sorted((contracts / "interim").glob("*.json")) if (contracts / "interim").is_dir() else []:   # #94
+    for doc in sorted((contracts / "interim").glob("*.json")) if (contracts / "interim").is_dir() else []:
         where = f"contracts/interim/{doc.name}"
         m = re.match(r"^(.+)-([1-9][0-9]*)\.[a-z0-9-]+\.json$", doc.name)
         cid = f"{m.group(1)}/{m.group(2)}" if m else ""
@@ -843,7 +870,7 @@ def check_vocab(vocab: pathlib.Path, packs: dict, f: Findings) -> dict[str, set[
 
 
 def check_owners(packs: dict, f: Findings) -> None:
-    """R1 (ruling R11): `agent` stands on a role, `owner` and `about` on a capability and names a role that is not retired."""
+    """R1: `agent` stands on a role, `owner` and `about` on a capability and names a role that is not retired."""
     for short, entry in sorted(packs.items()):
         for key, kind in (("agent", "role"), ("owner", "capability"), ("about", "capability")):
             if key in entry and entry.get("kind") != kind:
@@ -921,7 +948,7 @@ def render_index(contracts: pathlib.Path = CONTRACTS) -> str:
         "由 `python3 tools/contract_check.py --write-index` 从 `contracts/*.schema.json` 的 `x-producer` / `x-consumers` 和 `contracts/packs.yaml` 生成；",
         "`contract_check.py` 的 R6 守它和源一致。规则见协议第 12 节；状态和写法见 [README.md](README.md)。",
         "",
-        "名字后面带 `:planned` 的一方：今天没有用它。不带的：能力仓和已建的岗位仓是有岗位流程步骤用到它（直接或经能力动词；正在清的例外见 #43）；还没建的岗位沿用旧仓树上读写它的记录，画流程时再核。",
+        "名字后面带 `:planned` 的一方：今天没有用它。不带的：能力仓和已建的岗位仓是有岗位流程步骤用到它（直接或经能力动词）；还没建的岗位沿用旧仓树上读写它的记录，画流程时再核。",
         "",
         "## 全部合约",
         "",
@@ -1080,7 +1107,11 @@ def check_pack(pack: pathlib.Path, contracts: pathlib.Path = CONTRACTS) -> Findi
     elif kind == "role":
         if not list((pack / "processes").glob("*.bpmn")):
             f.add("P6", "processes/", "a role has at least one process (protocol 12.1)")
-        check_overrides(pack, short, packs, f)
+        check_overrides(pack, short, packs, f, conf.get("core"))
+        check_starts(pack, f)
+        check_libraries(pack, packs, f)
+        check_core_marks(pack, f)
+        check_bpmn_ids(pack, f)
     if short in packs:
         check_flows(pack, short, packs, {**shared, **local}, lists.get("accepts", []), kind, f, sec.get("uses"))
     check_verbs(sec.get("verbs", []), f)
@@ -1166,6 +1197,22 @@ def server_defaults(pack: pathlib.Path) -> dict:
     return got if isinstance(got, dict) else {}
 
 
+def pyproject(pack: pathlib.Path) -> dict:
+    """pyproject.toml, {} when it is missing or not TOML."""
+    try:
+        return tomllib.loads((pack / "pyproject.toml").read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+        return {}
+
+
+def dependencies(pack: pathlib.Path) -> list[str]:
+    """The names of the pack's run-time dependencies ([project] dependencies), lower case, `_` and `.` as `-`."""
+    project = pyproject(pack).get("project")
+    deps = project.get("dependencies") if isinstance(project, dict) else None
+    names = [re.match(r"[A-Za-z0-9._-]+", d.strip()) for d in deps if isinstance(d, str)] if isinstance(deps, list) else []
+    return [re.sub(r"[-_.]+", "-", m.group(0)).lower() for m in names if m]
+
+
 def params_name(short: object) -> str:
     return f"{short}.params-1.schema.json"
 
@@ -1202,6 +1249,7 @@ def check_params(path: pathlib.Path, short: str, packs: dict, f: Findings) -> No
     # 12.5 as of v0.5.62 (12.22): the default may live in server/data/params.defaults.json instead.
     core_file = SERVER_DEFAULTS
     core = server_defaults(path.parents[1])
+    decl = any(d.startswith(CORE_DECL) for d in dependencies(path.parents[1]))
     for name, sub in props.items():
         at = f"{where} {name}"
         if not PARAM_NAME.match(name):
@@ -1232,7 +1280,16 @@ def check_params(path: pathlib.Path, short: str, packs: dict, f: Findings) -> No
         issue = sub.get("x-issue")
         if issue is not None and not (isinstance(issue, str) and issue.startswith("https://")):
             f.add("P7", at, "x-issue is the URL of the issue in the role's repository")
-        if "default" in sub:
+        if "x-default" in sub:
+            if sub["x-default"] != CORE_DEFAULT:
+                f.add("P7", at, f"x-default is {sub['x-default']!r}: only {CORE_DEFAULT!r} (the default is in the pack's mcp-server module)")
+            elif not decl:
+                f.add("P7", at, f"x-default: core, but pyproject.toml depends on no {CORE_DECL}*: no module holds the default")
+            if "default" in sub or name in core:
+                f.add("P7", at, "x-default and a default in this repository: a default is said once")
+            if name in required:
+                f.add("P7", at, "its default is in the mcp-server module: not required (required = a role must give it)")
+        elif "default" in sub:
             if name in required:
                 f.add("P7", at, "a parameter with a default is not required (required = a role must give it)")
             for e in validate(sub["default"], sub, s, f"default of {name}")[:3]:
@@ -1247,9 +1304,11 @@ def check_params(path: pathlib.Path, short: str, packs: dict, f: Findings) -> No
                 f.add("P7", at, "no default: x-issue names the issue in the role's repository where the value is asked for")
 
 
-def check_overrides(pack: pathlib.Path, short: object, packs: dict, f: Findings) -> None:
+def check_overrides(pack: pathlib.Path, short: object, packs: dict, f: Findings, core: object = None) -> None:
     """P7 (protocol 12.5): a role's overrides params/<capability>.yaml are mappings, one file per capability of packs.yaml.
-    Their values are validated against the capability's params schema where the role calls it (agent-flow/engine#2).
+    Their values are validated against the capability's params schema where the role calls it.
+    A role whose algorithm is a module of ug/base/mcp-server ([core] modules) writes the values it sets differently from the module in
+    params/<its own short>.yaml; the module checks the names and values when it is called, since its schema is not in this pack.
     A role's own business parameters, if it has any, are params/<short>.params-1.schema.json, held like a capability's."""
     for path in sorted((pack / "params").glob("*")) if (pack / "params").is_dir() else []:
         where = f"params/{path.name}"
@@ -1259,7 +1318,10 @@ def check_overrides(pack: pathlib.Path, short: object, packs: dict, f: Findings)
         if path.suffix != ".yaml":
             f.add("P7", where, "a role's overrides are params/<capability short>.yaml")
             continue
-        if packs.get(path.stem, {}).get("kind") != "capability":
+        if path.stem == short:
+            if not (isinstance(core, dict) and core.get("modules")):
+                f.add("P7", where, "a role's overrides of its own core: skill-pack.toml has no [core] modules to override")
+        elif packs.get(path.stem, {}).get("kind") != "capability":
             f.add("P7", where, f"{path.stem!r} is not a capability of {PACKS}")
         try:
             doc = read_yaml(path)
@@ -1268,6 +1330,107 @@ def check_overrides(pack: pathlib.Path, short: object, packs: dict, f: Findings)
             continue
         if not isinstance(doc, dict) or any(not isinstance(k, str) or not PARAM_NAME.match(k) for k in doc):
             f.add("P7", where, "a mapping of parameter name to value")
+
+
+def check_starts(pack: pathlib.Path, f: Findings) -> None:
+    """P31 (protocol 12.6): a process whose start event is a timer or a condition is one nobody starts by hand, so host.json must
+    have something that opens it: a `schedule` trigger of its own, or a scheduled task of the pack (a wake round opens the processes that
+    are due; which ones it opens is the pack's code, not seen here). A process host.json does not list has no code yet: not checked."""
+    try:
+        host = json.loads((pack / "host.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return   # no host.json, or not JSON: the engine's manifest check says so
+    if not isinstance(host, dict) or host.get("tasks"):
+        return
+    listed = host.get("processes")
+    listed = {p.get("id"): p for p in listed if isinstance(p, dict)} if isinstance(listed, list) else {}
+    for path in sorted((pack / "processes").glob("*.bpmn")):
+        try:
+            root = ET.parse(path).getroot()
+        except ET.ParseError:
+            continue   # P8 says so
+        for proc in root.iter(BPMN + "process"):
+            entry = listed.get(proc.get("id", ""))
+            if entry is None:
+                continue
+            triggers = entry.get("triggers") if isinstance(entry.get("triggers"), list) else []
+            if any(isinstance(t, dict) and t.get("kind") == "schedule" for t in triggers):
+                continue
+            for el in proc.findall(BPMN + "startEvent"):
+                what = next((w for d, w in (("timerEventDefinition", "a timer"), ("conditionalEventDefinition", "a condition"))
+                             if el.find(BPMN + d) is not None), None)
+                if what:
+                    f.add("P31", f"processes/{path.name} {el.get('id', '')}",
+                          f"starts on {what}, but nothing in host.json opens {proc.get('id')}: give it a schedule trigger "
+                          "(or the pack a scheduled task that opens it)")
+
+
+def check_bpmn_ids(pack: pathlib.Path, f: Findings) -> None:
+    """P34 (protocol 12.6): an `id` stands once in a .bpmn file, the drawing included. With one twice, a line or a step takes
+    another's place without a word and the process ends up somewhere else."""
+    for path in sorted(p for p in (pack / "processes").glob("*.bpmn") if p.is_file()):
+        try:
+            ids = [el.get("id") for el in ET.parse(path).getroot().iter() if el.get("id")]
+        except ET.ParseError:
+            continue   # P8 says so
+        for twice in sorted({i for i in ids if ids.count(i) > 1}):
+            f.add("P34", f"processes/{path.name} {twice}", f"the id stands {ids.count(twice)} times in this file: give each element its own")
+
+
+CORE_TOOL = re.compile(r"[a-z][a-z0-9_]*")   # <ug:core tool>: a tool name of tools.json (12.22)
+
+
+def check_core_marks(pack: pathlib.Path, f: Findings) -> None:
+    """P33 (protocol 12.6): <ug:core tool="<name>"/> on a task says this step hands its decision to that core tool (12.22). The marker has
+    one attribute, `tool`, matching [a-z][a-z0-9_]*; a step may carry several, each tool once. Only the format is checked here: that the
+    tool is in the tools.json of the mcp-server module is for review, as the core is not a dependency of the protocol (no cross-repo read)."""
+    for path in sorted(p for p in (pack / "processes").glob("*.bpmn") if p.is_file()):
+        try:
+            root = ET.parse(path).getroot()
+        except ET.ParseError:
+            continue   # P8 says so
+        for el in root.iter():
+            tag = el.tag.replace(BPMN, "") if isinstance(el.tag, str) else ""
+            marks = el.findall(f"{BPMN}extensionElements/{UGNS}core")
+            if not marks:
+                continue
+            where = f"processes/{path.name} {el.get('id', '')}"
+            if tag not in STEP_TAGS:
+                f.add("P33", where, "<ug:core> sits on a task (task / userTask / serviceTask)")
+            seen: set[str] = set()
+            for m in marks:
+                tool = m.get("tool", "")
+                if set(m.attrib) - {"tool"}:
+                    f.add("P33", where, "<ug:core> has one attribute, tool: the numbers and the method stay in the core (12.22)")
+                if not CORE_TOOL.fullmatch(tool):
+                    f.add("P33", where, f"tool {tool!r} is a tool name of tools.json ([a-z][a-z0-9_]*)")
+                elif tool in seen:
+                    f.add("P33", where, f"tool {tool!r} is marked twice on one step")
+                seen.add(tool)
+
+
+def check_libraries(pack: pathlib.Path, packs: dict, f: Findings) -> None:
+    """P32 (protocol 12.6), a warning: a capability this role depends on as a library (a git source of pyproject.toml whose
+    repository packs.yaml registers as a capability) is marked on at least one process step, so the diagram shows where it is used."""
+    deps = set(dependencies(pack))
+    tool = pyproject(pack).get("tool")
+    uv = tool.get("uv") if isinstance(tool, dict) else None
+    sources = uv.get("sources") if isinstance(uv, dict) else None
+    repos = {v.get("repo"): k for k, v in packs.items() if v.get("kind") == "capability" and v.get("repo")}
+    marked: set[str] = set()
+    for path in (pack / "processes").glob("*.bpmn"):
+        try:
+            marked |= {el.get("ref", "") for el in ET.parse(path).getroot().iter(f"{UGNS}capability")}
+        except ET.ParseError:
+            continue   # P8 says so
+    for name, src in sorted(sources.items()) if isinstance(sources, dict) else []:
+        git = src.get("git") if isinstance(src, dict) else None
+        if not isinstance(git, str) or re.sub(r"[-_.]+", "-", name).lower() not in deps:
+            continue
+        short = repos.get(re.sub(r"^https://[^/]+/|\.git$", "", git))
+        if short and short not in marked:
+            f.warn("P32", f"pyproject.toml {name}", f"code of the capability {short}, but no process step says so: "
+                                                    f"<ug:capability ref=\"{short}\" mode=\"library\"/> on the step that runs it")
 
 
 def check_internal(pack: pathlib.Path, contracts: set[str], f: Findings) -> None:
@@ -1316,8 +1479,8 @@ def check_internal(pack: pathlib.Path, contracts: set[str], f: Findings) -> None
 def check_flows(pack: pathlib.Path, short: str, packs: dict, schemas: dict, accepts: list[str], kind: object, f: Findings, uses: object = None) -> None:
     """P8–P10 (protocol 12.6): the capability calls (read, run, apply) and the sub-process calls of processes/*.bpmn. A marker passes P8 when this pack
     is on the other side of its contract, or when the same step carries a second marker of the same contract whose capability is on
-    the other side (v0.5.0, #18 note 479078: kb export, then asset import, scheduled by the role).
-    mode="run" (v0.5.0, #18 note 479248 S-G2): this step makes the capability run and provide the contract. It passes P8 when the
+    the other side (for example, kb exports and the role schedules asset to import).
+    mode="run" (v0.5.0): this step makes the capability run and provide the contract. It passes P8 when the
     capability provides it and this pack is the role packs.yaml registers under the capability's `runs` for it; the role need not be on
     a side of the contract. For P9 a run marker counts exactly as a read marker does: only when the capability provides the contract
     to this role (a role that is no consumer cannot accept it, P4, so its run reads nothing for P9)."""
@@ -1344,8 +1507,14 @@ def check_flows(pack: pathlib.Path, short: str, packs: dict, schemas: dict, acce
                     if tag not in STEP_TAGS:
                         f.add("P8", where, "<ug:capability> sits on a task (task / userTask / serviceTask)")
                     ref, contract, mode = cap.get("ref", ""), cap.get("contract", ""), cap.get("mode", "read")
+                    if mode == LIBRARY:
+                        if packs.get(ref, {}).get("kind") != "capability":
+                            f.add("P8", where, f"ref {ref!r} is not a capability of {PACKS}")
+                        if contract:
+                            f.add("P8", where, "mode=\"library\" runs the capability's code in this pack: no contract passes, so none is named")
+                        continue
                     if mode not in MODES:
-                        f.add("P8", where, f"mode {mode!r} is read (the default), run or apply")
+                        f.add("P8", where, f"mode {mode!r} is read (the default), run, apply or library")
                         continue
                     m = CALL_REF.match(contract)
                     if not m:
@@ -1380,7 +1549,9 @@ def check_flows(pack: pathlib.Path, short: str, packs: dict, schemas: dict, acce
                                                f"({runner or 'none registered'}), not {short}; the others read it (12.6)")
                     if ref in prod and short in cons:
                         read_through.add(cid)
-                    elif mode != "run" and not (ref in cons and short in prod) and not paired:
+                    # A role passes on to a capability a contract another role handed it (both on the receiving side)
+                    elif mode != "run" and not (ref in cons and short in prod) and not paired and not (
+                            ref in cons and short in cons and any(packs.get(x, {}).get("kind") == "role" for x in prod)):
                         f.add("P8", where, f"{cid}: {ref} must provide it to {short} (x-producer / x-consumers) or receive it from "
                                            f"{short}, or the same step carries the capability on the other side of {cid} (a pair, 12.6)")
     for name, aid, packed in called:
@@ -1396,7 +1567,7 @@ def check_flows(pack: pathlib.Path, short: str, packs: dict, schemas: dict, acce
             s = schemas.get(cid) or {}
             prods = pack_refs(s.get("x-producer"))
             caps = [x for x, _ in prods if packs.get(x, {}).get("kind") == "capability"]
-            # v0.8.8 (#178): another role also writes it (a live role producer other than this one), so the role reads it from exchange/ like any role's handoff;
+            # v0.8.8: another role also writes it (a live role producer other than this one), so the role reads it from exchange/ like any role's handoff;
             # no capability step is required, and the host need not install the capabilities that write it too.
             by_role = any(x != short and not planned and packs.get(x, {}).get("kind") == "role" for x, planned in prods)
             if caps and not by_role and cid not in read_through:
@@ -1442,6 +1613,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"not a folder: {', '.join(bad)}", file=sys.stderr)
             return 2
         sys.modules.setdefault("contract_check", sys.modules[__name__])   # run as a script: the card reads this module
+        here = str(pathlib.Path(__file__).resolve().parent)
+        if here not in sys.path:   # `python3 -I` leaves the script's folder off the path
+            sys.path.insert(0, here)
         import capability_card
         try:
             print(capability_card.render(args.card, args.role, args.contracts), end="")

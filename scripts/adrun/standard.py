@@ -8,11 +8,10 @@ from ug_meta_api import insights, listing
 from . import ads, money
 
 NAMES, SAME = {"selling_point": "卖点", "function": "好处", "detail": "细节", "occasion": "场景", "problem": "解决麻烦", "reassurance": "打消顾虑", "renewal": "新品",
-         "offer": "优惠", "review": "真人评价", None: "没有标公式"}, {"fabric": "selling_point"}  # kept as "fabric" before adcopy 0.5.0
-SETUP = {"destination": ("点击去哪里", "只去自己的网站，不进 Meta 店铺"), "button": ("按钮", "去逛逛（Shop now）"), "url_tags": ("网址里的追踪参数", "五项都带：来源、付费、系列、广告、广告组"),
-         "changes": ("Meta 自动改创意", "全部关掉，只留裁剪和扩边"), "texts": ("文案", "至少两条正文、两条标题"), "goal": ("优化目标", "下单")}
+         "offer": "优惠", "review": "真人评价", "client": "客户原文", None: "没有标公式"}, {"fabric": "selling_point"}  # kept as "fabric" before adcopy 0.5.0
+SETUP = {"destination": ("点击去哪里", "只去自己的网站，不进 Meta 店铺，也不开 App"), "button": ("按钮", "去逛逛（Shop now）"), "url_tags": ("网址里的追踪参数", "五项都带：来源、付费、系列、广告、广告组"),
+         "changes": ("Meta 自动改创意", "全部关掉，只留裁剪和扩边"), "texts": ("文案", "至少两条正文、两条标题；全是客户原文的不限"), "goal": ("优化目标", "下单")}
 KINDS = {"body": ("bodies", "正文"), "title": ("titles", "标题")}
-ENOUGH = 5                          # carts from which what one cost is told
 
 
 def read(meta, rows, last, cur):
@@ -24,38 +23,45 @@ def read(meta, rows, last, cur):
 
 def past(state, running, day):
     """The ads that run with an offer whose last day is over."""
-    over = {text for text, (_f, until) in state["wrote"].items() if until and until < day.isoformat()}
-    return [a["name"] for a in running if over & {*a["bodies"], *a["titles"]}]
+    return [a["name"] for a in running if any(until and until < day.isoformat() for t in (*a["bodies"], *a["titles"]) for _f, until in [state["wrote"].get(t) or (None, None)])]
+
+
+def off(state, wrong, texts):                       # what is not as SETUP asks: one text is enough when it is the client's own
+    return {*wrong} - ({"texts"} if {(state["wrote"].get(t) or [None])[0] for t in texts} == {"client"} else set())
 
 
 def blocks(b):
     """The view of the console, for a board.Board."""
     if not (got := b.data.get("standard")):
         return [{"type": "note", "text": "广告的配置和文案的成绩这次没有读到，明早再读。"}]
-    ads_, n = got["running"], len(got["running"])
-    off = {k: [a["name"] for a in ads_ if k in a["wrong"]] for k in SETUP}
-    fine = sum(not a["wrong"] for a in ads_)
+    wrong, n = {a["id"]: off(b.state, a["wrong"], (*a["bodies"], *a["titles"])) for a in got["running"]}, len(got["running"])
+    bad, fine = {k: [a["name"] for a in got["running"] if k in wrong[a["id"]]] for k in SETUP}, sum(not x for x in wrong.values())
     setup = [{"type": "lead", "text": f"在投的 {n} 条广告里，**{fine} 条**完全按标准配置。程序新建的都按这一套；以前的和手工建的，哪里不一样列在下面。"},
            {"type": "table", "title": "广告配置的标准", "head": ["项目", "标准", "合标准", "不合的，举几条"],
-            "rows": [[name, want, f"{n - len(off[k])} / {n}", "、".join(x[:40] for x in off[k][:3]) + ("……" if len(off[k]) > 3 else "") or "没有"] for k, (name, want) in SETUP.items()]}]
+            "rows": [[name, want, f"{n - len(bad[k])} / {n}", "、".join(x[:40] for x in bad[k][:3]) + ("……" if len(bad[k]) > 3 else "") or "没有"] for k, (name, want) in SETUP.items()]}]
     told = [x for kind, (_many, name) in KINDS.items() for x in _formulas(b, got, kind, name)]
     return told + [{"type": "note", "text": "一条广告带几条文案时，钱是 Meta 自己分给各条的，不是公平对比：只当线索，不会自动停用哪个公式。「没有标公式」是以前写的文案。"}] + setup
 
 
-def _formulas(b, got, kind, name):
+def groups(b):
+    """{(kind, formula): the rows of its texts}, of each kind the most spent first."""
     by = {}
-    for r in got["texts"][kind]:
-        by.setdefault(SAME.get(f := (b.state["wrote"].get(r["text"]) or [None])[0], f), []).append(r)
-    sums = sorted(((f, money.total(rows), len({r["text"] for r in rows})) for f, rows in by.items()), key=lambda x: -x[1]["spend"])
-    whole, said, rows = money.total(got["texts"][kind]), {}, []
-    for f, a, many in sums:
-        told = b.judge([a[k] for k in ("spend", "orders", "sales")], b.lands)
-        cut = 1 - a["spend"] * whole["cart"] / (a["cart"] * whole["spend"]) if a["cart"] >= ENOUGH else None
-        said[f] = "已经赚钱" if told == "good" else "还看不出" if cut is None else f"加购比平均{'便宜' if cut >= 0 else '贵'} {abs(round(100 * cut))}%"
-        rows.append([NAMES.get(f, f), str(many), b.m(a["spend"]), str(a["cart"]), str(a["checkout"]), str(a["orders"]), money.ratio(a["sales"], a["spend"]), said[f]])
-    known = {f: a["spend"] / a["cart"] for f, a, _many in sums if f and a["cart"] >= ENOUGH}
-    best = min(known, key=known.get) if len(known) > 1 else None
-    lead = f"{name}：加购最便宜的是**{NAMES.get(best, best)}**。" if best else f"{name}：哪个公式好，还看不出：要至少两个公式各有 {ENOUGH} 次加购才比。"
-    left = got["spend"] - whole["spend"]
+    for kind in KINDS:
+        for r in ((b.data.get("standard") or {}).get("texts") or {}).get(kind) or []:
+            by.setdefault((kind, SAME.get(f := (b.state["wrote"].get(r["text"]) or [None])[0], f)), []).append(r)
+    return dict(sorted(by.items(), key=lambda x: -sum(r["spend"] for r in x[1])))
+
+
+def _formulas(b, got, kind, name):
+    rows, ruled, best = [], b.ruled(b.lands)["text"], None
+    for (k, f), texts in groups(b).items():
+        if k != kind:
+            continue
+        a, x = money.total(texts), ruled[k, f]
+        best = f if x.get("cheapest") else best
+        said = {"good": "已经赚钱", "too_few": "还看不出", "none": "没判"}.get(x["verdict"]) or f"加购比平均{'便宜' if x['verdict'] == 'cheaper' else '贵'} {x['percent']}%"
+        rows.append([NAMES.get(f, f), str(len({r["text"] for r in texts})), b.m(a["spend"]), str(a["cart"]), str(a["checkout"]), str(a["orders"]), money.ratio(a["sales"], a["spend"]), said])
+    lead = f"{name}：加购最便宜的是**{NAMES.get(best, best)}**。" if best else f"{name}：哪个公式好，这次没判，明早再看。" if b.unjudged else f"{name}：哪个公式好，还看不出：要至少两个公式的加购都够多才比。"
+    left = got["spend"] - sum(r["spend"] for r in got["texts"][kind])
     return [{"type": "lead", "text": lead}, *([{"type": "table", "title": f"{name}的公式，近 28 天", "head": ["公式", "几条", "花费", "加购", "结账", "下单", "每花 1 元带回", "看得出什么"], "rows": rows}] if rows else []),
             *([{"type": "note", "text": f"另有 {b.m(left)} 的花费分不到哪一条{name}：Meta 没有拆，或广告已经停了。"}] if left > 0 else [])]

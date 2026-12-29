@@ -1,0 +1,32 @@
+# site.content/1
+{
+  "producer": "website-shopify",
+  "produced_at": "2026-12-22T09:05:00+08:00",
+  "read_at": "2026-12-22T09:00:00+08:00",
+  "site": "https://shop.example.test/",
+  "kinds": ["product", "page"],
+  "unread": {"file": "no_permission"},
+  "items": [
+    {
+      "kind": "product",
+      "id": "1001",
+      "url": "https://shop.example.test/products/demo-tote",
+      "updated_at": "2026-12-20T10:00:00+08:00",
+      "published": true,
+      "handle": "demo-tote",
+      "fields": {"title": "Demo Tote DT-20", "body_html": "<p>A canvas tote, 20 L.</p>"},
+      "unread": {"seo_title": "not_returned", "seo_description": "not_returned"},
+      "images": [{"id": "5001", "src": "https://shop.example.test/cdn/demo-tote.jpg", "alt": null}]
+    },
+    {
+      "kind": "page",
+      "id": "2001",
+      "url": null,
+      "updated_at": null,
+      "published": false,
+      "handle": "care",
+      "fields": {"title": "Care", "body_html": "", "seo_title": "", "seo_description": "How to wash canvas."},
+      "unread": {}
+    }
+  ]
+}

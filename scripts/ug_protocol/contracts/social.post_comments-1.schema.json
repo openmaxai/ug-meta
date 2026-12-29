@@ -3,41 +3,40 @@
   "$id": "social.post_comments-1.schema.json",
   "title": "social.post_comments/1",
   "description": "The comments under chosen posts, one platform-neutral file: per post the platform's own count, how many comments are here, the coverage, the order they were read in, the span of their days and the comments themselves, with commenters only as anonymous per-post ordinals.",
-  "$comment": "Base version from competitor-research@0933bc3b:contracts/social.post_comments-1.schema.json (the producer's copy). Two other copies were diffed: (1) meta-ads-skill-pack@a77c15f7:contracts/social.post_comments-1.schema.json, the producer's copy as merged in competitor-research !123, older: it lacks comments[].author_is_post_owner and tags, posts[].not_given, order `relevance`, post.handle and the pooled-baseline keys post.usual_of, posts and per_post, and it types likes and replies as integer, not integer-or-null; the producer's copy is a superset of it (the only narrowing is null now allowed for likes and replies, which the producer writes), so it is kept. (2) customer-service-skill-pack@468f3c4d:contracts/social.post_comments-1.schema.json, a stub written before the producer landed (its own TODO says replace it with the producer's schema): a document is ONE post entry with `post`, `total`, `fetched`, `coverage`, `order`, `span`, `comments` at the top plus producer/produced_at, posted_at as a date-time, and four extension keys per comment, author_ref, comment_ref, by_brand, reply_to. The merge keeps the producer's shape (one file, `schema`, `read_on`, `posts[]`; the stub's document is exactly one `posts[]` entry, so support's reader must step into `posts[]`); posted_at stays a day or a time (support's reader already takes a bare day); by_brand is the same fact as author_is_post_owner and is not added; comment_ref, reply_to and author_ref are added as optional keys restricted by x-rules to the client's own posts, which support needs to answer a thread. Added vs the producer's copy: optional unread_ages (the producer writes it on a saved-page entry), a description on every property, the x- keys; $schema kept (2020-12). Producer stays competitor-research; the host agent that reads the brand's own ad comments for meta through a connector also writes this shape but is no pack. D4: the file carries facts only (counts, coverage); whether a sample is enough is decided by its readers.",
+  "$comment": "A platform-neutral collection of comments for public research or for support on the client’s own posts. Support’s deprecated identifiers are retained by version 1. The file gives counts, coverage and the comments as read; it does not say whether a sample is enough.",
   "type": "object",
   "x-contract": "social.post_comments/1",
   "x-label": "帖子下的评论",
-  "x-status": "agreed",
+  "x-status": "draft",
   "x-format": "json",
   "x-personal-data": "pseudonymous",
   "x-personal-fields": [
     "posts[].comments[].person"
   ],
   "x-producer": [
-    "competitor-research"
+    "social-comments"
   ],
   "x-consumers": [
     "meta:planned",
-    "support",
+    "support:planned",
     "video:planned"
   ],
   "x-evidence": [
-    "competitor-research:scripts/_lib/social_comments.py:143 _entry() writes post, total, fetched, not_given, coverage, order, span, source, comments[] (n, text, likes, posted_at, replies, is_reply, person, tags, author_is_post_owner)",
-    "competitor-research:scripts/_lib/social_comments.py:170 neutral() writes {schema, read_on, posts}; :184 adds unread_ages on a page entry; :203 pooled() writes post.usual_of, posts, per_post",
-    "competitor-research:scripts/export_comments.py:116 _write() writes the bare JSON document (no mark line)",
-    "video-recipes-skill-pack:scripts/replicate_card.py:91 _read() takes bare JSON and checks `schema`; scripts/_lib/replication_point.py:113 comments_table() reads posts[].post.id and the entry",
-    "meta-ads-skill-pack:scripts/_lib/ad_comments.py:31 decode() requires the mark line then checks the body against its schema copy; :56 read() reads read_on, posts[].post.platform/id",
-    "customer-service-skill-pack:scripts/_lib/cs_contract.py:102 comments_problems() reads the stub shape (one entry at the top: post, total, fetched, comments[] n/text/likes/replies/posted_at/is_reply plus author_ref, comment_ref, by_brand, reply_to): does not match yet"
+    "social-comments@1f4debf2:scripts/socialcomments/export.py:14-39 builds {schema, read_on, posts} with per-post counts, coverage and comments",
+    "social-comments@1f4debf2:scripts/socialcomments/export.py:42-49 calls exchange.write. social-comments@1f4debf2:scripts/socialcomments/exchange.py:15-26 writes the mark line followed by one JSON document",
+    "competitor-research@6755d880:CHANGELOG.md:11 records removal of the export. competitor-research@6755d880:skill-pack.toml:9 no longer lists it",
+    "meta@69ecc8b4:skill-pack.toml:16, video@8283091a:skill-pack.toml:10 and video-recipes@c2571ca1:skill-pack.toml:16 do not declare this input",
+    "customer-service-skill-pack:scripts/_lib/cs_contract.py:102 comments_problems() read another shape (one entry at the top of the document, not `posts[]`). That repository is archived, and support's own repository has no code yet"
   ],
   "x-rules": [
     "No handle, id or picture of a commenter on another account's post: a commenter is only `person`, an ordinal that is stable within one post; `comment_ref`, `reply_to` and `author_ref` appear only on a read of the client's own account's posts for answering them (support), and `author_ref` is then an opaque platform id, never a name.",
     "`person` is a pseudonym made per post: the producer numbers the commenters of one post p1, p2, ... in the order they first appear (competitor-research@0933bc3b:scripts/_lib/social_comments.py:152, scripts/_lib/comment_page.py:205), and a pooled baseline entry puts the post's place in front (`2.p1`, :210). The same ordinal is the same commenter only within that entry: never across posts or files, and so never across installations either.",
     "A count the source did not give is null and listed in `not_given`, never 0; `coverage` is null exactly when `total` is null.",
     "`n` is unique within an entry; `reply_to`, when present, names a `comment_ref` of the same entry.",
-    "`author_ref` and `comment_ref` are deprecated (ruling on !36): `author_ref` is the platform's own id of a person, which protocol 12.2 keeps out of every contract, but dropping either key now would break support's reply flow, so v1 keeps both unchanged (no breaking change) and social.post_comments/2 removes them; `reply_to`, which names a `comment_ref`, is settled with them in v2.",
+    "`author_ref` and `comment_ref` are deprecated: `author_ref` is the platform's own id of a person, which protocol 12.2 keeps out of every contract, but dropping a key is a breaking change, so v1 keeps both unchanged and social.post_comments/2 removes them; `reply_to`, which names a `comment_ref`, is settled with them in v2.",
     "A pooled baseline entry (the ordinary posts of a pick's account, pooled) has post id `<pick id>-usual`, `usual_of`, `posts` and `per_post`, no url, no posting day and `span` null.",
-    "Framing: the contract form is the mark line `# social.post_comments/1` then one JSON document whose `schema` is `social.post_comments/1`. Today competitor-research writes the bare document without the mark line and video reads it bare, while meta requires the mark line: until the writer adds the mark, a reader strips a first line that is the mark and accepts a bare document that carries `schema`.",
-    "Today support's reader takes one entry at the top of the document (its pre-landing stub); it is to read `posts[]` of this shape."
+    "Framing: social-comments exports the mark line `# social.post_comments/1` followed by one JSON document whose `schema` is `social.post_comments/1`. Competitor-research removed this export. Consumption by meta and video is planned. Their current main branches have no identified reader for this contract, so the format they would accept is unverified.",
+    "No pack reads this contract yet. support, once built, reads `posts[]` of this shape."
   ],
   "required": [
     "schema",
@@ -280,7 +279,7 @@
                 },
                 "comment_ref": {
                   "type": "string",
-                  "description": "Deprecated (kept in v1, removed in social.post_comments/2; ruling on !36): the comment's own id on the platform, only on a read of the client's own posts for answering (support's extension); never on another account's post.",
+                  "description": "Deprecated (kept in v1, removed in social.post_comments/2): the comment's own id on the platform, only on a read of the client's own posts for answering (support's extension); never on another account's post.",
                   "minLength": 1
                 },
                 "reply_to": {
@@ -290,7 +289,7 @@
                 },
                 "author_ref": {
                   "type": "string",
-                  "description": "Deprecated (kept in v1, removed in social.post_comments/2; ruling on !36): an opaque, stable platform id of the commenter, only on a read of the client's own posts for answering (support's extension), never a name and never on another account's post.",
+                  "description": "Deprecated (kept in v1, removed in social.post_comments/2): an opaque, stable platform id of the commenter, only on a read of the client's own posts for answering (support's extension), never a name and never on another account's post.",
                   "minLength": 1
                 }
               }

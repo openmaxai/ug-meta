@@ -1,0 +1,39 @@
+{
+ "$schema": "../protocol/schemas/pattern-list-1.schema.json",
+ "description": "What a sentence cannot start or end on once a claim is cut out of it: read by scripts/adcopy_lib/wording.py. From adcopy-skill-pack@239cf9fe:ssot/rewrite_rules.tsv.",
+ "fields": {
+  "where": "start or end of what is left."
+ },
+ "patterns": [
+  {
+   "id": "dangling_end_en",
+   "pattern": "(?:\\b(?:the|a|an|our|your|their|its|of|in|on|at|for|to|with|and|or|is|are|was|be|by|from|as|than)\\s*[,;:]?)$",
+   "flags": "i",
+   "examples": [
+    "Made for the"
+   ],
+   "where": "end",
+   "note": "a sentence left ending on a function word after a claim was cut out is not kept"
+  },
+  {
+   "id": "dangling_end_zh",
+   "pattern": "(?:的|了|是|和|与|與|在|最)$",
+   "flags": "i",
+   "examples": [
+    "这是我们的"
+   ],
+   "where": "end",
+   "note": "a Chinese sentence left ending on a particle or a bare `最` after a claim was cut out is not kept"
+  },
+  {
+   "id": "dangling_start_zh",
+   "pattern": "^(?:的|了|是|和|与|與|，|、)",
+   "flags": "i",
+   "examples": [
+    "的一件衬衫"
+   ],
+   "where": "start",
+   "note": "a Chinese sentence left starting on a particle or a comma after a claim was cut out is not kept"
+  }
+ ]
+}

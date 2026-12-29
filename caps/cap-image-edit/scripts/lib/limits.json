@@ -1,0 +1,9 @@
+{
+  "fit_min_width": 500,
+  "fit_min_share": 0.5,
+  "fit_text_min_h": 0.02,
+  "ocr_max_side": 1280,
+  "ocr_min_conf": 0.5,
+  "place_subject_min": 0.02,
+  "place_subject_max": 0.95
+}

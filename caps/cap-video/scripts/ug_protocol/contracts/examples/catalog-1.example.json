@@ -1,0 +1,315 @@
+# catalog/1
+{
+  "produced_at": "2026-10-23T08:00:00+08:00",
+  "producer": "shop",
+  "products": [
+    {
+      "availability": "in_stock",
+      "currency": "HKD",
+      "gift_card": false,
+      "group": "demo-lamp",
+      "item_id": "demo-lamp",
+      "market": "HK",
+      "option": {
+        "name": "size",
+        "value": "M"
+      },
+      "price": 299,
+      "promotions": [
+        {
+          "ends_on": "2026-11-11",
+          "label": "Double 11",
+          "promotion_id": "double-11",
+          "sale_price": 249,
+          "starts_on": "2026-11-01"
+        },
+        {
+          "promotion_id": "pr-900000001",
+          "starts_on": "2026-11-20",
+          "ends_on": "2026-11-30",
+          "label": "DEMO autumn code",
+          "discount": {
+            "type": "percentage",
+            "value": 15
+          },
+          "conditional": true
+        }
+      ],
+      "refs": [
+        {
+          "kind": "product_id",
+          "platform": "shopify",
+          "value": "7000000000101"
+        },
+        {
+          "kind": "handle",
+          "platform": "shopify",
+          "value": "demo-lamp"
+        },
+        {
+          "kind": "variant_id",
+          "platform": "shopify",
+          "value": "42000000000101"
+        }
+      ],
+      "sku": "DEMO-LAMP",
+      "sold": {
+        "days": 14,
+        "units": 23
+      },
+      "stock": 120,
+      "inbound": 60,
+      "stock_by_location": [
+        {
+          "location_id": "61",
+          "name": "DEMO East",
+          "stock": 100
+        },
+        {
+          "location_id": "62",
+          "name": "DEMO West",
+          "stock": 20
+        }
+      ],
+      "store": "shopify",
+      "style": "Demo lamp",
+      "title": "Demo lamp",
+      "url": "https://shop.example.com/demo-lamp",
+      "image_url": "https://cdn.example.com/demo-lamp/main.jpg",
+      "image_urls": [
+        "https://cdn.example.com/demo-lamp/side.jpg",
+        "https://cdn.example.com/demo-lamp/detail.jpg"
+      ],
+      "colour": "White",
+      "compare_at_price": 349,
+      "description": "DEMO table lamp with a linen shade.\nWarm white light.",
+      "barcode": "0000000000017",
+      "barcodes": [
+        "0000000000017"
+      ],
+      "published_on": "2026-03-01",
+      "stock_by_geo": [
+        {
+          "geo": "HK",
+          "stock": 100,
+          "locations": [
+            "61"
+          ],
+          "basis": "ships",
+          "by_location": [
+            {
+              "location_id": "61",
+              "units": 100
+            }
+          ],
+          "sold": 20
+        },
+        {
+          "geo": "AA-XX",
+          "stock": 20,
+          "locations": [
+            "62"
+          ],
+          "basis": "override",
+          "by_location": [
+            {
+              "location_id": "62",
+              "units": 20
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "availability": "out_of_stock",
+      "currency": "HKD",
+      "group": "demo-lamp",
+      "item_id": "demo-lamp",
+      "market": "HK",
+      "option": {
+        "name": "size",
+        "value": "S"
+      },
+      "price": 299,
+      "refs": [
+        {
+          "kind": "product_id",
+          "platform": "shopify",
+          "value": "7000000000101"
+        },
+        {
+          "kind": "handle",
+          "platform": "shopify",
+          "value": "demo-lamp"
+        },
+        {
+          "kind": "variant_id",
+          "platform": "shopify",
+          "value": "42000000000102"
+        }
+      ],
+      "sku": "DEMO-LAMP-S",
+      "sold": {
+        "days": 14,
+        "units": 0
+      },
+      "stock": 0,
+      "store": "shopify",
+      "style": "Demo lamp",
+      "title": "Demo lamp S",
+      "url": "https://shop.example.com/demo-lamp"
+    },
+    {
+      "availability": "out_of_stock",
+      "currency": "HKD",
+      "market": "HK",
+      "price": 59,
+      "sku": "DEMO-BULB"
+    },
+    {
+      "availability": "in_stock",
+      "currency": "HKD",
+      "group": "demo-mia-padded-top",
+      "market": "HK",
+      "option": {
+        "name": "size",
+        "value": "M"
+      },
+      "price": 199,
+      "refs": [
+        {
+          "kind": "product_id",
+          "platform": "shopify",
+          "value": "7000000000201"
+        },
+        {
+          "kind": "handle",
+          "platform": "shopify",
+          "value": "demo-mia-padded-top"
+        }
+      ],
+      "sku": "DEMO-MIA-WHITE-M",
+      "stock": 5,
+      "store": "shopify",
+      "style": "The New Demo Mia Padded Top",
+      "title": "The New Demo Mia Padded Top",
+      "url": "https://shop.example.com/demo-mia-padded-top"
+    },
+    {
+      "availability": "in_stock",
+      "currency": "HKD",
+      "group": "demo-mia-padded-top-1",
+      "market": "HK",
+      "option": {
+        "name": "size",
+        "value": "M"
+      },
+      "price": 199,
+      "refs": [
+        {
+          "kind": "product_id",
+          "platform": "shopify",
+          "value": "7000000000202"
+        },
+        {
+          "kind": "handle",
+          "platform": "shopify",
+          "value": "demo-mia-padded-top-1"
+        }
+      ],
+      "sku": "DEMO-MIA-BLACK-M",
+      "stock": 5,
+      "store": "shopify",
+      "style": "The New Demo Mia Padded Top",
+      "title": "The New Demo Mia Padded Top",
+      "url": "https://shop.example.com/demo-mia-padded-top-1"
+    },
+    {
+      "availability": "in_stock",
+      "currency": "HKD",
+      "group": "demo-mia-padded-top-3",
+      "market": "HK",
+      "option": {
+        "name": "size",
+        "value": "M"
+      },
+      "price": 199,
+      "refs": [
+        {
+          "kind": "product_id",
+          "platform": "shopify",
+          "value": "7000000000203"
+        },
+        {
+          "kind": "handle",
+          "platform": "shopify",
+          "value": "demo-mia-padded-top-3"
+        }
+      ],
+      "sku": "DEMO-MIA-BROWN-M",
+      "stock": 5,
+      "store": "shopify",
+      "style": "The New Demo Mia Padded Top",
+      "title": "The New Demo Mia Padded Top",
+      "url": "https://shop.example.com/demo-mia-padded-top-3"
+    },
+    {
+      "availability": "in_stock",
+      "currency": "HKD",
+      "group": "demo-mia-top-sand",
+      "market": "HK",
+      "option": {
+        "name": "size",
+        "value": "M"
+      },
+      "price": 199,
+      "refs": [
+        {
+          "kind": "product_id",
+          "platform": "shopify",
+          "value": "7000000000204"
+        },
+        {
+          "kind": "handle",
+          "platform": "shopify",
+          "value": "demo-mia-top-sand"
+        }
+      ],
+      "sku": "DEMO-MIA-SAND-M",
+      "stock": 5,
+      "store": "shopify",
+      "style": "DEMO Mia Line",
+      "title": "Demo Mia Top",
+      "url": "https://shop.example.com/demo-mia-top-sand"
+    },
+    {
+      "availability": "in_stock",
+      "currency": "HKD",
+      "group": "demo-ivy-padded-top",
+      "market": "HK",
+      "option": {
+        "name": "size",
+        "value": "M"
+      },
+      "price": 199,
+      "refs": [
+        {
+          "kind": "product_id",
+          "platform": "shopify",
+          "value": "7000000000301"
+        },
+        {
+          "kind": "handle",
+          "platform": "shopify",
+          "value": "demo-ivy-padded-top"
+        }
+      ],
+      "sku": "DEMO-IVY-WHITE-M",
+      "stock": 5,
+      "store": "shopify",
+      "style": "Demo Ivy Padded Top",
+      "title": "Demo Ivy Padded Top",
+      "url": "https://shop.example.com/demo-ivy-padded-top"
+    }
+  ]
+}

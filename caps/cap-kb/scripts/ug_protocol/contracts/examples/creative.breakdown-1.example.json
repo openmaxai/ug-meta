@@ -1,0 +1,81 @@
+# creative.breakdown/1
+{
+ "language": "en",
+ "pieces": [
+  {
+   "piece_id": "DEMO-POST-1001",
+   "of": "posts.library/1",
+   "account": "demo_brand",
+   "format": "video",
+   "source_url": "https://www.instagram.demo-social.test/reel/DEMO1001/",
+   "parts": [
+    {
+     "n": 1,
+     "kind": "video",
+     "start_s": 0,
+     "end_s": 2.4,
+     "picture": {
+      "path": "/srv/demo-pack/breakdown/DEMO-POST-1001/01.jpg",
+      "sha256": "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12"
+     },
+     "shows": "A cream knee-length coat on a hanger, a hand takes it down.",
+     "text_on_picture": "DEMO the one coat",
+     "framing": "product_close",
+     "who": "none",
+     "job": "Says which piece the video is about.",
+     "beat": "hook_text"
+    },
+    {
+     "n": 2,
+     "kind": "video",
+     "start_s": 2.4,
+     "end_s": 7,
+     "shows": "A model walks through a door in the coat and turns once.",
+     "framing": "full_body",
+     "who": "model",
+     "job": "Shows the cut from the front and the back.",
+     "beat": "demo"
+    }
+   ],
+   "products": [
+    {
+     "what": "cream knee-length coat",
+     "parts": [
+      1,
+      2
+     ]
+    }
+   ],
+   "caption_says": "Names the coat and says it is back.",
+   "asks": "Tap to shop.",
+   "first_look": "A coat being taken off its hanger.",
+   "order": "hanger -> worn and turned",
+   "sound": "One woman tells the viewer when she wears it.",
+   "pace": "Two long shots.",
+   "read_by": "model",
+   "model": "demo-model-1"
+  },
+  {
+   "piece_id": "DEMO-AD-1001",
+   "of": "ads.library/1",
+   "account": "DEMO Mattress House",
+   "format": "image",
+   "source_url": "https://ads.demo-library.test/?id=1001",
+   "parts": [
+    {
+     "n": 1,
+     "kind": "image",
+     "shows": "A mattress in a sunny room.",
+     "framing": "wide_place",
+     "who": "none",
+     "job": "Shows the product in use."
+    }
+   ],
+   "first_look": "A made bed in the sun.",
+   "order": "one picture",
+   "read_by": "agent"
+  }
+ ],
+ "produced_at": "2026-12-17T10:00:00+08:00",
+ "producer": "video-recipes"
+}

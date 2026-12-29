@@ -1,0 +1,22 @@
+# markets.map/1
+{
+ "mapping": [
+  {
+   "code": "US",
+   "key": "90001001+90001002"
+  },
+  {
+   "code": "AU",
+   "key": null,
+   "why": "unshippable"
+  },
+  {
+   "code": "SG",
+   "key": "90001003"
+  }
+ ],
+ "member": "shopify-skill-pack",
+ "own_list": [],
+ "read": "2026-12-01",
+ "reads": "markets/1"
+}

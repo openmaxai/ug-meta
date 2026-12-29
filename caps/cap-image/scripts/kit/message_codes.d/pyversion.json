@@ -1,0 +1,25 @@
+{
+  "$schema": "../message_codes-1.schema.json",
+  "codes": {
+    "python_version_missing": {
+      "params": ["want", "have", "file"],
+      "meaning_en": "this pack pins Python {want} ({file}); this machine runs {have} and has no python{want} on PATH and no uv",
+      "meaning_zh": "这个 skill pack 在 {file} 里固定了 Python {want}；本机跑的是 {have}，PATH 里没有 python{want}，也没有 uv"
+    },
+    "python_version_reexec_mismatch": {
+      "params": ["want", "have", "file"],
+      "meaning_en": "the interpreter found for Python {want} is {have}: not re-run again",
+      "meaning_zh": "找到的 Python {want} 实际是 {have}：不再重试"
+    },
+    "python_version_any": {
+      "params": ["want", "have", "file"],
+      "meaning_en": "KIT_PYTHON_ANY=1: running on Python {have}, the pack pins {want} ({file})",
+      "meaning_zh": "KIT_PYTHON_ANY=1：在 Python {have} 上跑，skill pack 固定的是 {want}（{file}）"
+    },
+    "python_version_pin_unreadable": {
+      "params": ["file", "found_text"],
+      "meaning_en": "{file} holds no major.minor version",
+      "meaning_zh": "{file} 里没有 主.次 版本号"
+    }
+  }
+}

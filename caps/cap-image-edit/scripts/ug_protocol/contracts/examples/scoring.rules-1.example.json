@@ -1,0 +1,76 @@
+# scoring.rules/1
+{
+  "producer": "inbound",
+  "produced_at": "2026-12-19T08:00:00Z",
+  "product": "demo_cleaner",
+  "version": "1",
+  "approved_on": "2026-12-19",
+  "tables": [
+    {
+      "kind": "distributor",
+      "defined": true,
+      "musts": [
+        {
+          "id": "d_sells",
+          "text": "sells cleaning machines",
+          "from": "sales"
+        },
+        {
+          "id": "d_service",
+          "text": "has its own repair service",
+          "from": "sales"
+        }
+      ],
+      "bonuses": [
+        {
+          "id": "d_area",
+          "text": "covers more than one region",
+          "from": "ours",
+          "points": 10
+        }
+      ]
+    },
+    {
+      "kind": "channel_partner",
+      "defined": false,
+      "musts": [],
+      "bonuses": []
+    },
+    {
+      "kind": "key_account",
+      "defined": false,
+      "musts": [],
+      "bonuses": []
+    },
+    {
+      "kind": "end_customer",
+      "defined": false,
+      "musts": [],
+      "bonuses": []
+    }
+  ],
+  "intents": [
+    {
+      "intent": "distribute",
+      "take": true,
+      "tables": [
+        "distributor"
+      ],
+      "from": "sales"
+    },
+    {
+      "intent": "selling",
+      "take": false,
+      "from": "ours"
+    }
+  ],
+  "sites": [
+    {
+      "id": "warehouse",
+      "name": "warehouses",
+      "fits": true,
+      "cleaned_by": "the operator or a cleaning firm",
+      "from": "ours"
+    }
+  ]
+}

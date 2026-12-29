@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""contract_rules.py — the x-rules of a contract that JSON Schema keywords cannot say, as code (protocol 12.2, #26, #27).
+"""contract_rules.py — the x-rules of a contract that JSON Schema keywords cannot say, as code (protocol 12.2).
 
     python3 contract_rules.py <contract id> DOCUMENT [--read]     e.g. shelf.delivery/1 note.json
 
@@ -8,7 +8,7 @@ Exit 0: no problem; 1: problems, one a line. The document is checked against the
 as the words that replaced it, which is what a reader does.
 
 The words come from vocab/ beside this folder (scene-words, creative-attrs); nothing here keeps a second copy of them. The rules
-are those of the contracts a role step uses (#43): a contract with none is not listed. A pack
+are those of the contracts a role step uses: a contract with none is not listed. A pack
 calls `problems(cid, document)` in its own tests on what it writes. Stdlib only.
 """
 
@@ -26,7 +26,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 VOCAB = ROOT / "vocab"
 SCENE_ATTRS = ("person", "product_focus", "shot", "setting", "framing")   # creative attributes whose words are a scene field's
-OWN_ATTRS = ("content_kind", "voice", "talent", "person_style", "motion", "head", "view", "ground")
+OWN_ATTRS = ("content_kind", "voice", "talent", "person_style", "motion", "head", "view", "ground", "packaging",
+             "text_position", "text_backing", "text_tone")
 REF_ATTRS = {"audience_lens": re.compile(r"^lens\.[a-z0-9_]+$"), "gaze": re.compile(r"^gaze\.[a-z0-9_]+$")}
 MANY = {"gaze"}                                                 # a list of ids; [] says the check ran and found none
 VERDICTS = ("a_ahead", "b_ahead", "level", "untested")
@@ -121,10 +122,11 @@ class Rules:
                 said[attr] = value
         said = {**upgraded, **said}                              # what the document states itself wins over an upgraded word
         if said.get("talent") == "ai_person" and not verbatim:
-            kind = self.attr_words.fields["content_kind"].get(said.get("content_kind"), {})
-            if kind.get("says"):
-                out.append(f"{where}: talent ai_person with content_kind {said['content_kind']}, which states "
-                           f"{'an opinion' if kind['says'] == 'opinion' else 'a result'}: a generated person gives none")
+            for attr in ("content_kind", "packaging"):
+                word = self.attr_words.fields[attr].get(said.get(attr), {})
+                if word.get("says") in ("opinion", "result"):
+                    out.append(f"{where}: talent ai_person with {attr} {said[attr]}, which states "
+                               f"{'an opinion' if word['says'] == 'opinion' else 'a result'}: a generated person gives none")
             if "voice" in said and said["voice"] != "brand":
                 out.append(f"{where}: talent ai_person with voice {said['voice']}: a generated person is in the brand's own content")
         return out
@@ -214,7 +216,7 @@ def _learnings(r: Rules, doc: dict) -> list[str]:
     return out
 
 
-# ---------------------------------------------------------------- the cross-field rules of the contracts a role step uses (#27)
+# ---------------------------------------------------------------- the cross-field rules of the contracts a role step uses
 
 CLEAN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,59}")       # handoff.batch/1 `family`: it travels as utm_content
 
@@ -253,10 +255,36 @@ def _delivery_note(doc: dict) -> list[str]:
         out.append("replaces: names another, older creative, on the note of a creative")
     if doc.get("not_made") and not (doc.get("request_id") or doc.get("batch_id")):
         out.append("not_made: only with the request_id or batch_id it speaks for")
+    if "spend" in doc and not doc.get("order_batch"):
+        out.append("spend: only with the order_batch it speaks for")
+    out += [f"spend: grant {g} twice" for g in _twice([x.get("grant") for x in _words_of(doc, "spend", "grant")])]
     if doc.get("placeholders") and "creative" not in doc:
         out.append("placeholders: only on the note of a creative")
     if any(s.get("creative") == doc.get("creative") for s in _list(doc, "stop") if isinstance(s, dict)) and "creative" in doc:
         out.append("stop: names older creatives, never the one this note delivers")
+    return out
+
+
+def _posts_library(doc: dict) -> list[str]:
+    """An account that posted nothing was read, so it is not among the unread ones, and the read says since when."""
+    out = []
+    for i, c in enumerate(_list(doc, "coverage")):
+        silent = _strings(c, "accounts_without_posts")
+        if silent and "posted_since" not in c:
+            out.append(f"coverage[{i}]: accounts_without_posts comes with posted_since")
+        unread = [x.get("account") for x in _list(c, "unread_accounts")]
+        out += [f"coverage[{i}]: {a} is both read (accounts_without_posts) and unread" for a in silent if a in unread]
+    return out
+
+
+def _motion_cards(doc: dict) -> list[str]:
+    """A card once; it proves what the list names; usable is what its status says."""
+    cards, known = _words_of(doc, "cards", "id", "status"), _dict(doc, "proves")
+    out = [f"cards: {i} twice" for i in _twice([c.get("id") for c in cards])]
+    for c in cards:
+        out += [f"card {c.get('id')}: proves {p!r}, which is not in proves" for p in _strings(c, "proves") if p not in known]
+        if c.get("usable") is not (c.get("status") in ("tested", "tested_limited")):
+            out.append(f"card {c.get('id')}: usable is true for tested and tested_limited, and only for them")
     return out
 
 
@@ -311,12 +339,17 @@ def _costs(doc: dict) -> list[str]:
     return [f"costs: sku {sku} twice in market {market}" for sku, market in _twice([(c.get("sku"), c.get("market")) for c in rows])]
 
 
-def _briefs(doc: dict) -> list[str]:
+def _briefs(r: Rules, doc: dict) -> list[str]:
     out = [f"briefs: brief_id {x} twice" for x in _twice([b.get("brief_id") for b in _list(doc, "briefs")])]
+    packaging = r.attr_words.fields["packaging"]
     for b in _list(doc, "briefs"):
         look = b.get("look") if isinstance(b.get("look"), dict) else {}
         if (look.get("ground") == "plain") != ("ground_colour" in look):
             out.append(f"brief {b.get('brief_id')}: look.ground_colour goes with ground plain, and only with it")
+        says = packaging.get(look.get("packaging"), {}).get("says") if isinstance(look.get("packaging"), str) else None
+        if says in ("opinion", "quote", "figure") and not isinstance(b.get("words"), dict):
+            out.append(f"brief {b.get('brief_id')}: look.packaging {look['packaging']} states {'an opinion' if says == 'opinion' else 'a quote' if says == 'quote' else 'a figure'}, "
+                       "so the brief carries `words`, the client's confirmed ones; without them the picture has none to show")
     return out
 
 
@@ -535,8 +568,7 @@ def _creatives(order: dict, where: str) -> list[str]:
                 out.append(f"{where}.creatives[{j}].scenes[{k}].speaks: the creative names no `voiceover` to say")
             if scene.get("speaks") and "start_s" in scene:
                 out.append(f"{where}.creatives[{j}].scenes[{k}].start_s: a speaking piece is made from a picture, which has no start")
-            if scene.get("action") and not scene.get("speaks"):
-                out.append(f"{where}.creatives[{j}].scenes[{k}].action: only a piece that `speaks` has one")
+            out += _generate(scene, f"{where}.creatives[{j}].scenes[{k}]", k, files, set(order.get("sources") or []))
             if scene.get("second") and scene["second"].get("source") not in files:
                 out.append(f"{where}.creatives[{j}].scenes[{k}].second.source: not one of `sources` or `portraits`")
         ends = sum(s.get("seconds") or 0 for s in _list(e, "scenes")) + 0.001      # the seconds are sums of decimals
@@ -547,6 +579,44 @@ def _creatives(order: dict, where: str) -> list[str]:
             out.append(f"{where}.creatives[{j}].cta.from_s: not inside the video")
         if e.get("music") and e["music"].get("source") not in (order.get("sources") or []):
             out.append(f"{where}.creatives[{j}].music.source: not one of `sources`")
+        out += [f"{where}.creatives[{j}].sounds[{k}].source: not one of `sources`"
+                for k, snd in enumerate(_list(e, "sounds")) if snd.get("source") not in (order.get("sources") or [])]
+    out += [f"{where}.ai_sources: {x} is not one of `sources`" for x in (order.get("ai_sources") or []) if x not in (order.get("sources") or [])]
+    if _twice(list(order.get("ai_sources") or [])):
+        out.append(f"{where}.ai_sources: one file twice")
+    return out
+
+
+def _generate(scene: dict, where: str, k: int, files: set, sources: set) -> list[str]:
+    """creative.order/1 scenes[].generate: the pictures it names are the order's, a seam needs a piece before it, and a seam and a redo are not both."""
+    gen = scene.get("generate")
+    if not isinstance(gen, dict):
+        return []
+    out = []
+    if "start_s" in scene:
+        out.append(f"{where}.start_s: a generated piece has no start in a clip")
+    if gen.get("last") and gen["last"] not in files:
+        out.append(f"{where}.generate.last: not one of `sources` or `portraits`")
+    if gen.get("last") and gen.get("media") != "first_last_frame":
+        out.append(f"{where}.generate.last: only with `media` first_last_frame")
+    if gen.get("media") == "first_last_frame" and not gen.get("last"):
+        out.append(f"{where}.generate.media: first_last_frame names no `last`")
+    if gen.get("pictures") and gen.get("media", "reference_image") != "reference_image":
+        out.append(f"{where}.generate.pictures: only with `media` reference_image")
+    out += [f"{where}.generate.pictures[{n}].source: not one of `sources` or `portraits`"
+            for n, pic in enumerate(gen.get("pictures") or []) if pic.get("source") not in files]
+    if gen.get("continues") and k == 0:
+        out.append(f"{where}.generate.continues: the first piece has none before it")
+    if gen.get("continues") and gen.get("redo"):
+        out.append(f"{where}.generate: `continues` and `redo` are not written together")
+    if isinstance(gen.get("redo"), dict) and gen["redo"].get("source") not in sources:
+        out.append(f"{where}.generate.redo.source: not one of `sources`")
+    shot = gen.get("shot") if isinstance(gen.get("shot"), dict) else {}
+    seconds, last = scene.get("seconds") or 0, 0.0
+    for n, step in enumerate(shot.get("steps") or []):
+        if not step.get("from_s", 0) < step.get("to_s", 0) or step.get("from_s", 0) < last - 1e-9 or step.get("to_s", 0) > seconds + 1e-9:
+            out.append(f"{where}.generate.shot.steps[{n}]: from_s before to_s, after the step before, and inside the piece's `seconds`")
+        last = step.get("to_s", 0)
     return out
 
 
@@ -575,7 +645,14 @@ def _reuse_result(doc: dict) -> list[str]:
 
 
 def _kb_writes(doc: dict) -> list[str]:
-    return [f"ops: op {x} twice" for x in _twice([o.get("op") for o in _list(doc, "ops")])]
+    """kb.writes/1: each op once, and a page named by its id is named by nothing else."""
+    out = [f"ops: op {x} twice" for x in _twice([o.get("op") for o in _list(doc, "ops")])]
+    for i, op in enumerate(_list(doc, "ops")):
+        if "page_id" in op:
+            out += [f"ops[{i}].page_id: not together with {k}" for k in ("path", "key", "title", "on_conflict") if k in op]
+            if op.get("kind") != "page":
+                out.append(f"ops[{i}].page_id: only on a page step")
+    return out
 
 
 def _kb_receipts(doc: dict) -> list[str]:
@@ -600,8 +677,14 @@ def _ads_library(doc: dict) -> list[str]:
     return out
 
 
+def _competitors(doc: dict) -> list[str]:
+    """A partner of the client is class adjacent: the readers' rule for a partner rests on it."""
+    return [f"brands[{i}]: partner is true, so class must be adjacent (it is {b.get('class')})"
+            for i, b in enumerate(_list(doc, "brands")) if isinstance(b, dict) and b.get("partner") is True and b.get("class") != "adjacent"]
+
+
 def _run_days(ad: dict, where: str) -> list[str]:
-    """run_days and run_days_as_of come together, only for an ad with a source_start, and the count is the days from one to the other, both included (#190)."""
+    """run_days and run_days_as_of come together, only for an ad with a source_start, and the count is the days from one to the other, both included."""
     has, on = "run_days" in ad, "run_days_as_of" in ad
     if has != on:
         return [f"{where}: run_days and run_days_as_of are written together ({'run_days_as_of' if has else 'run_days'} is missing)"]
@@ -662,26 +745,436 @@ def _site_changes(doc: dict) -> list[str]:
     return out
 
 
+# site.content/1 and site.edits/1: the fields an object of an online store has, by its kind
+_PAGE_FIELDS = {"title", "body_html", "seo_title", "seo_description"}
+STORE_FIELDS = {"product": _PAGE_FIELDS, "collection": _PAGE_FIELDS, "page": _PAGE_FIELDS,
+                "article": _PAGE_FIELDS | {"summary_html"}, "file": {"alt"}}
+
+
+def _dict(node: dict, key: str) -> dict:
+    return node[key] if isinstance(node.get(key), dict) else {}
+
+
+def _strings(node: dict, key: str) -> list[str]:
+    return [x for x in node[key] if isinstance(x, str)] if isinstance(node.get(key), list) else []
+
+
+def _words_of(node: dict, key: str, *names: str) -> list[dict]:
+    """The rows of a list, with a value of `names` that is no text as None: the schema refuses it, the rules only have to survive it."""
+    return [{**x, **{n: None for n in names if n in x and not isinstance(x[n], str)}} for x in _list(node, key)]
+
+
+def _site_content(doc: dict) -> list[str]:
+    """An object once; each field its kind has is read or unread, never both and never left out; no item of a kind that was not read."""
+    items, kinds = _words_of(doc, "items", "kind", "id"), _strings(doc, "kinds")
+    out = [f"kinds: {k} is both read and unread" for k in kinds if k in _dict(doc, "unread")]
+    out += [f"items: {k} {i} twice" for k, i in _twice([(x.get("kind"), x.get("id")) for x in items])]
+    for i, x in enumerate(items):
+        kind, read, unread = x.get("kind"), set(_dict(x, "fields")), set(_dict(x, "unread"))
+        if kind not in kinds:
+            out.append(f"items[{i}]: {kind} was not read (kinds)")
+        has = STORE_FIELDS.get(kind, set())
+        out += [f"items[{i}]: a {kind} has no {f}" for f in sorted((read | unread) - has)]
+        out += [f"items[{i}]: {f} is both in fields and in unread" for f in sorted(read & unread)]
+        out += [f"items[{i}]: {f} is in neither fields nor unread" for f in sorted(has - read - unread)]
+    return out
+
+
+def _site_edits(doc: dict) -> list[str]:
+    """An id once, a field of an object once; a line changes something, keeps what it must, and names a field its kind has; what a plan
+    created is taken away only by the plan that takes it back."""
+    rows, undoes = _words_of(doc, "changes", "id", "action", "kind", "object", "field"), doc.get("undoes")
+    out = [f"changes: id {x} twice" for x in _twice([c.get("id") for c in rows])]
+    out += [f"changes: {f or 'the removal'} of {k} {o} twice" for k, o, f in
+            _twice([(c.get("kind"), c.get("object"), c.get("field")) for c in rows if c.get("action") != "create"])]
+    if undoes is not None and undoes == doc.get("plan_id"):
+        out.append("undoes: the plan takes itself back")
+    gone = {(c.get("kind"), c.get("object")) for c in rows if c.get("action") == "remove"}
+    for i, c in enumerate(rows):
+        action, kind, field, before, after = (c.get(k) for k in ("action", "kind", "field", "before", "after"))
+        has = STORE_FIELDS.get(kind, set())
+        if action == "remove" and undoes is None:
+            out.append(f"changes[{i}]: remove is only in a plan with undoes")
+        if action == "create":
+            if undoes is not None:
+                out.append(f"changes[{i}]: a plan that takes one back has no create")
+            made = _dict(c, "after")
+            if (kind == "article") != ("blog" in made):
+                out.append(f"changes[{i}]: an article names its blog, a page has none")
+            out += [f"changes[{i}]: a {kind} has no {f}" for f in sorted((set(made) & {"summary_html"}) - has)]
+            if not str(made.get("title", "")).strip():
+                out.append(f"changes[{i}]: an empty title")
+        if action != "set":
+            continue
+        if field not in has:
+            out.append(f"changes[{i}]: a {kind} has no {field}")
+        if (kind, c.get("object")) in gone:
+            out.append(f"changes[{i}]: its object is taken away in the same plan")
+        if before == after:
+            out.append(f"changes[{i}]: it stays as it is")
+        if field == "title" and not str(after).strip():
+            out.append(f"changes[{i}]: an empty title")
+        out += [f"changes[{i}].keep: {w!r} is not in both before and after" for w in _strings(c, "keep")
+                if w not in str(before) or w not in str(after)]
+    return out
+
+
+def _page_task(doc: dict) -> list[str]:
+    """The version of a batch is its site.edits/1."""
+    ok = doc.get("kind") != "batch" or "approved_sha256" not in doc or doc["approved_sha256"] == _dict(doc, "edits").get("sha256")
+    return [] if ok else ["approved_sha256: a batch is approved as the file it names (edits.sha256)"]
+
+
+def _page_result(doc: dict) -> list[str]:
+    """The lines of a batch say what its result says."""
+    if "lines" not in doc:
+        return []
+    lines, result = _words_of(doc, "lines", "id", "result"), doc.get("result")
+    said = {x.get("result") for x in lines}
+    out = [f"lines: id {x} twice" for x in _twice([x.get("id") for x in lines])]
+    if result == "preview" and said - {"ready", "stale", "not_written"}:
+        out.append("lines: a preview has only ready, stale and not_written: nothing is written yet")
+    if result != "preview" and "ready" in said:
+        out.append("lines: ready is a line of a preview")
+    if result == "live" and said != {"live"}:
+        out.append("lines: live means every line is live")
+    if result == "partial" and ("live" not in said or said == {"live"}):
+        out.append("lines: partial means some lines are live and some are not")
+    if result == "returned" and "live" in said:
+        out.append("lines: a batch with a live line is partial, not returned")
+    return out
+
+
+WHOLE_CAMPAIGN = ("set_budget", "pause_campaign", "enable_campaign")
+SPEND_LESS = ("over_cap", "stock_short", "not_buyable", "loses_money", "no_orders")
+
+
+def _ads_change(c: dict, where: str) -> list[str]:
+    """One change of an advertising account, in amazon.changes/1 and amazon.advice/1: it changes something, and one to a campaign names no target."""
+    out = [f"{where}: it stays as it is"] if c.get("before") == c.get("after") else []
+    if c.get("kind") in WHOLE_CAMPAIGN and ("target_id" in c or "ad_group_id" in c):
+        out.append(f"{where}: {c['kind']} is for the whole campaign, but names an ad group or a target")
+    return out
+
+
 def _amazon_changes(doc: dict) -> list[str]:
-    """An id and an object once in the plan; a change that changes nothing is no change; a change to a campaign names no target."""
+    """An id and an object once in the plan; the changes of a plan the role approved itself say by which line and rule."""
     rows = _list(doc, "changes")
     out = [f"changes: id {x} twice" for x in _twice([c.get("id") for c in rows])]
-    seen = set()
+    basis, seen = doc.get("basis"), set()
+    by = basis.get("kind") if isinstance(basis, dict) else None
     for i, c in enumerate(rows):
         kind = str(c.get("kind"))
-        campaign = kind in ("set_budget", "pause_campaign")
         if kind.startswith("add_"):
             key = (kind, c.get("ad_group_id"), c.get("match"), str(c.get("text") or c.get("asin")).casefold())
+        elif kind in WHOLE_CAMPAIGN:
+            key = ("budget" if kind == "set_budget" else "state", c.get("campaign_id"))
         else:
-            key = (kind, c.get("campaign_id") if campaign else c.get("target_id"))
+            key = (kind, c.get("target_id"))
         if key in seen:
             out.append(f"changes[{i}]: its object is changed twice")
         seen.add(key)
-        if c.get("before") == c.get("after"):
-            out.append(f"changes[{i}]: it stays as it is")
-        if campaign and ("target_id" in c or "ad_group_id" in c):
-            out.append(f"changes[{i}]: {kind} is for the whole campaign, but names an ad group or a target")
+        out += _ads_change(c, f"changes[{i}]")
+        if ("line" in c) != (by is not None):
+            out.append(f"changes[{i}]: " + ("a line of the list, but the plan has no basis" if by is None else "it does not say which line of the list it is"))
+        if ("rule" in c) != (by == "rules"):
+            out.append(f"changes[{i}]: " + ("it does not say by which rule" if by == "rules" else "a rule, but the plan is not approved by rules"))
     return out
+
+
+def _amazon_advice(doc: dict) -> list[str]:
+    """A number once in the list; a reason to spend less never stands on a change that may spend more."""
+    rows = _list(doc, "lines")
+    out = [f"lines: number {x} twice" for x in _twice([r.get("number") for r in rows])]
+    for i, r in enumerate(rows):
+        c = r.get("change")
+        if not isinstance(c, dict):
+            continue
+        out += _ads_change(c, f"lines[{i}].change")
+        if c.get("kind") == "pause_target" and c.get("target_kind") == "keyword":
+            out.append(f"lines[{i}]: one keyword is paused by a person in the console, so the line has no change")
+        kind, old, new = str(c.get("kind")), c.get("before"), c.get("after")
+        less = kind in ("pause_campaign", "pause_target", "add_negative") or (
+            kind in ("set_bid", "set_budget") and isinstance(old, (int, float)) and isinstance(new, (int, float)) and new < old)
+        if r.get("reason") in SPEND_LESS and not less:
+            out.append(f"lines[{i}]: {r['reason']} is a reason to spend less, but the change may spend more")
+    return out
+
+
+# inbound's five: no person's address in any of them, and what each row says agrees with itself
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")
+
+
+def _emails(node: object, where: str) -> list[str]:
+    if isinstance(node, dict):
+        if where.split(".")[-1].startswith("ways_in[") and node.get("kind") == "email":   # the company's own address, as its site gives it
+            node = {k: v for k, v in node.items() if k != "value"}
+        return [p for k, v in node.items() for p in _emails(v, f"{where}.{k}" if where else k)]
+    if isinstance(node, list):
+        return [p for i, v in enumerate(node) for p in _emails(v, f"{where}[{i}]")]
+    if isinstance(node, str) and node.startswith(("http://", "https://")):   # a path may hold `@2x.png`: only what is asked is looked at
+        node = node[min((i for i in (node.find("?"), node.find("#")) if i >= 0), default=len(node)):]
+    return [f"{where}: an email address"] if isinstance(node, str) and EMAIL.search(node) else []
+
+
+def _lookups(doc: dict) -> list[str]:
+    return [f"lookups: request {x} twice" for x in _twice([r.get("request") for r in _list(doc, "lookups")])]
+
+
+def _finding(f: object, where: str) -> list[str]:
+    if not isinstance(f, dict):
+        return []
+    found, has = f.get("outcome") == "found", bool(_list(f, "statements"))
+    if found == has:
+        return []
+    return [f"{where}: " + ("`found` without a statement" if found else "statements beside an outcome that is not `found`")]
+
+
+def _profiles(doc: dict) -> list[str]:
+    out = [f"profiles: request {x} twice" for x in _twice([r.get("request") for r in _list(doc, "profiles")])]
+    for i, row in enumerate(_list(doc, "profiles")):
+        for j, c in enumerate(_list(row, "candidates")):
+            where = f"profiles[{i}].candidates[{j}]"
+            for block in ("site_facts", "size"):
+                for key, f in (c.get(block) or {}).items():
+                    out += _finding(f, f"{where}.{block}.{key}")
+            for key in ("downstream", "brand_listings", "exclusive", "register", "in_charge"):
+                out += _finding(c.get(key), f"{where}.{key}")
+            out += [f"{where}.in_charge: contact_id {x} twice" for x in _twice([p.get("contact_id") for p in _list(c.get("in_charge"), "statements")])]
+            for k, h in enumerate(_list((c.get("size") or {}).get("headcount"), "statements")):
+                if h.get("max") is not None and h["max"] < h.get("min", 0):
+                    out.append(f"{where}.size.headcount.statements[{k}]: max is under min")
+    out += [f"asked_for: batch and request {x} twice" for x in _twice([(a.get("batch"), a.get("request")) for a in _list(doc, "asked_for")])]
+    for i, t in enumerate(_list(doc, "told")):
+        if t.get("max") is not None and t["max"] < t.get("min", 0):
+            out.append(f"told[{i}]: max is under min")
+        if PHONE.search(str(t.get("claim", ""))):
+            out.append(f"told[{i}].claim: a telephone number")
+    return out
+
+
+def _prospects(doc: dict) -> list[str]:
+    """A person searched by name is in `searches`, and only a search for people has one."""
+    rows = _list(doc, "searches")
+    out = [f"searches[{i}]: `contact_id` with for {s.get('for')}" for i, s in enumerate(rows) if "contact_id" in s and s.get("for") != "people"]
+    asked = {s.get("contact_id") for s in rows}
+    return out + [f"companies[{i}].contacts[{j}].candidate_for: no search looked for {c['candidate_for']}" for i, row in enumerate(_list(doc, "companies"))
+                  for j, c in enumerate(_list(row, "contacts")) if "candidate_for" in c and c["candidate_for"] not in asked]
+
+
+def _dealers(doc: dict) -> list[str]:
+    out = []
+    targets = set(doc.get("countries") or [])
+    for i, b in enumerate(_list(doc, "brands")):
+        out += [f"brands[{i}].looked: country {x} twice" for x in _twice([x.get("country") for x in _list(b, "looked")])]
+        looked = {x.get("country"): x.get("outcome") for x in _list(b, "looked")}
+        out += [f"brands[{i}].looked: target country {c} is missing" for c in sorted(targets - set(looked))]
+        listed = {d.get("country") for d in _list(b, "dealers")}
+        out += [f"brands[{i}].looked: {c} says `found` with no dealer" for c, o in sorted(looked.items()) if o == "found" and c not in listed]
+        out += [f"brands[{i}].dealers: a dealer in {c}, which `looked` does not say `found`" for c in sorted(listed & targets) if looked.get(c) != "found"]
+    return out
+
+
+def _verdict(doc: dict) -> list[str]:
+    out = [f"leads: lead_id and product {x} twice" for x in _twice([(r.get("lead_id"), r.get("product")) for r in _list(doc, "leads")])]
+    places = [(r.get("product"), r["order"].get("judged_in"), r["order"].get("place")) for r in _list(doc, "leads") if isinstance(r.get("order"), dict)]
+    out += [f"leads: order {x} twice" for x in _twice(places)]
+    for i, r in enumerate(_list(doc, "leads")):
+        where = f"leads[{i}]"
+        out += [f"{where}.positions: {x} twice" for x in _twice(r.get("positions") or [])]
+        conclusion, intent = r.get("conclusion"), (r.get("intent") or {}).get("value")
+        closed = conclusion in ("no_method", "declined")                    # concluded from the intent alone
+        open_intent = conclusion == "unknown" and intent == "unclear" and "table" not in r
+        if "positions" not in r and not closed and not open_intent:
+            if "asked" not in r:
+                out.append(f"{where}: neither `asked` (to be judged) nor `positions` (judged)")
+        if "positions" not in r:
+            out += [f"{where}.{k}: there is none without positions" for k in ("table",) if k in r]
+        graded = [g.get("rule") for g in _list(r, "grades")]
+        out += [f"{where}.grades: rule {x} twice" for x in _twice(graded)]
+        out += [f"{where}.lacking: {x} is graded" for x in sorted(set(r.get("lacking") or []) & set(graded))]
+        answered = {c.get("rule") for c in _list(r, "checks") if c.get("answer") in ("yes", "no")}
+        out += [f"{where}.lacking: {x} is answered" for x in sorted(set(r.get("lacking") or []) & answered)]
+        if "table" not in r and "grades" in r:
+            out.append(f"{where}.grades: there is none without a table")
+        if closed:
+            if intent in (None, "unclear"):
+                out.append(f"{where}.conclusion: {conclusion} comes with an intent that is known")
+            out += [f"{where}.{k}: there is none with {conclusion}" for k in ("table", "checks", "unmet", "missing", "score", "score_max") if k in r]
+        if open_intent:
+            out += [f"{where}.{k}: there is none without a table" for k in ("checks", "unmet", "missing", "score", "score_max") if k in r]
+        if "table" not in r and not closed and not open_intent:
+            out += [f"{where}.{k}: there is none without a table" for k in ("checks", "conclusion", "score", "score_max") if k in r]
+        company = r.get("company") or {}
+        if company.get("outcome") in ("matched", "suspected") and not company.get("name"):
+            out.append(f"{where}.company: {company.get('outcome')} without a name")
+        out += [f"{where}.checks: rule {x} twice" for x in _twice([c.get("rule") for c in _list(r, "checks")])]
+        musts = [c for c in _list(r, "checks") if c.get("must") is True]
+        unmet, missing = r.get("unmet") or [], r.get("missing") or []
+        graded_row = "grades" in r                      # judged by the server's module: bands, no score
+        if graded_row:
+            out += [f"{where}.{k}: there is none beside grades" for k in ("unmet", "missing", "score", "score_max") if k in r]
+            if "table" in r and conclusion not in ("meets", "fails", "unknown"):
+                out.append(f"{where}.conclusion: a graded row comes with its conclusion")
+        elif "order" in r:
+            out.append(f"{where}.order: only a row with grades has one")
+        if closed or open_intent:
+            continue
+        if conclusion is None:
+            out += [f"{where}.{k}: comes with a conclusion" for k in ("unmet", "missing", "score", "score_max") if k in r]
+            continue
+        if graded_row:                                  # its conclusion follows nothing here
+            continue
+        if not musts:
+            out.append(f"{where}.conclusion: no required condition was checked")
+        for key, listed, answer in (("unmet", unmet, "no"), ("missing", missing, "unknown")):
+            want = sorted(str(c.get("rule")) for c in musts if c.get("answer") == answer)
+            if sorted(listed) != want:
+                out.append(f"{where}.{key}: {listed}, but the required conditions answered `{answer}` are {want}")
+        want = "fails" if any(c.get("answer") == "no" for c in musts) else "unknown" if any(c.get("answer") == "unknown" for c in musts) else "meets"
+        if conclusion != want:
+            out.append(f"{where}.conclusion: {conclusion}, but the required conditions say {want}")
+        if "score" not in r or "score_max" not in r:
+            out.append(f"{where}: a conclusion comes with score and score_max")
+        elif r["score"] > r["score_max"]:
+            out.append(f"{where}.score: over score_max")
+    return out
+
+
+def _scoring(doc: dict) -> list[str]:
+    tables = _list(doc, "tables")
+    out = [f"tables: {x} twice" for x in _twice([t.get("kind") for t in tables])]
+    out += [f"tables: rule id {x} twice" for x in _twice([q.get("id") for t in tables for k in ("musts", "bonuses", "factors") for q in _list(t, k)])]
+    for i, t in enumerate(tables):
+        asks = any(_list(t, k) for k in ("musts", "bonuses", "factors"))
+        if _list(t, "factors") and _list(t, "bonuses"):
+            out.append(f"tables[{i}]: `factors` and `bonuses` with points in one table")
+        if t.get("defined") is False and asks:
+            out.append(f"tables[{i}]: requirements in a table with `defined` false")
+        if t.get("defined") is True and not asks:
+            out.append(f"tables[{i}]: `defined` true with no requirement")
+    out += [f"intents: {x} twice" for x in _twice([e.get("intent") for e in _list(doc, "intents")])]
+    out += [f"sites: id {x} twice" for x in _twice([e.get("id") for e in _list(doc, "sites")])]
+    defined = {t.get("kind") for t in tables if t.get("defined") is True}
+    for i, e in enumerate(_list(doc, "intents")):
+        named = e.get("tables") or []
+        if e.get("take") is True and not named:
+            out.append(f"intents[{i}]: a taken intent with no table")
+        if e.get("take") is False and named:
+            out.append(f"intents[{i}]: a table for an intent not taken")
+        out += [f"intents[{i}].tables: {x} is not defined" for x in named if x not in defined]
+    return out
+
+
+def _sends(doc: dict) -> list[str]:
+    return [f"changes: id {x} twice" for x in _twice([c.get("id") for c in _list(doc, "changes")])]
+
+
+def _media_rates(doc: dict) -> list[str]:
+    """A search id once, a medium once in its catalogue, and only by searches that are listed."""
+    rows, ids = _list(doc, "media"), [x.get("id") for x in _list(doc, "searches")]
+    out = [f"searches: id {x} twice" for x in _twice(ids)]
+    out += [f"media: {k} {m} twice" for k, m in _twice([(x.get("media_kind"), x.get("media_id")) for x in rows])]
+    return out + [f"media[{i}]: found by {s}, which is no search" for i, x in enumerate(rows) for s in _strings(x, "search") if s not in ids]
+
+
+def _media_orders(doc: dict, rows: str) -> list[str]:
+    """An order of a catalogue once."""
+    return [f"{rows}: {k} order {o} twice" for k, o in _twice([(x.get("media_kind"), x.get("order_ref")) for x in _list(doc, rows)])]
+
+
+# media.order_action/1: where an order must stand for each action
+ACTION_ON = {"urge": {"publishing"}, "withdraw": {"waiting", "publishing"}, "correct": {"published"}, "remove": {"published"}}
+
+
+def _order_actions(doc: dict) -> list[str]:
+    """An action fits where the order stands; what the medium is asked to change on its page is said."""
+    out = []
+    for i, c in enumerate(_words_of(doc, "changes", "action", "before", "note")):
+        action, before = c.get("action"), c.get("before")
+        if action in ACTION_ON and before not in ACTION_ON[action]:
+            out.append(f"changes[{i}]: {action} of an order that is {before}")
+        if action in ("correct", "remove") and not str(c.get("note") or "").strip():
+            out.append(f"changes[{i}]: {action} without a note to the medium")
+    return out
+
+
+PHONE = re.compile(r"\+?\d(?:[\s().-]?\d){8,}")   # nine digits or more: a day (2026-12-20) is eight
+
+
+def _feedback(doc: dict) -> list[str]:
+    return [f"answers[{i}]: both `lead_id` and `company`" for i, a in enumerate(_list(doc, "answers")) if "lead_id" in a and "company" in a]
+
+
+def _choices(doc: dict) -> list[str]:
+    """scoring.choices/1: a question and answerer once, the two companies differ in the same conditions, a change of mind names another row, no address or number in the words."""
+    rows = _list(doc, "choices")
+    out = [f"choices: {i} twice for {by}" for i, by in _twice([(c.get("choice_id"), c.get("by")) for c in rows])]
+    for n, c in enumerate(rows):
+        where = f"choices[{n}]"
+        sides = {key: [x.get("condition_id") for x in _list(c, key)] for key in ("first", "second", "same")}
+        for key, ids in sides.items():
+            out += [f"{where}.{key}: condition {x} twice" for x in _twice(ids)]
+        if set(sides["first"]) != set(sides["second"]):
+            out.append(f"{where}: `first` and `second` do not list the same conditions")
+        out += [f"{where}.same: condition {x} is also in `first`" for x in sorted(set(sides["same"]) & set(sides["first"]))]
+        if c.get("replaces") == c.get("choice_id"):
+            out.append(f"{where}.replaces: a row replaces itself")
+        for key in ("first_shown", "second_shown", "words"):
+            if PHONE.search(str(c.get(key, ""))):
+                out.append(f"{where}.{key}: a telephone number")
+    return out
+
+
+def _overlay_elements(rows: list, where: str) -> list[str]:
+    """One film's list of elements (overlay.elements/1, overlay.order/1): ids once, times and keyframes in order, a picture on a sticker only."""
+    out = [f"{where}: id {x} twice" for x in _twice([e.get("id") for e in rows])]
+    for i, e in enumerate(rows):
+        w, keys = f"{where}[{i}]", [k.get("f") for k in _list(e, "keyframes")]
+        if "image" in e and e.get("kind") != "sticker":
+            out.append(f"{w}.image: on a sticker only")
+        if e.get("from_s", 0) >= e.get("to_s", 1):
+            out.append(f"{w}: from_s is not before to_s")
+        if any(a >= b for a, b in zip(keys, keys[1:])):
+            out.append(f"{w}.keyframes: f does not grow")
+        if "stagger_f" in e and not (keys and "text" in e):
+            out.append(f"{w}.stagger_f: without words that have keyframes")
+        if "loop_f" in e and not keys:
+            out.append(f"{w}.loop_f: without keyframes")
+        if "stagger_f" in e and "loop_f" in e:
+            out.append(f"{w}: both `stagger_f` and `loop_f`")
+    return out
+
+
+def _overlay_order(doc: dict) -> list[str]:
+    items = _list(doc, "items")
+    return ([f"items: id {x} twice" for x in _twice([i.get("id") for i in items])]
+            + [p for n, i in enumerate(items) for p in _overlay_elements(_list(i, "elements"), f"items[{n}].elements")])
+
+
+def _overlay_result(doc: dict) -> list[str]:
+    """What is there says the same as `ok` and `pasted`."""
+    items = _list(doc, "items")
+    out = [f"items: id {x} twice" for x in _twice([i.get("id") for i in items])]
+    for n, i in enumerate(items):
+        w, rows = f"items[{n}]", _list(i, "elements")
+        out += [f"{w}: `{k}` with ok {str(i.get('ok')).lower()}" for k in (("reason",) if i.get("ok") else ("film", "elements")) if k in i]
+        out += [f"{w}.elements: id {x} twice" for x in _twice([e.get("id") for e in rows])]
+        out += [f"{w}.elements[{m}]: `{k}` with pasted {str(e.get('pasted')).lower()}" for m, e in enumerate(rows)
+                for k in (("reason",) if e.get("pasted") else ("box", "moved")) if k in e]
+    return out
+
+
+def _replies(doc: dict) -> list[str]:
+    return [f"replies: id {x} twice" for x in _twice([r.get("id") for r in _list(doc, "replies")])]
+
+
+def _phones(doc: dict) -> list[str]:
+    return [f"answers[{i}].words: a telephone number" for i, a in enumerate(_list(doc, "answers")) if PHONE.search(str(a.get("words", "")))]
+
+
+def _scoring_trial(doc: dict) -> list[str]:
+    return ["approved_on: a `trial` file is not approved"] if doc.get("trial") and "approved_on" in doc else []
 
 
 # contract -> its rules; each takes (Rules, document)
@@ -695,7 +1188,7 @@ RULES = {"handoff.originals/1": (_originals, lambda r, d: _originals_items(d)),
          "ads.results/2": (lambda r, d: _results(d),),
          "catalog/1": (lambda r, d: _catalog(d),),
          "shop.costs/1": (lambda r, d: _costs(d),),
-         "creative.brief/1": (lambda r, d: _briefs(d),),
+         "creative.brief/1": (_briefs,),
          "creative.breakdown/1": (lambda r, d: _breakdown(d),),
          "recipe.library/1": (lambda r, d: _recipe_library(d),),
          "console.page/1": (lambda r, d: _console(d),),
@@ -713,10 +1206,37 @@ RULES = {"handoff.originals/1": (_originals, lambda r, d: _originals_items(d)),
          "whiteboard.recipe/1": (lambda r, d: _wb_forms(d),),
          "kb.writes/1": (lambda r, d: _kb_writes(d),),
          "site.changes/1": (lambda r, d: _site_changes(d),),
+         "site.content/1": (lambda r, d: _site_content(d),),
+         "site.edits/1": (lambda r, d: _site_edits(d),),
+         "site.page_task/1": (lambda r, d: _page_task(d),),
+         "site.page_result/1": (lambda r, d: _page_result(d),),
+         "amazon.advice/1": (lambda r, d: _amazon_advice(d),),
          "amazon.changes/1": (lambda r, d: _amazon_changes(d),),
          "kb.receipts/1": (lambda r, d: _kb_receipts(d),),
          "kb.changes/1": (lambda r, d: _kb_changes(d),),
-         "ads.library/1": (lambda r, d: _ads_library(d),)}
+         "ads.library/1": (lambda r, d: _ads_library(d),),
+         "posts.library/1": (lambda r, d: _posts_library(d),),
+         "motion.cards/1": (lambda r, d: _motion_cards(d),),
+         "competitors.list/1": (lambda r, d: _competitors(d),),
+         "company.lookup/1": (lambda r, d: _lookups(d) + _emails(d, ""),),
+         "company.profile/1": (lambda r, d: _profiles(d) + _emails(d, ""),),
+         "prospect.list/1": (lambda r, d: _prospects(d),),
+         "brand.dealers/1": (lambda r, d: _dealers(d) + _emails(d, ""),),
+         "lead.verdict/1": (lambda r, d: _verdict(d) + _emails(d, ""),),
+         "scoring.rules/1": (lambda r, d: _scoring(d) + _scoring_trial(d),),
+         "lead.stages/1": (lambda r, d: _emails(d, ""),),
+         "lead.progress/1": (lambda r, d: _emails(d, ""),),
+         "lead.feedback/1": (lambda r, d: _emails(d, "") + _phones(d) + _feedback(d),),
+         "scoring.choices/1": (lambda r, d: _emails(d, "") + _choices(d),),
+         "overlay.elements/1": (lambda r, d: _overlay_elements(_list(d, "elements"), "elements"),),
+         "overlay.order/1": (lambda r, d: _overlay_order(d),),
+         "overlay.result/1": (lambda r, d: _overlay_result(d),),
+         "mail.replies/1": (lambda r, d: _replies(d) + _emails(d, ""),),
+         "mail.sends/1": (lambda r, d: _sends(d) + _emails(d, ""),),
+         "form.sends/1": (lambda r, d: _sends(d) + _emails(d, ""),),
+         "media.rates/1": (lambda r, d: _media_rates(d),),
+         "media.orders/1": (lambda r, d: _media_orders(d, "orders"),),
+         "media.order_action/1": (lambda r, d: _sends(d) + _media_orders(d, "changes") + _order_actions(d) + _emails(d, ""),)}
 
 
 def problems(cid: str, document: object, *, read: bool = False, vocab: pathlib.Path = VOCAB) -> list[str]:

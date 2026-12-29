@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in protocol v0.5.71 (ug/base/protocol#121; proposed on ug/base/protocol!123, the owner's decision as reported there: every voice carries a sample a person can hear). v0.6.2 (ug/base/protocol#150, ruling R21): optional voices[].age_band; added keys only, so still /1. Reference behaviour: the old video pack's tools/voice_pick*.py and docs/video/voice-pick.md. Prices are not here: they are spend.quote/1.",
+  "$comment": "The voice capability publishes the available voices, each with a sample a person can listen to. voices[].age_band is optional since v0.6.2. Prices are not here: they are spend.quote/1.",
   "$id": "voice.catalog-1.schema.json",
   "title": "voice.catalog/1",
   "description": "The voices the voice capability can read with on this installation, stock and cloned, each with a sample to listen to.",
@@ -17,8 +17,7 @@
   ],
   "x-consumers": [
     "video-creative",
-    "video:planned",
-    "white-board:planned"
+    "video:planned"
   ],
   "x-rules": [
     "One document lists every voice orderable on this installation; a voice not listed is not orderable. The capability writes a new one when a voice is added, lost or changed.",

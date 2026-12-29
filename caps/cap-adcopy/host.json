@@ -1,0 +1,52 @@
+{
+  "format": "agent-flow.host/1",
+  "install_name": "cap-adcopy",
+  "short": "adcopy",
+  "version": "0.9.0",
+  "engine": "0.10.0",
+  "cli": {
+    "bin": "openmax-adcopy",
+    "entry": "scripts/adcopy.py",
+    "doctor": ["doctor", "--json"]
+  },
+  "data": {"env": "ADCOPY_DATA_DIR", "exchange": "UG_HUB_DIR"},
+  "verbs": [
+    {"name": "pull", "means": "读店铺公开的商品标题、描述和类目（只读）", "writes": false},
+    {"name": "import", "means": "收一份合约文件，核对后记下", "writes": false,
+     "contracts": ["adcopy.check/1", "adcopy.request/1", "ads.results/2", "channels/1", "handoff.batch/1"]},
+    {"name": "export", "means": "交出候选文案、客户点过头的整套文案、长稿或一段短广告文字的红线检查结果、文案页的写单到交换目录（或 --out）", "writes": false,
+     "contracts": ["adcopy.findings/1", "adcopy.proposals/1", "kb.writes/1"]},
+    {"name": "doctor", "means": "自检", "writes": false}
+  ],
+  "card": {
+    "needs": [
+      "按店铺文字写文案时，店铺网站能公开读到商品数据（pull storefront 只读店铺公开的商品信息和 Storefront API，不用凭据）",
+      "文案页在客户的知识库里：要装 cap-kb，并把 ASSET_SHELF_DIR 设成它同步下来的文件夹；没设就不登记读页面的任务",
+      "渠道岗位先交版位字数上限（channels/1），否则按版位查字数会拒绝",
+      "按公式写文案要先备齐该公式要的输入，缺一样就不出提案，拒绝原因里写明缺什么",
+      "查一段短广告文字（没有网店）要给市场、语言，最好给品类（mobility_aid、industrial_equipment）；不给品类就每条规则都读"
+    ],
+    "not": [
+      "不决定哪条文案上广告，也不发布或修改广告",
+      "客户写的文案一个字不改；自己不写知识库，写单由 cap-kb 执行",
+      "Agent 写的文本机器核不了事实，一律等人批",
+      "长稿检查只查、只列，不改稿",
+      "没有规则的市场或语言标「没查」，不算通过，也不是法律意见",
+      "英国、德国、法国、意大利的规则每一行都等人确认，现在只列出来给人看，不拦"
+    ]
+  },
+  "connections": [
+    {"env": "ASSET_SHELF_DIR", "kind": "setting", "means": "客户知识库同步到本机的文件夹：读写文案页要它；没设就不登记每小时读页面的任务", "required": false}
+  ],
+  "recipients": [
+    {"word": "operator", "means": "装这个包的人：文案页读不了时告诉他"}
+  ],
+  "tasks": [
+    {"name": "pages-hourly", "cron": "22 * * * *", "run": ["export", "adcopy.proposals/1", "--agreed", "--json"],
+     "requires": ["ASSET_SHELF_DIR"], "notify": ["operator"], "miss_threshold": 1800, "expect_within": 7200, "timeout_minutes": 5,
+     "data": {"produces": ["adcopy.proposals/1"]}}
+  ],
+  "migrations": {
+    "database": {"file": "adcopy.db", "migrate": ["db", "migrate", "--json"]}
+  }
+}

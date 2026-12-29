@@ -11,7 +11,7 @@ from pathlib import Path
 from . import Refusal
 
 EMPTY = {"campaigns": {}, "made": {}, "codes": {}, "media": {}, "hashes": {}, "off": {}, "waste": {}, "refused": {}, "problems": {}, "count": {},
-         "past": {}, "catalog": {}, "goods": {}, "strangers": [], "theirs": {}, "wrote": {}, "journal": [], "rounds": [], "reported": ""}
+         "past": {}, "catalog": {}, "goods": {}, "strangers": [], "theirs": {}, "wrote": {}, "journal": [], "rounds": [], "reported": "", "sales": {}, "pace": {}, "notes": {}, "calendar": []}
 KEEP_JOURNAL, KEEP_ROUNDS = 4000, 24 * 20
 
 
@@ -62,10 +62,10 @@ class Store:
         except FileNotFoundError:
             return none
         except ValueError:
-            raise Refusal(f"{name}_damaged", f"{what}读不了，没有改任何东西", f"openmax-meta {dict(texts='import adcopy.proposals/1', adopted='adopt --file').get(name, 'setup --file')} FILE") from None
+            raise Refusal(f"{name}_damaged", f"{what}读不了，没有改任何东西", f"openmax-meta {'doctor' if name == 'adopted' else 'setup --file FILE'}") from None
 
     def adopted(self):
-        """What was taken over from the pack before this one (adopt.py); None when nothing was. Never changed after the start."""
+        """What was taken over from ads-launch, the pack before this one, on a host where it ran (R45: taking over is gone, the record is still read); None when nothing was."""
         return self._kept("adopted", "认领旧包的记录")
 
     def _new(self, lost=False):
@@ -81,12 +81,6 @@ class Store:
 
     def save_settings(self, doc):
         put(self.root / "settings.json", _dump(doc))
-
-    def texts(self):
-        return self._kept("texts", "广告文字的文件", {})
-
-    def save_texts(self, doc):
-        put(self.root / "texts.json", _dump(doc))
 
     # --- one at a time ---
     @contextlib.contextmanager

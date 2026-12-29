@@ -1,0 +1,334 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The shop capability reports the daily state of its connection to the ad platform. The role reads this state independently of the values collected during onboarding. What Shopify documents (https://help.shopify.com/en/manual/promoting-marketing/analyze-marketing/meta-data-sharing, https://shopify.dev/docs/api/usage/limits): the app's own granted scopes are readable (currentAppInstallation.accessScopes); the Meta channel's data-sharing level (standard: pixel only; enhanced and maximum: pixel and Conversions API) is a merchant setting, and no Admin API listing of other apps' pixels or of whether checkout events fire was found. Unread values are therefore expected. Report them as unread.",
+  "$id": "shop.connection-1.schema.json",
+  "title": "shop.connection/1",
+  "description": "The state of the shop's connection to the ad platform, read daily by the shop capability for the role that advertises: whether our app still holds the permissions it needs, who installed the ad pixel and the conversion (server-side event) interface, and whether the checkout page's events are sent. Each item says when it was read, or that it was not read and why.",
+  "x-contract": "shop.connection/1",
+  "x-label": "店铺和广告平台的连接状态",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "shopify"
+  ],
+  "x-consumers": [
+    "meta:planned"
+  ],
+  "x-rules": [
+    "An item that could not be read has `state` unread and `why`, and carries no value: the producer fills no default, and a reader never takes unread (or a missing optional key) as fine, installed or absent.",
+    "`scopes.missing` is what the producer needs today and the shop no longer grants; an empty list means all are granted.",
+    "An empty `installed_by` is a read answer (nothing installed), never the answer to a read that failed.",
+    "The document is written once a day into exchange/shop.connection/1/<producer>/<day>.json of the client hub (protocol 3.5), first line `# shop.connection/1`; a reader takes the newest and ages each item by its own `read_at`."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "scopes",
+    "pixel",
+    "conversions_api",
+    "checkout_events"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The capability that read the shop: its packs.yaml short name.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "produced_at": {
+      "description": "When the document was written: RFC 3339 with its offset.",
+      "$ref": "#/$defs/time"
+    },
+    "scopes": {
+      "description": "Our app's access scopes in the shop.",
+      "type": "object",
+      "required": [
+        "state",
+        "read_at"
+      ],
+      "properties": {
+        "state": {
+          "description": "read (the values below are what the shop answered) or unread (the producer could not read it: said in why, no value filled in).",
+          "enum": [
+            "read",
+            "unread"
+          ]
+        },
+        "read_at": {
+          "description": "When it was read, or when the read was tried and failed: RFC 3339 with its offset.",
+          "$ref": "#/$defs/time"
+        },
+        "why": {
+          "description": "For unread only: what stopped the read, for a person (the platform gives no way to read it, a missing permission, an error).",
+          "type": "string",
+          "minLength": 1
+        },
+        "granted": {
+          "description": "The access scopes the shop grants our app now, in the platform's words.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One scope."
+          }
+        },
+        "missing": {
+          "description": "The scopes the capability needs that are not granted.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "description": "One scope."
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "state": {
+            "const": "read",
+            "description": "Read."
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "required": [
+          "granted",
+          "missing"
+        ]
+      },
+      "else": {
+        "required": [
+          "why"
+        ]
+      }
+    },
+    "pixel": {
+      "description": "Who installed the ad pixel (the browser events).",
+      "type": "object",
+      "required": [
+        "state",
+        "read_at"
+      ],
+      "properties": {
+        "state": {
+          "description": "read (the values below are what the shop answered) or unread (the producer could not read it: said in why, no value filled in).",
+          "enum": [
+            "read",
+            "unread"
+          ]
+        },
+        "read_at": {
+          "description": "When it was read, or when the read was tried and failed: RFC 3339 with its offset.",
+          "$ref": "#/$defs/time"
+        },
+        "why": {
+          "description": "For unread only: what stopped the read, for a person (the platform gives no way to read it, a missing permission, an error).",
+          "type": "string",
+          "minLength": 1
+        },
+        "installed_by": {
+          "description": "Every installer found, so that two sending at once shows; an empty list: none is installed.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "One installer.",
+            "required": [
+              "by"
+            ],
+            "properties": {
+              "by": {
+                "description": "shop_channel (the shop platform's own channel for the ad platform: on Shopify the Meta channel), other_app (another app) or theme_code (code placed in the theme or the checkout by hand).",
+                "enum": [
+                  "shop_channel",
+                  "other_app",
+                  "theme_code"
+                ]
+              },
+              "app": {
+                "description": "The app's name as the shop shows it, when it is read.",
+                "type": "string",
+                "minLength": 1
+              },
+              "data_sharing": {
+                "description": "For shop_channel: the data-sharing level the channel is set to, in the shop's word (standard, enhanced, maximum), when it is read.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "state": {
+            "const": "read",
+            "description": "Read."
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "required": [
+          "installed_by"
+        ]
+      },
+      "else": {
+        "required": [
+          "why"
+        ]
+      }
+    },
+    "conversions_api": {
+      "description": "Who sends the conversion (server-side) events.",
+      "type": "object",
+      "required": [
+        "state",
+        "read_at"
+      ],
+      "properties": {
+        "state": {
+          "description": "read (the values below are what the shop answered) or unread (the producer could not read it: said in why, no value filled in).",
+          "enum": [
+            "read",
+            "unread"
+          ]
+        },
+        "read_at": {
+          "description": "When it was read, or when the read was tried and failed: RFC 3339 with its offset.",
+          "$ref": "#/$defs/time"
+        },
+        "why": {
+          "description": "For unread only: what stopped the read, for a person (the platform gives no way to read it, a missing permission, an error).",
+          "type": "string",
+          "minLength": 1
+        },
+        "installed_by": {
+          "description": "Every installer found, so that two sending at once shows; an empty list: none is installed.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "description": "One installer.",
+            "required": [
+              "by"
+            ],
+            "properties": {
+              "by": {
+                "description": "shop_channel (the shop platform's own channel for the ad platform: on Shopify the Meta channel), other_app (another app) or theme_code (code placed in the theme or the checkout by hand).",
+                "enum": [
+                  "shop_channel",
+                  "other_app",
+                  "theme_code"
+                ]
+              },
+              "app": {
+                "description": "The app's name as the shop shows it, when it is read.",
+                "type": "string",
+                "minLength": 1
+              },
+              "data_sharing": {
+                "description": "For shop_channel: the data-sharing level the channel is set to, in the shop's word (standard, enhanced, maximum), when it is read.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "state": {
+            "const": "read",
+            "description": "Read."
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "required": [
+          "installed_by"
+        ]
+      },
+      "else": {
+        "required": [
+          "why"
+        ]
+      }
+    },
+    "checkout_events": {
+      "description": "Whether the checkout page's events are sent.",
+      "type": "object",
+      "required": [
+        "state",
+        "read_at"
+      ],
+      "properties": {
+        "state": {
+          "description": "read (the values below are what the shop answered) or unread (the producer could not read it: said in why, no value filled in).",
+          "enum": [
+            "read",
+            "unread"
+          ]
+        },
+        "read_at": {
+          "description": "When it was read, or when the read was tried and failed: RFC 3339 with its offset.",
+          "$ref": "#/$defs/time"
+        },
+        "why": {
+          "description": "For unread only: what stopped the read, for a person (the platform gives no way to read it, a missing permission, an error).",
+          "type": "string",
+          "minLength": 1
+        },
+        "sent": {
+          "description": "Whether checkout events were seen being sent in the window looked at.",
+          "type": "boolean"
+        },
+        "last_sent_at": {
+          "description": "The latest checkout event seen, when one was.",
+          "$ref": "#/$defs/time"
+        },
+        "evidence": {
+          "description": "What was looked at (the source and the window).",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "if": {
+        "properties": {
+          "state": {
+            "const": "read",
+            "description": "Read."
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "required": [
+          "sent",
+          "evidence"
+        ]
+      },
+      "else": {
+        "required": [
+          "why"
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    }
+  }
+}

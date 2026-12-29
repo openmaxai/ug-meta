@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "off_process.call-1.schema.json",
+  "title": "off_process.call/1",
+  "description": "One call, or attempted call, of a capability verb outside a flow step (protocol 12.19). The engine records it; a refused or unapproved one too.",
+  "type": "object",
+  "required": [
+    "event",
+    "at",
+    "role",
+    "process",
+    "step",
+    "reason",
+    "capability",
+    "verb",
+    "effect",
+    "result",
+    "agent"
+  ],
+  "properties": {
+    "event": {
+      "description": "Always off_process.call.",
+      "const": "off_process.call"
+    },
+    "at": {
+      "description": "When, with a time zone; the 14-day window counts by it.",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "role": {
+      "description": "The role pack the Agent was running (packs.yaml short name).",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "process": {
+      "description": "The BPMN process id the Agent was in.",
+      "type": "string",
+      "minLength": 1
+    },
+    "step": {
+      "description": "The BPMN element id where the flow could not solve it.",
+      "type": "string",
+      "minLength": 1
+    },
+    "reason": {
+      "description": "Why the step as drawn was not enough, in words a person can judge.",
+      "type": "string",
+      "minLength": 1
+    },
+    "capability": {
+      "description": "The capability called (packs.yaml short name).",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "verb": {
+      "description": "The verb as its [effects] key writes it, for example export handoff.batch/1.",
+      "type": "string",
+      "minLength": 1
+    },
+    "effect": {
+      "description": "What the capability declared, or undeclared.",
+      "enum": [
+        "read",
+        "write",
+        "spend",
+        "outbound",
+        "undeclared"
+      ]
+    },
+    "result": {
+      "description": "done and failed ran; refused was never allowed; not_approved had a card nobody approved in time or a person turned down.",
+      "enum": [
+        "done",
+        "failed",
+        "refused",
+        "not_approved"
+      ]
+    },
+    "card": {
+      "description": "The approval card's id; every write, outbound or spend call that ran has one.",
+      "type": "string",
+      "minLength": 1
+    },
+    "agent": {
+      "description": "Which Agent made the call.",
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "effect": {
+            "enum": [
+              "write",
+              "spend",
+              "outbound"
+            ],
+            "description": "The effect this rule is about."
+          },
+          "result": {
+            "enum": [
+              "done",
+              "failed"
+            ],
+            "description": "The results this rule is about."
+          }
+        },
+        "required": [
+          "effect",
+          "result"
+        ]
+      },
+      "then": {
+        "required": [
+          "card"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "effect": {
+            "enum": [
+              "undeclared"
+            ],
+            "description": "The effect this rule is about."
+          }
+        },
+        "required": [
+          "effect"
+        ]
+      },
+      "then": {
+        "properties": {
+          "result": {
+            "const": "refused",
+            "description": "The results this rule is about."
+          }
+        }
+      }
+    }
+  ]
+}

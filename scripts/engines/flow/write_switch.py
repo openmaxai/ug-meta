@@ -21,7 +21,7 @@ there, once, for the routines that write:
     the pack's own rule allows (`limited()` gives the day; which writes is the pack's); on that day the window ends by
     itself and the switch is off (`decide` says `window_over`), never full writes.
 
-The engine reads no environment and sets none (tools/flow_admission.py): the pack passes what its environment holds
+The engine reads no environment and sets none: the pack passes what its environment holds
 (`env_writes`, `env_route`, `runtime`) and applies what `adopt` returns. Reads and dry runs never consult the switch. The
 route is a transport, not the switch: reading it turns no write on.
 

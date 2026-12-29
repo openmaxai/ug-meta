@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.5.25. Names and first fields only: the two repos settle the fields together when the code is written.",
+  "$id": "adcopy.findings-1.schema.json",
+  "title": "adcopy.findings/1",
+  "description": "What the copy capability found in a draft: the words at fault, the rule and what is missing.",
+  "x-contract": "adcopy.findings/1",
+  "x-label": "长稿红线检查结果",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "adcopy"
+  ],
+  "x-consumers": [
+    "geo",
+    "metaleads"
+  ],
+  "x-rules": [
+    "A short ad text can be checked without an adcopy.check/1: `draft` is then the id the caller gives; with none given it is made from the text and its category and starts with `text-`.",
+    "A finding applies to the text of text_sha256 only; a changed draft is checked again.",
+    "The capability publishes nothing and rewrites nothing.",
+    "An empty `findings` means the text was checked and nothing was found. When it was not checked (no rule for the draft's market or language), `findings` holds exactly one entry with rule \"not_checked\" and severity \"advice\", and a reader does not treat the draft as passed."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "draft",
+    "text_sha256",
+    "findings"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "draft": {
+      "description": "The draft's id.",
+      "type": "string",
+      "minLength": 1
+    },
+    "text_sha256": {
+      "description": "The hash of the text checked.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "findings": {
+      "description": "Empty when nothing was found.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "quote",
+          "rule",
+          "why"
+        ],
+        "properties": {
+          "quote": {
+            "description": "The words at fault.",
+            "type": "string",
+            "minLength": 1
+          },
+          "rule": {
+            "description": "The claim rule they break.",
+            "type": "string",
+            "minLength": 1
+          },
+          "why": {
+            "description": "What is wrong or missing.",
+            "type": "string",
+            "minLength": 1
+          },
+          "severity": {
+            "description": "blocking or advice.",
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "blocking",
+              "advice"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

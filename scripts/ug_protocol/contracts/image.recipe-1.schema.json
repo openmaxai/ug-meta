@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Base version from image-recipes-skill-pack@main:contracts/image.recipe-1.schema.json (the writer's copy; the playbook never held this contract). A second copy, image-creatives-skill-pack@6a40c8b7:contracts/image.recipe-1.schema.json, differs from it only in the pack named in $comment, description and x-producer (image-creatives vs image-recipes): the image-recipes pack was split out of image-creatives and both copies have the same keywords byte for byte, so no merge of fields was needed; the base takes the writer's copy. Changes vs that source: $schema kept (2020-12); x-producer and x-consumers were prose strings and are now pack short names (image-recipes writes, image-creatives reads: both are now the capability `image`; meta-ads reads it: `meta`; the source named ad-copy as a reader but no adcopy code reads it: `copy:planned`); a one-sentence description was added to every property that had none (zone sides, slot kinds/at, vary values/min/median/max, text_chips.kinds, lens fields, picks forms/declined, audience producer/produced_at/rules/rule/brief fields), with no keyword changed; the source's dated change notes (2026-11-16: form source/scene/scene_by/scene_agree/evidence.ideas, evidence.images 1 for a client_idea form; 2026-11-16 picks; 2026-11-18 audience and lens) are kept in the property descriptions. The example is the source's example with producer `irec` (the writer's CLI word; the image-creatives copy said `imgc`, which no code writes). v0.5.0 (protocol#18 note 479248, item 1): the role `creative` is renamed `video-creative` (GitLab project 441, now ug/roles/content/video-creative) and the role part of image-creatives is the new role `image-creative` (project 460); no alias is kept. `image` is no longer a consumer: image-creatives' readers (scripts/_lib/form_reader.py:73, scripts/_lib/layers.py:129) and image-recipes' writer are both the image capability, so that read is the capability using its own product, not a hand-over between packs; those two evidence lines are dropped, and the image capability's `accepts` drops this contract when it vendors v0.5.0.",
+  "$comment": "Base version from image-recipes-skill-pack@main:contracts/image.recipe-1.schema.json (the writer's copy; the playbook never held this contract). A second copy, image-creatives-skill-pack@6a40c8b7:contracts/image.recipe-1.schema.json, differs from it only in the pack named in $comment, description and x-producer (image-creatives vs image-recipes): the image-recipes pack was split out of image-creatives and both copies have the same keywords byte for byte, so no merge of fields was needed; the base takes the writer's copy. Changes vs that source: $schema kept (2020-12); x-producer and x-consumers were prose strings and are now pack short names (image-recipes writes, image-creatives reads: both are now the capability `image`; meta-ads reads it: `meta`; the source named ad-copy as a reader but no adcopy code reads it: `copy:planned`); a one-sentence description was added to every property that had none (zone sides, slot kinds/at, vary values/min/median/max, text_chips.kinds, lens fields, picks forms/declined, audience producer/produced_at/rules/rule/brief fields), with no keyword changed. The example is the source's example with producer `irec` (the writer's CLI word; the image-creatives copy said `imgc`, which no code writes). v0.5.0: the role `creative` is renamed `video-creative` (GitLab project 441, now ug/roles/content/video-creative) and the role part of image-creatives is the new role `image-creative` (project 460); no alias is kept. `image` is no longer a consumer: image-creatives' readers (scripts/_lib/form_reader.py:73, scripts/_lib/layers.py:129) and image-recipes' writer are both the image capability, so that read is the capability using its own product, not a hand-over between packs; those two evidence lines are dropped, and the image capability's `accepts` drops this contract when it vendors v0.5.0.",
   "$id": "image.recipe-1.schema.json",
   "title": "image.recipe/1",
   "description": "The layouts a set of public image ads (or the client's own picked references) share: for each form the text blocks' places inside the safe zone of each size, their kind, whether they stand on chips, what varies, the counts that back it and the ads it was seen in, as links. The image capability's recipe step writes it; the image capability's maker (--recipe / --layers) and the Meta role's demand sheet read it.",
@@ -11,11 +11,11 @@
   "x-personal-data": "none",
   "x-producer": [
     "image",
-    "image-recipes:planned"
+    "image-recipes"
   ],
   "x-consumers": [
     "adcopy:planned",
-    "creative-strategist:planned",
+    "creative-strategist",
     "image-creative:planned",
     "meta:planned"
   ],
@@ -529,7 +529,7 @@
           "maximum": 8
         },
         "lens": {
-          "description": "Added 2026-11-18 (additive). What the audience lenses say of this form: `shows` the `lens.*` ids its scene words show (ssot/lens_reading.tsv), `verdict` `ok`, `held` (a confirmed lens that can be read from a form is shown by none of its scene: `held_by` names them) or `unread` (a form with no scene words, a competitors' layout: never held, never assumed clean), and `points` the guessed lenses it shows. A form of a recipe with no `audience` carries none.",
+          "description": "What the audience lenses say of this form: `shows` the `lens.*` ids its scene words show (ssot/lens_reading.tsv), `verdict` `ok`, `held` (a confirmed lens that can be read from a form is shown by none of its scene: `held_by` names them) or `unread` (a form with no scene words, a competitors' layout: never held, never assumed clean), and `points` the guessed lenses it shows. A form of a recipe with no `audience` carries none.",
           "type": "object",
           "required": [
             "shows",
@@ -570,7 +570,7 @@
           }
         },
         "attrs": {
-          "description": "Added 2026-11-19 (additive). What a picture made by this form will show, in the closed creative attributes (vocab/creative-attrs.jsonld, playbook X237): `person`, `product_focus`, `shot`, `setting` from the form's scene words, `talent` `none` when the scene has no person, `audience_lens` the lens it stands for (`none` when the lenses were read and it shows none). A key that is absent is unknown (never null, never a default): the form says nothing of who will be in the picture, of motion, or of a gaze check. A maker passes it on to its delivery note unchanged where it made the picture so.",
+          "description": "What a picture made by this form will show, in the closed creative attributes (vocab/creative-attrs.jsonld): `person`, `product_focus`, `shot`, `setting` from the form's scene words, `talent` `none` when the scene has no person, `audience_lens` the lens it stands for (`none` when the lenses were read and it shows none). A key that is absent is unknown (never null, never a default): the form says nothing of who will be in the picture, of motion, or of a gaze check. A maker passes it on to its delivery note unchanged where it made the picture so. `packaging` (one word of vocab/creative-attrs.jsonld#packaging) is the way of dressing the picture that the form's images share, written by the reader of the ads only when most of them have it; a form whose images share none leaves it out. `text_position`, `text_backing` and `text_tone` (the same vocabulary) say how the words laid on a photo look, by the same rule: only what most of the form's images share.",
           "type": "object"
         }
       }
@@ -687,7 +687,7 @@
       }
     },
     "picks": {
-      "description": "Added in a later minor version of 1 (2026-11-16; additive, a reader that does not know it ignores it). The client's own pick of which forms are worth trying, as a person confirmed it through the pack's human gate: `forms` are the ids of forms the client wants made, `declined` the ids it does not. Absent until a person confirmed any form of this document: a maker then uses its own default form and never reads the absence as 'none wanted'. Ids are `forms[].id` of this same document.",
+      "description": "Added in a later minor version of 1 (additive, a reader that does not know it ignores it). The client's own pick of which forms are worth trying, as a person confirmed it through the pack's human gate: `forms` are the ids of forms the client wants made, `declined` the ids it does not. Absent until a person confirmed any form of this document: a maker then uses its own default form and never reads the absence as 'none wanted'. Ids are `forms[].id` of this same document.",
       "type": "object",
       "required": [
         "forms",
@@ -718,7 +718,7 @@
       }
     },
     "audience": {
-      "description": "Added 2026-11-18 (additive; a reader that does not know it ignores it). What the buyers' audience lenses ask of a maker, as user-insight's `audience.lenses/1` said at `produced_at`: one rule per lens or gaze id, by id only (the words of a prompt are the maker's own). `must`: a `lens.*` whose status is `confirmed` (by a person or by the ad results: user-insight enforces on status, never on trust), the maker shows it. `prefer`: a `lens.*` that is a `guess` or `inconclusive`, shown when the choice is free. `must_not`: a `gaze.*` whose status is `confirmed`, the maker never makes it. `avoid`: a `gaze.*` that is a `guess` or `inconclusive`. `off`: `refuted`, read and not applied. A status that was missing or not a word this pack knows is read as `guess`. Absent when no lenses were pulled: a maker then does what it did before, and never reads the absence as 'no lens'.",
+      "description": "Readers that do not recognize this optional field ignore it. What the buyers' audience lenses ask of a maker, as user-insight's `audience.lenses/1` said at `produced_at`: one rule per lens or gaze id, by id only (the words of a prompt are the maker's own). `must`: a `lens.*` whose status is `confirmed` (by a person or by the ad results: user-insight enforces on status, never on trust), the maker shows it. `prefer`: a `lens.*` that is a `guess` or `inconclusive`, shown when the choice is free. `must_not`: a `gaze.*` whose status is `confirmed`, the maker never makes it. `avoid`: a `gaze.*` that is a `guess` or `inconclusive`. `off`: `refuted`, read and not applied. A status that was missing or not a word this pack knows is read as `guess`. Absent when no lenses were pulled: a maker then does what it did before, and never reads the absence as 'no lens'.",
       "type": "object",
       "required": [
         "producer",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in v0.5.55 (#60, the creative role's step 7-recorded: the sentence library). Names and first fields only: the two repos settle the rest when the code is written.",
+  "$comment": "The sentence library used by the video-creative role.",
   "$id": "vrec.sentences-1.schema.json",
   "title": "vrec.sentences/1",
   "description": "The sentences of one video in which the client's own people talk to camera: the speech written down, cut into sentences, each marked usable or not, so a creative role can build new videos from sentences the client really said.",

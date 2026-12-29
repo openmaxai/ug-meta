@@ -1,0 +1,159 @@
+# overlay.order/1
+{
+  "producer": "video-creative",
+  "produced_at": "2026-12-21T10:00:00Z",
+  "request_id": "demo_1",
+  "items": [
+    {
+      "id": "film-1",
+      "film": {
+        "name": "film-1.mp4",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "canvas": {
+        "width": 1080,
+        "height": 1920,
+        "fps": 30
+      },
+      "elements": [
+        {
+          "id": "t1",
+          "kind": "text",
+          "text": "Fresh today",
+          "x": 540,
+          "y": 420,
+          "from_s": 0.2,
+          "to_s": 4,
+          "style": {
+            "size": 70,
+            "weight": 800,
+            "color": "#ffffff",
+            "stroke": "#1a1a1a",
+            "stroke_width": 3
+          },
+          "keyframes": [
+            {
+              "f": 0,
+              "scale": 0.2,
+              "opacity": 0,
+              "ease": "ease_out"
+            },
+            {
+              "f": 7,
+              "scale": 1.1,
+              "opacity": 1
+            },
+            {
+              "f": 12,
+              "scale": 1
+            }
+          ],
+          "stagger_f": 2
+        },
+        {
+          "id": "s1",
+          "kind": "sticker",
+          "image": "star.png",
+          "x": 860,
+          "y": 300,
+          "from_s": 1,
+          "to_s": 4,
+          "rotate": -12,
+          "style": {
+            "width": 160,
+            "height": 160
+          },
+          "keyframes": [
+            {
+              "f": 0,
+              "y": 0
+            },
+            {
+              "f": 15,
+              "y": -20
+            },
+            {
+              "f": 30,
+              "y": 0
+            }
+          ],
+          "loop_f": 30
+        },
+        {
+          "id": "b1",
+          "kind": "button",
+          "text": "Shop now",
+          "x": 540,
+          "y": 1700,
+          "from_s": 9,
+          "to_s": 12,
+          "style": {
+            "size": 54,
+            "background": "#ff3b30",
+            "radius": 40,
+            "padding_x": 40,
+            "padding_y": 20
+          }
+        }
+      ],
+      "keep_clear": [
+        {
+          "x": 300,
+          "y": 380,
+          "width": 480,
+          "height": 300,
+          "from_s": 0,
+          "to_s": 4
+        }
+      ]
+    },
+    {
+      "id": "film-2",
+      "film": {
+        "name": "film-2.mp4",
+        "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "canvas": {
+        "width": 1080,
+        "height": 1920,
+        "fps": 30
+      },
+      "elements": [
+        {
+          "id": "t1",
+          "kind": "text",
+          "text": "Fresh today",
+          "x": 540,
+          "y": 420,
+          "from_s": 0.2,
+          "to_s": 4,
+          "style": {
+            "size": 70,
+            "weight": 800,
+            "color": "#ffffff",
+            "stroke": "#1a1a1a",
+            "stroke_width": 3
+          },
+          "keyframes": [
+            {
+              "f": 0,
+              "scale": 0.2,
+              "opacity": 0,
+              "ease": "ease_out"
+            },
+            {
+              "f": 7,
+              "scale": 1.1,
+              "opacity": 1
+            },
+            {
+              "f": 12,
+              "scale": 1
+            }
+          ],
+          "stagger_f": 2
+        }
+      ]
+    }
+  ]
+}

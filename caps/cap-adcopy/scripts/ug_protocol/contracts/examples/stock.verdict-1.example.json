@@ -1,0 +1,232 @@
+# stock.verdict/1
+{
+  "stock_verdict": "shop",
+  "contract": "stock.verdict/1",
+  "geo": {
+    "asked": null,
+    "geo": null,
+    "level": "shop",
+    "source": "catalog_locations",
+    "basis": "default",
+    "shipping": "unread",
+    "override": null,
+    "serving": [
+      {
+        "location_id": "61",
+        "name": "DEMO A",
+        "units": 50,
+        "tag": "default",
+        "counted": true,
+        "fulfilled_units": 0
+      }
+    ],
+    "fulfilment": {
+      "days": 90,
+      "from": "2026-08-22",
+      "to": "2026-11-19",
+      "read": true,
+      "units": 0
+    },
+    "left_out": []
+  },
+  "scope": [
+    {
+      "option": "color",
+      "value": "white"
+    }
+  ],
+  "read": {
+    "stock_taken_at": "2026-11-19T03:00:00Z",
+    "stock_taken_day": "2026-11-19",
+    "orders_through": "2026-11-19T03:00:00Z",
+    "window": {
+      "from": "2026-08-21",
+      "to": "2026-11-18",
+      "days": 90,
+      "unread_days": 0
+    }
+  },
+  "verdicts": [
+    {
+      "product": "demo-jacket",
+      "style": "DEMO Jacket",
+      "title": "DEMO Jacket",
+      "product_type": "DEMO",
+      "rules": {
+        "key_values": [
+          {
+            "option": "Size",
+            "values": [
+              "M"
+            ]
+          }
+        ],
+        "pause_on_key_out": true,
+        "share_max": 0.5,
+        "share_resume": 0.3,
+        "sources": {
+          "key_values": "computed",
+          "pause_on_key_out": "default",
+          "unavailable_share_max": "default",
+          "unavailable_share_resume": "default"
+        },
+        "key_origin": {
+          "origin": "computed",
+          "confirmed": false,
+          "label": "computed, unconfirmed",
+          "window_days": 90,
+          "share": 0.4,
+          "max_sizes": 2,
+          "basis": "product",
+          "units": 40,
+          "reached": 0.5,
+          "sizes": [
+            {
+              "value": "M",
+              "units": 20,
+              "share": 0.5
+            },
+            {
+              "value": "S",
+              "units": 20,
+              "share": 0.5
+            }
+          ]
+        }
+      },
+      "state": "out",
+      "reason": "share_and_key_out",
+      "unavailable_share": 1.0,
+      "unread_share": 0,
+      "key_out": [
+        {
+          "option": "Size",
+          "value": "M"
+        }
+      ],
+      "basis": {
+        "kind": "pooled",
+        "window_days": 90,
+        "units": 40,
+        "min_units": 10,
+        "reading_days": 20,
+        "min_days": 14,
+        "imputed": [
+          {
+            "position": 1,
+            "value": "white"
+          }
+        ]
+      },
+      "variants": [
+        {
+          "variant_id": "9123",
+          "sku": "DEMO-9123",
+          "options": [
+            {
+              "name": "Color",
+              "value": "White"
+            },
+            {
+              "name": "Size",
+              "value": "S"
+            }
+          ],
+          "stock": 0,
+          "available": false,
+          "reason": "zero",
+          "weight": 0.5,
+          "by_location": [
+            {
+              "location_id": "61",
+              "units": 0
+            }
+          ]
+        },
+        {
+          "variant_id": "9124",
+          "sku": "DEMO-9124",
+          "options": [
+            {
+              "name": "Color",
+              "value": "White"
+            },
+            {
+              "name": "Size",
+              "value": "M"
+            }
+          ],
+          "stock": 0,
+          "available": false,
+          "reason": "zero",
+          "weight": 0.5,
+          "by_location": [
+            {
+              "location_id": "61",
+              "units": 0
+            }
+          ]
+        }
+      ],
+      "decided_by": [
+        {
+          "key": "stock_unavailable_share_max",
+          "source": "default",
+          "confirmed": false
+        },
+        {
+          "key": "stock_pause_on_key_out",
+          "source": "default",
+          "confirmed": false
+        },
+        {
+          "key": "stock_key_values",
+          "source": "computed",
+          "confirmed": false
+        }
+      ],
+      "stock_rule_unconfirmed": []
+    }
+  ],
+  "summary": {
+    "products": 1,
+    "out": 1,
+    "short": 0,
+    "ok": 0,
+    "unknown": 0,
+    "out_of_scope": 0,
+    "keys_computed": 1,
+    "rule_unconfirmed": 0
+  },
+  "warnings": [],
+  "warning_codes": [],
+  "next": [],
+  "meta": {
+    "window": {
+      "start": "2026-08-21",
+      "end": "2026-11-18",
+      "days_requested": 90,
+      "days_found": 90
+    },
+    "sources": [
+      {
+        "table": "shop_stock",
+        "pulled_on": "2026-11-19T03:00:00Z"
+      },
+      {
+        "table": "shop_orders",
+        "pulled_on": "2026-11-19T03:00:00Z"
+      }
+    ],
+    "stale": [],
+    "coverage": null,
+    "thresholds_overridden": {},
+    "assumed_thresholds": {},
+    "evidence_level": null,
+    "skill_pack": {
+      "name": "shopify-skill-pack",
+      "version": "0.10.1",
+      "kit_version": "0.132.0"
+    }
+  }
+}

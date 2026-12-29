@@ -1,0 +1,134 @@
+# lead.verdict/1
+{
+  "producer": "leads",
+  "produced_at": "2026-12-19T09:30:00Z",
+  "leads": [
+    {
+      "lead_id": "L-1001",
+      "product": "demo_cleaner",
+      "positions": [
+        "channel"
+      ],
+      "table": {
+        "kind": "distributor",
+        "version": "1"
+      },
+      "checks": [
+        {
+          "rule": "d_sells",
+          "answer": "yes",
+          "source": "https://example.test/about",
+          "must": true
+        },
+        {
+          "rule": "d_service",
+          "answer": "unknown",
+          "must": true
+        },
+        {
+          "rule": "d_area",
+          "answer": "yes",
+          "must": false
+        }
+      ],
+      "conclusion": "unknown",
+      "unmet": [],
+      "missing": [
+        "d_service"
+      ],
+      "score": 10,
+      "score_max": 10,
+      "advice": {
+        "level": "later",
+        "reason": "Sells the right machines; repair service is not stated.",
+        "ask": [
+          "Do you repair what you sell?"
+        ]
+      },
+      "at": "2026-12-19T09:30:00Z",
+      "company": {
+        "outcome": "matched",
+        "basis": "name and domain agree",
+        "name": "Demo Distribution GmbH",
+        "site": "https://example.test",
+        "country": "DE",
+        "headcount": {
+          "min": 11,
+          "max": 50
+        },
+        "disagreements": [],
+        "facts": [
+          {
+            "claim": "sells cleaning machines",
+            "quote": "we sell cleaning machines",
+            "source": "https://example.test/about",
+            "year": 2025
+          }
+        ]
+      },
+      "intent": {
+        "value": "distribute",
+        "basis": "the form says it wants to resell"
+      },
+      "sites": [
+        "warehouse"
+      ]
+    },
+    {
+      "lead_id": "L-1002",
+      "product": "demo_cleaner",
+      "at": "2026-12-19T09:30:00Z",
+      "asked": {
+        "name": "Demo Service",
+        "country": "DE"
+      }
+    },
+    {
+      "lead_id": "L-1003",
+      "product": "demo_cleaner",
+      "at": "2026-12-19T09:30:00Z",
+      "intent": {
+        "value": "partner"
+      },
+      "conclusion": "no_method",
+      "advice": {
+        "level": "hold",
+        "reason": "No way is set yet to score this intent."
+      }
+    },
+    {
+      "lead_id": "L-1004",
+      "product": "demo_cleaner",
+      "at": "2026-12-19T09:30:00Z",
+      "intent": {
+        "value": "distribute"
+      },
+      "positions": [
+        "channel"
+      ],
+      "sites": [
+        "warehouse"
+      ],
+      "table": {
+        "kind": "distributor",
+        "version": "1"
+      },
+      "grades": [
+        {
+          "rule": "d_close",
+          "grade": "sells cleaning machines",
+          "source": "https://example.test/about"
+        }
+      ],
+      "lacking": [
+        "d_delivery"
+      ],
+      "conclusion": "meets",
+      "order": {
+        "place": 1,
+        "judged_in": "demo_run_1"
+      }
+    }
+  ],
+  "batch": "demo_1"
+}

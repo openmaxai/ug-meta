@@ -1,0 +1,23 @@
+# brochure.result/1
+{
+  "contract": "brochure.result/1",
+  "producer": "brochure",
+  "produced_at": "2026-12-15T10:00:05Z",
+  "order": "catalog_demo_proof_1",
+  "job": "proof",
+  "state": "done",
+  "outputs": {
+    "state": {
+      "version": 1,
+      "open": [],
+      "numbers": {}
+    }
+  },
+  "files": [
+    {
+      "name": "proof.pdf",
+      "file": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "pages": 6
+    }
+  ]
+}

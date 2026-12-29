@@ -1,0 +1,405 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Base version from skill-pack-playbook@a7e14606:contracts/handoff.originals-1.schema.json, byte-identical to the copy vendored in asset's, meta-ads', image-creatives', shopify's and video-creatives' scripts/kit/contracts.d/ (kit 0.152.x), so the producer's writer and every reader below check against exactly this text. Reading the shop is a bridge. The regular route is the client's source originals in the knowledge base. The contract names an original by its origin, its id there and its sha256 and carries no rule of any one origin. Changes: none to the fields; pack names mapped to the new short names; `meta` raised from planned to a plain consumer (meta-ads reads the hub's newest document in code today, new_product_asks.py); `video` is the craft part of video-creatives (its photo inventory tool) and image is image-creatives; the status raised from draft to agreed on the evidence in x-evidence.",
+  "$id": "handoff.originals-1.schema.json",
+  "title": "handoff.originals/1",
+  "description": "The original photos a maker may use, per item: which ones are released, which item is held and why, whether the client allows their use in ads, and for each original where it came from, how to fetch it and, once someone has fetched it, its sha256. asset writes it; a maker reads it to know what it may use and to prove, later, which file a creative stands on.",
+  "x-contract": "handoff.originals/1",
+  "x-label": "可用的原图",
+  "x-status": "agreed",
+  "x-format": "json",
+  "x-personal-data": "pseudonymous",
+  "x-personal-fields": [
+    "items[].clips[].person_ref",
+    "items[].originals[].person_ref"
+  ],
+  "x-producer": [
+    "asset"
+  ],
+  "x-consumers": [
+    "amazon-execute:planned",
+    "catalog",
+    "google:planned",
+    "image-creative:planned",
+    "image:planned",
+    "meta:planned",
+    "qianchuan:planned",
+    "shopify:planned",
+    "tencent:planned",
+    "video-creative:planned",
+    "video:planned"
+  ],
+  "x-evidence": [
+    "asset-skill-pack:scripts/export_originals.py:128 contracts.write(handoff.originals, 1) checks the body against the schema before writing; :102 exchange_write into <hub>/exchange/handoff.originals/1/",
+    "image-creatives-skill-pack:scripts/compute_orders.py:41 contracts.parse(handoff.originals, 1); scripts/_lib/orders.py:151-167 reads items[].item, products, originals[].id/locator/origin/origin_ref/position/width/height/sha256",
+    "meta-ads-skill-pack:scripts/_lib/new_product_asks.py:32,61-63 reads the hub's newest handoff.originals/1: items[].item, products, status, rights, originals",
+    "shopify-skill-pack:scripts/_lib/shop_catalog.py:88-94 reads items[].item_id and refs[] {platform, kind, value} to give catalog/1 rows their item_id",
+    "video-creatives-skill-pack:tools/photo_inventory.py:68 contracts.parse(handoff.originals, 1); :126 originals_of reads items[].item and originals[]"
+  ],
+  "x-rules": [
+    "Only originals a maker may use are listed: an image the origin's own rule excludes (a size chart on the shop) is never in `originals`, and a held item lists none. The reader needs no rule of any origin.",
+    "`rights` is per item: cleared means the client allowed the use in ads, unknown means no one has said, withdrawn means the client stopped it. A reader makes nothing public from a item that is not cleared; unknown waits for a person, withdrawn is final until a new document says cleared.",
+    "An original's identity is its sha256. When `sha256` is present the producer fetched the file, and a reader that fetches it checks the bytes against it and refuses on a difference (the origin changed the file). When it is absent nothing was fetched: the reader that fetches the file computes the sha256, records it in its own rows against the creative it makes, and an operator uploads only bytes with that sha256.",
+    "A reader never matches on `origin`: it is for people and for finding the file. `origin_ref` is the id in the origin's own terms (a list image id, a knowledge base node id).",
+    "An absent optional key means unknown, never null and never an empty string: an original that was not measured has no width or height, an item whose form is not one value has no variant.",
+    "`held_code` is the producer's message code (with `held_params`), so a reader says the reason again in its own language; a item is held when the producer cannot release it, and the reader never decides to.",
+    "One item shape for every kind of photo. An item without `products` is one product of the shop (its key is the product's), and every original in it shows that product. An item with `products` is a group of the client's own (a style: what catalog/1 calls style, never its group) whose photos are known to stand for one of those products (items[].item of this document) but not which: a photo the producer can tie to one product (its folder names a variant, or a person or an agent recorded it) is listed in that product's item instead. A reader picks the product a picture of a group's photo lands on only from a source it can name, or holds it; it never guesses.",
+    "An original's `class` is the client's word for the kind of photo (a product shot, a creator wearing it, a flat lay: whatever the producer's class registry holds), a tag for reporting and rights only: a reader never chooses a path by it, and an absent `class` is the client's default kind. `rights_code` (with `rights_params`) is the producer's message code of a reminder on that photo's rights (for example that a creator holds the right and the client has not said); it never holds anything back, and a photo whose use is stopped is not listed. A maker passes the source photo's `class` and `rights_code` on unchanged into the delivery note (shelf.delivery/1), and the shelf into handoff.batch/1.",
+    "An original's `scene` (optional) is the scene words of vocab/scene-words.jsonld, written by the client's agent after it looked at the photo; the producer refuses a field or a word outside the table (tools/contract_rules.py) and a reader that matches by scene never matches a photo without one. It describes the place, the light, the kind of shot, the casting and the framing of the picture, never who is in it.",
+    "`item_id` is the item's key across packs: the producer's own id of a product (lower-case words joined by hyphens, never changed, never reused), the same string catalog/1 calls item_id. `item` stays the key inside this document (`products` names items by it), and may be a handle, a folder name or the item_id itself; a reader that joins an item to a catalog row, a creative or another pack's row joins on `item_id` when present and on `item` only when it is absent. `refs` are the platforms' ids under it (a shop's product_id and handle), for finding, never a key.",
+    "Written once: the same state of the shelf is the same document, so a new read of an unchanged shelf writes nothing.",
+    "`voice`, `content_kind`, `person_ref`, `connection`, `obtained` and `rights_until` (playbook docs/design/koc-creatives.md) say whose content an original is and what it shows; all are optional and an absent one is unknown. `class` stays the client's folder word and keeps its place: `voice` is the value, and no reader reads an attribute off the class. A maker passes `voice` and `content_kind` into its creative's `attrs` (shelf.delivery/1), setting the kind itself only when its cut changes it. `person_ref` is an id and never a name; a handle is in no original.",
+    "`person_ref` is a pseudonym: the producer's own id of its record of the person, `cr-` and eight hex digits drawn at random when the producer first records her, never derived from a name, a handle, an address or a platform's id. It holds within one installation (the same person, the same ref in that installation's documents) and means nothing in another; the record that ties it to a person stays on the client's host. No pack writes it yet (the playbook's kit tests, skill-pack-playbook@e8b8dd2d:kit/tests/test_contracts.py:675-698, are its only user), so the first writer makes it this way.",
+    "Authorization is settled upstream, by the client, before a file reaches the shelf: every creator's and customer's file that is listed counts as authorized, this document records no grant, and no reader holds a file back, refuses a partnership ad or refuses a generated derivative for the lack of one. `rights_until` is information only: the last day of use when the file's record states one, shown to the person who decides and never a gate. What the item's `rights` says (the client stopped the use: withdrawn) is unchanged.",
+    "`clips` are an item's video originals, in the shape of an original and under the same rules (identity by sha256, class, reminder, voice). A reader that cuts stills reads `originals` and never `clips`; a reader that does not know the key ignores it."
+  ],
+  "$defs": {
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "item_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "ref": {
+      "type": "object",
+      "required": [
+        "platform",
+        "kind",
+        "value"
+      ],
+      "properties": {
+        "platform": {
+          "description": "The platform the id is on, in its lower-case word (for example shopify, shopee, tiktok_shop).",
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "description": "What the id is on that platform (for example product_id, handle, variant_id); open, a word outside the usual ones is kept.",
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "description": "The id itself, as the platform gives it.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "original": {
+      "type": "object",
+      "required": [
+        "id",
+        "origin",
+        "origin_ref",
+        "position"
+      ],
+      "properties": {
+        "id": {
+          "description": "The original's id in this contract: the origin, a colon and origin_ref.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]*:.+$"
+        },
+        "origin": {
+          "description": "Where the original came from, for example kb or shop; open, a word outside the usual ones is kept.",
+          "type": "string",
+          "minLength": 1
+        },
+        "origin_ref": {
+          "description": "The original's id in the origin's own terms.",
+          "type": "string",
+          "minLength": 1
+        },
+        "position": {
+          "description": "Its place among the item's images in the origin, counted from 1.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "width": {
+          "description": "Its width in pixels as far as the producer knows (the file's own when fetched, else the origin's list); absent when unknown.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "description": "Its height in pixels, known as width is.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "bytes": {
+          "description": "The file's size in bytes; present when the producer fetched the file.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "description": "The file's SHA-256, hex; present when the producer fetched the file.",
+          "$ref": "#/$defs/sha256"
+        },
+        "class": {
+          "description": "The client's word for the kind of photo, from the producer's class registry (for example product, koc); a tag for reporting and rights, never a path; absent is the client's default kind.",
+          "type": "string",
+          "minLength": 1
+        },
+        "rights_code": {
+          "description": "The producer's message code of a reminder on this photo's rights (for example kb_koc_rights_unstated); absent when there is none. It never holds anything back.",
+          "type": "string",
+          "minLength": 1
+        },
+        "rights_params": {
+          "description": "The parameters of rights_code, present with it when the code has any.",
+          "type": "object"
+        },
+        "scene": {
+          "description": "What the photo shows, in the closed scene words (vocab/scene-words.jsonld), one word for each of eight fields; written by the client's agent that looked at the photo, checked against the table by the producer, and absent when nobody has tagged it (a maker that matches by scene skips the photo and counts it, it never guesses).",
+          "type": "object",
+          "properties": {
+            "setting": {
+              "description": "The word of the field setting (vocab/scene-words.jsonld).",
+              "type": "string",
+              "x-vocabulary": "vocab/scene-words.jsonld#setting",
+              "minLength": 1
+            },
+            "light": {
+              "description": "The word of the field light (vocab/scene-words.jsonld).",
+              "type": "string",
+              "x-vocabulary": "vocab/scene-words.jsonld#light",
+              "minLength": 1
+            },
+            "shot": {
+              "description": "The word of the field shot (vocab/scene-words.jsonld).",
+              "type": "string",
+              "x-vocabulary": "vocab/scene-words.jsonld#shot",
+              "minLength": 1
+            },
+            "person": {
+              "description": "The word of the field person (vocab/scene-words.jsonld).",
+              "type": "string",
+              "x-vocabulary": "vocab/scene-words.jsonld#person",
+              "minLength": 1
+            },
+            "pose": {
+              "description": "The word of the field pose (vocab/scene-words.jsonld).",
+              "type": "string",
+              "x-vocabulary": "vocab/scene-words.jsonld#pose",
+              "minLength": 1
+            },
+            "framing": {
+              "description": "The word of the field framing (vocab/scene-words.jsonld).",
+              "type": "string",
+              "x-vocabulary": "vocab/scene-words.jsonld#framing",
+              "minLength": 1
+            },
+            "product_focus": {
+              "description": "The word of the field product_focus (vocab/scene-words.jsonld).",
+              "type": "string",
+              "x-vocabulary": "vocab/scene-words.jsonld#product_focus",
+              "minLength": 1
+            },
+            "text": {
+              "description": "The word of the field text (vocab/scene-words.jsonld).",
+              "type": "string",
+              "x-vocabulary": "vocab/scene-words.jsonld#text",
+              "minLength": 1
+            }
+          }
+        },
+        "voice": {
+          "description": "Whose content the file is, a word of the creative attribute voice (vocab/creative-attrs.jsonld): brand, creator or customer. The producer sets it from its record of the person, and for the client's own material from its class table; absent when nobody has said, which is unknown and never a default.",
+          "type": "string",
+          "x-vocabulary": "vocab/creative-attrs.jsonld#voice",
+          "minLength": 1
+        },
+        "content_kind": {
+          "description": "What the file shows, a word of the creative attribute content_kind (vocab/creative-attrs.jsonld), written by the agent that looked at it, as `scene` is; absent when nobody looked.",
+          "type": "string",
+          "x-vocabulary": "vocab/creative-attrs.jsonld#content_kind",
+          "minLength": 1
+        },
+        "person_ref": {
+          "description": "The producer's stable id of the person whose content it is (a creator or a customer): cr- and eight hex digits, never a name or a handle. Absent for the brand's own material, and when the producer holds no record of her.",
+          "type": "string",
+          "pattern": "^cr-[0-9a-f]{8}$"
+        },
+        "connection": {
+          "description": "What the client gave her: none, gifted or paid; absent when nobody has said. A reader shows it to the person who decides a disclosure; it holds nothing back.",
+          "enum": [
+            "none",
+            "gifted",
+            "paid"
+          ]
+        },
+        "obtained": {
+          "description": "How the client came to hold the file: client_supplied (it already held it), briefed (a creator made it to a brief) or creator_post (her own post, used where it is: it runs only as a partnership ad). Absent when nobody has said. `origin` is where the producer read the file from, a different thing.",
+          "enum": [
+            "client_supplied",
+            "briefed",
+            "creator_post"
+          ]
+        },
+        "rights_until": {
+          "description": "The last day of use, YYYY-MM-DD, when the file's record states one; absent when it states none. Information for the person who decides, never a gate: authorization is settled upstream.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "duration_s": {
+          "description": "A clip's length in seconds, as measured; absent for a photo or a clip not measured.",
+          "type": "number",
+          "minimum": 0.1
+        },
+        "locator": {
+          "description": "Where the bytes can be fetched from. The document never holds the bytes.",
+          "type": "object",
+          "required": [
+            "kind",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "description": "The kind of address: url, kb_node or path.",
+              "type": "string",
+              "minLength": 1
+            },
+            "value": {
+              "description": "The address itself, in the terms of its kind.",
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "items"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's own mark, handoff.originals/1, repeated inside the document.",
+      "enum": [
+        "handoff.originals/1"
+      ]
+    },
+    "producer": {
+      "description": "The pack that wrote the document (its CLI word).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written: ISO 8601 with its zone.",
+      "$ref": "#/$defs/time"
+    },
+    "items": {
+      "description": "One entry per item (a thing the client sells, in whatever the client calls it: a style, a product, a recipe), sorted by item; empty when the shelf holds none. A shop product (an item without products) is one colour listing, its item the same string as catalog/1 group; the item across its colours is catalog/1 style.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "item",
+          "status",
+          "rights",
+          "originals"
+        ],
+        "properties": {
+          "item": {
+            "description": "The item's key inside this document (a product handle, a knowledge base folder name or the item_id); one entry per key. Across packs the key is item_id. A shop product's handle is one colour listing, the same string as catalog/1 group, never the style (that is catalog/1 style).",
+            "type": "string",
+            "minLength": 1
+          },
+          "item_id": {
+            "description": "The item's key across packs: the producer's own id of the product, the same string catalog/1 calls item_id; absent when the producer has none for it yet (a group of the client's with products, or an item read before the client's items are named).",
+            "$ref": "#/$defs/item_id"
+          },
+          "refs": {
+            "description": "The item's ids on the platforms (for example shopify product_id and handle), references under item_id, never a key; absent when the producer knows none.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/ref"
+            }
+          },
+          "title": {
+            "description": "The item's display name; absent when the origin gives none.",
+            "type": "string",
+            "minLength": 1
+          },
+          "variant": {
+            "description": "What tells this item from its siblings when the client sells one product in several forms (an axis such as colour or flavour, and the value); absent when the item has one form or the origin does not say.",
+            "type": "object",
+            "required": [
+              "axis",
+              "value"
+            ],
+            "properties": {
+              "axis": {
+                "description": "The kind of difference, in the client's word (for example colour).",
+                "type": "string",
+                "minLength": 1
+              },
+              "value": {
+                "description": "This item's value on that axis.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "status": {
+            "description": "ready when the producer releases the item's originals, held when it does not (and `originals` is then empty).",
+            "enum": [
+              "ready",
+              "held"
+            ]
+          },
+          "held_code": {
+            "description": "The producer's message code for the reason, present when the item is held.",
+            "type": "string",
+            "minLength": 1
+          },
+          "held_params": {
+            "description": "The message code's parameters, present when the item is held and the code has any.",
+            "type": "object"
+          },
+          "products": {
+            "description": "Present when the item is a group of the client's (a style, what catalog/1 calls style, never its group) and not one product: the product items (items[].item of this document) its photos stand for, not knowing which one each shows. Absent: the item is one product.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "rights": {
+            "description": "Whether the client allows the item's originals in ads: cleared, unknown or withdrawn.",
+            "enum": [
+              "cleared",
+              "unknown",
+              "withdrawn"
+            ]
+          },
+          "clips": {
+            "description": "The item's video originals a maker may cut, in the shape of `originals` (`position` is a clip's place among the item's clips); absent when the item has none or the producer lists none. A key of its own, so a reader of photos never fetches a video by mistake.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/original"
+            }
+          },
+          "originals": {
+            "description": "The originals a maker may use, in the order the origin shows them; empty for a held item.",
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/original"
+            }
+          }
+        }
+      }
+    }
+  }
+}

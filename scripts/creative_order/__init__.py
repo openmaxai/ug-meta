@@ -162,9 +162,19 @@ def _close(store, hub, book, ids, now):
 
 
 # --- what came of it ---
-def _read(path):
+def read_file(path):
     text = path.read_text("utf-8")
     return json.loads(text.split("\n", 1)[1] if text.startswith("#") else text)
+
+
+def read_marked(path, contract):
+    text = path.read_text("utf-8")
+    first, _, rest = text.partition("\n")
+    if first.startswith("#"):
+        if first.rstrip() != f"# {contract}":
+            raise ValueError(f"{path}：首行应是 '# {contract}'，实际是 {first!r}")
+        return json.loads(rest)
+    return json.loads(text)
 
 
 def _short(hub, number):
@@ -172,7 +182,7 @@ def _short(hub, number):
     notes = []
     for p in (Path(hub) / "exchange" / "shelf.delivery" / "1").glob("*/*.json"):
         try:
-            d = _read(p)
+            d = read_marked(p, "shelf.delivery/1")
             if d.get("request_id") == number and d.get("not_made"):
                 notes.append((datetime.fromisoformat(d["made_at"]), [[int(r["count"]), str(r["reason"])] for r in d["not_made"]]))
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
@@ -185,7 +195,7 @@ def _made(hub, library, number):
     out = {}
     try:
         lists = list((Path(hub) / "exchange" / "handoff.batch" / "1").glob("asset*/*.json"))
-        rows = _read(max(lists, key=lambda p: (p.stem, len(p.parent.name), p.parent.name)))["creatives"]
+        rows = read_file(max(lists, key=lambda p: (p.stem, len(p.parent.name), p.parent.name)))["creatives"]
     except (OSError, ValueError, KeyError, TypeError):
         return out
     for c in rows:
@@ -194,7 +204,7 @@ def _made(hub, library, number):
         scene = False
         for f in c.get("files") or []:
             try:
-                scene = _read(Path(library).expanduser() / Path(f["path"]).parent / "sources.json").get("ai_generated") is True
+                scene = read_marked(Path(library).expanduser() / Path(f["path"]).parent / "sources.json", "shelf.delivery/1").get("ai_generated") is True
                 break
             except (OSError, ValueError, KeyError, TypeError, AttributeError):
                 continue

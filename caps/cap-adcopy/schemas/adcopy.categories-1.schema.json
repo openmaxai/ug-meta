@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "adcopy.categories-1.schema.json",
+  "title": "adcopy.categories/1",
+  "description": "The product categories a banned-term row may be limited to.",
+  "type": "object",
+  "required": ["categories"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"description": "This schema.", "type": "string"},
+    "categories": {
+      "description": "One row per category.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "label_zh", "label_en"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"description": "The category id.", "type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+          "label_zh": {"description": "Its name in Chinese.", "type": "string", "minLength": 1},
+          "label_en": {"description": "Its name in English.", "type": "string", "minLength": 1},
+          "law_ref": {"description": "The law that makes it a category of its own.", "type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}

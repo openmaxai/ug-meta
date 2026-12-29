@@ -1,0 +1,33 @@
+# ai.answers/1
+{
+  "producer": "ai-answers",
+  "produced_at": "2026-12-08T09:00:00Z",
+  "questions_version": 1,
+  "answers": [
+    {
+      "question": "q1",
+      "assistant": "demo-assistant",
+      "surface": "web",
+      "method": "browser",
+      "round": 1,
+      "status": "answered",
+      "model": "demo-model-1",
+      "asked_at": "2026-12-08T08:00:00Z",
+      "mentions": [
+        {
+          "brand": "Demo",
+          "place": 1
+        }
+      ],
+      "citations": [
+        {
+          "url": "https://example.test/review",
+          "title": "Demo review"
+        }
+      ],
+      "citations_shown": 2,
+      "citations_read": 1,
+      "record": "answers/2026-12-08.jsonl#1"
+    }
+  ]
+}

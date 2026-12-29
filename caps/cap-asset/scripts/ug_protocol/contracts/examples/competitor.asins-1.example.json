@@ -1,0 +1,72 @@
+# competitor.asins/1
+{
+  "producer": "competitor-research",
+  "produced_at": "2026-12-08T09:00:00Z",
+  "market": "US",
+  "products": [
+    {
+      "asin": "B000000001",
+      "read_on": "2026-12-07",
+      "price": {
+        "amount": 21,
+        "currency": "USD"
+      },
+      "rating": 4.1,
+      "ratings": 95,
+      "candidates": [
+        {
+          "asin": "B000000002",
+          "parent": "B000000009",
+          "brand": "Demo Rival",
+          "title": "Demo pump, 2 pack",
+          "evidence": [
+            "same category, appears for the same term"
+          ],
+          "keywords": [
+            "demo pump"
+          ],
+          "converts_on": [
+            "demo pump"
+          ],
+          "read_on": "2026-12-07",
+          "price": {
+            "amount": 18,
+            "currency": "USD"
+          },
+          "rating": 4.4,
+          "ratings": 210,
+          "units_month": 640,
+          "days": [
+            {
+              "day": "2026-12-07",
+              "price": {
+                "amount": 18,
+                "currency": "USD"
+              },
+              "rank": 900,
+              "offers": 2
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "keywords": [
+    {
+      "keyword": "demo pump",
+      "month": "2026-11",
+      "searches": 5400,
+      "suggested_bid": {
+        "amount": 0.85,
+        "currency": "USD"
+      },
+      "page_one": {
+        "day": "2026-12-07",
+        "asins": [
+          "B000000002",
+          "B000000001"
+        ]
+      }
+    }
+  ]
+}

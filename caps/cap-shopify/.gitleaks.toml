@@ -1,0 +1,11 @@
+# The release's secret scan reads this file as the tag commits it (engine docs/consuming-as-package.md section 6): it must not be
+# export-ignore. The release tool points the path at the base rules of the engine it runs from. The rule added here: this pack
+# reads a shop through a connector that holds the token, so a Shopify token must never be in this repository.
+[extend]
+path = "engines/release/gitleaks.toml"
+
+[[rules]]
+id = "shopify-access-token"
+description = "Shopify Admin API access token or app secret"
+regex = '''shp(at|ss|ca|pa)_[0-9a-fA-F]{32}'''
+keywords = ["shpat_", "shpss_", "shpca_", "shppa_"]

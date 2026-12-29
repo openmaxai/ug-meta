@@ -18,14 +18,14 @@ runner per flow.db, the wait table, a write recorded as sent before it is called
 `settle_cli.py`); extension elements (`ug:`) are never read; and a per-key circuit breaker for the pack's outbound calls
 (`breaker.py`: closed / open / half-open, the key, what counts as a failure, which calls may
 pass while open, the trial interval and who may reset are all the pack's), plugged into the runner as a gate. A refusal is `refusal.Refused`: a stable `flow_*` code the pack renders in its own words.
-Every file here is held to the admission rules CI checks:
+Every file here is held to the admission rules:
 
-  * Python's standard library (SQLite included) and the kit's `base` pack only (tools/flow_stdlib.py);
+  * Python's standard library (SQLite included) and the kit's `base` pack only;
   * no channel-specific code, no credentials, no direct writes: a write leaves through a channel adapter and the kit's
-    write guard, never from here (tools/flow_admission.py);
-  * no role, channel or business word, no business number (tools/boundary_check.py).
+    write guard, never from here;
+  * no role, channel or business word, no business number.
 
 Business rules and their numbers live in the role and capability packs, as standard files the engine reads.
 """
 
-__version__ = "0.11.0"
+__version__ = "0.13.0"

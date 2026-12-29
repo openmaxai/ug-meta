@@ -1,0 +1,12 @@
+# vrec.sentences/1
+{
+  "contract": "vrec.sentences/1",
+  "producer": "video",
+  "produced_at": "2026-12-10T10:00:00+08:00",
+  "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+  "lang": "zh-CN",
+  "sentences": [
+    {"id": "s001", "start_s": 0.4, "end_s": 2.9, "text": "我们这款台灯，光线不刺眼。", "usable": true},
+    {"id": "s002", "start_s": 3.1, "end_s": 4.0, "text": "呃，那个……", "usable": false, "why": "a slip with no content"}
+  ]
+}

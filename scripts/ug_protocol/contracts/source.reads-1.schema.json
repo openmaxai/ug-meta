@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in v0.5.46 (#69, registered on the coordinator's go of 2026-12-09 for the three places the catalog role lacked, as the issue suggested). Names and first fields only: the repos settle the fields together when the code is written, as prospect.request/1 (#57).",
+  "$comment": "One pack reports values read from the source and what remains unknown.",
   "$id": "source.reads-1.schema.json",
   "title": "source.reads/1",
   "description": "What kb read out of the files a maker or a client gave about a product (data sheets, scans, tables, Chinese manuals, photos of outer cartons): each value with the file, the page, the language and the kind of document it stands on. A reader (catalog, seo, geo) uses a value only together with its source.",
@@ -10,7 +10,7 @@
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
-    "kb:planned"
+    "kb"
   ],
   "x-consumers": [
     "catalog",

@@ -1,0 +1,42 @@
+# voice.catalog/1
+{
+ "contract": "voice.catalog/1",
+ "producer": "voice",
+ "produced_at": "2026-12-10T09:00:00+08:00",
+ "voices": [
+  {
+   "id": "female-demo",
+   "kind": "stock",
+   "provider": "minimax-speech-2.8-turbo",
+   "model": "speech-2.8-turbo",
+   "languages": [
+    "zh-CN"
+   ],
+   "gender": "female",
+   "age_band": "30-40",
+   "styles": [
+    "calm"
+   ],
+   "sample": {
+    "file": "a.wav",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  },
+  {
+   "id": "clone-demo-0001",
+   "kind": "clone",
+   "provider": "minimax-speech-2.8-turbo",
+   "languages": [
+    "zh-CN"
+   ],
+   "sample": {
+    "file": "b.wav",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   },
+   "consent": {
+    "record": "consent-demo-0001",
+    "person_ref": "cr-0a1b2c3d"
+   }
+  }
+ ]
+}

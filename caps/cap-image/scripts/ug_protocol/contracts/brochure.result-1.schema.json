@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in 0.8.18. The answer to brochure.order/1; names and the envelope, the documents inside `outputs` are the capability's own formats.",
+  "$id": "brochure.result-1.schema.json",
+  "title": "brochure.result/1",
+  "description": "What the brochure capability hands back for one order: whether the job was done, what it made (documents and files) or why it refused.",
+  "x-contract": "brochure.result/1",
+  "x-label": "画册交付结果",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "brochure"
+  ],
+  "x-consumers": [
+    "catalog"
+  ],
+  "x-rules": [
+    "`state` is done when the job was done, refused when the order cannot be done (a document that does not fit its format, a picture that does not match its sha256, a clean copy that is not allowed yet): `why` then says in one sentence what to fix, `outputs` and `files` are empty, and nothing was written.",
+    "`outputs` holds the job's documents in the capability's formats: check gives `model` (the figures, marks and sentences with where each stands, and the findings); proof gives `state` (the numbers, what is open, what the proof shows); questions gives `sheet`; layout gives `problems`; reconcile gives `items` (what each reply closed), the `rulings` now in force and the updated `state`; clean gives `delivery` (what the delivery record says of the PDF); factory gives `found`; validate gives nothing, except for a record: `document` is the record with every default filled in.",
+    "A file the job made lies beside the result document in its exchange folder, under `name`; `file` is its sha256. The role copies it where it wants it. A job that makes a PDF never leaves one anywhere else.",
+    "An order answered twice gives the same answer and the same `file` hashes: the second ask hands back the first answer.",
+    "One document answers one order and is partitioned by it (protocol 3.5): exchange/brochure.result/1/<producer>.<key>/<day>.json, the key being the order id (the rule of brochure.order/1). The first line of the file is `# brochure.result/1`."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "order",
+    "job",
+    "state"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's own mark, brochure.result/1, repeated inside the document.",
+      "const": "brochure.result/1"
+    },
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "order": {
+      "description": "The order this answers.",
+      "type": "string",
+      "minLength": 1
+    },
+    "job": {
+      "description": "The order's job, repeated.",
+      "enum": [
+        "check",
+        "clean",
+        "factory",
+        "layout",
+        "proof",
+        "questions",
+        "reconcile",
+        "validate"
+      ]
+    },
+    "state": {
+      "description": "done or refused.",
+      "enum": [
+        "done",
+        "refused"
+      ]
+    },
+    "why": {
+      "description": "refused only: one sentence, what to fix.",
+      "type": "string"
+    },
+    "outputs": {
+      "description": "The job's documents, by name (see x-rules).",
+      "type": "object"
+    },
+    "files": {
+      "description": "The files the job made.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "file"
+        ],
+        "properties": {
+          "name": {
+            "description": "The file's name beside the result document.",
+            "type": "string",
+            "minLength": 1
+          },
+          "file": {
+            "description": "sha256 of the file, lower-case hex.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "pages": {
+            "description": "PDF only: how many pages.",
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    }
+  }
+}

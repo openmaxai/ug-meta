@@ -1,0 +1,17 @@
+# trade.imports/1
+{
+  "producer": "company-research",
+  "produced_at": "2026-12-08T09:00:00Z",
+  "code": "8413",
+  "rows": [
+    {
+      "country": "DE",
+      "year": 2025,
+      "value": {
+        "amount": 1000000,
+        "currency": "USD"
+      },
+      "source": "public trade statistics"
+    }
+  ]
+}

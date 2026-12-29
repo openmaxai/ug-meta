@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in v0.8.9 (ug/base/protocol#186 A): the fields are what the capability already reads into its own site.pull/1 (ug/capabilities/website@72e35368:schemas/site.pull-1.schema.json); it does not export them yet. seo is no reader: its flows take the site's state from site.status/1.",
+  "$comment": "New in v0.8.9: the fields are what the capability already reads into its own site.pull/1 (ug/capabilities/website@72e35368:schemas/site.pull-1.schema.json); it does not export them yet. seo is no reader: its flows take the site's state from site.status/1.",
   "$id": "site.pages-1.schema.json",
   "title": "site.pages/1",
   "description": "Every page of the client's site as its owner sees it, read from the source and not by crawling the public site, and the fields each kind of content takes.",
@@ -10,10 +10,10 @@
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
-    "website-astro:planned"
+    "website-astro"
   ],
   "x-consumers": [
-    "website:planned"
+    "website"
   ],
   "x-rules": [
     "Each document is the whole site at one commit; the newest is enough.",

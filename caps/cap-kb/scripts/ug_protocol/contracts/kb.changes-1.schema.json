@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The observed changes to the client's knowledge base after a kb.writes/1 order.",
+  "$id": "kb.changes-1.schema.json",
+  "title": "kb.changes/1",
+  "description": "What changed below a registered folder of the client's knowledge base since the document before: the files and the pages that are new, changed, moved or gone.",
+  "x-contract": "kb.changes/1",
+  "x-label": "知识库文件夹的变化",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "kb:planned"
+  ],
+  "x-consumers": [
+    "meta:planned",
+    "seo",
+    "video-creative"
+  ],
+  "x-rules": [
+    "One document is about one root and holds only what changed since the one before it, never the state of the folder. A reader reads every document of the root it has not read yet, in the order of `seq` (1, 2, 3, … per root), and never only the newest.",
+    "Partitioned by the root alias (protocol 3.5): exchange/kb.changes/1/<producer>.<root>/<day>.json, a second one of a day in -r02 and so on. The first line of the file is `# kb.changes/1`.",
+    "A root's first document (`seq` 1) is written when the first scan of the root has finished completely, and is always written, with `files` and `pages` both empty if nothing is there: a reader tells an empty root (a seq 1 with nothing in it) from one not yet scanned through (no document).",
+    "A file whose bytes (sha256) and path are the same has not changed. From `seq` 2 on, no change, no document: `files` and `pages` are never both empty.",
+    "A node is at most once in `files` and once in `pages`.",
+    "`path` is the client's own names and may say anything: a reader never copies it into an ad or a public page."
+  ],
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "root",
+    "seq",
+    "files",
+    "pages"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's own mark, kb.changes/1, repeated inside the document.",
+      "const": "kb.changes/1"
+    },
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "produced_at": {
+      "$ref": "#/$defs/time",
+      "description": "When the document was written: RFC 3339 with its offset."
+    },
+    "root": {
+      "description": "The alias of the registered folder.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,31}$"
+    },
+    "seq": {
+      "description": "The number of this document for this root, from 1, each one more than the last. 1 is the result of the first full scan.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "files": {
+      "description": "The files that changed.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "One file.",
+        "required": [
+          "change",
+          "node_id",
+          "path",
+          "ours"
+        ],
+        "properties": {
+          "change": {
+            "description": "new, changed (the bytes, or a page's revision), moved (the path only) or gone.",
+            "type": "string",
+            "enum": [
+              "new",
+              "changed",
+              "moved",
+              "gone"
+            ]
+          },
+          "node_id": {
+            "description": "The node in the knowledge base.",
+            "type": "string",
+            "minLength": 1
+          },
+          "path": {
+            "description": "Its path below the root, as the client named it; gone: the last one.",
+            "type": "string",
+            "minLength": 1
+          },
+          "ours": {
+            "description": "kb put this file there for an order.",
+            "type": "boolean"
+          },
+          "token": {
+            "description": "`<artifact_id>@<updated_at>` of the file now: what a refile step of kb.writes/1 names.",
+            "type": "string",
+            "pattern": "^[^@]+@.*$"
+          },
+          "sha256": {
+            "description": "The file's SHA-256, lowercase hex.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "size": {
+            "description": "Its size in bytes.",
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "change": {
+                  "enum": [
+                    "new",
+                    "changed",
+                    "moved"
+                  ],
+                  "description": "Not gone."
+                }
+              },
+              "required": [
+                "change"
+              ]
+            },
+            "then": {
+              "required": [
+                "token",
+                "sha256",
+                "size"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "pages": {
+      "description": "The pages that changed.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "One page.",
+        "required": [
+          "change",
+          "node_id",
+          "path",
+          "page_id"
+        ],
+        "properties": {
+          "change": {
+            "description": "new, changed (the bytes, or a page's revision), moved (the path only) or gone.",
+            "type": "string",
+            "enum": [
+              "new",
+              "changed",
+              "moved",
+              "gone"
+            ]
+          },
+          "node_id": {
+            "description": "The node in the knowledge base.",
+            "type": "string",
+            "minLength": 1
+          },
+          "path": {
+            "description": "Its path below the root, as the client named it; gone: the last one.",
+            "type": "string",
+            "minLength": 1
+          },
+          "page_id": {
+            "description": "The page.",
+            "type": "string",
+            "minLength": 1
+          },
+          "revision_id": {
+            "description": "Its revision now.",
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "change": {
+                  "enum": [
+                    "new",
+                    "changed",
+                    "moved"
+                  ],
+                  "description": "Not gone."
+                }
+              },
+              "required": [
+                "change"
+              ]
+            },
+            "then": {
+              "required": [
+                "revision_id"
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    }
+  }
+}

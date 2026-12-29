@@ -1,0 +1,58 @@
+# market.items/1
+{
+  "producer": "shopee-market",
+  "produced_at": "2026-12-08T09:00:00+08:00",
+  "platform": "shopee",
+  "country": "MY",
+  "source": "example-data",
+  "asks": [
+    {
+      "id": "a1",
+      "kind": "hot",
+      "category": "100017",
+      "status": "read"
+    },
+    {
+      "id": "a2",
+      "kind": "search",
+      "words": "wide leg pants",
+      "status": "empty"
+    }
+  ],
+  "items": [
+    {
+      "item_id": "2000000001",
+      "title": "Example wide pants",
+      "url": "https://example.com/product/1/2000000001",
+      "day": "2026-12-07",
+      "asks": [
+        "a1"
+      ],
+      "price": {
+        "amount": 39.9,
+        "currency": "MYR"
+      },
+      "sales": [
+        {
+          "days": 7,
+          "units": 210
+        },
+        {
+          "days": 30,
+          "units": 640
+        }
+      ],
+      "listed_on": "2026-10-02",
+      "rating": 4.8,
+      "shop": {
+        "id": "1",
+        "name": "Example Shop"
+      },
+      "category": {
+        "id": "100017",
+        "name": "Women Clothes"
+      },
+      "image_url": "https://example.com/i/1.jpg"
+    }
+  ]
+}

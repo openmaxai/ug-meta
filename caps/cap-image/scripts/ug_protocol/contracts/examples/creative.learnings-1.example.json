@@ -1,0 +1,391 @@
+# creative.learnings/1
+{
+  "as_of": "2026-11-15",
+  "attrs": [
+    {
+      "attr": "voice",
+      "a": "creator",
+      "b": "brand",
+      "verdict": "a_ahead",
+      "sample": {
+        "state": "enough",
+        "have": {
+          "creator": {
+            "creatives": 5,
+            "purchases": 64,
+            "spend": 812.4
+          },
+          "brand": {
+            "creatives": 4,
+            "purchases": 51,
+            "spend": 790.0
+          }
+        }
+      },
+      "confounders": [],
+      "window": {
+        "since": "2026-10-19",
+        "until": "2026-11-15"
+      }
+    },
+    {
+      "attr": "motion",
+      "a": "micro",
+      "b": "large",
+      "verdict": "untested",
+      "sample": {
+        "state": "thin",
+        "have": {
+          "micro": {
+            "creatives": 1,
+            "purchases": 9,
+            "spend": 120.0
+          },
+          "large": {
+            "creatives": 1,
+            "purchases": 4,
+            "spend": 95.5
+          }
+        }
+      },
+      "confounders": [],
+      "window": {
+        "since": "2026-10-19",
+        "until": "2026-11-15"
+      },
+      "caveats": [
+        "one_creative_per_side"
+      ]
+    }
+  ],
+  "creatives": [
+    {
+      "baseline": {
+        "basis": "adset_peers",
+        "own_roas": 3.4,
+        "position": "above",
+        "roas": 2.4,
+        "spend": 2600.0,
+        "vs_baseline": 1.417
+      },
+      "creative_code": "DEMO-CRE-001",
+      "days_alive": 24,
+      "evidence": {
+        "creative_verdict": "multiply",
+        "enough_to_judge": true,
+        "fission": 0.74,
+        "life_state": "mature",
+        "sample": {
+          "adds_to_cart": 260,
+          "impressions": 90000,
+          "purchases": 48
+        },
+        "shelf_verdict": "proven_good",
+        "why": "above_multiply_line"
+      },
+      "judged_window": {
+        "from": "2026-10-19",
+        "to": "2026-11-15"
+      },
+      "label": "Demo creative one",
+      "origin": "built",
+      "outcome": "won",
+      "reasons": [
+        {
+          "code": "meets_line",
+          "kind": "evidence"
+        },
+        {
+          "code": "above_baseline",
+          "detail": {
+            "vs_baseline": 1.417
+          },
+          "kind": "baseline"
+        },
+        {
+          "code": "pull_strong",
+          "detail": {
+            "pull_index": 1.4
+          },
+          "kind": "funnel",
+          "step": "link_ctr"
+        },
+        {
+          "code": "side_lever",
+          "detail": {
+            "changed": true,
+            "direction": "up"
+          },
+          "kind": "funnel",
+          "step": "purchase_per_atc"
+        },
+        {
+          "code": "top_bucket",
+          "detail": {
+            "age_bucket": "25-34",
+            "gender": "female",
+            "spend_share": 0.46
+          },
+          "kind": "audience"
+        },
+        {
+          "code": "top_placement",
+          "detail": {
+            "placement": "reels",
+            "platform": "instagram",
+            "spend_share": 0.58
+          },
+          "kind": "placement"
+        }
+      ],
+      "result": {
+        "currency": "SGD",
+        "life_roas": 3.2,
+        "life_spend": 1500.0,
+        "purchases": 48,
+        "roas": 3.4,
+        "spend": 1200.0
+      },
+      "running": true,
+      "signals": {
+        "ctr": 0.021,
+        "hold_rate": 0.12,
+        "hook_rate": 0.31
+      },
+      "tags": {
+        "attrs": {
+          "content_kind": "in_use",
+          "voice": "creator",
+          "talent": "real",
+          "person_style": "everyday",
+          "person": "one_woman",
+          "product_focus": "worn_top",
+          "shot": "candid",
+          "setting": "city_street",
+          "motion": "micro",
+          "audience_lens": "none",
+          "gaze": []
+        },
+        "class": "evergreen",
+        "format": "video",
+        "product": [
+          "Demo Top"
+        ],
+        "size": "4:5"
+      },
+      "target": {
+        "basis": "side_line",
+        "roas": 2.5,
+        "side": "prospecting",
+        "vs_target": 1.36
+      },
+      "units": [
+        {
+          "ad_id": "ad-1",
+          "ad_set_id": "set-1",
+          "code": "meets_line",
+          "outcome": "won",
+          "purchases": 48,
+          "roas": 3.4,
+          "roas_high": 4.5,
+          "roas_low": 2.5,
+          "spend": 1200.0
+        }
+      ],
+      "verdict": "iterate",
+      "verdict_reason": "above_multiply_line",
+      "where": {
+        "market": "SG",
+        "side": "prospecting"
+      }
+    },
+    {
+      "baseline": {
+        "basis": "adset_peers",
+        "own_roas": 1.1,
+        "position": "below",
+        "roas": 3.1,
+        "spend": 1900.0,
+        "vs_baseline": 0.355
+      },
+      "creative_code": "DEMO-CRE-002",
+      "days_alive": 30,
+      "evidence": {
+        "creative_verdict": "stop",
+        "enough_to_judge": true,
+        "life_state": "declining",
+        "sample": {
+          "adds_to_cart": 60,
+          "impressions": 40000,
+          "purchases": 14
+        },
+        "shelf_verdict": "proven_poor",
+        "why": "below_break_even"
+      },
+      "judged_window": {
+        "from": "2026-10-19",
+        "to": "2026-11-15"
+      },
+      "label": "Demo creative two",
+      "origin": "built",
+      "outcome": "lost",
+      "reasons": [
+        {
+          "code": "under_lower_line",
+          "kind": "evidence"
+        },
+        {
+          "code": "below_baseline",
+          "detail": {
+            "vs_baseline": 0.355
+          },
+          "kind": "baseline"
+        },
+        {
+          "code": "pull_weak",
+          "detail": {
+            "pull_index": 0.6
+          },
+          "kind": "funnel",
+          "step": "link_ctr"
+        }
+      ],
+      "result": {
+        "currency": "SGD",
+        "purchases": 14,
+        "roas": 1.1,
+        "spend": 800.0
+      },
+      "running": true,
+      "tags": {
+        "attrs": {
+          "content_kind": "in_use",
+          "voice": "brand",
+          "talent": "real",
+          "person_style": "polished",
+          "person": "one_woman",
+          "product_focus": "worn_whole",
+          "shot": "studio",
+          "setting": "studio_plain"
+        },
+        "class": "evergreen",
+        "format": "image",
+        "product": [
+          "Demo Skirt"
+        ],
+        "size": "1:1"
+      },
+      "target": {
+        "basis": "side_line",
+        "roas": 3.0,
+        "side": "retargeting",
+        "vs_target": 0.367
+      },
+      "units": [
+        {
+          "ad_id": "ad-2",
+          "ad_set_id": "set-2",
+          "code": "under_lower_line",
+          "outcome": "lost",
+          "purchases": 14,
+          "roas": 1.1,
+          "roas_high": 1.7,
+          "roas_low": 0.7,
+          "spend": 800.0
+        }
+      ],
+      "verdict": "retire",
+      "verdict_reason": "below_break_even",
+      "where": {
+        "market": "SG",
+        "side": "retargeting"
+      }
+    },
+    {
+      "creative_code": "DEMO-CRE-003",
+      "days_alive": 6,
+      "evidence": {
+        "creative_verdict": "test",
+        "enough_to_judge": false,
+        "sample": {
+          "adds_to_cart": 9,
+          "impressions": 7000,
+          "purchases": 2
+        },
+        "why": "few_purchases"
+      },
+      "judged_window": {
+        "from": "2026-10-19",
+        "to": "2026-11-15"
+      },
+      "label": "Demo creative three",
+      "origin": "built",
+      "outcome": "not_enough_data",
+      "reasons": [
+        {
+          "code": "too_early",
+          "kind": "evidence"
+        }
+      ],
+      "result": {
+        "currency": "SGD",
+        "purchases": 2,
+        "roas": 4.0,
+        "spend": 90.0
+      },
+      "running": true,
+      "tags": {
+        "attrs": {
+          "content_kind": "in_use",
+          "voice": "creator",
+          "talent": "real",
+          "person": "one_woman",
+          "product_focus": "worn_top",
+          "motion": "large"
+        },
+        "class": "event",
+        "format": "video",
+        "product": [
+          "Demo Top"
+        ],
+        "size": "9:16"
+      },
+      "target": {
+        "basis": "side_line",
+        "roas": 2.5,
+        "side": "prospecting",
+        "vs_target": 1.6
+      },
+      "units": [
+        {
+          "ad_id": "ad-3",
+          "ad_set_id": "set-1",
+          "code": "too_early",
+          "outcome": "not_enough_data",
+          "purchases": 2,
+          "roas": 4.0,
+          "roas_high": 12.0,
+          "roas_low": 0.9,
+          "spend": 90.0
+        }
+      ],
+      "verdict_reason": "not_judged",
+      "where": {
+        "market": "SG",
+        "side": "prospecting"
+      }
+    }
+  ],
+  "market": "SG",
+  "produced_at": "2026-11-18T08:00:00Z",
+  "producer": "mads",
+  "target": {
+    "assumption": true,
+    "basis": "break_even",
+    "roas": 2.0
+  },
+  "window": {
+    "days": 28,
+    "to": "2026-11-15"
+  }
+}

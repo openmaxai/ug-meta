@@ -1,0 +1,18 @@
+# recipe.slots/1
+{
+  "contract": "recipe.slots/1",
+  "producer": "video",
+  "produced_at": "2026-12-10T10:00:00+08:00",
+  "recipes": [
+    {
+      "recipe": "form-0a1b2c3d",
+      "beats": [
+        {"n": 1, "kind": "hook_text", "route": "edit_only", "needs": []},
+        {"n": 2, "kind": "closeup", "route": "photo_motion", "needs": [
+          {"kind": "product_image", "value": "side", "required": true, "standin": "never"},
+          {"kind": "music", "value": "upbeat", "required": false, "standin": "never"}
+        ]}
+      ]
+    }
+  ]
+}

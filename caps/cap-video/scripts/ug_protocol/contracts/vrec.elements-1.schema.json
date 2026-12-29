@@ -1,0 +1,341 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in protocol v0.4.0: no contract schema existed. Written from the code: writer video-recipes-skill-pack:scripts/_lib/elements_run.py (`vrec elements find`, the document at :253; scripts/_lib/elements.py:30 SCHEMA, :32 KINDS) with sha256 and inputs added by scripts/ingest_elements.py:116 before the write; the same files are under recipes/ in video-creatives-skill-pack@ee2bb571; prose spec docs/elements.md. Reader across packs: meta-ads-skill-pack@a77c15f7:scripts/_lib/dissect_read.py _text. Producer video: measuring the text plates of a video is craft. Every key is as the writer writes it; nothing renamed. `engine` is the measuring engine's own version (a redo trigger), not the contract version. Today's file has no first-line mark (the `schema` key marks it).",
+  "$id": "vrec.elements-1.schema.json",
+  "title": "vrec.elements/1",
+  "description": "The stretches of on-screen text of one video (elements.json beside its dissect folder): when each is on, its kind and, for a plate, its look; no word of the text is stored.",
+  "x-contract": "vrec.elements/1",
+  "x-label": "视频里的屏幕文字",
+  "x-status": "agreed",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "video"
+  ],
+  "x-consumers": [
+    "meta:planned",
+    "video-creative"
+  ],
+  "x-rules": [
+    "The file is elements.json in OUT/<stem>/, the same folder as the video's dissect.json.",
+    "Today's writer writes no first-line mark: the `schema` key marks the file. A new-layout writer writes the '# vrec.elements/1' line and keeps the `schema` key; meta's reader json-parses the whole file, so the two move together.",
+    "A reader accepts the file only when its sha256 is the sha256 of the video it asks about; otherwise it is unreadable, never an empty answer.",
+    "No word is stored: chars is a length, never text. A reader that needs the words cannot get them here; elements of kind platform_ui only (or none) mean no words of the video's own on screen (meta: 'no words on it'), any other kind means text that stays unread.",
+    "A finished file is redone when the video's sha256, the limits or the inputs (engine, fps, reader) differ; engine is bumped when a measure changes meaning.",
+    "kind is one of callout, band, card, legal_strip, side_note, plain, subtitle, platform_ui today; a reader keeps a word outside the list.",
+    "An element has a `look` when a plate was found, else a `box`; a subtitle element has a `box` and a `style` instead of a look; every card is conf low with the flag fills_picture.",
+    "The exchange copy is partitioned by the video (protocol 3.5), the key the video's sha256: exchange/vrec.elements/1/<producer>.<sha256>/<day>.json, so a reader keeps the newest card of each video and one video's never stands in for another's."
+  ],
+  "x-evidence": [
+    "video-recipes-skill-pack:scripts/_lib/elements_run.py:253 writes schema (scripts/_lib/elements.py:30 'vrec.elements/1'), engine, video, reader, limits, elements [{id, t_start, t_end, chars, kind, conf, flags, spread, frames, persistent, look|box|style}] (:239-248, subtitle rows :209), counts, subtitles, warnings",
+    "video-recipes-skill-pack:scripts/ingest_elements.py:116 adds sha256 and inputs before writing elements.json (:118); same at video-creatives-skill-pack:recipes/ingest_elements.py:116",
+    "meta-ads-skill-pack:scripts/_lib/dissect_read.py:105 accepts schema 'vrec.elements/1' and sha256 equal to the video's; :107 reads elements[].kind and treats platform_ui as no words"
+  ],
+  "x-vocabulary": {
+    "kind": [
+      "callout",
+      "band",
+      "card",
+      "legal_strip",
+      "side_note",
+      "plain",
+      "subtitle",
+      "platform_ui"
+    ],
+    "conf": [
+      "ok",
+      "low",
+      "none"
+    ],
+    "flags": [
+      "fills_picture",
+      "large_plate"
+    ]
+  },
+  "type": "object",
+  "required": [
+    "schema",
+    "sha256",
+    "elements"
+  ],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "vrec.elements/1",
+      "description": "The file's mark, the contract name and version; a reader refuses any other."
+    },
+    "engine": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The measuring engine's version (4 today); another engine's file is redone."
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "The source video's sha256, 64 lowercase hex digits: which bytes these elements describe."
+    },
+    "inputs": {
+      "type": "object",
+      "description": "What the result depends on besides the file and the limits: engine, fps, the text reader (a digest, never a command), and the word lists' and product's digests when given."
+    },
+    "video": {
+      "type": "object",
+      "description": "The video as read.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The video's file name."
+        },
+        "duration_s": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The length in seconds."
+        },
+        "width": {
+          "type": "integer",
+          "description": "The picture width in pixels, upright."
+        },
+        "height": {
+          "type": "integer",
+          "description": "The picture height in pixels, upright."
+        },
+        "rotation": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The rotation tag the file carried, read upright."
+        },
+        "matrix": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The colour matrix the frames were read with."
+        }
+      }
+    },
+    "reader": {
+      "type": "object",
+      "description": "The text reader's run.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Which text reader ran."
+        },
+        "fps": {
+          "type": "number",
+          "description": "How many frames a second it looked at."
+        },
+        "frames": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many frames it read."
+        },
+        "frame_px": {
+          "type": "array",
+          "description": "The frame size it read, [width, height] in pixels.",
+          "items": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "description": "The registry numbers the run used, by name."
+    },
+    "elements": {
+      "type": "array",
+      "description": "The stretches of on-screen text, by start time.",
+      "items": {
+        "type": "object",
+        "description": "One stretch of on-screen text.",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^e[0-9]{3,}$",
+            "description": "The element's id in this file (e001, e002, ...)."
+          },
+          "t_start": {
+            "type": "number",
+            "minimum": 0,
+            "description": "When it comes on, in seconds."
+          },
+          "t_end": {
+            "type": "number",
+            "minimum": 0,
+            "description": "When it goes, in seconds."
+          },
+          "chars": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many characters the line had (never which)."
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What kind of text it is (callout, band, card, legal_strip, side_note, plain, subtitle, platform_ui)."
+          },
+          "conf": {
+            "type": "string",
+            "description": "The measure's confidence: ok, low or none."
+          },
+          "flags": {
+            "type": "array",
+            "description": "Why a measure is doubtful (fills_picture, large_plate).",
+            "items": {
+              "type": "string"
+            }
+          },
+          "spread": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "How much the plate colour varies across frames and padding."
+          },
+          "frames": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many frames were measured."
+          },
+          "persistent": {
+            "type": "boolean",
+            "description": "Whether it is on for 80 percent of the film or more."
+          },
+          "box": {
+            "type": "array",
+            "description": "Where the words are, [x, y, w, h] as fractions of the picture (an element without a look).",
+            "items": {
+              "type": "number"
+            }
+          },
+          "look": {
+            "type": "object",
+            "description": "A plate's look: colours, size, corner, padding and position, on a 1080-wide canvas.",
+            "properties": {
+              "plate": {
+                "type": "string",
+                "description": "The plate colour, #rrggbb."
+              },
+              "text": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The words' colour, #rrggbb, null when none could be read."
+              },
+              "radius_px": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The corner radius in pixels of a 1080-wide picture."
+              },
+              "pad_x": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The horizontal padding between plate and glyphs, in pixels of a 1080-wide picture."
+              },
+              "pad_y": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The vertical padding between plate and glyphs, in pixels of a 1080-wide picture."
+              },
+              "w_frac": {
+                "type": "number",
+                "description": "The plate's width as a fraction of the picture."
+              },
+              "h_frac": {
+                "type": "number",
+                "description": "The plate's height as a fraction of the picture."
+              },
+              "pos": {
+                "type": "array",
+                "description": "The plate's centre, [x, y] as fractions of the picture.",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "size_frac": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The words' height as a fraction of the picture."
+              }
+            }
+          },
+          "style": {
+            "type": "object",
+            "description": "A subtitle track's measured style (font size, colours, position, highlight), instead of a look."
+          }
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "description": "How many elements of each kind, kinds with none left out.",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "subtitles": {
+      "type": "object",
+      "description": "The subtitle and platform-mark summary.",
+      "properties": {
+        "tracks": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Subtitle tracks found."
+        },
+        "lines": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Subtitle lines over all tracks."
+        },
+        "platform_ui": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Platform marks set apart."
+        },
+        "overlay_dropped": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Overlay stretches dropped from subtitle tracks."
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "description": "The coded warnings of the run (never a refusal).",
+      "items": {
+        "type": "object",
+        "description": "One coded warning.",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The warning's code."
+          },
+          "params": {
+            "type": "object",
+            "description": "The warning's parameters by name."
+          }
+        }
+      }
+    }
+  }
+}

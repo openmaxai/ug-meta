@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""pattern_check.py — text-matching word lists (regular expressions) as code data (protocol 12.8, v0.5.0, #18 note 479248 A-G1).
+"""pattern_check.py — text-matching word lists (regular expressions) as code data (protocol 12.8, v0.5.0).
 
     python3 tools/pattern_check.py FILE...                          check these pattern lists
     python3 <copy>/tools/pattern_check.py --pack-root <包根>        every pattern list in a pack

@@ -1,0 +1,384 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "The capability records the media it exported, the hashes and quality checks. Consumers read this manifest separately from the creatives manifest and use each item’s file and digest.",
+  "$id": "adcut.delivery-1.schema.json",
+  "title": "adcut.delivery/1",
+  "description": "The delivery manifest of a finished batch of videos: one item per video copied into a delivery folder, with the facts a person or an uploader needs to put it in the client's library unchanged.",
+  "x-contract": "adcut.delivery/1",
+  "x-label": "一批成片的交付清单",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "video"
+  ],
+  "x-consumers": [
+    "meta:planned"
+  ],
+  "x-rules": [
+    "The file is manifest.json in deliveries/<date>/ beside the delivered files, notice.zh.md, upload.md and, when any item has a code and a product, creatives.tsv (ads.creatives/1); today's writer writes no first-line mark and puts the mark in the `schema` key; a new-layout writer writes the '# adcut.delivery/1' line and keeps the `schema` key, and the reader moves with it.",
+    "Every item's file is beside the manifest with exactly the bytes and sha256 the item states; a reader refuses a run whose file differs.",
+    "An item is replaced, never duplicated, when the same bytes (sha256) or the same storyboard id with those bytes is delivered again on that date; a second video adds an item; the manifest is rewritten whole each time (not write-once).",
+    "A code is given once by the maker's ledger: the same bytes always carry the same code and code_given_at, and the code is also the code column of the creatives manifest beside it and the creative id of shelf.delivery/1.",
+    "When code_slot is not none, the creatives manifest beside it must list every such item's file with its md5 before any upload (meta's reader refuses otherwise: upload_manifest_first).",
+    "meta's uploader needs a non-empty library_path with no '<rights?>' placeholder, no '.', '..' or slash in a folder name, and its first element (the client's root) is never created.",
+    "The aspect, duration and size checks against a platform are a delivery warning, never a block; their platform figures are the channel role's (channels/1, D5), not the capability's.",
+    "Until the asset shelf's handoff.batch/1 carries uploads, this is the uploader's input; a reader ignores keys it does not know.",
+    "The exchange copy is partitioned by the delivery day (protocol 3.5), the key the day with `_` for `-`: exchange/adcut.delivery/1/<producer>.<yyyy_mm_dd>/<day>.json, the videos and creatives.tsv beside it; what lies beside a document is written once like it, so no day writes into another day's folder.",
+    "A finished video that has no storyboard (one the client made, or one the maker did not render) carries its own material code as storyboard.id (the same string as `code`), its number as serial.n and qc.status missing."
+  ],
+  "x-evidence": [
+    "video-creatives-skill-pack:vidc/deliver.py:794 builds the item: file, sha256, bytes, duration_s, width, height, aspect, storyboard{id, file, sha}, person_cards, consent, language, market, qc{status, warnings, ai_label, warn_checks}, rights, name_fields, serial, kb_folders, library_path, code, code_given_at, code_slot, md5, platform, product, tags, warnings[{code, params, text, text_zh}] (+ claim_rows, :804)",
+    "video-creatives-skill-pack:vidc/deliver.py:966 the document {schema: 'adcut.delivery/1' (:88), date, items}; an item of the same file or the same storyboard id and sha256 is replaced (:967-969), then written whole (:978)",
+    "video-creatives-skill-pack:vidc/deliver.py:301 its own reader requires schema, items, date and per item file, sha256, storyboard, serial",
+    "meta-ads-skill-pack:scripts/_lib/smartly_delivery.py:305 refuses a document whose schema is not 'adcut.delivery/1' or has no items list; :320-335 reads file (a plain name), sha256 (64 hex), bytes (positive integer), library_path (non-empty strings) and code_slot (default none)",
+    "meta-ads-skill-pack:scripts/upload_smartly.py:81 loads the manifest through load_manifest and checks the creatives manifest beside it (:83)"
+  ],
+  "type": "object",
+  "required": [
+    "schema",
+    "date",
+    "items"
+  ],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "adcut.delivery/1",
+      "description": "The manifest's mark, the contract name and version; a reader refuses any other."
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "description": "The delivery day, the name of the folder the manifest is in."
+    },
+    "items": {
+      "type": "array",
+      "description": "The videos delivered in this folder, in the order they were first delivered.",
+      "items": {
+        "type": "object",
+        "description": "One delivered video, as `deliver --apply` copied it into this folder.",
+        "required": [
+          "file",
+          "sha256",
+          "bytes",
+          "storyboard",
+          "serial"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "description": "The file's final name in this folder, a plain name of A-Z a-z 0-9 _ - . only (the client's library is strict)."
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "The delivered file's sha256, 64 lowercase hex digits: the identity of the bytes."
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The delivered file's size in bytes."
+          },
+          "duration_s": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The video's length in seconds, rounded to two decimals."
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The video's width in pixels."
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The video's height in pixels."
+          },
+          "aspect": {
+            "type": "string",
+            "pattern": "^[0-9]+:[0-9]+$",
+            "description": "Width to height reduced by their greatest common divisor, for example 9:16."
+          },
+          "storyboard": {
+            "type": "object",
+            "description": "The storyboard the video was rendered from, as read at delivery.",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The storyboard's id."
+              },
+              "file": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The storyboard's file, relative to the maker's project."
+              },
+              "sha": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The maker's approval digest of the storyboard as read at delivery."
+              }
+            }
+          },
+          "person_cards": {
+            "type": "array",
+            "description": "The person cards the storyboard's appearances name.",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "consent": {
+            "type": "object",
+            "description": "Per person card, whether its consent is usable now (true or false), or null for a made-up person.",
+            "additionalProperties": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          "language": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The lead presenter's voice language (for example zh)."
+          },
+          "market": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The market the video is for, from the storyboard's delivery block or the language; null when neither names one."
+          },
+          "rights": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The rights tier the client named; null until the client names it."
+          },
+          "qc": {
+            "type": "object",
+            "description": "The quality check of the rendered video as the maker found it at delivery.",
+            "properties": {
+              "status": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The QC status (ready, needs_review, or missing when no QC was found; other words are kept)."
+              },
+              "warnings": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "How many QC warnings the check raised."
+              },
+              "ai_label": {
+                "type": "boolean",
+                "description": "Whether an AI label stands on every frame."
+              },
+              "warn_checks": {
+                "type": "array",
+                "description": "The ids of the QC checks that warned.",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "name_fields": {
+            "type": "object",
+            "description": "Every field the file name template read, by field name, as filled."
+          },
+          "serial": {
+            "type": "object",
+            "description": "The serial the name was built with, per market and month.",
+            "properties": {
+              "market": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The market of the serial."
+              },
+              "month": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The month word of the serial (for example OCT)."
+              },
+              "n": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The serial number within the market and month."
+              }
+            }
+          },
+          "kb_folders": {
+            "type": "array",
+            "description": "The knowledge-base folders the file goes to, top first.",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "library_path": {
+            "type": "array",
+            "description": "The client's asset-library folders the file goes to, its own root first; empty when the client named none.",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*-[0-9]{4,}-[0-9]$",
+            "description": "The creative code with its check digit (<prefix>-<NNNN>-<d>), the same code the creatives manifest (ads.creatives/1) lists for this file."
+          },
+          "code_given_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$",
+            "description": "When the maker's code ledger gave the code, ISO 8601 with its zone."
+          },
+          "code_slot": {
+            "type": "string",
+            "enum": [
+              "none",
+              "file_tail"
+            ],
+            "description": "Where the client's binding puts the code: nowhere in the name (none) or before .mp4 as __<CODE> (file_tail)."
+          },
+          "md5": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$",
+            "description": "The delivered file's MD5, the key the ad side's report reader matches."
+          },
+          "platform": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The reader's platform id for where the file goes, as in the creatives manifest (for example qianchuan for douyin)."
+          },
+          "product": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The product the video is for; null when none is named (then no creatives manifest is written)."
+          },
+          "tags": {
+            "type": "object",
+            "description": "The storyboard's variant dimensions (dimension id to value id), empty when it has none."
+          },
+          "claim_rows": {
+            "type": "array",
+            "description": "What the video claims, as declared at make time; absent when nobody declared and nothing was typed.",
+            "items": {
+              "type": "object",
+              "description": "One claim the video makes.",
+              "required": [
+                "phrase",
+                "type",
+                "on"
+              ],
+              "properties": {
+                "subject": {
+                  "type": "object",
+                  "description": "What the claim is about.",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The kind of subject (family: the creative family)."
+                    },
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The subject's id (for a family, the creative code)."
+                    }
+                  }
+                },
+                "phrase": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The claim as worded in the video."
+                },
+                "type": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]*$",
+                  "description": "The claim type id (for example price), from the maker's claim type list."
+                },
+                "on": {
+                  "type": "string",
+                  "enum": [
+                    "frame",
+                    "voice",
+                    "text",
+                    "visual"
+                  ],
+                  "description": "Where in the video the claim stands."
+                },
+                "by": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Who declared the row (maker for a row the maker typed)."
+                },
+                "evidence": {
+                  "type": "string",
+                  "description": "Where in the storyboard the phrase was found, or what backs it."
+                }
+              }
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "description": "The coded warnings delivery raised for this video (never a block).",
+            "items": {
+              "type": "object",
+              "description": "One coded warning.",
+              "required": [
+                "code"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The warning's code (for example deliver_rights_unset)."
+                },
+                "params": {
+                  "type": "object",
+                  "description": "The warning's parameters, each as text.",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                },
+                "text": {
+                  "type": "string",
+                  "description": "The warning in English."
+                },
+                "text_zh": {
+                  "type": "string",
+                  "description": "The warning in Simplified Chinese."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

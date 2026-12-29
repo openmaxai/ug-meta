@@ -204,7 +204,7 @@ def _findings(m: Manifest, host: Host, now: datetime, event: str | None = None) 
             f"upgrade did not run {', '.join(left)} without them (host-install.json `skipped`): the pack's database may be at "
             f"an older release. Run `{fix}`: it runs them")
     elif env is not None:
-        put("runtime", "fail", f"this release's dependencies (uv.lock) are not installed ({env['env']}): the "
+        put("runtime", "fail", f"this release's runtime dependencies are not installed ({env['env']}): the "
             f"pack's command cannot run. Run `{fix}`; it says why when it fails (uv not fetched, no network)"
             + (f", and then runs what the install or upgrade skipped ({', '.join(left)})" if left else ""))
     deps = dependencies(m)

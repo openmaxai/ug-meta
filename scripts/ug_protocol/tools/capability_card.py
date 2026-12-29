@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import pathlib
 import re
+import sys
 import tomllib
 import xml.etree.ElementTree as ET
 
@@ -72,13 +73,15 @@ def steps(roles: list[pathlib.Path], short: str, repo: str, takes: set[str]) -> 
     """One line per role process step that marks this capability; a role that only depends on it as a library gets one line."""
     out: list[str] = []
     for role in roles:
+        if not (role / "processes").is_dir() and not (role / "pyproject.toml").is_file():
+            print(f"capability_card: {role} has no processes/ (a folder that holds role checkouts, not a role?): no steps read from it", file=sys.stderr)
         name = _toml(role / "skill-pack.toml").get("contracts", {}).get("short") or role.name
         found: list[str] = []
         for path in sorted((role / "processes").glob("*.bpmn")):
             for el in ET.parse(path).getroot().iter():
                 marks = [m for m in el.findall(f"{cc.BPMN}extensionElements/{cc.UGNS}capability") if m.get("ref") == short]
                 if marks:
-                    what = "、".join(f"{_verb(m, takes)} `{m.get('contract')}`" for m in marks)
+                    what = "、".join(_verb(m, takes) for m in marks)
                     found.append(f"{name} · `{path.name}` · `{el.get('id')}` {el.get('name', '')}（{what}）")
         if not found and repo and f"{repo}.git" in _text(role / "pyproject.toml"):
             found.append(f"{name} · 作库依赖（pyproject.toml）；流程步骤上没有标记，看不出是哪一步")
@@ -87,11 +90,16 @@ def steps(roles: list[pathlib.Path], short: str, repo: str, takes: set[str]) -> 
 
 
 def _verb(mark: ET.Element, takes: set[str]) -> str:
-    """What the step does with the contract: a read marker on a contract the capability takes in is the role handing it over."""
+    """What the step does with the contract, and the contract: a read marker on a contract the capability takes in is the role handing it
+    over. A library marker names no contract (12.6)."""
     mode = mark.get("mode", "read")
+    if mode == cc.LIBRARY:
+        return "用它的代码"
     if mode == "read":
-        return "交给它" if mark.get("contract", "").replace("@", "/") in takes else "读它的"
-    return MODE.get(mode, mode)
+        verb = "交给它" if mark.get("contract", "").replace("@", "/") in takes else "读它的"
+    else:
+        verb = MODE.get(mode, mode)
+    return f"{verb} `{mark.get('contract')}`"
 
 
 def card(pack: pathlib.Path, roles: list[pathlib.Path], contracts: pathlib.Path = cc.CONTRACTS) -> str:

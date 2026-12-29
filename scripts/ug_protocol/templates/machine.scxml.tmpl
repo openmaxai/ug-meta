@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  v0.6.0：SCXML 机器层留不留等负责人定（CHANGELOG 0.6.0）。白名单、XSD、C5–C9 和 format_tables.py 已删，下面提到它们的话
+  v0.6.0：SCXML 机器层待定（CHANGELOG 0.6.0）。白名单、XSD、C5–C9 和 format_tables.py 已删，下面提到它们的话
   只是历史；还在的只有 tools/correspondence_check.py 的 C1–C4。
   模板：一台机器 = 一个文件 machine/<顶层区>.scxml（生命层没被子区内联的，一层一个 machine/life-<层>.scxml）。
   机器是手写源（协议 §2.1）：改机器就改这个文件。v0.5.7 起不生成平表，代码直接读本文件。
@@ -26,7 +26,7 @@
      数、时长、阈值、钱写成本包 params/*.params-1.schema.json 的参数名（如 ug:limit="onboarding_wait_days"），
      说明文字不进 ug:（写成 XML 注释；流程上的话写在 BPMN 的 name / documentation）。不认识的 ug: 属性 CI 拦。
      cond 照 SCXML 写；样例用 `字段 === '值'`，多个用 && 连。
-  4. 不写 <ug:flat>（v0.5.7，#17 §2.1）：没有它就不生成平表，也不用 ssot/format_bindings.tsv。只有包的代码还读某张平表时
+  4. 不写 <ug:flat>（v0.5.7）：没有它就不生成平表，也不用 ssot/format_bindings.tsv。只有包的代码还读某张平表时
      才在根下声明它（旧写法，0.6.0 去掉）；那时 cond 只许 `字段 === '值'` 用 && 连，别的写法 format_tables.py 退出码 2。
   5. 元素只许用协议仓库 ssot/format_profile.tsv 白名单里的（C7）；自有东西只走 ug 命名空间。BPMN 的 ug:node 引这里的 id（C1）。
 -->

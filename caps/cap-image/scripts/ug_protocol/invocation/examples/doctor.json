@@ -1,0 +1,30 @@
+{
+ "ok": false,
+ "verb": "doctor",
+ "pack": "kb",
+ "code": "doctor_failed",
+ "error": "1 of 3 checks failed: env.kb_api_token",
+ "params": {
+  "failed": [
+   "env.kb_api_token"
+  ]
+ },
+ "next": [
+  "set KB_API_TOKEN in the pack's environment file"
+ ],
+ "checks": [
+  {
+   "id": "protocol.vendored",
+   "ok": true
+  },
+  {
+   "id": "data_dir.writable",
+   "ok": true
+  },
+  {
+   "id": "env.kb_api_token",
+   "ok": false,
+   "detail": "KB_API_TOKEN is not set (its value is never printed)"
+  }
+ ]
+}

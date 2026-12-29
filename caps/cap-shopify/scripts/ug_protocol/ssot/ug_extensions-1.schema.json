@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ug_extensions-1.schema.json",
+  "title": "ug 扩展的词表：允许的 ug 元素、属性和值语法（协议 §2.5，C9）",
+  "description": "ssot/ug_extensions.json 的定义。agent-flow/engine 的可移植性检查读那份文件；tests/test_contracts.py 用本 schema 验它（v0.6.0）。",
+  "type": "object",
+  "required": ["x-contract", "grammars", "attributes", "elements"],
+  "additionalProperties": false,
+  "properties": {
+    "$comment": {"type": "string", "description": "这份词表是什么、谁读它"},
+    "x-contract": {"const": "ug.extensions/1", "description": "词表的名字和版本"},
+    "grammars": {
+      "type": "object",
+      "description": "值语法：名字 → 正则（整值匹配）和一句中文说明",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": ["pattern", "zh"],
+        "additionalProperties": false,
+        "properties": {
+          "pattern": {"type": "string", "pattern": "^\\^.*\\$$", "description": "Python re 语法，以 ^ 开头、$ 结尾"},
+          "zh": {"type": "string", "minLength": 1, "description": "这种值是什么"}
+        }
+      }
+    },
+    "attributes": {
+      "type": "object",
+      "description": "标准元素上允许的 ug: 属性：标准 → 元素的本地名 → ug:<属性> → 值语法",
+      "required": ["scxml", "bpmn", "dmn"],
+      "additionalProperties": false,
+      "properties": {
+        "scxml": {"$ref": "#/$defs/byElement", "description": "SCXML 元素上的 ug: 属性"},
+        "bpmn": {"$ref": "#/$defs/byElement", "description": "BPMN 元素上的 ug: 属性（BPMN 的扩展只走 extensionElements，所以是空的）"},
+        "dmn": {"$ref": "#/$defs/byElement", "description": "DMN 元素上的 ug: 属性"}
+      }
+    },
+    "elements": {
+      "type": "object",
+      "description": "允许的 ug 元素：标准 → <ug:元素> 的本地名 → 属性 → 值语法",
+      "required": ["scxml", "bpmn", "dmn"],
+      "additionalProperties": false,
+      "properties": {
+        "scxml": {"$ref": "#/$defs/byElement", "description": "SCXML 里的 ug 元素"},
+        "bpmn": {"$ref": "#/$defs/byElement", "description": "BPMN extensionElements 里的 ug 元素"},
+        "dmn": {"$ref": "#/$defs/byElement", "description": "DMN 里的 ug 元素"}
+      }
+    }
+  },
+  "$defs": {
+    "byElement": {
+      "type": "object",
+      "description": "元素名 → 属性名 → 值语法",
+      "additionalProperties": {
+        "type": "object",
+        "description": "属性名 → 值语法",
+        "additionalProperties": {"$ref": "#/$defs/rule"}
+      }
+    },
+    "rule": {
+      "description": "一个值语法：grammars 里的名字、一个枚举，或几种任一",
+      "anyOf": [
+        {"type": "string", "description": "grammars 的一个名字"},
+        {"$ref": "#/$defs/enum"},
+        {"type": "array", "minItems": 2, "description": "几种语法任一满足", "items": {"anyOf": [{"type": "string", "description": "grammars 的一个名字"}, {"$ref": "#/$defs/enum"}]}}
+      ]
+    },
+    "enum": {
+      "type": "object",
+      "required": ["enum"],
+      "additionalProperties": false,
+      "description": "只许这几个值",
+      "properties": {"enum": {"type": "array", "minItems": 1, "items": {"type": "string"}, "description": "允许的值"}}
+    }
+  }
+}

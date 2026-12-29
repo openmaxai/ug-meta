@@ -1,0 +1,22 @@
+{
+ "ok": true,
+ "verb": "apply",
+ "pack": "meta",
+ "target": "meta",
+ "plan_id": "plan-2026-12-13-01",
+ "plan_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+ "dry_run": false,
+ "replayed": false,
+ "changes": [
+  {
+   "id": "c1",
+   "status": "applied",
+   "before": {
+    "daily_budget": 50
+   },
+   "after": {
+    "daily_budget": 60
+   }
+  }
+ ]
+}

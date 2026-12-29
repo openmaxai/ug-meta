@@ -1,20 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in protocol v0.5.71 (ug/base/protocol#121; the owner's decision of 2026-12-10: the generating capabilities of the old video pack are split into video, image, voice and gpu, a role orders from each, and money goes only through spend.grant/1); no earlier schema. The owner, 2026-12-10, item 3: the GPU is a capability, a role's flow has the steps rent a machine and give it back, and the role orders from gpu. Reference behaviour: ug/core/cloud-gpu-skill-pack cloudgpu/{hold,expiry,power}.py and the old video pack's vidc/boxline.py.",
+  "$comment": "Retired in protocol v0.9.9. No role or capability rents machines. The gpu capability was archived at ug/capabilities/aigc/gpu@aeae58594541bbc9a775e7f7dceea2b878341996. The name is reserved.",
   "$id": "gpu.order-1.schema.json",
   "title": "gpu.order/1",
   "description": "What a role orders from the gpu capability: which machine type to rent for one request, for which work, and until when at the latest.",
   "x-contract": "gpu.order/1",
   "x-label": "租机器要货单",
-  "x-status": "draft",
+  "x-status": "retired",
   "x-format": "json",
   "x-personal-data": "none",
-  "x-producer": [
-    "video-creative"
-  ],
-  "x-consumers": [
-    "gpu"
-  ],
+  "x-producer": [],
+  "x-consumers": [],
   "x-rules": [
     "An order carries no money: the capability pays only under a spend.grant/1 grant in force whose scope.request_id is this order's request.request_id and which request.producer wrote, and nothing when there is none.",
     "An order id names one rental once and for all: every document that lists it lists the same content, and no document has it twice. Giving the machine back is withdrawing the order: an order the newest document of its producer no longer lists is released.",

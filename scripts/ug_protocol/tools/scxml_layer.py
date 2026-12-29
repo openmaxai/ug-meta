@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-"""scxml_layer.py — the readers correspondence_check.py needs, kept with it while the SCXML machine layer is pending (v0.6.0).
+"""Readers used by correspondence_check.py for the SCXML machine layer.
 
-v0.6.0 removed the format tools (format_tables.py, process_view.py, rulings.py; see CHANGELOG 0.6.0). correspondence_check.py stays
-until the owner decides whether packs keep machine/*.scxml, and it read three things from those tools. They are here, copied
-unchanged from v0.5.80, and nothing else uses them:
-  * Proc: one processes/<n>-<slug>.bpmn read as steps, lanes and flows (was process_view.Proc);
-  * scxml_rows: the rows a machine/*.scxml says, states, life states, judgement nodes and gates (was format_tables.scxml_rows);
-  * madrs, decisions_dir, other_ids, ruling_urls: a pack's ruling files (MADR) and its other ruling sources (was rulings.py).
-When the SCXML layer goes, this file goes with correspondence_check.py. Stdlib only.
+* Proc reads steps, lanes and flows from a BPMN process.
+* scxml_rows reads states, life states, judgement nodes and gates from a machine.
+* madrs, decisions_dir, other_ids and ruling_urls read a pack's ruling sources.
+
+Stdlib only.
 """
 
 from __future__ import annotations
@@ -422,7 +420,7 @@ def scxml_rows(path: pathlib.Path, fresh: bool) -> tuple[list[Row], list[Flat]]:
     return rows, flats
 
 
-# ---------------------------------------------------------------- ruling files (was rulings.py)
+# ---------------------------------------------------------------- ruling files
 
 FILE = re.compile(r"^(R\d+)-[a-z0-9][a-z0-9-]*\.md$")
 

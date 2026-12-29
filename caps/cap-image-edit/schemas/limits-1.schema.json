@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "limits/1",
+  "description": "The numbers of `--fit` and `place` (scripts/lib/limits.json). Where the video capability has the same name, the value is the same.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fit_min_width",
+    "fit_min_share",
+    "fit_text_min_h",
+    "ocr_max_side",
+    "ocr_min_conf",
+    "place_subject_min",
+    "place_subject_max"
+  ],
+  "properties": {
+    "fit_min_width": {
+      "description": "a cut narrower than this is not made, nor anything from a picture whose shorter side is under it; a framed part under it is refused",
+      "type": "integer",
+      "minimum": 1
+    },
+    "fit_min_share": {
+      "description": "where the picture would hold less than this share of the new frame, the size is not made",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "fit_text_min_h": {
+      "description": "words lower than this share of the picture's height are background and may be cut",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "ocr_max_side": {
+      "description": "a picture longer than this is shrunk before its text is read; positions are shares, so they do not change",
+      "type": "integer",
+      "minimum": 256,
+      "maximum": 4096
+    },
+    "ocr_min_conf": {
+      "description": "a text line the reader is less sure of does not count",
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 0.99
+    },
+    "place_subject_min": {
+      "description": "place: a product picture of which less than this share is left once the background is out is refused",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "place_subject_max": {
+      "description": "place: a product picture kept as subject for more than this share has its background hardly taken out and is refused",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
+  }
+}

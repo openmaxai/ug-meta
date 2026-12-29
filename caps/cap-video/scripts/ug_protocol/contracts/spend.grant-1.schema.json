@@ -1,0 +1,210 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "A role authorizes a separate paying capability to spend on a named batch up to a limit. A separate spend.quote/1 describes provider pricing.",
+  "$id": "spend.grant-1.schema.json",
+  "title": "spend.grant/1",
+  "description": "The paid-work grants given with a request (by the ad role that asks, or by a role under a cap the client set): each lets a capability pay, up to a cap, for what is made or read for that one request, inside a time window; who granted it and at which step of the role's process are written with it.",
+  "x-contract": "spend.grant/1",
+  "x-label": "花钱授权",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "competitive-analyst:planned",
+    "meta:planned",
+    "metaleads:planned",
+    "seo",
+    "video-creative"
+  ],
+  "x-consumers": [
+    "competitor-research",
+    "image",
+    "image-creative:planned",
+    "search-market:planned",
+    "video",
+    "video-creative",
+    "voice:planned"
+  ],
+  "x-rules": [
+    "No grant, no payment: a capability starts no paid call (a model call, a paid data read, anything that costs money) that no grant in force covers; it never grants itself one and keeps no 'approved' state of its own (protocol 12.1).",
+    "A grant has one of two sources (`source`). request (also what an absent key means): the ad role writes it with the ads.demand/1 request it pays for; the creative role that answers only orders the work and writes, widens and splits no such grant. client_cap: for work paid out of the spend cap the client set when it was taken on, the role that orders the work (a creative role, or a role that has paid data read) writes the grant. Within the cap it starts without asking: granted_by autopilot, preset client_cap, no card. A batch that would go over the cap waits for the client's click on a card: granted_by person (the client), and `card` names that card by its id or link. The card is named, never copied: no amount is written in `card`, and no client's cap is written in any repository.",
+    "Before every paid call the capability checks one grant and refuses the call, paying nothing and saying which check failed, unless all hold: the call is made for an order that answers the request scope.request_id of the role that wrote the grant (the `request` its order carries, producer and request_id: creative.order/1, voice.order/1, voice.clone_order/1, gpu.order/1, and image.edit_order/1 items[].request; a paid data read has no order document, and the role passes the same request_id with the call); the time now is at or after validity.start and before validity.end (expired or not yet valid); the call's price is known and in cap.currency (an unknown price is refused, never counted as 0; the capability converts no currency); this call's price is at most cap.unit_amount when the grant names one (the price is not the one confirmed); and what it has already spent under this grant plus this call's price is at most cap.amount (over the cap).",
+    "What has been spent under a grant is counted from the capability's own record of the payments it made under that grant id, never from a counter that can be reset; the capability reports the actual spend in its own output for the batch (the file it hands back), listed by grant id with amount and currency. The key is `spend` (image.edit_result/1, voice.result/1, voice.clone_result/1, shelf.delivery/1); this contract does not carry spend.",
+    "One document holds the producing role's grants in force when it was written; the capability reads the newest file of each role's directory (protocol 3.5). A grant id that the newest document no longer lists is withdrawn: nothing more is paid under it. A document with an empty grants list withdraws them all.",
+    "A grant id is never reused for other content: every document that lists an id lists it with the same scope, cap, validity, granted_by and step. A capability that sees an id with content different from what it saw before refuses that grant and pays nothing more under it. Widening a grant is a new grant with a new id.",
+    "granted_by kind person: a person gave this grant with a click at the step (a userTask of the role); kind autopilot: the role's auto mode gave it under the preset named, inside the daily and whole-period limits of that preset, which a person turned on earlier (that switch is the role's record, not this contract's).",
+    "The limits themselves (auto mode on or off by default, its days, daily and whole-period amounts, the trial limit) are the granting role's business parameters (protocol 12.5); the role issues grants inside them (for example one grant per day for what is left of that day's limit). The capability does not know those limits and only obeys the grants."
+  ],
+  "$defs": {
+    "time": {
+      "description": "A moment, RFC 3339 date-time with its offset (Z or +hh:mm).",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    }
+  },
+  "type": "object",
+  "required": [
+    "contract",
+    "issued_at",
+    "grants"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract's own mark, spend.grant/1, repeated inside the document.",
+      "const": "spend.grant/1"
+    },
+    "issued_at": {
+      "description": "When the role wrote this document (RFC 3339).",
+      "$ref": "#/$defs/time"
+    },
+    "grants": {
+      "description": "The grants in force when the document was written, each id once; empty when none is.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "scope",
+          "cap",
+          "validity",
+          "granted_by",
+          "step"
+        ],
+        "properties": {
+          "id": {
+            "description": "The grant's id, unique in the producing role and never reused (no slash, no whitespace); the capability lists its spend by it.",
+            "type": "string",
+            "pattern": "^[^/\\s]+$",
+            "maxLength": 200
+          },
+          "scope": {
+            "description": "What the grant may be spent on: what is made, or read, for one request.",
+            "type": "object",
+            "required": [
+              "request_id"
+            ],
+            "properties": {
+              "request_id": {
+                "description": "The request the grant pays for: the request_id of an ads.demand/1 request, or the role's own id of one paid data pull.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "cap": {
+            "description": "The most the capability may pay under this grant, in all.",
+            "type": "object",
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "properties": {
+              "amount": {
+                "description": "The amount, above 0, in the currency's major unit (yuan for CNY) with no more decimals than the currency's minor unit has (ISO 4217).",
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "unit_amount": {
+                "description": "The most one paid call may cost, in cap.currency: the unit price confirmed before paying. Absent: only the total is capped.",
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "currency": {
+                "description": "The currency, an ISO 4217 alphabetic code (CNY, USD).",
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              }
+            }
+          },
+          "validity": {
+            "description": "When the grant may be spent: from start, up to but not including end; end is after start.",
+            "type": "object",
+            "required": [
+              "start",
+              "end"
+            ],
+            "properties": {
+              "start": {
+                "description": "The first moment a payment may be made under the grant (RFC 3339).",
+                "$ref": "#/$defs/time"
+              },
+              "end": {
+                "description": "The moment the grant expires; no payment at or after it (RFC 3339).",
+                "$ref": "#/$defs/time"
+              }
+            }
+          },
+          "source": {
+            "description": "Where the money's permission comes from: request (written by the ad role with its ads.demand/1 request; also what an absent key means) or client_cap (the cap the client set when it was taken on, with the client's card for a batch over it).",
+            "type": "string",
+            "enum": [
+              "request",
+              "client_cap"
+            ]
+          },
+          "card": {
+            "description": "source client_cap, a batch over the cap only: the id or link of the card the client clicked; never an amount.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400,
+            "pattern": "^\\S+$"
+          },
+          "granted_by": {
+            "description": "Who granted it: a person, or the role's auto mode with the preset it runs under.",
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "description": "person (a person's click) or autopilot (the role's auto mode).",
+                "enum": [
+                  "person",
+                  "autopilot"
+                ]
+              },
+              "person": {
+                "description": "With kind person: the person's id as the role's records hold it (the account that clicked), never only a display name.",
+                "type": "string",
+                "minLength": 1
+              },
+              "preset": {
+                "description": "With kind autopilot: the id of the auto-mode preset the grant was given under (in the old video pack a row of ssot/autopilot_presets.tsv, for example week).",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]*$"
+              }
+            },
+            "if": {
+              "properties": {
+                "kind": {
+                  "description": "The kind is person.",
+                  "const": "person"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "person"
+              ]
+            },
+            "else": {
+              "required": [
+                "preset"
+              ]
+            }
+          },
+          "step": {
+            "description": "The id of the step in the producing role's processes/*.bpmn at which the grant was given (a BPMN task id, an XML NCName).",
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$"
+          }
+        },
+        "allOf": [
+          {"if": {"required": ["card"]}, "then": {"required": ["source"], "properties": {"source": {"description": "A card is only under the client's cap.", "const": "client_cap"}, "granted_by": {"description": "The client clicked the card.", "properties": {"kind": {"description": "Always person.", "const": "person"}}}}}},
+          {"if": {"required": ["source", "granted_by"], "properties": {"source": {"description": "Under the client's cap.", "const": "client_cap"}, "granted_by": {"description": "A person gave it.", "required": ["kind"], "properties": {"kind": {"description": "A person.", "const": "person"}}}}}, "then": {"required": ["card"]}}
+        ]
+      }
+    }
+  }
+}

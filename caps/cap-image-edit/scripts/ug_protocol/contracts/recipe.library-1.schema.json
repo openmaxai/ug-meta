@@ -1,0 +1,212 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New: the one recipe library, kept by creative-strategist, so video-creative compares what it takes apart with it before it makes a recipe of its own; no earlier schema, no code writes or reads it yet.",
+  "$id": "recipe.library-1.schema.json",
+  "title": "recipe.library/1",
+  "description": "The whole recipe library: each recipe is one way to make people want to buy, with how to make it and how many accounts were seen doing it.",
+  "x-contract": "recipe.library/1",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "creative-strategist"
+  ],
+  "x-consumers": [
+    "video-creative"
+  ],
+  "x-rules": [
+    "One file holds the whole library of the day; a reader reads the newest one, and a recipe that is not in it is withdrawn.",
+    "A recipe is kept by the main thing that makes people want to buy, not by the order of its parts. recipe/2 groups by the order of the parts; `forms` links the two.",
+    "A recipe_id is never reused by the producer; a reader refuses a file that repeats one.",
+    "It carries nothing of a client and names nobody: no account name, no link, not whether a client named it, where it was used, or whether it won.",
+    "The first line of the file is `# recipe.library/1`."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "recipes"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "produced_at": {
+      "description": "When the document was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "recipes": {
+      "description": "Every recipe of the library; empty when there is none yet.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "One recipe.",
+        "required": [
+          "recipe_id",
+          "kind",
+          "title",
+          "one",
+          "why",
+          "rule",
+          "shots",
+          "do",
+          "dont",
+          "channels",
+          "accounts"
+        ],
+        "properties": {
+          "recipe_id": {
+            "description": "The recipe's id, never reused; creative.brief/1 carries the same id in `idea_id`.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[vi]-[0-9a-f]{12}$"
+          },
+          "kind": {
+            "description": "Whether it is a recipe for a video or for a picture.",
+            "type": "string",
+            "enum": [
+              "video",
+              "image"
+            ]
+          },
+          "title": {
+            "description": "Its name: the main thing that makes people want to buy.",
+            "type": "string",
+            "minLength": 1
+          },
+          "one": {
+            "description": "What it is, in one sentence.",
+            "type": "string",
+            "minLength": 1
+          },
+          "why": {
+            "description": "Why it may work, in one sentence, in the producer's own words.",
+            "type": "string",
+            "minLength": 1
+          },
+          "rule": {
+            "description": "What every creative of this recipe has in common; a new one is compared with this.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "differs": {
+            "description": "What may differ between two creatives of the same recipe (order of the parts, place, talking or not).",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "shots": {
+            "description": "The shots, in order.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "description": "One shot.",
+              "required": [
+                "name",
+                "sees"
+              ],
+              "properties": {
+                "name": {
+                  "description": "What the shot is called.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "sees": {
+                  "description": "What is seen.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "when": {
+                  "description": "From which second to which, or which picture.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "text": {
+                  "description": "What the words on screen are about, never the original wording.",
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "beats": {
+            "description": "The timeline, in order; absent when there is none.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "description": "One part.",
+              "required": [
+                "label",
+                "size"
+              ],
+              "properties": {
+                "label": {
+                  "description": "What this part does.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "size": {
+                  "description": "How long: seconds of a video, pictures of a picture recipe.",
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "do": {
+            "description": "What to do.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "dont": {
+            "description": "What not to do.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "channels": {
+            "description": "The channels it is a recipe of: those where three different accounts do it. Empty when no single channel has three.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "accounts": {
+            "description": "How many different accounts were seen doing it.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "forms": {
+            "description": "The recipe/2 `forms[].id` known to belong to it; absent or empty when none is known.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}

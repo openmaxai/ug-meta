@@ -1,0 +1,28 @@
+# shelf.delivery/1
+{
+  "claims": [{"kind": "promotion", "on": "2026-11-30", "text": "Autumn sale"}],
+  "creative": "DEMO-0007-6",
+  "files": [
+    {"file": "4x5.jpg", "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "kind": "image", "text_on_image": [{"text": "Autumn sale", "lang": "en"}]},
+    {"file": "9x16.jpg", "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "kind": "image"}
+  ],
+  "attrs": {"content_kind": "in_use", "voice": "creator", "talent": "real", "person_style": "everyday", "person": "one_woman", "product_focus": "accessory", "shot": "candid", "setting": "home_interior", "audience_lens": "lens.fit_drape", "gaze": []},
+  "gaze_flags": [],
+  "item": ["demo-lamp"],
+  "lens_id": "lens.fit_drape",
+  "made_at": "2026-11-03T10:30:00+08:00",
+  "maker": "video-creatives",
+  "ai_generated": false,
+  "product": "DEMO-LAMP",
+  "selling_point": "bedside-light",
+  "recipe": "demo-recipe",
+  "structure_id": "demo-structure",
+  "adaptation_id": "demo-adaptation",
+  "use_id": "demo-use",
+  "variant": {"recipe": "demo-recipe"},
+  "order": "DEMO-ORD-0001",
+  "sources": [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  ]
+}

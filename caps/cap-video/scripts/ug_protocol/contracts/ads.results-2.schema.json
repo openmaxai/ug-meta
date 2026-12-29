@@ -1,0 +1,310 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Base: skill-pack-playbook@a7e14606:contracts/ads.results-2.schema.json (agreed for the main skill <-> channel pack contract v1.2, 2026-11-24): the second version of ads.results, the money columns without `_cny` and a currency per row (ISO 4217); everything else is ads.results/1 unchanged. Changed vs that source: pack names mapped (meta-ads -> meta; video-creatives, which reads results to choose the next batch, -> creative; video-recipes -> video; image-creatives and image-recipes -> image; ads-hub -> shared; creator-program -> partnerships); copy added as a consumer (adcopy reads it in code today, which the source's list missed); the $defs count/ratio/flag/day are written inline in each column (same keywords, same meaning) because the base checker reads a TSV column's own `type` and does not follow a $ref; no column, order or rule changed. The stage, verdict and fission columns carry the ad side's own judgment: the producer is a role (meta and the other channel roles), so this is not a capability carrying a business decision (D4). qianchuan-ads and tencent-ads are kept as producers from the playbook's agreed table; their repos were not in the checked set. v0.5.0: the role `creative` is renamed `video-creative` (GitLab project 441, now ug/roles/content/video-creative) and the role part of image-creatives is the new role `image-creative` (project 460); no alias is kept. The consumer `creative` became `video-creative` (video-creatives' vidc/contracts.py read_results, cited below) and `image-creative` (image-creatives-skill-pack@6a40c8b7 scripts/pull_results.py:44 keeps every ads.results/2 file of the hub, checked at scripts/_lib/loop_io.py:172). `image` and `video` stay until the image and video splits decide whether the capabilities' own code still reads it. v0.9.7: the lead-ad role metaleads is a writer, planned (its process 3 hands the ads it made to the creative strategist's review); for it `conversions` is the number of leads. v0.9.8: the optional column `qualified`, the leads the sales side counted as qualified, so the review can compare ways of making ads by what each qualified lead cost; the lead-ad writer knows which ad each lead came from (inquiries/1 does not carry it) and reads lead.stages/1 back.",
+  "$id": "ads.results-2.schema.json",
+  "title": "ads.results/2",
+  "description": "An ad platform's results: one row per creative, date range, plan and placement, the facts as the platform gave them, with whether the days are complete and settled. An operator writes one file a day (the whole picture as of that moment: every creative still running; a creative missing from it is unknown, not 0); makers and measurement read it.",
+  "x-contract": "ads.results/2",
+  "x-label": "投放成绩",
+  "x-status": "agreed",
+  "x-format": "tsv",
+  "x-personal-data": "none",
+  "x-producer": [
+    "amazon-execute:planned",
+    "google:planned",
+    "meta",
+    "metaleads",
+    "qianchuan",
+    "tencent"
+  ],
+  "x-consumers": [
+    "adcopy",
+    "creative-strategist",
+    "image",
+    "image-creative:planned",
+    "measurement:planned",
+    "partnerships:planned",
+    "shared:planned",
+    "video",
+    "video-creative"
+  ],
+  "x-columns": [
+    "creative_code",
+    "platform",
+    "account",
+    "ref_kind",
+    "ref_value",
+    "unit_id",
+    "placement",
+    "date_from",
+    "date_to",
+    "nk",
+    "exported_at",
+    "complete",
+    "settled",
+    "restated",
+    "currency",
+    "spend",
+    "impressions",
+    "clicks",
+    "plays",
+    "plays_3s",
+    "plays_complete",
+    "conversions",
+    "gmv",
+    "net_conversions",
+    "net_gmv",
+    "ctr",
+    "play_3s_rate",
+    "completion_rate",
+    "cpa",
+    "roi",
+    "stage",
+    "verdict",
+    "verdict_reason"
+  ],
+  "x-rules": [
+    "The first line is '# ads.results/2'.",
+    "currency is an ISO 4217 code, three capitals (CNY, USD, HKD), and every money column of the row (spend, gmv, net_gmv, cpa) is in it; a file may hold rows of more than one currency.",
+    "ads.results/1 is the same file with the money columns named spend_cny, gmv_cny, net_gmv_cny and cpa_cny and no currency column; it holds CNY only. A producer writes both for one release (contracts/README.md, rule 3), then only /2.",
+    "date_from is not after date_to.",
+    "nk is unique in the file.",
+    "A fission needs its scored_at; a scored_at without a fission is read and kept out.",
+    "A row whose creative is still running is in every file; a creative missing from a file is unknown, not 0.",
+    "A word outside the stage and stage_reason vocabularies is read, kept and warned about, never refused: the vocabulary is the operator's to grow.",
+    "A later version only adds columns at the end."
+  ],
+  "x-vocabulary": {
+    "stage": [
+      "testing",
+      "learning",
+      "doubt",
+      "mature",
+      "declining",
+      "parked",
+      "ended"
+    ],
+    "stage_reason": [
+      "learned",
+      "worse",
+      "faded",
+      "weak_creative",
+      "low_reach",
+      "no_conversion",
+      "slow",
+      "stopped_unjudged",
+      "reach",
+      "converted",
+      "recovered",
+      "platform_learned",
+      "idle",
+      "override"
+    ]
+  },
+  "type": "object",
+  "required": [
+    "creative_code",
+    "platform",
+    "ref_kind",
+    "ref_value",
+    "date_from",
+    "date_to",
+    "nk",
+    "exported_at",
+    "complete",
+    "settled",
+    "restated",
+    "currency"
+  ],
+  "properties": {
+    "creative_code": {
+      "description": "The creative's code as the manifest gave it, check digit included.",
+      "type": "string",
+      "minLength": 1
+    },
+    "platform": {
+      "description": "The platform id, as in ads.creatives/1.",
+      "type": "string",
+      "minLength": 1
+    },
+    "account": {
+      "description": "The platform account the row belongs to.",
+      "type": "string"
+    },
+    "ref_kind": {
+      "description": "Which kind of id the platform filed the row under; ref_value is that id.",
+      "type": "string",
+      "minLength": 1
+    },
+    "ref_value": {
+      "description": "The id the row was filed under, as text.",
+      "type": "string",
+      "minLength": 1
+    },
+    "unit_id": {
+      "description": "The plan or ad unit in the row's key, when the platform has one.",
+      "type": "string"
+    },
+    "placement": {
+      "description": "Where the ad ran, when the platform splits by placement.",
+      "type": "string"
+    },
+    "date_from": {
+      "description": "First day the row covers, YYYY-MM-DD.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "date_to": {
+      "description": "Last day the row covers, YYYY-MM-DD; not before date_from.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "nk": {
+      "description": "The producer's hash of the row's natural key (platform, account, ref_kind, ref_value, plan, placement, period): a row id for the reader, nothing more.",
+      "type": "string",
+      "minLength": 1
+    },
+    "exported_at": {
+      "description": "When the file's row was exported: ISO 8601 with its zone.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    },
+    "complete": {
+      "description": "1 when the platform has given every day the row covers.",
+      "enum": [
+        "0",
+        "1"
+      ]
+    },
+    "settled": {
+      "description": "1 when the numbers no longer move (千川's orders settle in 7 days); a reader never takes an unsettled day's orders for final.",
+      "enum": [
+        "0",
+        "1"
+      ]
+    },
+    "restated": {
+      "description": "1 when the platform changed numbers it had given for these days earlier.",
+      "enum": [
+        "0",
+        "1"
+      ]
+    },
+    "currency": {
+      "description": "The currency of the row's money columns (spend, gmv, net_gmv, cpa), ISO 4217: CNY, USD, HKD.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "spend": {
+      "description": "Spend in the row's currency, as exported.",
+      "type": "number",
+      "minimum": 0
+    },
+    "impressions": {
+      "description": "Impressions.",
+      "type": "number",
+      "minimum": 0
+    },
+    "clicks": {
+      "description": "Clicks.",
+      "type": "number",
+      "minimum": 0
+    },
+    "plays": {
+      "description": "Video plays.",
+      "type": "number",
+      "minimum": 0
+    },
+    "plays_3s": {
+      "description": "Plays that reached 3 seconds.",
+      "type": "number",
+      "minimum": 0
+    },
+    "plays_complete": {
+      "description": "Plays watched to the end.",
+      "type": "number",
+      "minimum": 0
+    },
+    "conversions": {
+      "description": "Conversions of the goal the operator's agent chose, whatever it is; for a lead ad (writer metaleads) the number of leads.",
+      "type": "number",
+      "minimum": 0
+    },
+    "gmv": {
+      "description": "Order value in the row's currency, as exported.",
+      "type": "number",
+      "minimum": 0
+    },
+    "net_conversions": {
+      "description": "Conversions net of refunds, where the platform gives them; carried, not read by video-creatives.",
+      "type": "number",
+      "minimum": 0
+    },
+    "net_gmv": {
+      "description": "Order value in the row's currency net of refunds, where the platform gives it; carried, not read by video-creatives.",
+      "type": "number",
+      "minimum": 0
+    },
+    "ctr": {
+      "description": "Click-through rate, as exported.",
+      "type": "number"
+    },
+    "play_3s_rate": {
+      "description": "Share of plays that reached 3 seconds, as exported.",
+      "type": "number"
+    },
+    "completion_rate": {
+      "description": "Share of plays watched to the end, as exported.",
+      "type": "number"
+    },
+    "cpa": {
+      "description": "Cost per conversion in the row's currency, as exported.",
+      "type": "number"
+    },
+    "roi": {
+      "description": "Return on spend, as exported.",
+      "type": "number"
+    },
+    "stage": {
+      "description": "The creative's lifecycle stage, one of x-vocabulary.stage; blank until the operator's lifecycle has judged it.",
+      "type": "string"
+    },
+    "verdict": {
+      "description": "A platform review's verdict on the material; blank until the operator reads it.",
+      "type": "string"
+    },
+    "verdict_reason": {
+      "description": "The reason that came with the verdict; blank with it.",
+      "type": "string"
+    },
+    "fission": {
+      "description": "Optional, last. The operator's one evaluation of the creative, 0.00 to 1.00: how much it wants to keep fissioning (its neighbours, one dimension swapped, cover more of the traffic). Not a conversion count. 0.5 is the account's median creative. Blank is unknown, never 0. A creative's score changes over time: a later file carries a new fission with a new scored_at.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "scored_at": {
+      "description": "Optional, with fission. When the fission was computed: ISO 8601 with its zone.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    },
+    "stage_reason": {
+      "description": "Optional, last. Why the row's stage is what it is, one of x-vocabulary.stage_reason (low_reach: the platform never showed it, change the concept or the opening; no_conversion: shown, nobody bought, change the offer or the page).",
+      "type": "string"
+    },
+    "qualified": {
+      "description": "Optional, last; written by a lead-ad writer (metaleads). Of the row's leads (`conversions`), how many the client's sales side has counted as qualified so far: a lead whose latest lead.stages/1 row says `qualified` true, as of `exported_at`. It grows while the leads are worked, so a later file may carry a larger number for the same row. Blank is unknown, never 0: a writer that cannot match its leads to their stages leaves it blank.",
+      "type": "number",
+      "minimum": 0
+    }
+  },
+  "x-evidence": [
+    "meta-ads-skill-pack:scripts/kit/export_results.py:45 COLUMNS = the 33 x-columns in this order; :46 OPTIONAL fission, scored_at, stage_reason; :47 REQUIRED = this schema's required (the builder meta-ads' own verb calls)",
+    "meta-ads-skill-pack:scripts/export_results.py:142 builds the rows with kit.export_results.compute and :152 writes them with kit.contracts.write (mark '# ads.results/2', checked against the schema)",
+    "video-creatives-skill-pack:vidc/contracts.py:235 read_results takes /2, maps spend, gmv, net_gmv, cpa to the _cny names (:89) and refuses a row whose currency is not CNY (:249); columns as RESULTS_COLUMNS (:94) plus fission, scored_at, stage_reason (:97)",
+    "video-recipes-skill-pack:scripts/_lib/recipe_rank.py:52 reads '# ads.results/2', needs creative_code, settled, fission; uses scored_at for the newest score",
+    "image-recipes-skill-pack:scripts/_lib/loop_io.py:181 parses ads.results/2 with kit.contracts; scripts/_lib/form_rank.py:46 reads creative_code, settled, fission, scored_at, date_to",
+    "adcopy-skill-pack:scripts/_lib/hub_results.py:46 parses the newest ads.results/2 of each producer with kit.contracts and reads creative_code, stage, date_to",
+    "image-creatives-skill-pack:scripts/pull_results.py:44 passes each hub file to loop_io.keep_results, which reads it as ads.results/2 with kit.contracts (scripts/_lib/loop_io.py:172) and keeps it under raw/ads.results/"
+  ]
+}

@@ -1,0 +1,28 @@
+# site.status/1
+{
+  "producer": "website",
+  "produced_at": "2026-12-15T09:00:00+08:00",
+  "site": "https://example.test/",
+  "can_read": true,
+  "can_write": "yes",
+  "writes_held": {
+    "since": "2026-12-15T08:20:00+08:00",
+    "reason": "One page could not be put back; a person is looking at it."
+  },
+  "missing": [
+    {
+      "page_type": "product",
+      "page_missing": false,
+      "materials": [
+        "minimum order and lead time"
+      ]
+    },
+    {
+      "page_type": "case",
+      "page_missing": true,
+      "materials": [
+        "project, place, products used, photos"
+      ]
+    }
+  ]
+}

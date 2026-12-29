@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "A result for one image.edit_order/1, with one outcome per job the capability handled.",
+  "$id": "image.edit_result-1.schema.json",
+  "title": "image.edit_result/1",
+  "description": "What the image capability gives back for an image.edit_order/1: for each job, whether it was done, the picture it made or drew, or why it refused, and what was paid under which grant.",
+  "x-contract": "image.edit_result/1",
+  "x-label": "改图结果",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "image",
+    "image-edit"
+  ],
+  "x-consumers": [
+    "catalog",
+    "video-creative",
+    "video:planned"
+  ],
+  "x-rules": [
+    "One result per job of the order, by the same `item`; a job with no result was not seen. A capability answers every job of the order it reads, but only does the jobs it owns (image.edit_order/1 x-rules: `image-edit` the editing jobs, `image` `portrait` and `still`); a job it does not own is `refused` in its result.",
+    "A `done` result names the file it made (sha256); a `refused`, `needs_better_source` or `failed` result says why in one sentence and names no file. A drawing job whose picture was made but did not pass or could not run its check is `check_failed`: it names the file and its `check`, and a person decides. `refused` means nothing was paid; what a `failed` call was billed is in `spend`.",
+    "The made file is a new file: the picture it started from is never overwritten.",
+    "A `done` or `check_failed` drawing job (`portrait`, `still`) also names its file beside the document (`name`), with exactly the bytes of the sha256 in `file`; the file is written once.",
+    "A result of an order with a drawing job carries `spend`: one entry per grant id, from the capability's own record of payments (spend.grant/1 x-rules 4), [] when nothing was paid.",
+    "One document answers one order and is partitioned by it (protocol 3.5): exchange/image.edit_result/1/image.<key>/<day>.json, the key being the order id when it is lower-case letters, digits and underscores only, else the first 12 hex digits of the order id's sha256. The `order` inside the document says which order it answers.",
+    "A `check_failed` result waits for a person. Once the person has decided, the capability writes the order's document again (a new day or -rNN folder) with `decision` on that result; the state stays check_failed, and a reader takes the newest document. Without `decision` the picture is not used.",
+    "The first line of the file is `# image.edit_result/1`."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "order",
+    "results"
+  ],
+  "properties": {
+    "contract": {"description": "The contract's own mark, image.edit_result/1, repeated inside the document.", "const": "image.edit_result/1"},
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "order": {
+      "description": "The id of the order answered.",
+      "type": "string",
+      "minLength": 1
+    },
+    "results": {
+      "description": "One entry per job.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "item",
+          "state"
+        ],
+        "properties": {
+          "item": {
+            "description": "The job's id in the order.",
+            "type": "string",
+            "minLength": 1
+          },
+          "decision": {"description": "What a person decided about a check_failed picture: use (it may be used as it is), redraw (it is not used; the ordering role orders the item again with the next take) or drop (the job is given up). Absent: not decided yet, and the picture is not used.", "type": "string", "enum": ["use", "redraw", "drop"]},
+          "state": {
+            "description": "How it ended.",
+            "type": "string",
+            "enum": [
+              "done",
+              "refused",
+              "needs_better_source",
+              "check_failed",
+              "failed"
+            ]
+          },
+          "file": {
+            "description": "The sha256 (hex) of the file made; present when the state is done.",
+            "type": "string",
+            "minLength": 1
+          },
+          "px": {
+            "description": "For a done picture: its width and height in pixels.",
+            "type": "object",
+            "required": [
+              "width",
+              "height"
+            ],
+            "properties": {
+              "width": {
+                "description": "Width in pixels.",
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "description": "Height in pixels.",
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "why": {
+            "description": "One sentence on why the job was refused or needs a better source.",
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "description": "A drawn picture: the file's name in the document's folder, no slash.",
+            "type": "string",
+            "pattern": "^[^/\\\\]+$"
+          },
+          "provider": {
+            "description": "A drawn picture: the provider and model that drew it (spend.quote/1 providers[].id).",
+            "type": "string",
+            "minLength": 1
+          },
+          "take": {
+            "description": "A drawn picture: the take answered (image.edit_order/1 items[].take).",
+            "type": "integer",
+            "minimum": 1
+          },
+          "code": {
+            "description": "A short code for why the job was not done, as the capability names it.",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "ai_generated": {
+            "description": "Whether the picture made is AI-generated, as the capability declares it: true it is, false it is not, absent not declared (never read as false). The producer of the final video uses it to add an on-screen AI label (and the platform declaration).",
+            "type": "boolean"
+          },
+          "check": {
+            "description": "A drawn picture: the automatic check of it.",
+            "type": "object",
+            "required": [
+              "verdict"
+            ],
+            "properties": {
+              "verdict": {
+                "description": "passed, failed, or unchecked when the check could not run (never read as passed).",
+                "type": "string",
+                "enum": [
+                  "passed",
+                  "failed",
+                  "unchecked"
+                ]
+              },
+              "failed": {
+                "description": "The checks it did not pass.",
+                "type": "array",
+                "items": {
+                  "description": "One check's name.",
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "not_run": {
+                "description": "The checks that did not run.",
+                "type": "array",
+                "items": {
+                  "description": "One check's name.",
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "spend": {
+      "description": "What was paid for this order, by grant (x-rules).",
+      "type": "array",
+      "items": {
+        "description": "The payments under one grant.",
+        "type": "object",
+        "required": [
+          "grant",
+          "amount",
+          "currency",
+          "calls"
+        ],
+        "properties": {
+          "grant": {
+            "description": "The spend.grant/1 grants[].id paid under.",
+            "type": "string",
+            "minLength": 1
+          },
+          "amount": {
+            "description": "The total paid, in the currency's major unit.",
+            "type": "number",
+            "minimum": 0
+          },
+          "currency": {
+            "description": "The grant's currency, ISO 4217.",
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "calls": {
+            "description": "How many paid calls this is, retries the provider billed included.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "quote": {
+            "description": "The spend.quote/1 `quote` the payments were counted at.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+# site.changes/1
+{
+  "producer": "website",
+  "produced_at": "2026-12-15T09:30:00+08:00",
+  "plan_id": "DEMO-T1-v2",
+  "target": "site",
+  "changes": [
+    {
+      "id": "c1",
+      "file": "src/content/products/demo-panel.md",
+      "before": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "after": "---\ntitle: Demo panel\nimage: /images/demo-panel.webp\n---\nA demo panel for partition walls.\n"
+    },
+    {
+      "id": "c2",
+      "file": "public/images/demo-panel.webp",
+      "before": null,
+      "after_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  ]
+}

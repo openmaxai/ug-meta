@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.5.25 (ug/roles/organic/seo#36): role to role. Names and first fields only: the two repos settle the fields together when the code is written.",
+  "$id": "site.index_status-1.schema.json",
+  "title": "site.index_status/1",
+  "description": "The SEO role's reading of whether the client's own pages can be crawled and are indexed.",
+  "x-contract": "site.index_status/1",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "seo"
+  ],
+  "x-consumers": [
+    "geo"
+  ],
+  "x-rules": [
+    "A page not read is unknown, never no."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "pages"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "pages": {
+      "description": "One row per page.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "page",
+          "indexed",
+          "read_at"
+        ],
+        "properties": {
+          "page": {
+            "description": "The client's page.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^https?://"
+          },
+          "indexed": {
+            "description": "yes, no or unknown.",
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "yes",
+              "no",
+              "unknown"
+            ]
+          },
+          "why": {
+            "description": "What keeps it out, when it is not in.",
+            "type": "string",
+            "minLength": 1
+          },
+          "read_at": {
+            "description": "When it was read (RFC 3339).",
+            "type": "string",
+            "minLength": 1,
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  }
+}

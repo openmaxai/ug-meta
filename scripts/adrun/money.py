@@ -2,8 +2,10 @@
 
 import calendar
 import re
-from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from decimal import Decimal
 
+from ug_meta_api import insights
+from ug_meta_api.graph import Unknown
 from ug_meta_api.insights import WHOLE
 
 from . import Refusal
@@ -23,12 +25,9 @@ def amount(text, currency):
 def minor(amount, currency):
     """An amount as written ("1,200.50", 1200) in the currency's smallest unit. Refuses what is no amount."""
     try:
-        d = Decimal(str(amount).replace(",", "").strip())
-        if not d.is_finite() or d < 0:
-            raise InvalidOperation
-    except InvalidOperation:
+        return insights.minor(amount, currency)
+    except Unknown:
         raise Refusal("bad_amount", f"「{amount}」不是一个金额", "换成数字再来一次，例如 3000") from None
-    return int((d * (1 if currency in WHOLE else 100)).to_integral_value(ROUND_HALF_UP))
 
 
 def shown(n, currency):

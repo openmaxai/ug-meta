@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in protocol v0.5.71 (ug/base/protocol#121; the owner's decision of 2026-12-10: the generating capabilities of the old video pack are split into video, image, voice and gpu, a role orders from each, and money goes only through spend.grant/1); no earlier schema. The video-creative role's step p6_F4 (processes/6-real-person.bpmn): make a cloned voice of a client's employee from a recording. Reference behaviour: the old video pack's tools/voice_register.py and docs/video/voice-clones.md (a MiniMax clone costs a fee at first use and is deleted after 7 idle days).",
+  "$comment": "The voice capability receives an order to create a voice from reference audio. New orders omit lease since v0.9.9.",
   "$id": "voice.clone_order-1.schema.json",
   "title": "voice.clone_order/1",
   "description": "What a role orders from the voice capability: from one recording of a real person, a cloned voice at one provider, with the person's authorization record.",
@@ -152,7 +152,7 @@
             "minLength": 2
           },
           "lease": {
-            "description": "The gpu.order/1 order whose machine this work runs on; for an on_lease provider only.",
+            "description": "Not used since v0.9.9 (no machine is rented any more, gpu.order/1 is retired); a new order leaves it out. Was: the gpu.order/1 order whose machine this work runs on; for an on_lease provider only.",
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9_]*$",
             "maxLength": 120

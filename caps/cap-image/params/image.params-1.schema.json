@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "image.params-1.schema.json",
+  "$comment": "协议 12.5、12.22（v0.5.58）：本能力包的生意参数。这里只写名字、说明、类型和量本身的范围；默认值不公开，在核心里，由用到它的工具自己和岗位的覆盖值合并。岗位的覆盖值写在岗位仓 params/image.yaml。",
+  "title": "image 生意参数",
+  "x-contract": "image.params/1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "form_min_images": {
+      "description": "几张图共用一个版式才写成配方形式（合约要求至少 2）",
+      "type": "integer", "minimum": 2,
+      "x-roles": ["image-creative", "meta"],
+      "x-where": "ug/shared/image-creatives-skill-pack@6a40c8b7:ssot/constants.tsv:41"
+    },
+    "references_taken": {
+      "description": "拆哪些别家广告：picked 只拆广告库里客户标了 learn_from 的；all_not_declined 拆除 not_for_us 以外的全部",
+      "type": "string", "enum": ["picked", "all_not_declined"],
+      "x-roles": ["image-creative", "meta"],
+      "x-where": "ug/shared/image-creatives-skill-pack@6a40c8b7:ssot/decision_keys.tsv:2"
+    },
+    "rank_shrink_k": {
+      "description": "有结论的创意少时，形式的得分向账户中位数拉多少：越大拉得越多，0 不拉",
+      "type": "number", "minimum": 0,
+      "x-roles": ["image-creative", "meta"],
+      "x-where": "ug/shared/image-creatives-skill-pack@6a40c8b7:ssot/constants.tsv:84"
+    },
+    "rank_min_creatives": {
+      "description": "一个形式要有几条有结论的创意才给名次",
+      "type": "integer", "minimum": 1,
+      "x-roles": ["image-creative", "meta"],
+      "x-where": "ug/shared/image-creatives-skill-pack@6a40c8b7:ssot/constants.tsv:85"
+    }
+  },
+  "required": []
+}

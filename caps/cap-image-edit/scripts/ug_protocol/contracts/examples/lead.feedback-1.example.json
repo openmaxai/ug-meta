@@ -1,0 +1,26 @@
+# lead.feedback/1
+{
+ "producer": "leads",
+ "produced_at": "2026-12-20T09:30:00Z",
+ "batch": "20261220093000_a3",
+ "answers": [
+  {
+   "lead_id": "1234567890123456",
+   "product": "cleaning_robot",
+   "at": "2026-12-20T09:29:00Z",
+   "verdict": "reject",
+   "words": "too small for us"
+  },
+  {
+   "company": {
+    "name": "Demo Service",
+    "site": "https://example.test",
+    "country": "DE"
+   },
+   "product": "cleaning_robot",
+   "at": "2026-12-20T09:29:00Z",
+   "verdict": "want",
+   "words": "more like this one"
+  }
+ ]
+}

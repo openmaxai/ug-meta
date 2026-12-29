@@ -1,0 +1,26 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "cuts-1.schema.json",
+ "title": "video cut list",
+ "description": "cuts.json of one video's working folder: every cut and which reader found it.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["readers", "cuts", "by_reader"],
+ "properties": {
+  "readers": {"description": "The cut readers that ran.", "type": "array", "items": {"enum": ["ffmpeg", "scenedetect"]}},
+  "cuts": {
+   "description": "The merged cuts by time.",
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["t", "found_by"],
+    "properties": {
+     "t": {"description": "When, in seconds.", "type": "number", "minimum": 0},
+     "found_by": {"description": "The readers that saw it.", "type": "array", "minItems": 1, "items": {"type": "string"}}
+    }
+   }
+  },
+  "by_reader": {"description": "Per reader how many cuts it saw, and `both`: how many two saw.", "type": "object", "additionalProperties": {"type": "integer"}}
+ }
+}

@@ -1,0 +1,11 @@
+[
+  "agent-flow-engine",
+  "agent-flow-kit",
+  "meta",
+  "ug-console",
+  "ug-mcp-call",
+  "ug-mcp-decl-meta",
+  "ug-mcp-mod-meta",
+  "ug-meta-api",
+  "ug-protocol"
+]

@@ -1,0 +1,37 @@
+# 能力包 shopify（店铺数据）：协议第 12 节的包声明和收/交清单（模板 templates/skill-pack.contracts.toml.tmpl，ug/base/protocol!7）。
+# 只放协议的键：安装名在引擎的 registry/packs.json 和根目录 host.json（12.18）。
+# provides / accepts 只列协议 contracts/*.schema.json 里本包那一方不带 :planned 的合约，也就是有岗位流程 <ug:capability ref="shopify"> 调到的（12.2、12.10 P14）。
+# 迁移范围（本仓 #3）：交出 7 份；console.page/1、markets.map/1、offers/1 和收入 handoff.originals/1、markets/1、offering/1 没有步骤调用，不列、不写代码。改清单先改底座的 schema（P4、P5）。
+# 检查：协议包 ug-protocol 的 contract_check.py（README「检查」）。
+
+[contracts]
+kind = "capability"
+short = "shopify"
+provides = ["catalog/1", "onboard.reads/1", "promo.calendar/1", "shop.cohorts/1", "shop.connection/1", "shop.costs/1", "shop.funnel/1", "shop.orders/1", "stock.verdict/1"]
+accepts = []
+
+# pull <来源> 要的凭据（12.9）：只从环境变量来。本包自带连接程序，走主机的 OpenMax 连接器，店铺的令牌在它那边，本包看不到，
+# 所以没有必填的环境变量（host.json connections 里的都可选）。
+[pull.shop]
+env = []
+
+[pull.funnel]
+env = []
+
+[pull.connection]
+env = []
+
+# 本包的 GitHub 发布地址。这份文件随包发到客户主机，不写内网地址。
+[feedback]
+repo = "https://github.com/zylos-ug/cap-shopify"
+
+# 引擎固定会发的文件（host.json、SKILL.md 等）之外，还要发哪些。引擎 v0.11.0 起没有这一段就不给打包。
+[release]
+ship = ["bin/openmax-shopify", "params/", "shopify_data/"]
+
+# 发版：vX.Y.Z 标签的流水线把这一版发到 GitHub 的 zylos-ug/cap-shopify（引擎的 engines/release；protocol#91）。
+# token_var 是组 CI 变量的名字，不是值。
+[publish]
+github = true
+org = "zylos-ug"
+token_var = "ZYLOS_UG_PUBLISH_TOKEN"

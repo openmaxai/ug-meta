@@ -1,0 +1,121 @@
+# social.post_comments/1
+{
+ "schema": "social.post_comments/1",
+ "read_on": "2026-11-24",
+ "posts": [
+  {
+   "post": {
+    "platform": "instagram",
+    "id": "DEMOreel01",
+    "url": "https://social.demo.test/reel/DEMOreel01",
+    "posted_at": "2026-10-20",
+    "handle": "demo_brand_a"
+   },
+   "total": 1884,
+   "fetched": 4,
+   "not_given": [],
+   "coverage": 0.0021,
+   "order": "top",
+   "span": {
+    "first": "2026-11-19",
+    "last": "2026-11-22"
+   },
+   "source": "dataset",
+   "comments": [
+    {
+     "n": 1,
+     "text": "quanto custa esse modelo?",
+     "likes": 12,
+     "posted_at": "2026-11-20",
+     "replies": 1,
+     "is_reply": false,
+     "person": "p1",
+     "tags": 0,
+     "author_is_post_owner": false
+    },
+    {
+     "n": 2,
+     "text": "aconteceu comigo, minha filha quase caiu",
+     "likes": 30,
+     "posted_at": "2026-11-19",
+     "replies": 0,
+     "is_reply": false,
+     "person": "p2",
+     "tags": 0,
+     "author_is_post_owner": false
+    },
+    {
+     "n": 3,
+     "text": "tem link?",
+     "likes": 3,
+     "posted_at": "2026-11-21",
+     "replies": 0,
+     "is_reply": true,
+     "person": "p3",
+     "tags": 0,
+     "author_is_post_owner": false
+    },
+    {
+     "n": 4,
+     "text": "@amiga olha isso",
+     "likes": 1,
+     "posted_at": "2026-11-22",
+     "replies": 0,
+     "is_reply": false,
+     "person": "p4",
+     "tags": 1,
+     "author_is_post_owner": false
+    }
+   ]
+  },
+  {
+   "post": {
+    "platform": "facebook",
+    "id": "DEMO-OWN-POST-001",
+    "url": "https://social.demo.test/post/DEMO-OWN-POST-001",
+    "posted_at": "2026-11-18",
+    "handle": "demo_client_shop"
+   },
+   "total": 2,
+   "fetched": 2,
+   "not_given": [
+    "likes"
+   ],
+   "coverage": 1.0,
+   "order": "newest",
+   "span": {
+    "first": "2026-11-23",
+    "last": "2026-11-23"
+   },
+   "source": "dataset",
+   "comments": [
+    {
+     "n": 1,
+     "text": "Entregam em quantos dias?",
+     "likes": null,
+     "posted_at": "2026-11-23T10:00:00Z",
+     "replies": 1,
+     "is_reply": false,
+     "person": "p1",
+     "tags": 0,
+     "author_is_post_owner": false,
+     "comment_ref": "demo-c-01",
+     "author_ref": "demo-person-01"
+    },
+    {
+     "n": 2,
+     "text": "Em 3 a 5 dias úteis.",
+     "likes": null,
+     "posted_at": "2026-11-23T11:00:00Z",
+     "replies": 0,
+     "is_reply": true,
+     "person": "p2",
+     "tags": 0,
+     "author_is_post_owner": true,
+     "comment_ref": "demo-c-02",
+     "reply_to": "demo-c-01"
+    }
+   ]
+  }
+ ]
+}

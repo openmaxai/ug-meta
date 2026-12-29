@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.5.25 (ug/roles/organic/seo#36): role to role. Names and first fields only: the two repos settle the fields together when the code is written. v0.5.63: ai_disclosure_on added and required, edited in place, draft with no code writing or reading it. v0.6.9: a change names its page, and a page that is live is changed with `kind: change`, never made again. v0.8.9: the website role takes the tasks in instead of seo, and seo hands them in too; `approved_sha256`, `redirect_to` and the kinds `remove` and `redirect` added, the copy's keys required only for `new` and `change`. Edited in place: draft, and what geo writes today still fits. v0.9.13: kind `batch` with `edits` added, many small changes of a store approved once as one table; edited in place, draft, every earlier document still fits.",
+  "$id": "site.page_task-1.schema.json",
+  "title": "site.page_task/1",
+  "description": "A page another role asks the website role to make, change, take down or redirect on the client's site, with the copy for it, or one table of changes to a store's pages. Without the approved version it asks for a preview only.",
+  "x-contract": "site.page_task/1",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "geo",
+    "seo"
+  ],
+  "x-consumers": [
+    "website"
+  ],
+  "x-rules": [
+    "Only the website role writes the site; this file publishes nothing by itself. The client approves once, on the asking role's side: the website role does not ask the client again.",
+    "Without `approved_sha256` the task asks for a preview: the website role answers `preview` and publishes nothing. After the approval the asking role hands the same `task` in again with a later `produced_at`, everything else unchanged and `approved_sha256` set to the `version_sha256` of that answer. A hand-in whose content no longer makes that version is returned.",
+    "`ai_disclosure_on` true: the page is published with the declaration; false: the client turned it off. The publisher does not decide it.",
+    "The answer is site.page_result/1.",
+    "`batch` hands in a site.edits/1 the asking role wrote, named in `edits` by its plan id and the sha256 of the file; the task carries no page and no copy. The version of a batch is that file: `version_sha256` of its preview and `approved_sha256` are both `edits.sha256`, so the client approves the whole table once. A batch the role has already had approved is handed in with `approved_sha256` from the start. The website role writes no line that is not in it.",
+    "One task per file, so the newest file is not the whole queue: a reader reads every file of the contract and keeps one record per `task`, the one with the latest `produced_at`.",
+    "A task may be handed in again under the same `task` with a later `produced_at`, after `returned`, after `partial`, and also after `live` (a page to change again), and after `preview` with the approval; answers decided at or before that moment belong to the earlier hand-in and no longer count, a `live` included.",
+    "After `live` the task is handed in again as `kind: change` with `page` set to the `url` of that answer, never as `new`, which would put a second copy of the page on the client's site.",
+    "A different `task` is a different task: nothing links it to an older one, and the older one stays with the website role until it answers it. To have the same job done again, hand it in again under the same `task`."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "task",
+    "kind"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "task": {
+      "description": "The task's id.",
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "description": "new: a new page; change: new copy on a page that is live; remove: take the page down; redirect: the page's address leads to `redirect_to` from now on; batch: the table of changes in `edits`.",
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "new",
+        "change",
+        "remove",
+        "redirect",
+        "batch"
+      ]
+    },
+    "page": {
+      "description": "The page to change, take down or redirect; present for `change`, `remove` and `redirect`.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^https?://"
+    },
+    "title": {
+      "description": "The page's title; present for `new` and `change`.",
+      "type": "string",
+      "minLength": 1
+    },
+    "body": {
+      "description": "The copy; present for `new` and `change`.",
+      "type": "string",
+      "minLength": 1
+    },
+    "language": {
+      "description": "The copy's language, BCP 47; present for `new` and `change`.",
+      "type": "string",
+      "minLength": 2
+    },
+    "questions": {
+      "description": "The question ids of questions.set/1 it answers.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "ai_disclosure_on": {
+      "description": "Whether the page is declared as made by AI when it is published: the client's switch as the asking role holds it (on by default). Present for `new` and `change`.",
+      "type": "boolean"
+    },
+    "redirect_to": {
+      "description": "Where a redirected page leads; present for `redirect`.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^https?://"
+    },
+    "approved_sha256": {
+      "description": "The version the client approved: `version_sha256` of the site.page_result/1 that gave its preview. Absent: not approved yet, a preview is asked for.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "edits": {
+      "description": "The site.edits/1 to carry out; present for `batch`.",
+      "type": "object",
+      "required": [
+        "plan_id",
+        "sha256"
+      ],
+      "properties": {
+        "plan_id": {
+          "description": "Its `plan_id`.",
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "description": "The sha256 of the whole file.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "new",
+              "change"
+            ],
+            "description": "The kind of task."
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "title",
+          "body",
+          "language",
+          "ai_disclosure_on"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "change",
+              "remove",
+              "redirect"
+            ],
+            "description": "The kind of task."
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "page"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "redirect"
+            ],
+            "description": "The kind of task."
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "redirect_to"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "batch",
+            "description": "The kind of task."
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "edits"
+        ]
+      }
+    }
+  ]
+}

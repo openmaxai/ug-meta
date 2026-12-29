@@ -1,0 +1,409 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Base version from skill-pack-playbook@a7e14606:contracts/offering-1.schema.json, byte-identical to the copy vendored in asset's, competitor-research's and shopify's scripts/kit/contracts.d/ (kit 0.152.x), whose reader is the kit's kit/offering.py. Peer brand names are not here (competitor-research publishes per-peer category codes in competitors.list/1); claims became proofs (product facts only; messaging stays in messages/1); buyers are references to messages/1 segment ids; one or more category codes per line; a person confirms at the line level, a pack may derive codes and terms. The reader and the matching rule are kit/offering.py. Changes: none to the fields; pack names mapped to the new short names; producer asset -> kb (v0.5.0: the knowledge-base half of the old asset pack, offering_* with it, became the kb capability; the evidence lines below are that old pack's files, which kb takes over); the status raised from draft to agreed on the evidence in x-evidence (asset writes it through the kit reader's own check, competitor-research and shopify read it through kit/offering.py, seo through its own check of the same keys). geo and website stay planned: no code of theirs reads it yet. v0.5.53: asset:planned is a consumer: handoff.coverage/1 stays asset's computation and reads this contract (ug/capabilities/asset#4); the :planned goes when a process marks the kb -> asset hand-over.",
+  "$id": "offering-1.schema.json",
+  "title": "offering/1",
+  "description": "What the client sells, in one shared form: the lines of its offering, each with category codes from public taxonomies, the words buyers and the trade use, what it may be proved to be, and what the client does not sell. kb writes it from the client's knowledge base, a person confirms each line; seo, geo, website, competitive-analyst, competitor-research and shopify read it.",
+  "x-contract": "offering/1",
+  "x-label": "客户卖什么",
+  "x-status": "agreed",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "kb"
+  ],
+  "x-consumers": [
+    "asset",
+    "catalog",
+    "competitive-analyst",
+    "competitor-research:planned",
+    "creative-strategist",
+    "geo",
+    "outbound:planned",
+    "seo",
+    "shopify:planned",
+    "website"
+  ],
+  "x-evidence": [
+    "asset-skill-pack:scripts/export_offering.py:79-85 contracts.render then kit offering.parse (schema and the rules across fields) before contracts.write(offering, 1); scripts/_lib/offering_core.py:230 body builds producer, produced_at, source, lines[] {id, names, parent, category, category_label, status, confirmed, source, terms, applications, buyers, specs, proofs}, excluded",
+    "competitor-research:scripts/_lib/offering_map.py:28-32 kit_offering.parse; :102 kit_offering.match on lines[].category",
+    "seo-skill-pack:scripts/import_raw.py:676 intake.offering_problems; scripts/_lib/intake.py offering_rows reads producer, produced_at, lines[].id/names/parent/category/category_label/status/confirmed.by/at/terms[].text/lang/market/kind/derived, excluded",
+    "shopify-skill-pack:scripts/_lib/shop_offering.py:43,51 kit offering.parse (from --offering or the hub's exchange); :74-82 reads lines[] and matches their category codes for catalog/1 line_id",
+    "ug/roles/commercial/competitive-analyst:scripts/flow_2_know_client/handlers.py:40-48 reads the client's product lines out of offering/1"
+  ],
+  "x-vocabulary": {
+    "status": [
+      "live",
+      "roadmap",
+      "discontinued"
+    ],
+    "term_kind": [
+      "buyer",
+      "trade",
+      "abbreviation",
+      "own_brand_model"
+    ],
+    "proof_kind": [
+      "spec",
+      "certificate",
+      "standard"
+    ],
+    "system": [
+      "google_product_taxonomy",
+      "unspsc",
+      "hs",
+      "naics"
+    ]
+  },
+  "x-rules": [
+    "The client's knowledge base is the master and kb the only producer; the playbook defines the file. A pack that can derive lines or terms (shopify from shop collections, seo from its products fact, geo from products.tsv) hands them to kb's ask loop through onboard.reads/1; it never writes this file.",
+    "Confirmation is at the line level. A line with `confirmed` has been confirmed by a person, with its status and the excluded[] entries that carry their own `confirmed`; a line without it is a finding, not a fact (as truth/1), and a reader says so wherever it uses it.",
+    "A code or a term with derived true was computed by a pack: it carries `source`, is usable as a derived value and is never shown as confirmed, not even on a confirmed line, and it never carries a `confirmed` key of its own (as onboard.reads/1: never confirmed by being read). A value without derived came with the line's confirmation.",
+    "A line has at least one category code. The codes name the same thing in different taxonomies; there is no crosswalk between systems, so two lines match only on a code of one system (the matching rule is kit/offering.py).",
+    "Two lines, or a line and a peer's coded item, sell the same thing when they share a code in one system, or when one code is the parent of the other within one level (HS: 6 digits and the 4 above; UNSPSC: a class and its family; NAICS: one digit; google_product_taxonomy: by `path`, when both carry one). Names, brand names and terms never decide it.",
+    "line ids are unique, never changed and never reused; `parent` names another line of the document and the tree has no cycle; catalog/1's line_id and a messages/1 claim about a product cite the line id.",
+    "A proof states a product fact only (a spec, a certificate, a standard met), with its `evidence` (a file of the knowledge base or a URL) and `valid_until`; a reader does not use a proof after valid_until. What may be said to whom (pain, angle, a sayable line for a segment) stays in messages/1, which cites the line id and the proof id.",
+    "buyers[] holds segment ids of messages/1 (matrix.segments[].id), never a second list of segments with names of its own; an id the document of messages/1 does not have is a problem the reader reports when it is given that document.",
+    "excluded[] is what the client does not sell, with the words buyers use for it, so a reader never matches a peer or writes a page for it; an excluded entry is a business fact only the client knows and is confirmed like a line.",
+    "No peer brand name is in this document: which other makers sell the same category is market intel, kept in competitors.list/1 by competitor-research; terms of kind own_brand_model are the client's own brands and models only.",
+    "An absent optional key means unknown, never null and never an empty string; a discontinued line stays in the document so a reader can tell it from a line that was never listed."
+  ],
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "lang": {
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]+)*$"
+    },
+    "code": {
+      "type": "object",
+      "required": [
+        "system",
+        "code"
+      ],
+      "properties": {
+        "system": {
+          "description": "The public taxonomy the code is from, one of the four words (an id of Google's product taxonomy, a UNSPSC code, an HS code, a NAICS code).",
+          "type": "string",
+          "enum": [
+            "google_product_taxonomy",
+            "unspsc",
+            "hs",
+            "naics"
+          ]
+        },
+        "code": {
+          "description": "The code as the taxonomy writes it, digits only or with the dots and spaces its own notation uses (for example 8481.80); a reader compares the digits.",
+          "type": "string",
+          "pattern": "^[0-9][0-9. ]*$"
+        },
+        "path": {
+          "description": "For google_product_taxonomy only, where the id carries no tree: the category's path as the taxonomy writes it, levels joined by ' > ', which a reader uses to tell a parent from a child.",
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "description": "Where the code came from (a file of the knowledge base, a page, the taxonomy's own table); present whenever derived is true.",
+          "type": "string",
+          "minLength": 1
+        },
+        "derived": {
+          "description": "True when a pack computed the code and no person has confirmed it; absent means it came with the confirmed line.",
+          "type": "boolean"
+        }
+      }
+    },
+    "term": {
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "description": "The word or phrase as it is written.",
+          "type": "string",
+          "minLength": 1
+        },
+        "lang": {
+          "description": "The language of the text (ISO 639 code, optionally with a region or script).",
+          "$ref": "#/$defs/lang"
+        },
+        "market": {
+          "description": "The hub's market word where the term is used, when it differs by market; absent when it holds in every market.",
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "description": "What sort of word it is, one of x-vocabulary.term_kind; a word outside the list is kept.",
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "description": "Where the term came from; present whenever derived is true.",
+          "type": "string",
+          "minLength": 1
+        },
+        "derived": {
+          "description": "True when a pack computed the term and no person has confirmed it; absent means it came with the confirmed line.",
+          "type": "boolean"
+        }
+      }
+    },
+    "confirmed": {
+      "type": "object",
+      "required": [
+        "by",
+        "at"
+      ],
+      "properties": {
+        "by": {
+          "description": "The person who confirmed, as the agent's card names them (a role or a handle, never an address).",
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "description": "When they confirmed: ISO 8601 with its zone.",
+          "$ref": "#/$defs/time"
+        },
+        "via": {
+          "description": "How the answer came (the card, a chat, a reviewed file), in the producer's words.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "lines"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document (its CLI word; kb).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written: ISO 8601 with its zone.",
+      "$ref": "#/$defs/time"
+    },
+    "source": {
+      "description": "Where the master is: the knowledge base's products shelf the document was exported from, as a path inside it, never a client's name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "lines": {
+      "description": "The lines of the offering, one per kind of thing the client sells; empty when nothing is known yet.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "names",
+          "category",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "description": "The line's stable id (lower-case words joined by hyphens, never changed, never reused): what catalog/1's line_id and a messages/1 claim cite.",
+            "$ref": "#/$defs/slug"
+          },
+          "names": {
+            "description": "What the line is called, one entry per language.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "lang",
+                "text"
+              ],
+              "properties": {
+                "lang": {
+                  "description": "The language of the name (ISO 639 code, optionally with a region or script).",
+                  "$ref": "#/$defs/lang"
+                },
+                "text": {
+                  "description": "The name in that language, as the client writes it.",
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "parent": {
+            "description": "The id of the line this one is a part of; absent for a top-level line.",
+            "$ref": "#/$defs/slug"
+          },
+          "category": {
+            "description": "The line's codes in public taxonomies, one or more, each in its own system.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/code"
+            }
+          },
+          "category_label": {
+            "description": "The client's own word for the line's category, kept beside the codes.",
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "description": "Whether the line is sold now, one of x-vocabulary.status (live, roadmap, discontinued).",
+            "type": "string",
+            "enum": [
+              "live",
+              "roadmap",
+              "discontinued"
+            ]
+          },
+          "confirmed": {
+            "description": "Present when a person confirmed that the line exists, its status and its codes; absent means the line is a finding.",
+            "$ref": "#/$defs/confirmed"
+          },
+          "source": {
+            "description": "What the line was written from (a folder of the knowledge base, a shop collection, a file), in the producer's words.",
+            "type": "string",
+            "minLength": 1
+          },
+          "terms": {
+            "description": "The words buyers and the trade use for the line: buyer words, synonyms, abbreviations and the client's own brand and model names; empty or absent when none are known.",
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/term"
+            }
+          },
+          "applications": {
+            "description": "What the line is used for, each in a short phrase in the client's words.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "buyers": {
+            "description": "The segments the line is sold to, as ids of the segments messages/1 keeps.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "specs": {
+            "description": "The line's specifications that hold for every product of it.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "value"
+              ],
+              "properties": {
+                "name": {
+                  "description": "What the spec is, in the client's words.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "value": {
+                  "description": "The value, a number or the text as written.",
+                  "type": [
+                    "string",
+                    "number"
+                  ]
+                },
+                "unit": {
+                  "description": "The unit of a number, as written; absent when the value has none.",
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "proofs": {
+            "description": "The product facts that can be shown to be true, each with its evidence and the day it stops being usable.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "statement",
+                "evidence",
+                "valid_until"
+              ],
+              "properties": {
+                "id": {
+                  "description": "The proof's id, unique inside the line, which a messages/1 claim cites with the line id.",
+                  "$ref": "#/$defs/slug"
+                },
+                "kind": {
+                  "description": "What sort of proof it is, one of x-vocabulary.proof_kind; a word outside the list is kept.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "statement": {
+                  "description": "The product fact in one sentence, as it may be said.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "evidence": {
+                  "description": "Where the proof is: a file of the knowledge base or a URL.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "valid_until": {
+                  "description": "The last day the proof may be used, YYYY-MM-DD (a certificate's expiry, a test report's review day).",
+                  "$ref": "#/$defs/date"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "excluded": {
+      "description": "What the client does not sell, with the words buyers use for it; empty or absent when nothing is excluded.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "description": "What is not sold, in the client's words.",
+            "type": "string",
+            "minLength": 1
+          },
+          "terms": {
+            "description": "The words buyers use for it, so a reader does not mistake a search for it as a search for the client's lines.",
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/term"
+            }
+          },
+          "reason": {
+            "description": "Why it is not sold, in one sentence, when the client says.",
+            "type": "string",
+            "minLength": 1
+          },
+          "confirmed": {
+            "description": "Present when a person confirmed the exclusion; absent means it is a finding.",
+            "$ref": "#/$defs/confirmed"
+          }
+        }
+      }
+    }
+  }
+}

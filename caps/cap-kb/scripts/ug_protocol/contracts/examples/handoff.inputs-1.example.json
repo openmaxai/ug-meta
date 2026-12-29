@@ -1,0 +1,49 @@
+# handoff.inputs/1
+{
+ "client": {
+  "brand_tone": {
+   "asked_on": "2026-11-28",
+   "pending": false,
+   "status": "confirmed",
+   "values": [
+    {"evidence": "answered in the client's group on 2026-11-29", "source": "client", "value": "calm, practical, no hype"}
+   ]
+  },
+  "never_words": {
+   "asked_on": "2026-11-28",
+   "pending": true,
+   "status": "client_says_none",
+   "values": []
+  }
+ },
+ "contract": "handoff.inputs/1",
+ "items": [
+  {
+   "inputs": {
+    "selling_point": {
+     "asked_on": "2026-11-28",
+     "pending": false,
+     "status": "agent_assumed",
+     "values": [
+      {"evidence": "the shop's product page of demo-lamp", "source": "shop", "value": "dims from bright work light to a soft glow"},
+      {"evidence": "demo review digest, 2026-11", "source": "reviews", "value": "no flicker on camera"}
+     ]
+    },
+    "target_scene": {
+     "asked_on": null,
+     "pending": false,
+     "status": "missing",
+     "values": []
+    }
+   },
+   "item_id": "demo-lamp",
+   "name": "DEMO Desk Lamp"
+  }
+ ],
+ "rows": [
+  {"asked_on": "2026-11-28", "evidence": "answered in the client's group on 2026-11-29", "input": "brand_tone", "item_id": null, "pending": false, "source": "client", "status": "confirmed", "value": "calm, practical, no hype"},
+  {"asked_on": "2026-11-28", "evidence": null, "input": "never_words", "item_id": null, "pending": true, "source": "client", "status": "client_says_none", "value": null},
+  {"asked_on": "2026-11-28", "evidence": "the shop's product page of demo-lamp", "input": "selling_point", "item_id": "demo-lamp", "pending": false, "source": "shop", "status": "agent_assumed", "value": "dims from bright work light to a soft glow"},
+  {"asked_on": "2026-11-28", "evidence": "demo review digest, 2026-11", "input": "selling_point", "item_id": "demo-lamp", "pending": false, "source": "reviews", "status": "agent_assumed", "value": "no flicker on camera"}
+ ]
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "adcopy.market_words-1.schema.json",
+  "title": "adcopy.market_words/1",
+  "description": "The words a market is named by, and the market id a banned-term row names.",
+  "type": "object",
+  "required": ["words"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"description": "This schema.", "type": "string"},
+    "words": {
+      "description": "One row per word.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["word", "market"],
+        "additionalProperties": false,
+        "properties": {
+          "word": {"description": "A name of the market as people write it.", "type": "string", "minLength": 1},
+          "market": {"description": "The market id: a country code in lower case.", "type": "string", "pattern": "^[a-z]{2}$"}
+        }
+      }
+    }
+  }
+}

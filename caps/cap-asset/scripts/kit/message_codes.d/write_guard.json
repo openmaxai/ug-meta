@@ -1,0 +1,60 @@
+{
+  "$schema": "../message_codes-1.schema.json",
+  "codes": {
+    "write_killed": {
+      "params": ["var"],
+      "meaning_en": "Kill switch: {var} is set — no call to the external API goes out while it is",
+      "meaning_zh": "紧急停止：已设置 {var}——在它被取消之前，不会向外部接口发出任何调用"
+    },
+    "write_stop_file": {
+      "params": ["path"],
+      "meaning_en": "Kill switch: {path} exists — remove it to allow calls again",
+      "meaning_zh": "紧急停止：{path} 存在——删除它之后才会再次允许调用"
+    },
+    "write_stop_unchecked": {
+      "params": ["var", "file"],
+      "meaning_en": "Writes refused: {var} is not an absolute path, so the {file} kill-switch file cannot be checked",
+      "meaning_zh": "拒绝写入：{var} 不是绝对路径，因此无法检查紧急停止文件 {file}"
+    },
+    "write_off": {
+      "params": ["var"],
+      "meaning_en": "Writes are off: only {var}=1 enables them (credentials alone never do)",
+      "meaning_zh": "写入已关闭：只有 {var}=1 才会开启（仅有凭据不会开启）"
+    },
+    "write_not_allowed": {
+      "params": ["method", "path"],
+      "meaning_en": "{method} {path} is not on the write allowlist",
+      "meaning_zh": "{method} {path} 不在允许写入的清单上"
+    },
+    "write_bad_body": {
+      "params": ["method", "path", "expected"],
+      "meaning_en": "{method} {path}: the body must be exactly {expected}",
+      "meaning_zh": "{method} {path}：请求体必须恰好是 {expected}"
+    },
+    "write_fields_not_allowed": {
+      "params": ["method", "path", "fields", "allowed"],
+      "meaning_en": "{method} {path}: fields {fields} are not an allowed set; allowed: {allowed}",
+      "meaning_zh": "{method} {path}：字段 {fields} 不是允许的组合；允许的是：{allowed}"
+    },
+    "write_fixed_mismatch": {
+      "params": ["method", "path", "expected"],
+      "meaning_en": "{method} {path}: the fixed values must be {expected}",
+      "meaning_zh": "{method} {path}：固定字段的值必须是 {expected}"
+    },
+    "write_not_own": {
+      "params": ["method", "path", "id"],
+      "meaning_en": "{method} {path}: {id} is not an entity the skill pack created — only those may be changed this way",
+      "meaning_zh": "{method} {path}：{id} 不是本系统创建的对象——只有本系统创建的才能这样修改"
+    },
+    "write_value_refused": {
+      "params": ["method", "path", "field"],
+      "meaning_en": "{method} {path}: the value of {field} is not allowed",
+      "meaning_zh": "{method} {path}：{field} 的值不被允许"
+    },
+    "write_failed": {
+      "params": ["method", "path", "detail"],
+      "meaning_en": "{method} {path} did not complete ({detail}); it is recorded as failed and never sent again",
+      "meaning_zh": "{method} {path} 没有完成（{detail}）；已记为失败，不会重发"
+    }
+  }
+}

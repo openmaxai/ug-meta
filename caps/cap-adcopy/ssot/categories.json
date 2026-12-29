@@ -1,0 +1,58 @@
+{
+ "$schema": "../schemas/adcopy.categories-1.schema.json",
+ "categories": [
+  {
+   "id": "otc_drug",
+   "label_zh": "非处方药",
+   "label_en": "OTC drug",
+   "law_ref": "广告法 第16条; 药品、医疗器械、保健食品、特殊医学用途配方食品广告审查管理暂行办法"
+  },
+  {
+   "id": "health_food",
+   "label_zh": "保健食品",
+   "label_en": "health food",
+   "law_ref": "广告法 第18条; 暂行办法"
+  },
+  {
+   "id": "medical_device",
+   "label_zh": "医疗器械",
+   "label_en": "medical device",
+   "law_ref": "广告法 第16条; 暂行办法"
+  },
+  {
+   "id": "cosmetics",
+   "label_zh": "化妆品",
+   "label_en": "cosmetics",
+   "law_ref": "化妆品监督管理条例 第43条"
+  },
+  {
+   "id": "food",
+   "label_zh": "普通食品",
+   "label_en": "ordinary food",
+   "law_ref": "广告法 第17条; 食品安全法 第73条"
+  },
+  {
+   "id": "general",
+   "label_zh": "通用",
+   "label_en": "general",
+   "law_ref": "广告法"
+  },
+  {
+   "id": "home_goods",
+   "label_zh": "家居用品",
+   "label_en": "home goods"
+  },
+  {
+   "id": "mobility_aid",
+   "label_zh": "助行设备",
+   "label_en": "mobility aid",
+   "law_ref": "CAP Code 12; Medical Devices Regulations 2002 (SI 2002/618); MDR (EU) 2017/745 Art. 7"
+  },
+  {
+   "id": "industrial_equipment",
+   "label_zh": "机器人 / 工业设备",
+   "label_en": "robots and industrial equipment",
+   "law_ref": "CAP Code 3; UWG § 5; Directive 2006/114/EC; D.Lgs. 145/2007"
+  }
+ ]
+}

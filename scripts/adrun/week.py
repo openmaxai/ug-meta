@@ -8,7 +8,7 @@ from . import Refusal, money
 KEY = "在本包的文件夹里跑 python3 scripts/host.py connections set UG_MCP_KEY_META --stdin"
 PACK = Path(__file__).resolve().parents[2]
 EVEN, NAMES = [1.0] * 7, "一二三四五六日"
-WHY = {"TOO_FEW_WEEKS": "账户在这个国家还没有一个每天都花了钱的整周，先每天一样多", "NO_RETURN": "过去几周看不出哪天更好，每天一样多", "NOT_SETTLED": "过去几周看不出哪天更好，每天一样多"}
+WHY = {"TOO_FEW_WEEKS": "账户在这个国家还没有一个每天都花了钱的整周，先每天一样多", "NO_RETURN": "过去几周看不出哪天更好，每天一样多", "TOO_FEW_ORDERS": "过去几周的单数太少，看不出哪天更好，先每天一样多", "NOT_SETTLED": "过去几周看不出哪天更好，每天一样多"}
 
 
 def begin(day):
@@ -24,7 +24,7 @@ def core(tool, args):
         return door.call(tool, args) if tool else None
     except call.CoreError as e:
         key = e.code == "config" or e.detail in ("HTTP_401", "HTTP_403")
-        raise Refusal("core_key" if key else "core_failed", f"算预算的服务{'没有钥匙，或者不认这把钥匙' if key else '没有答上来'}（{e.code}{f'，{e.detail}' if e.detail else ''}）", KEY if key else "openmax-meta doctor --live") from None
+        raise Refusal("core_key" if key else "core_failed", f"算预算、判好坏的服务{'没有钥匙，或者不认这把钥匙' if key else '没有答上来'}（{e.code}{f'，{e.detail}' if e.detail else ''}）", KEY if key else "openmax-meta doctor --live") from None
 
 
 def cash(n, cur):
@@ -32,15 +32,15 @@ def cash(n, cur):
     return {"amount": float(money.plain(n, cur)), "currency": cur}
 
 
-def weigh(days, start, monthly, cur):
-    """(seven weights, Monday first, 1 being an even day; why) for the week that begins on `start`, from one country's `days`."""
+def weigh(days, start, monthly, cur, sales=()):
+    """(seven weights, Monday first, 1 being an even day; why) for the week that begins on `start`, from one country's `days`; the days in `sales` are left out."""
     got = core("meta_plan_week_budget", {
-        "asOfDate": start.isoformat(), "monthBudget": cash(monthly, cur), "spentThisMonth": cash(0, cur), "saleDates": [],
+        "asOfDate": start.isoformat(), "monthBudget": cash(monthly, cur), "spentThisMonth": cash(0, cur), "saleDates": list(sales),
         "days": [{"date": d, "spend": cash(r["spend"], cur), "purchaseValue": cash(r["sales"], cur), "purchases": r["orders"]} for d, r in sorted(days.items())]})
     code = got["reasons"][0]["code"]
     if code == "BY_RESULTS" and len(set(got["weights"])) == 1:
         code = "NO_RETURN"
-    return got["weights"], WHY.get(code) or f"按账户在这个国家过去 {got['weeksRead']} 周里每个星期几卖的钱减广告花的钱定的"
+    return got["weights"], WHY.get(code) or f"按账户在这个国家过去 {got['weeksRead']} 周里每个星期几花 1 元带回多少定的"
 
 
 def spread(rec, day, monthly, least, cur):

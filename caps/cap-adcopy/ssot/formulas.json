@@ -1,0 +1,339 @@
+{
+ "$schema": "../schemas/adcopy.formulas-1.schema.json",
+ "description": "The angles an ad text may be written from, in three groups, and what each needs before it can be written. The same for every category; what a category adds is in category_profiles.json. Read by scripts/adcopy_lib/formulas.py.",
+ "groups": [
+  {
+   "id": "item",
+   "label_zh": "说商品本身"
+  },
+  {
+   "id": "need",
+   "label_zh": "说为什么需要"
+  },
+  {
+   "id": "trust",
+   "label_zh": "说为什么信、为什么现在"
+  }
+ ],
+ "formulas": [
+  {
+   "id": "selling_point",
+   "label_zh": "卖点",
+   "group": "item",
+   "formerly": [
+    {
+     "id": "fabric",
+     "keys": {
+      "material": "what",
+      "feel": "quality"
+     }
+    }
+   ],
+   "default": true,
+   "says_zh": "商品本身是什么做的、什么规格、怎么做的。",
+   "needs": [
+    {
+     "key": "what",
+     "means_zh": "材质、成分、规格或做法是什么",
+     "from": [
+      "shop",
+      "client"
+     ],
+     "kind": "text"
+    },
+    {
+     "key": "quality",
+     "means_zh": "它具体怎样：数值、含量、手感或工艺",
+     "from": [
+      "shop",
+      "client"
+     ],
+     "kind": "text"
+    }
+   ],
+   "body_zh": "第一句写是什么，第二句写它具体怎样。",
+   "headline_zh": "卖点做主语，一个词组。",
+   "never_zh": "店里没写、客户没说的材质、成分、数值和工艺。",
+   "example": {
+    "body": "Buttery-soft stretch fabric that moves with you.",
+    "headline": "Soft Like a Second Skin"
+   }
+  },
+  {
+   "id": "function",
+   "label_zh": "好处",
+   "group": "item",
+   "default": true,
+   "says_zh": "用的人得到什么好处。",
+   "needs": [
+    {
+     "key": "function",
+     "means_zh": "有什么功能或构造",
+     "from": [
+      "shop",
+      "client"
+     ],
+     "kind": "text"
+    },
+    {
+     "key": "benefit",
+     "means_zh": "这个功能带来什么",
+     "from": [
+      "shop",
+      "client"
+     ],
+     "kind": "text"
+    }
+   ],
+   "body_zh": "先写功能，再写好处。",
+   "headline_zh": "好处加功能，各一个词组。",
+   "never_zh": "没有依据的效果；治疗、矫正、改变身体一类说法。",
+   "example": {
+    "body": "Built-in padding, so there is no extra layer to wear.",
+    "headline": "Padding, Built In"
+   }
+  },
+  {
+   "id": "detail",
+   "label_zh": "细节",
+   "group": "item",
+   "default": true,
+   "says_zh": "一眼能看出来的设计或配置。",
+   "needs": [
+    {
+     "key": "detail",
+     "means_zh": "看得见的细节",
+     "from": [
+      "shop",
+      "photo",
+      "client"
+     ],
+     "kind": "text"
+    }
+   ],
+   "body_zh": "第一句点出细节，第二句写它怎么用或怎么搭。",
+   "headline_zh": "直接写一到两个细节。",
+   "never_zh": "图上看不见、店里也没写的细节。",
+   "example": {
+    "body": "A halter neck and an open back, in one clean line.",
+    "headline": "Halter Neck, Open Back"
+   }
+  },
+  {
+   "id": "occasion",
+   "label_zh": "场景",
+   "group": "need",
+   "default": true,
+   "says_zh": "什么时候、在哪里用。",
+   "needs": [
+    {
+     "key": "scene",
+     "means_zh": "一个具体场景",
+     "from": [
+      "shop",
+      "photo",
+      "client"
+     ],
+     "kind": "text"
+    },
+    {
+     "key": "reason",
+     "means_zh": "为什么适合：对应的商品事实",
+     "from": [
+      "shop",
+      "client"
+     ],
+     "kind": "text"
+    }
+   ],
+   "body_zh": "第一句写场景，第二句用商品事实说明为什么适合。",
+   "headline_zh": "场景做主语。",
+   "never_zh": "只有场景、没有商品事实；没有依据的「适合所有场合」。",
+   "example": {
+    "body": "From morning errands to dinner, in fabric that keeps its shape.",
+    "headline": "From Desk to Dinner"
+   }
+  },
+  {
+   "id": "problem",
+   "label_zh": "解决麻烦",
+   "group": "need",
+   "default": true,
+   "says_zh": "平时的一个麻烦，它怎么解决。",
+   "needs": [
+    {
+     "key": "problem",
+     "means_zh": "一个具体的麻烦",
+     "from": [
+      "shop",
+      "client"
+     ],
+     "kind": "text"
+    },
+    {
+     "key": "answer",
+     "means_zh": "解决它的商品事实",
+     "from": [
+      "shop",
+      "client"
+     ],
+     "kind": "text"
+    }
+   ],
+   "body_zh": "第一句写没有了这个麻烦，第二句写靠什么做到。陈述句，不用问句开头。",
+   "headline_zh": "写解决之后的样子。",
+   "never_zh": "指着顾客说身体、健康、年龄或经济状况；夸大麻烦。",
+   "example": {
+    "body": "No bra straps to hide. The padding is already inside.",
+    "headline": "The Bra-Free Top"
+   }
+  },
+  {
+   "id": "reassurance",
+   "label_zh": "打消顾虑",
+   "group": "trust",
+   "default": false,
+   "says_zh": "下单前最后一个担心，用事实回答。",
+   "needs": [
+    {
+     "key": "worry",
+     "means_zh": "顾客担心什么",
+     "from": [
+      "shop",
+      "client"
+     ],
+     "kind": "text"
+    },
+    {
+     "key": "answer",
+     "means_zh": "能回答它的事实（保养、尺寸、兼容、退换）",
+     "from": [
+      "shop",
+      "client"
+     ],
+     "kind": "text"
+    }
+   ],
+   "body_zh": "直接写答案，不复述担心。",
+   "headline_zh": "用答案做标题。",
+   "never_zh": "没有依据的保证；「绝对」「永不」。",
+   "example": {
+    "body": "Machine washable, and it keeps its shape.",
+    "headline": "Easy Care, Easy Wear"
+   }
+  },
+  {
+   "id": "renewal",
+   "label_zh": "新品",
+   "group": "trust",
+   "default": false,
+   "says_zh": "新出的，或者改好了哪里。",
+   "needs": [
+    {
+     "key": "change",
+     "means_zh": "新在哪里、改了什么",
+     "from": [
+      "shop",
+      "client"
+     ],
+     "kind": "text"
+    },
+    {
+     "key": "until",
+     "means_zh": "到哪天就不再算新（YYYY-MM-DD）",
+     "from": [
+      "client"
+     ],
+     "kind": "until"
+    }
+   ],
+   "body_zh": "第一句写改了什么，第二句写现在用起来怎样。",
+   "headline_zh": "写改动本身。",
+   "never_zh": "没改过的写成升级；到期后继续说新。",
+   "example": {
+    "body": "Remade with softer fabric and a closer fit.",
+    "headline": "Remade From Your Feedback"
+   }
+  },
+  {
+   "id": "offer",
+   "label_zh": "优惠",
+   "group": "trust",
+   "default": false,
+   "says_zh": "客户给的优惠、包邮或退换。",
+   "needs": [
+    {
+     "key": "offer",
+     "means_zh": "优惠内容，照客户的原话",
+     "from": [
+      "client"
+     ],
+     "kind": "text"
+    },
+    {
+     "key": "terms",
+     "means_zh": "条件：哪个国家、满多少、哪些商品；没有条件就写没有",
+     "from": [
+      "client"
+     ],
+     "kind": "text"
+    },
+    {
+     "key": "until",
+     "means_zh": "截止日 YYYY-MM-DD，长期有效写 ongoing",
+     "from": [
+      "client"
+     ],
+     "kind": "until"
+    }
+   ],
+   "body_zh": "第一句写商品，第二句照原话写优惠和条件。",
+   "headline_zh": "照原话写优惠。",
+   "never_zh": "客户没给过的折扣、赠品、倒计时；过了截止日还在写。",
+   "example": {
+    "body": "Soft padded top for every day. Free local shipping on all orders.",
+    "headline": "Free Local Shipping"
+   }
+  },
+  {
+   "id": "review",
+   "label_zh": "真人评价",
+   "group": "trust",
+   "default": false,
+   "says_zh": "顾客或博主自己说的话。",
+   "needs": [
+    {
+     "key": "quote",
+     "means_zh": "评价原话，一个字不改",
+     "from": [
+      "client"
+     ],
+     "kind": "text"
+    },
+    {
+     "key": "speaker",
+     "means_zh": "说话的人：customer（买过的顾客）或 creator（合作博主）",
+     "from": [
+      "client"
+     ],
+     "kind": "speaker"
+    },
+    {
+     "key": "consent",
+     "means_zh": "对方同意用在广告里的依据：谁、哪天、在哪里同意的",
+     "from": [
+      "client"
+     ],
+     "kind": "text"
+    }
+   ],
+   "body_zh": "引号里放原话（可以截取，不能改字），后面写一句商品事实。",
+   "headline_zh": "引号里放一小段原话。",
+   "never_zh": "博主写成顾客；自己编的评价；把展示图说成评价。",
+   "example": {
+    "body": "“So soft I forgot I had it on.” Padded top with a halter neck.",
+    "headline": "“So Soft”"
+   }
+  }
+ ]
+}

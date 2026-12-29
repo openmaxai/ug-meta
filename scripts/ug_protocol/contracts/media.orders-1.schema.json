@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New for the paid placement of articles (processes 11 and 20 of the role geo), before the role's code; draft.",
+  "$id": "media.orders-1.schema.json",
+  "title": "media.orders/1",
+  "description": "The orders a placement site shows for this account: which articles are waiting, published (with the address), refused (with the reason) or paid back, and what is left on the account.",
+  "x-contract": "media.orders/1",
+  "x-label": "付费发稿订单",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "meijiehezi:planned"
+  ],
+  "x-consumers": [
+    "geo:planned"
+  ],
+  "x-rules": [
+    "`read_from` says how far back was read; `complete` is false when older orders in that span were not read, or one of the two catalogues was not. An order that is not here was not submitted only when `complete` is true and the read is later than the submission.",
+    "`placement_id` is the `plan_id` of the media.placement/1 it was submitted from, set when exactly one has this title and medium; otherwise it is absent and a person says which it is.",
+    "`status`: `waiting` not taken up yet, `publishing`, `withdrawing` a withdrawal was asked for and not decided, `published`, `refused` by the medium, `refunded`, `deleted` taken back before the medium took it up, `other` any the capability does not know. `status_text` is always the site's own word.",
+    "Only `refused`, `refunded` and `deleted` end an order with nothing published. Until one of them is read, the same article is not ordered elsewhere.",
+    "`url` is what the site gives: the role opens it and checks the page itself. `reason_cut` is true when only the beginning of the reason was read.",
+    "`balance` is absent when it was not read: never taken as 0.",
+    "The first line of the file is `# media.orders/1`."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "site",
+    "currency",
+    "read_at",
+    "read_from",
+    "complete",
+    "orders"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "produced_at": {
+      "description": "When the document was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "site": {
+      "description": "The placement site read, in the capability's words (`meijiehezi`).",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9_-]*$"
+    },
+    "currency": {
+      "description": "The currency of every price, ISO 4217.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Z]{3}$"
+    },
+    "read_at": {
+      "description": "When the list was read.",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "read_from": {
+      "description": "The first day of the span read.",
+      "type": "string",
+      "minLength": 1,
+      "format": "date"
+    },
+    "complete": {
+      "description": "Whether every order of the span was read.",
+      "type": "boolean"
+    },
+    "balance": {
+      "description": "What is left on the account, as the site shows it.",
+      "type": "number",
+      "minimum": 0
+    },
+    "orders": {
+      "description": "The orders, newest first.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "order_ref",
+          "media_kind",
+          "title",
+          "media_name",
+          "status",
+          "status_text"
+        ],
+        "properties": {
+          "order_ref": {
+            "description": "The site's order number.",
+            "type": "string",
+            "minLength": 1
+          },
+          "placement_id": {
+            "description": "The placement it belongs to.",
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "description": "The article's title on the order.",
+            "type": "string",
+            "minLength": 1
+          },
+          "media_kind": {
+            "description": "Which of the site's two catalogues the medium is in: `news` a news site, `account` an account on a content platform.",
+            "enum": [
+              "news",
+              "account"
+            ]
+          },
+          "media_name": {
+            "description": "The medium.",
+            "type": "string",
+            "minLength": 1
+          },
+          "price": {
+            "description": "What the order cost.",
+            "type": "number",
+            "minimum": 0
+          },
+          "status": {
+            "description": "Where the order stands.",
+            "enum": [
+              "waiting",
+              "publishing",
+              "withdrawing",
+              "published",
+              "refused",
+              "refunded",
+              "deleted",
+              "other"
+            ]
+          },
+          "status_text": {
+            "description": "The site's own word for it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "description": "The published page.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^https?://"
+          },
+          "reason": {
+            "description": "Why it was refused, in the site's words.",
+            "type": "string",
+            "minLength": 1
+          },
+          "reason_cut": {
+            "description": "Whether the reason is only its beginning.",
+            "type": "boolean"
+          },
+          "submitted_at": {
+            "description": "When it was submitted, as the site writes it (China time).",
+            "type": "string",
+            "minLength": 1
+          },
+          "due_at": {
+            "description": "When the site expects it to be published, as the site writes it (China time).",
+            "type": "string",
+            "minLength": 1
+          },
+          "published_at": {
+            "description": "When it was published, as the site writes it (China time).",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

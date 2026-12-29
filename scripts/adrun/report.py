@@ -7,8 +7,8 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from promotion import kept, tired
 from ug_meta_api import insights, listing
-from ug_meta_api.graph import MetaError, OutOfTime, Unknown
 from ug_meta_api.insights import month_start
 from ug_meta_api.results import document
 
@@ -28,6 +28,13 @@ def _campaigns(store):
     return {v["id"] for v in store.state["campaigns"].values()} | set(store.state["past"])
 
 
+def _had(store, name):
+    try:
+        return json.loads((store.root / name).read_text("utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
 def results(meta, store, settings, hub, now, out=None, write=True):
     """Read the last days and write the contract file. The rows, for the report."""
     today = now.astimezone(ZoneInfo(settings["zone"])).date()
@@ -35,20 +42,15 @@ def results(meta, store, settings, hub, now, out=None, write=True):
     if not campaigns:
         raise Refusal("no_campaigns", "这里还没有广告系列的记录，要等下一轮从 Meta 认回来", "openmax-meta round")
     rows = insights.ads(meta, campaigns, today - timedelta(days=WINDOW), today - timedelta(days=1))
-    path = store.root / "results-seen.json"
-    try:
-        seen = json.loads(path.read_text("utf-8"))
-    except (OSError, ValueError):
-        seen = {}
     told = [{**r, "code": store.state["codes"].get((ads.key(r["ad_name"]) or " ").split(" ")[-1])} for r in rows]
-    text, marks = document([r for r in told if r["code"]], settings["account"], seen, now, today)
+    text, marks = document([r for r in told if r["code"]], settings["account"], _had(store, "results-seen.json"), now, today)
     unknown = {r["ad_name"] for r in told if not r["code"] and not re.fullmatch("[A-Z]{2} catalog", r["ad_name"])}      # the catalog ad shows the shop's catalog, no creative of anybody
     to = out or hub / "exchange" / "ads.results" / "2" / "meta" / f"{now.astimezone().date().isoformat()}.tsv"
     if out:
         put(to, text)
     elif write and not to.exists():         # a file handed over is never changed
         put(to, text)
-        put(path, json.dumps(marks))
+        store.put("results-seen.json", json.dumps(marks))
     return rows, unknown, str(to)
 
 
@@ -68,29 +70,18 @@ def shelve(hub, html, now):
 
 def first_day(key, last):
     """Where a range that ends on `last` begins: "d7" counts days back, "month" and "m3" count months, the one of `last` included."""
-    if key[0] == "d":
-        return last - timedelta(days=int(key[1:]) - 1)
-    return month_start(last, 0 if key == "month" else int(key[1:]) - 1)
-
-
-def _past(meta, store, today, last, cur):
-    """The months before that of `last` (insights.months), kept in console-past.json so that Meta is asked for each once."""
-    try:
-        kept = json.loads((store.root / "console-past.json").read_text("utf-8"))
-    except (OSError, ValueError):
-        kept = {}
-    return insights.months(meta, kept, last, today, cur, SIZES[-1], lambda got: store.put("console-past.json", json.dumps(got, ensure_ascii=False)))
+    return last - timedelta(days=int(key[1:]) - 1) if key[0] == "d" else month_start(last, 0 if key == "month" else int(key[1:]) - 1)
 
 
 def keep(meta, store, settings, now, hub):
     """Read what the client's console shows of the past, and keep it: for each range what every ad of the account brought, the whole account by
-    country and day, and small pictures of the ads the page names. The near days are asked anew; older months once (`_past`)."""
+    country and day, and small pictures of the ads the page names. The near days are asked anew; older months once, into console-past.json."""
     today, cur = now.astimezone(ZoneInfo(settings["zone"])).date(), settings["currency"]
-    last, land = today - timedelta(days=1), {*store.state["past"], *(v["id"] for v in store.state["campaigns"].values())}
+    last, land = today - timedelta(days=1), _campaigns(store)
     known = {v["id"]: k for k, v in store.state["made"].items()}          # an ad set taken over keeps its name: only its number says whose
     read = {key: insights.by_ad(meta, first_day(key, last), last, cur) for key in READ}
     near = insights.history(meta, min(first_day("month", last), first_day("d28", last)), last, cur)
-    past, stopped = _past(meta, store, today, last, cur)
+    past, stopped = insights.months(meta, _had(store, "console-past.json"), last, today, cur, SIZES[-1], lambda got: store.put("console-past.json", json.dumps(got, ensure_ascii=False)))
     old = console(store) or {}
     if stopped and not past and set(old.get("ranges") or {}) - set(READ):          # the month just closed did not come: better yesterday's page
         return {**old, "stopped": stopped}                                          # with its long ranges than today's without them
@@ -105,11 +96,7 @@ def keep(meta, store, settings, now, hub):
     ranges = {key: [_line(store.state, r, r["campaign"] in land, known) for r in rows] for key, rows in read.items()}
     pictures, why = _pictures(meta, ranges, settings["countries"], old.get("pictures") or {})
     doc = {"day": last.isoformat(), "account": account, "ranges": ranges, "pictures": pictures, "no_pictures": why, "stopped": stopped,
-           "shop": _sold(shelf.orders(hub), last)}
-    try:
-        doc["standard"] = standard.read(meta, read["d28"], last, cur)
-    except (MetaError, Unknown, OutOfTime):          # the page says so, and has all its other numbers
-        doc["standard"] = None
+           "shop": _sold(shelf.orders(hub), last), "standard": kept(standard.read, meta, read["d28"], last, cur), "tired": kept(tired.read, meta, store.state, settings, today)}
     store.put("console-data.json", json.dumps(doc, ensure_ascii=False))
     return doc
 
@@ -213,11 +200,12 @@ def steady(state, now, zone):
 
 def message(data, asks, link, why, today):
     """The morning's one message to the client: where the console is, what only they can decide (short), and what could not be read.
-    `data` None: the numbers were not read, and the console stays as it was."""
+    `data` None: the numbers were not read, and the console stays as it was.
+    `asks` None: nothing was judged, so nobody can say there is nothing to decide."""
     head = "控制台已更新" if data else "控制台这次没有更新，还是上一次的"
     out = [f"{head}（{today:%m-%d}）：{link}" if link else f"{head}（{today:%m-%d}）。控制台的地址还没有设置，请装包的人设一下。"]
     if data and asks:
         out += ["", f"要您定的事（{len(asks)} 件，详情和回话的话在控制台第一栏）"] + say.lines((a["title"] for a in asks), 6)
-    elif data:
+    elif data and asks is not None:
         out += ["", "现在没有要您定的事。"]
     return "\n".join(out + (["", f"没读到的：{why}"] if why else []))

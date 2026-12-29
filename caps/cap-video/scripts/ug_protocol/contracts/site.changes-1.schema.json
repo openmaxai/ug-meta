@@ -1,0 +1,234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.8.9: the plan of `apply site` (protocol 12.9). The fields come from the capability's own schemas/site.changes-1.schema.json, with `producer` and `produced_at` as every exchanged document has them; that file gives way to this one. Writing is not open in the capability yet. v0.9.30 (#298): `layout` added, optional, the ready-made layout a page needs; edited in place, draft, every earlier document still fits.",
+  "$id": "site.changes-1.schema.json",
+  "title": "site.changes/1",
+  "description": "A change plan for the client's site: whole files, each from what it is now to what it shall be. One plan is one commit, one build and one deploy. Publishing, hiding, rewriting and taking back are all this.",
+  "x-contract": "site.changes/1",
+  "x-label": "网站改动单",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "website"
+  ],
+  "x-consumers": [
+    "website-astro"
+  ],
+  "x-rules": [
+    "Whole or not at all, because the plan is one commit: when one change is `stale` or cannot be written, none is, and the others are `skipped`. This is 12.9's stop at the first change not written, taken before the write.",
+    "`after` is the whole new text of a page file, null takes a file away (a picture too). `after_sha256` is a new picture: the file lies beside the plan, named by its sha256 and the extension of `file`, put there before the plan. So the sha256 the plan is approved by covers its pictures: another picture is another plan.",
+    "The reader checks every picture against its sha256 and refuses the whole plan when one is missing or differs. It takes png, jpg, jpeg, webp, avif and gif; not svg, which can carry a script.",
+    "A picture a new text names for the first time is on the site or in the plan, else the whole plan is refused.",
+    "`layout` puts up, or takes away again, the ready-made layout of the page's kind, in the same plan as the page: one sha256, previewed, approved, written and taken back together. It carries no code: the capability gives the whole object, the writer copies it unchanged and never writes one itself. A plan with no `layout` is what it was; `changes` still takes no code file.",
+    "`layout` add: the reader makes the files and the registry's new text itself, from the layout in its own pack, at paths it chooses itself, and refuses the whole plan when the plan has a path more, a path less or another path, when one differs from its sha256 here, when a file of that name is already on the site, or when the registry is not as `before` says.",
+    "`layout` remove is only in a plan that takes back an earlier one, and takes away only what that plan's `layout` add put on this site. The reader finds that plan in the site's own history and refuses the whole plan when there is none, when the files are not the same paths with the same sha256, when one was changed since, or when the registry is not as `before` says or no longer holds the part that plan added; it takes out only that part, which then gives `after`. It needs no layout of its pack for this, so a plan can be taken back after the pack was upgraded.",
+    "A layout another page of the site still uses stays: the reader refuses its remove, and the page is taken back in a plan with no `layout`.",
+    "A layout has no row of its own in the answer: the plan is written whole or not at all.",
+    "Every `id` and every `file` is once in the plan, the files of `layout` included. A `file` of `changes` stays inside the site's content folders (a picture: its picture folders); the capability refuses any other path.",
+    "The first line of the file is `# site.changes/1`; the sha256 an approval names is that of the whole file, this line included."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "plan_id",
+    "target",
+    "changes"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "produced_at": {
+      "description": "When the document was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "plan_id": {
+      "description": "The plan's id; it is written once.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"
+    },
+    "target": {
+      "description": "The external system: `site`; a reader refuses any other with `unknown_target`.",
+      "type": "string",
+      "minLength": 1
+    },
+    "changes": {
+      "description": "The files.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "description": "One file.",
+        "required": [
+          "id",
+          "file",
+          "before"
+        ],
+        "oneOf": [
+          {
+            "required": [
+              "after"
+            ]
+          },
+          {
+            "required": [
+              "after_sha256"
+            ]
+          }
+        ],
+        "if": {
+          "required": [
+            "after_sha256"
+          ]
+        },
+        "then": {
+          "properties": {
+            "file": {
+              "pattern": "\\.(png|jpg|jpeg|webp|avif|gif)$",
+              "description": "A picture."
+            }
+          }
+        },
+        "else": {
+          "if": {
+            "properties": {
+              "after": {
+                "type": "string",
+                "description": "A new text."
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "file": {
+                "pattern": "\\.mdx?$",
+                "description": "A page file."
+              }
+            }
+          }
+        },
+        "properties": {
+          "id": {
+            "description": "The change's id in the plan.",
+            "type": "string",
+            "minLength": 1
+          },
+          "file": {
+            "description": "Its path in the site's source: a .md or .mdx file, or a picture.",
+            "type": "string",
+            "minLength": 1
+          },
+          "before": {
+            "description": "The file's SHA-256 as it is now; null for a file that is not there.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "after": {
+            "description": "The whole new text; null takes the file away.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "after_sha256": {
+            "description": "The new picture's SHA-256.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    "layout": {
+      "description": "The ready-made layout the site lacks for this page's kind; absent when the site has one.",
+      "type": "object",
+      "required": [
+        "action",
+        "page_type",
+        "files"
+      ],
+      "properties": {
+        "action": {
+          "description": "add: put it up; remove: take it away again.",
+          "type": "string",
+          "enum": [
+            "add",
+            "remove"
+          ]
+        },
+        "page_type": {
+          "description": "The kind of page it is for, as site.status/1 names it. Certificates stand on the company page and have no layout of their own.",
+          "type": "string",
+          "enum": [
+            "application",
+            "case",
+            "company"
+          ]
+        },
+        "files": {
+          "description": "The layout's files, new on the site (add) or taken away (remove).",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "description": "One file.",
+            "required": [
+              "file",
+              "sha256"
+            ],
+            "properties": {
+              "file": {
+                "description": "Its path in the site's source.",
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\.astro$"
+              },
+              "sha256": {
+                "description": "The SHA-256 of the file as it is put on the site.",
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          }
+        },
+        "registry": {
+          "description": "The one file of the site that is changed: where it registers its kinds of content. Absent when it needs no change.",
+          "type": "object",
+          "required": [
+            "file",
+            "before",
+            "after"
+          ],
+          "properties": {
+            "file": {
+              "description": "Its path in the site's source.",
+              "type": "string",
+              "minLength": 1,
+              "pattern": "\\.(ts|mts|js|mjs)$"
+            },
+            "before": {
+              "description": "Its SHA-256 as it is now.",
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "after": {
+              "description": "Its SHA-256 once the plan is written.",
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        }
+      }
+    }
+  }
+}

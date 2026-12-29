@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in v0.8.39: for process 5 (p5_A1) of the role inbound, before any code; draft. v0.8.42: an answer may be about a company instead of a lead (`company`), as a good or bad example.",
+  "$id": "lead.feedback-1.schema.json",
+  "title": "lead.feedback/1",
+  "description": "What sales or the owner said about leads, or about companies given as examples: the verdict and the words as said.",
+  "x-contract": "lead.feedback/1",
+  "x-label": "对线索和公司的结论",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "pseudonymous",
+  "x-personal-fields": [
+    "answers[].by",
+    "answers[].lead_id"
+  ],
+  "x-producer": [
+    "inbound:planned",
+    "leads:planned"
+  ],
+  "x-consumers": [
+    "inbound:planned",
+    "leads:planned"
+  ],
+  "x-rules": [
+    "One file is one hand-over, in its own directory: partitioned by `batch`. A reader reads every batch. It keeps each (`lead_id` or `company`, `product`, `by`, `at`) once.",
+    "`lead_id` is the lead store's id and `by` the salesperson's key in the role's own roster; both mean nothing outside the installation.",
+    "`words` are as sales wrote them, except that a person's name, email address or telephone number is cut out; the checker refuses an address or a telephone number, a name is the writer's to cut.",
+    "No person's name, email address or telephone number is in this file.",
+    "An answer is about one lead (`lead_id`) or one company (`company`), never both. A company is named as a firm; one known only by a person's name is not written."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "batch",
+    "answers"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's CLI word.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "batch": {
+      "description": "This hand-over's id, new for each file.",
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "answers": {
+      "description": "One per lead or company answered.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "product",
+          "at"
+        ],
+        "properties": {
+          "lead_id": {
+            "description": "The lead's id in the lead store.",
+            "type": "string",
+            "minLength": 1
+          },
+          "company": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "description": "A company given as an example, not a lead.",
+            "properties": {
+              "name": {
+                "description": "The company's name.",
+                "type": "string",
+                "minLength": 1
+              },
+              "site": {
+                "description": "Its own site.",
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^https?://"
+              },
+              "country": {
+                "description": "ISO 3166-1 alpha-2.",
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z]{2}$"
+              }
+            }
+          },
+          "product": {
+            "description": "The product's key.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "at": {
+            "description": "When the answer was read in (RFC 3339, UTC, ending in Z).",
+            "type": "string",
+            "minLength": 1,
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "verdict": {
+            "description": "Wanted, not wanted, or look again.",
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "want",
+              "reject",
+              "later"
+            ]
+          },
+          "words": {
+            "description": "What sales said.",
+            "type": "string",
+            "minLength": 1
+          },
+          "by": {
+            "description": "The salesperson's key, when known.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9_]+$"
+          }
+        },
+        "allOf": [
+          {
+            "anyOf": [
+              {
+                "required": [
+                  "lead_id"
+                ]
+              },
+              {
+                "required": [
+                  "company"
+                ]
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              {
+                "required": [
+                  "verdict"
+                ]
+              },
+              {
+                "required": [
+                  "words"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "minItems": 1
+    }
+  }
+}

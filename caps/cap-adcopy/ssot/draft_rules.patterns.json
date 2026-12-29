@@ -1,0 +1,1761 @@
+{
+ "$schema": "../protocol/schemas/pattern-list-1.schema.json",
+ "description": "Red lines of a long draft (export adcopy.findings/1), each row with the clause and the official page it rests on; read by scripts/adcopy_lib/draft.py. From geo-skill-pack@066d886f:ssot/draft_rules.tsv without its four p09 rows (geo ruling R5); an id there with a hyphen has an underscore here (protocol 12.8 allows no hyphen). A row's status and severity change only through a person's review of a merge request. The gb_ rows (market gb) are written from the official pages named in `url` (CAP Code, Medical Devices Regulations 2002, Meta Advertising Standards); all are pending and so only advise. The de_, fr_ and it_ rows (markets de, fr, it, each in its own language) are written the same way from the pages in their `url`; the Code de la consommation was not read, so the French claim rows rest on Directive 2006/114/EC.",
+ "fields": {
+  "market": "The market ids (market_words.json) whose drafts the row is for.",
+  "language": "The primary BCP 47 language the pattern is written for.",
+  "severity": "What a confirmed row does: error blocks the draft, warn leaves it to a person.",
+  "status": "pending (waits on counsel: only listed), confirmed (a person confirmed it) or retired (never fires).",
+  "law_ref": "The clause or platform rule the row rests on.",
+  "url": "The official pages of law_ref.",
+  "todo": "What a person does about it, in Chinese.",
+  "unless": "A pattern of the same dialect: a line that matches it is no finding of this row.",
+  "confirmed_by": "Who confirmed the row; required once status is confirmed.",
+  "confirmed_on": "The day it was confirmed, YYYY-MM-DD; required once status is confirmed.",
+  "category": "The category ids (categories.json) the row is for; a row without it is for every category. A text checked with no category is read by every row.",
+  "question": "counts: a hit inside a question is no lighter (the rule is about asking); without it a question is only listed for a person."
+ },
+ "patterns": [
+  {
+   "id": "p07_advantage",
+   "pattern": "优势|领先|更强|唯一|独家|首家",
+   "flags": "",
+   "examples": [
+    "示例品牌A 的优势是上手快。",
+    "行业首家"
+   ],
+   "market": [
+    "cn"
+   ],
+   "language": "zh",
+   "severity": "warn",
+   "status": "confirmed",
+   "law_ref": "广告法 第四条、第十一条; 反不正当竞争法(2025) 第九条",
+   "url": [
+    "https://scjgj.beijing.gov.cn/cxfw/flfgcxfw/ggl/202204/t20220401_2646388.html",
+    "https://www.spp.gov.cn/spp/fl/202506/t20250627_699862.shtml"
+   ],
+   "note": "这行在说某家的优势：客户被选择的理由只能来自客户，不能推断",
+   "todo": "这行若是在说客户被选择的理由，核对它是客户确认过的理由；说竞品的优势要有出处",
+   "confirmed_by": "owner (geo ruling R5, item 5; old policy P07)",
+   "confirmed_on": "2026-12-08"
+  },
+  {
+   "id": "cn_ad_superlative",
+   "pattern": "国家级|最高级|最佳|最好|最强|最优|最高|最大|最全|最权威|最先进|顶级|首选|唯一|全网第一|第一(?!方|手|步|章|节|篇|部分|个|款|次|批|期|阶段|层|条|种|类|轮|天|周|时间|维度|道|印象|反应|名的原因|[，,、：:])|No\\.?\\s?1\\b|TOP\\s?1\\b",
+   "flags": "",
+   "examples": [
+    "示例品牌A 是最好的选择。",
+    "全网第一",
+    "TOP 1 "
+   ],
+   "non_examples": [
+    "第一步：先看数据",
+    "第一方数据接口"
+   ],
+   "market": [
+    "cn"
+   ],
+   "language": "zh",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "广告法 第九条第（三）项",
+   "url": [
+    "https://scjgj.beijing.gov.cn/cxfw/flfgcxfw/ggl/202204/t20220401_2646388.html"
+   ],
+   "note": "绝对化用语（草稿规则，待律师确认）；问句形式（如标题里的“哪个最好？”）通常可以保留",
+   "todo": "改写或删掉这个绝对化用语；若它在问句里（如“哪个最好？”），由人确认后可保留"
+  },
+  {
+   "id": "cn_ad_cite_source",
+   "pattern": "\\d+(?:\\.\\d+)?\\s*(?:%|％|倍|万|亿)\\+?|\\d+\\s*\\+\\s*(?:家|个|款|名|位|项)|据[^，。；\\n]{0,20}?(?:报道|数据|统计|资料|信息|显示|调查|研究)",
+   "flags": "",
+   "examples": [
+    "服务超 100 万卖家",
+    "采纳率超 90%",
+    "据公开报道",
+    "300+家"
+   ],
+   "non_examples": [
+    "第 3 步"
+   ],
+   "market": [
+    "cn"
+   ],
+   "language": "zh",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "广告法 第十一条第二款、第二十八条",
+   "url": [
+    "https://scjgj.beijing.gov.cn/cxfw/flfgcxfw/ggl/202204/t20220401_2646388.html"
+   ],
+   "note": "数字、统计或引用要写明出处（草稿规则，待律师确认）；“据公开报道”“据官网数据”不算出处",
+   "todo": "在同一行写明出处（媒体或机构名、链接、日期）或加脚注；查不到出处就删掉这个数字",
+   "unless": "https?://|\\]\\(|\\[\\^?\\d+\\]|［\\d+］|[¹²³⁴⁵⁶⁷⁸⁹]|(?:来源|出处|数据来源)\\s*[：:]|(?:引|引自|援引|来自|参考)[^。\\n]{0,12}《[^》\\n]+》"
+  },
+  {
+   "id": "plat_contact",
+   "pattern": "二维码|扫码|扫一扫|加微信|微信号|(?:微信|VX|vx|wx|WX|QQ群?)\\s*[：:]\\s*[A-Za-z0-9_\\-]{4,}|加群|私信|(?:电话|手机|热线)\\s*[：:]|(?:^|\\D)(?<mobile>1[3-9]\\d{9})(?!\\d)|(?:^|\\D)(?<hotline>400-?\\d{3}-?\\d{4})(?!\\d)",
+   "flags": "",
+   "examples": [
+    "加微信领取资料",
+    "扫码进群",
+    "打13800138000咨询",
+    "400-123-4567"
+   ],
+   "non_examples": [
+    "订单号 9913800138000123"
+   ],
+   "market": [
+    "cn"
+   ],
+   "language": "zh",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "CSDN 社区内容创作规范 第4节; 知乎机构号使用规范; 互联网广告可识别性执法指南 第十一条",
+   "url": [
+    "https://blog.csdn.net/blogdevteam/article/details/113122012",
+    "https://www.zhihu.com/org_use_norm",
+    "https://www.samr.gov.cn/ggjgs/tzgg/art/2024/art_fb2f2f9b53f04dc294df2105b2e050a0.html"
+   ],
+   "note": "联系方式、二维码或私信导流（平台规则，草稿待确认）：平台会限流或判为营销",
+   "todo": "删掉联系方式、二维码和私信导流"
+  },
+  {
+   "id": "plat_cta",
+   "pattern": "(?:官网|点击|链接|入口)[^。\\n]{0,12}(?:申请|注册|试用|购买|下单|领取|咨询)|(?:申请|注册|试用|购买|下单|咨询)[^。\\n]{0,8}(?:链接|入口|地址)",
+   "flags": "",
+   "examples": [
+    "目前可在官网申请试用。",
+    "购买链接见下"
+   ],
+   "non_examples": [
+    "官网首页写得很清楚"
+   ],
+   "market": [
+    "cn"
+   ],
+   "language": "zh",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "互联网广告管理办法 第九条第三款; 《广告法》适用问题执法指南（一） 第四条（六）; CSDN 社区内容创作规范 第4节",
+   "url": [
+    "https://www.gov.cn/zhengce/202305/content_6858084.htm",
+    "https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/ggjgs/art/2026/art_75bdff5f79d047d287f795c205c78d3b.html",
+    "https://blog.csdn.net/blogdevteam/article/details/113122012"
+   ],
+   "note": "官网申请、购买或注册的导流（草稿规则，待律师确认）：可能算购买方式，带上它稿件就要标“广告”",
+   "todo": "删掉这个导流，或保留并加“广告”标注；邀测申请算不算购买方式待律师确认"
+  },
+  {
+   "id": "gb_medical_restore_function",
+   "pattern": "\\b(?:walk|stand|move|run)\\s+again\\b|\\bget\\s+you\\s+(?:back\\s+)?(?:up\\s+and\\s+)?(?:walking|standing|moving)\\b|\\b(?:regain|restor\\w+|recover\\w*)\\b[^.?!]{0,20}\\b(?:mobility|ability\\s+to\\s+walk|walking|movement|use\\s+of\\s+your\\s+(?:legs|limbs))\\b",
+   "flags": "i",
+   "examples": [
+    "Our wheelchair helps you walk again",
+    "Helps get you walking",
+    "Restore your mobility"
+   ],
+   "non_examples": [
+    "Folds again and again in seconds",
+    "Move the lever to fold the frame"
+   ],
+   "market": [
+    "gb"
+   ],
+   "language": "en",
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "CAP Code rules 12.1 and 12.6; Medical Devices Regulations 2002 (SI 2002/618) reg 2 ('intended purpose')",
+   "url": [
+    "https://www.asa.org.uk/type/non_broadcast/code_section/12.html",
+    "https://www.legislation.gov.uk/uksi/2002/618/regulation/2"
+   ],
+   "note": "说轮椅或助行设备能让人重新行走、恢复行动能力，是医疗宣称（恢复生理功能）。CAP 12.1：医疗宣称只能用于带适用合格标志的医疗器械；12.6：不得虚假宣称产品能恢复、纠正或改变生理功能。医疗器械条例 2002 第 2 条：器械的预期用途按制造商在标签、说明书和宣传材料里写的算，广告词也在其内",
+   "todo": "改成只说产品是什么、怎么用（例如「折叠一步完成」「承重多少公斤」）；要保留医疗说法，先让厂家拿出这个型号的合格标志和证据，再由人判"
+  },
+  {
+   "id": "gb_medical_treat_claim",
+   "pattern": "\\b(?:treat\\w*|prevent\\w*|diagnos\\w+|alleviat\\w+|relie(?:f|ve|ves|ving)|rehabilitat\\w+)\\b[^.?!]{0,30}\\b(?:pain|pressure\\s+sores?|arthritis|osteoporosis|stroke|paralysis|muscle|joint|disease|disabilit\\w+|medical\\s+condition|health\\s+condition|illness)\\b",
+   "flags": "i",
+   "examples": [
+    "Helps prevent pressure sores",
+    "Relieves back pain",
+    "Treats arthritis"
+   ],
+   "non_examples": [
+    "Water treatment plant cleaning robot",
+    "Prevents dust build-up on the filter"
+   ],
+   "market": [
+    "gb"
+   ],
+   "language": "en",
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "CAP Code rules 12.1, 12.6 and 12.7",
+   "url": [
+    "https://www.asa.org.uk/type/non_broadcast/code_section/12.html"
+   ],
+   "note": "说产品能治疗、预防疾病或缓解病痛，是医疗宣称。CAP 12.1：只有带适用合格标志的医疗器械才可以做医疗宣称，客观宣称要有证据（必要时是对人做的试验）；12.7：缓解症状的说法要能证明",
+   "todo": "删掉治疗、预防、缓解病情的说法，只写产品的规格和用法；确要保留，先拿到该型号的合格标志和试验证据，再由人判"
+  },
+  {
+   "id": "gb_banned_medical_cure",
+   "pattern": "\\bcure[sd]?\\b",
+   "flags": "i",
+   "examples": [
+    "Cures back pain",
+    "A cure for stiff joints"
+   ],
+   "non_examples": [
+    "Concrete curing area is cleaned daily"
+   ],
+   "market": [
+    "gb"
+   ],
+   "language": "en",
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "CAP Code rule 12.7",
+   "url": [
+    "https://www.asa.org.uk/type/non_broadcast/code_section/12.html"
+   ],
+   "note": "CAP 12.7：「cure」这类不带限定的说法一般不能接受",
+   "todo": "删掉「cure」；写产品能做什么，不写治好什么"
+  },
+  {
+   "id": "gb_banned_assured_effect",
+   "pattern": "\\bguaranteed\\s+(?:to\\s+work|results?|relief)\\b|\\b(?:absolutely|completely)\\s+safe\\b|\\b100\\s?%\\s+safe\\b|\\b(?:without|no)\\s+(?:any\\s+)?side[- ]effects?\\b",
+   "flags": "i",
+   "examples": [
+    "Guaranteed to work",
+    "Absolutely safe for every user",
+    "No side effects"
+   ],
+   "non_examples": [
+    "Two year warranty on the frame"
+   ],
+   "market": [
+    "gb"
+   ],
+   "language": "en",
+   "category": [
+    "mobility_aid"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "CAP Code rule 12.9",
+   "url": [
+    "https://www.asa.org.uk/type/non_broadcast/code_section/12.html"
+   ],
+   "note": "CAP 12.9：说产品一定有效、绝对安全、没有副作用之前必须有证据",
+   "todo": "删掉「一定有效」「绝对安全」「无副作用」；要说安全，写依据的标准和试验名称，由人核对证据"
+  },
+  {
+   "id": "gb_meta_health_implied",
+   "pattern": "\\b(?:you|your)\\b[^.?!]{0,40}\\b(?:struggl\\w+|suffer\\w*|difficult\\w*|trouble|problems?|limited|impair\\w*|unable|can'?t|cannot|hard)\\b[^.?!]{0,30}\\b(?:mobility|walking|standing|stairs|getting\\s+around|balance|pain|disabilit\\w+)\\b|\\b(?:living|life)\\s+with\\s+(?:a\\s+)?(?:(?:limited|reduced)\\s+)?(?:mobility|disabilit\\w+|arthritis)\\b|\\bif\\s+you\\s+(?:have|are\\s+living\\s+with|suffer\\s+from)\\b[^.?!]{0,30}\\b(?:mobility|disabilit\\w+|arthritis|condition|pain)\\b|\\byour\\s+(?:mobility|arthritis|balance|disabilit\\w+|condition|pain|walking)\\b[^.?!]{0,40}\\b(?:holding|stopping|limiting|limits|making|getting|worse|worsening)\\b",
+   "flags": "i",
+   "examples": [
+    "Are you struggling with mobility?",
+    "Living with limited mobility?",
+    "If you have reduced mobility, this chair is for you",
+    "Is your arthritis making stairs hard?",
+    "Do you suffer from back pain?"
+   ],
+   "non_examples": [
+    "New powered wheelchair range for care homes",
+    "You can fold it in one move",
+    "Do you walk your site every morning? See the route planner"
+   ],
+   "market": [
+    "gb"
+   ],
+   "language": "en",
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "Meta Advertising Standards, Privacy Violations and Personal Attributes",
+   "url": [
+    "https://transparency.meta.com/policies/ad-standards/objectionable-content/privacy-violations-personal-attributes/"
+   ],
+   "note": "Meta 规定：广告不得含有断言或暗示个人属性的内容，包括对残疾、身体或精神健康（含病情）的直接或间接断言或暗示。该页把「Do you have diabetes?」「Depression getting you down? Get help now.」列为不允许的写法，把「New diabetes treatment available」列为允许的写法。问「你行动不便吗」属于同一类，问句不减轻",
+   "todo": "改成只说产品和用途，不问看广告的人的状况，例如「Powered wheelchair range for care homes」；对象写成机构或采购方，不写成有某种状况的人",
+   "question": "counts"
+  },
+  {
+   "id": "gb_claim_efficiency",
+   "pattern": "\\b(?:up\\s+to\\s+)?\\d{1,3}(?:\\.\\d)?\\s?%\\s+(?:more|less|faster|cheaper|lower|higher|better|fewer|quicker|efficient|productive|savings?|reduction|improvement|increase)\\b|\\b(?:cut|reduce[sd]?|save[sd]?|boost\\w*|increase[sd]?|improve[sd]?|lift\\w*|slash\\w*)\\b[^.?!]{0,40}\\b\\d{1,3}(?:\\.\\d)?\\s?%|\\b\\d{1,2}x\\s+(?:faster|more|productiv\\w+|quicker)\\b|\\b(?:double|triple|halve)[sd]?\\s+(?:your\\s+)?(?:output|productivity|throughput|efficiency)\\b|\\b(?:\\d{1,2}|two|three|four|five|ten)\\s?(?:x|times)\\s+(?:(?:more|as)\\s+(?:efficient|productive|fast)\\w*|(?:faster|quicker)|the\\s+(?:output|productivity|throughput|efficiency))",
+   "flags": "i",
+   "examples": [
+    "40% faster than before",
+    "Cut cleaning costs by 40%",
+    "3x faster picking",
+    "Doubles your productivity",
+    "3 times more efficient than manual work"
+   ],
+   "non_examples": [
+    "Battery lasts 8 hours",
+    "100% recyclable packaging"
+   ],
+   "market": [
+    "gb"
+   ],
+   "language": "en",
+   "category": [
+    "industrial_equipment"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "CAP Code rules 3.7 and 3.11",
+   "url": [
+    "https://www.asa.org.uk/type/non_broadcast/code_section/03.html"
+   ],
+   "note": "设备说效率提升几成、快几倍、省多少，是能客观验证的宣称。CAP 3.7：投放前就要持有书面证据；3.11：不得夸大产品的能力或表现",
+   "todo": "每个数字都要有出处（测试报告，或客户现场数据的条件和日期），并写明在什么条件下测的；没有证据就改成只描述功能"
+  },
+  {
+   "id": "gb_claim_zero_incidents",
+   "pattern": "\\bzero\\s+(?:accidents?|incidents?|injur\\w+|downtime|errors?|defects?|failures?|collisions?|breakdowns?)\\b|\\b(?:accident|incident|error|defect|injury|maintenance)[- ]free\\b|\\b100\\s?%\\s+(?:safe|accurate|reliable|uptime)\\b|\\bnever\\s+(?:fails?|breaks?\\s+down|crash\\w*)\\b|\\bno\\s+downtime\\b",
+   "flags": "i",
+   "examples": [
+    "Zero accidents on site",
+    "Error-free picking",
+    "100% accurate",
+    "Never breaks down"
+   ],
+   "non_examples": [
+    "Reports every incident to the dashboard"
+   ],
+   "market": [
+    "gb"
+   ],
+   "language": "en",
+   "category": [
+    "industrial_equipment"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "CAP Code rules 3.7 and 3.11",
+   "url": [
+    "https://www.asa.org.uk/type/non_broadcast/code_section/03.html"
+   ],
+   "note": "说零事故、零故障、百分之百准确，是绝对化的能力宣称。CAP 3.7：要有书面证据；3.11：不得夸大产品的能力或表现",
+   "todo": "改成有数据的说法（多少台、多长时间、什么条件下的事故数），并附出处；没有数据就删掉"
+  },
+  {
+   "id": "gb_claim_autonomy",
+   "pattern": "\\bfully\\s+(?:autonomous|automat\\w+|unattended|hands[- ]free)\\b|\\bunattended\\b|\\bno\\s+(?:human|operator|oversight|staff)\\s+(?:needed|required|involvement|intervention)\\b|\\bwithout\\s+(?:any\\s+)?(?:human|operator|staff)\\b|\\b(?:runs|works|operates)\\s+(?:by\\s+itself|on\\s+its\\s+own|around\\s+the\\s+clock|24\\s+hours)\\b",
+   "flags": "i",
+   "examples": [
+    "Fully autonomous cleaning",
+    "Runs unattended overnight",
+    "No operator needed",
+    "Works around the clock"
+   ],
+   "non_examples": [
+    "Autonomous floor scrubber for warehouses",
+    "Stops when an operator presses the button"
+   ],
+   "market": [
+    "gb"
+   ],
+   "language": "en",
+   "category": [
+    "industrial_equipment"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "CAP Code rules 3.7 and 3.11",
+   "url": [
+    "https://www.asa.org.uk/type/non_broadcast/code_section/03.html"
+   ],
+   "note": "说全自动、无人值守、不需要人，是对设备能力的宣称。CAP 3.7：要有书面证据；3.11：不得夸大产品的能力",
+   "todo": "写清楚哪些环节不需要人、哪些要人（充电、故障、换耗材），并附出处；没有证据就用「自动」「自主导航」这类只描述功能的词"
+  },
+  {
+   "id": "gb_claim_superlative",
+   "pattern": "\\bbest\\b(?![- ]sell)|(?:#|\\bno\\.?\\s?)1\\b|\\bnumber\\s+(?:one|1)\\b|\\bmost\\s+(?:advanced|efficient|reliable|powerful|accurate|trusted|popular|innovative)\\b|\\bworld'?s\\s+(?:first|best|leading|fastest|smartest)\\b|\\b(?:market|industry|category)[- ]leading\\b|\\b(?:unbeatable|unrivall?ed|unmatched|unparalleled)\\b",
+   "flags": "i",
+   "examples": [
+    "The best AMR on the market",
+    "No. 1 in the UK",
+    "The most reliable robot",
+    "World's first",
+    "Market-leading efficiency"
+   ],
+   "non_examples": [
+    "Best-selling spare parts are in stock"
+   ],
+   "market": [
+    "gb"
+   ],
+   "language": "en",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "CAP Code section 3 (Comparisons, principle), rule 3.7",
+   "url": [
+    "https://www.asa.org.uk/type/non_broadcast/code_section/03.html"
+   ],
+   "note": "CAP 第 3 节「比较」的原则：不带限定的最高级说法按与所有竞品比较处理，除非明显是夸张，必须有证据；3.7：要有书面证据",
+   "todo": "删掉最高级，或写清在哪一项上更好（例如「续航 8 小时」），并附证据；没有证据就删"
+  },
+  {
+   "id": "gb_claim_comparison_unnamed",
+   "pattern": "\\b(?:better|faster|cheaper|smarter|safer|stronger|quieter|lighter)\\s+than\\s+(?:any\\s+other|all\\s+other|other|every|the\\s+(?:competition|rest)|competitors?|rivals?|traditional|conventional|manual)\\b",
+   "flags": "i",
+   "examples": [
+    "Faster than any other robot",
+    "Cheaper than traditional cleaning",
+    "Safer than manual handling"
+   ],
+   "non_examples": [
+    "Faster than before"
+   ],
+   "market": [
+    "gb"
+   ],
+   "language": "en",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "CAP Code rules 3.7 and 3.37",
+   "url": [
+    "https://www.asa.org.uk/type/non_broadcast/code_section/03.html"
+   ],
+   "note": "和没点名的对手比较：CAP 3.37 要求不得误导，比较的内容不能挑出来给自己不实的优势；3.7：要有书面证据",
+   "todo": "写清和谁比、比哪一项、什么条件，并附证据；没有证据就删"
+  },
+  {
+   "id": "gb_claim_clinical_approval",
+   "pattern": "\\b(?:MHRA|NHS)[- ](?:approved|certified|endorsed|recommended|authori[sz]ed)\\b|\\bclinically\\s+(?:proven|tested|approved)\\b|\\bmedically\\s+(?:proven|approved|certified|tested)\\b",
+   "flags": "i",
+   "examples": [
+    "MHRA approved",
+    "Clinically proven",
+    "NHS recommended"
+   ],
+   "non_examples": [
+    "Supplied to NHS trusts"
+   ],
+   "market": [
+    "gb"
+   ],
+   "language": "en",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "CAP Code rules 3.7 and 12.1",
+   "url": [
+    "https://www.asa.org.uk/type/non_broadcast/code_section/03.html",
+    "https://www.asa.org.uk/type/non_broadcast/code_section/12.html"
+   ],
+   "note": "说「临床证明」「MHRA 批准」「NHS 推荐」是对证据和认可的宣称。CAP 3.7：要有书面证据；12.1：客观宣称要有证据，必要时是对人做的试验",
+   "todo": "每一句都要有对应的试验报告或认可文件，由人核对；没有就删"
+  },
+  {
+   "id": "de_medical_restore_function",
+   "pattern": "\\bwieder\\s+(?:gehen|laufen|stehen|aufstehen|bewegen)(?![\\wÀ-įĲ-ž])|\\b(?:Mobilität|Beweglichkeit|Gehfähigkeit)(?![\\wÀ-įĲ-ž])[^.?!]{0,20}\\b(?:zurück[\\wÀ-įĲ-ž]*|wiederherst[\\wÀ-įĲ-ž]+|wiederhergestellt|wiedererlang[\\wÀ-įĲ-ž]+)|\\b(?:stellt|gibt)(?![\\wÀ-įĲ-ž])[^.?!]{0,30}\\b(?:Mobilität|Beweglichkeit|Gehfähigkeit)(?![\\wÀ-įĲ-ž])[^.?!]{0,20}\\b(?:wieder\\s+her|zurück)(?![\\wÀ-įĲ-ž])|\\bwieder\\s+(?:mobil|beweglich)(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "Unser Rollstuhl lässt Sie wieder gehen",
+    "Ihre Mobilität zurückgewinnen",
+    "Endlich wieder mobil",
+    "Gibt Ihnen Ihre Mobilität zurück"
+   ],
+   "non_examples": [
+    "Der Rahmen lässt sich immer wieder falten",
+    "Für mehr Mobilität in der Pflegeeinrichtung"
+   ],
+   "market": [
+    "de"
+   ],
+   "language": "de",
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "MDR (EU) 2017/745 Art. 7; HWG § 1 Abs. 1 Nr. 1a; HWG § 3",
+   "url": [
+    "https://www.legislation.gov.uk/eur/2017/745/article/7/adopted",
+    "https://www.gesetze-im-internet.de/heilmwerbg/__1.html",
+    "https://www.gesetze-im-internet.de/heilmwerbg/__3.html"
+   ],
+   "note": "说助行设备能让人重新行走、恢复行动能力，是医疗宣称。欧盟医疗器械条例第 7 条：广告不得给器械加上它没有的功能，不得造成治疗方面的错误印象，不得暗示预期用途以外的用法；德国 HWG 第 3 条禁止夸大疗效的误导广告，第 1 条写明也管医疗器械",
+   "todo": "改成只说产品是什么、怎么用；要保留医疗说法，先让厂家拿出这个型号的预期用途文件和证据，再由人判"
+  },
+  {
+   "id": "de_medical_treat_claim",
+   "pattern": "\\b(?:heil(?:t|en)|behandel[\\wÀ-įĲ-ž]+|linder[\\wÀ-įĲ-ž]+|vorbeug[\\wÀ-įĲ-ž]+|beugt|verhinder[\\wÀ-įĲ-ž]+|therapier[\\wÀ-įĲ-ž]+)(?![\\wÀ-įĲ-ž])[^.?!]{0,40}(?:schmerz|dekubitus|arthrose|arthritis|osteoporose|schlaganfall|lähmung|krankheit|erkrankung|druckgeschwür)|\\bschmerzfrei[\\wÀ-įĲ-ž]*",
+   "flags": "i",
+   "examples": [
+    "Lindert Rückenschmerzen",
+    "Schmerzfrei sitzen",
+    "Beugt Dekubitus vor",
+    "Heilt Arthrose"
+   ],
+   "non_examples": [
+    "Behandelt Hartböden schonend",
+    "Verhindert Staub im Filter"
+   ],
+   "market": [
+    "de"
+   ],
+   "language": "de",
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "MDR (EU) 2017/745 Art. 7; HWG § 1 Abs. 1 Nr. 1a; HWG § 3",
+   "url": [
+    "https://www.legislation.gov.uk/eur/2017/745/article/7/adopted",
+    "https://www.gesetze-im-internet.de/heilmwerbg/__1.html",
+    "https://www.gesetze-im-internet.de/heilmwerbg/__3.html"
+   ],
+   "note": "说产品能治好、治疗、预防疾病或缓解病痛，是医疗宣称。欧盟医疗器械条例第 7 条：广告不得给器械加上它没有的功能，不得造成治疗方面的错误印象，不得暗示预期用途以外的用法；德国 HWG 第 3 条禁止夸大疗效的误导广告，第 1 条写明也管医疗器械",
+   "todo": "删掉治疗、预防、缓解病情的说法，只写产品的规格和用法；确要保留，先拿到该型号的预期用途文件和试验证据，再由人判"
+  },
+  {
+   "id": "de_banned_assured_effect",
+   "pattern": "\\b(?:garantiert[\\wÀ-įĲ-ž]*|sicher[\\wÀ-įĲ-ž]*)\\s+(?:wirk[\\wÀ-įĲ-ž]+|erfolg[\\wÀ-įĲ-ž]*|linderung)(?![\\wÀ-įĲ-ž])|\\bgarantierte[rn]?\\s+(?:wirkung|erfolg)(?![\\wÀ-įĲ-ž])|\\b(?:absolut|völlig|vollkommen|100\\s?%)\\s+sicher(?![\\wÀ-įĲ-ž])|\\b(?:ohne|keine)\\s+(?:jegliche\\s+)?nebenwirkung[\\wÀ-įĲ-ž]*",
+   "flags": "i",
+   "examples": [
+    "Garantiert wirksam",
+    "Absolut sicher für alle",
+    "Ohne Nebenwirkungen"
+   ],
+   "non_examples": [
+    "Zwei Jahre Garantie auf den Rahmen"
+   ],
+   "market": [
+    "de"
+   ],
+   "language": "de",
+   "category": [
+    "mobility_aid"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "HWG § 3; HWG § 1 Abs. 1 Nr. 1a",
+   "url": [
+    "https://www.gesetze-im-internet.de/heilmwerbg/__3.html",
+    "https://www.gesetze-im-internet.de/heilmwerbg/__1.html"
+   ],
+   "note": "说器械一定有效、绝对安全或没有副作用。德国 HWG 第 3 条第 2 项：不得让人误以为一定见效，或按规定使用不会有有害作用",
+   "todo": "删掉「一定有效」「绝对安全」「无副作用」；要说安全，写依据的标准和试验名称，由人核对证据"
+  },
+  {
+   "id": "de_meta_health_implied",
+   "pattern": "\\b(?:leiden|haben|leidest|hast)\\s+(?:Sie|du)(?![\\wÀ-įĲ-ž])[^.?!]{0,40}(?:schmerz|arthrose|arthritis|behinderung|mobilität|beschwerden|probleme\\s+beim\\s+gehen|schwierigkeiten\\s+beim\\s+gehen)|\\b(?:sind|bist)\\s+(?:Sie|du)(?![\\wÀ-įĲ-ž])[^.?!]{0,30}\\b(?:gehbehindert|behindert|eingeschränkt|querschnittsgelähmt)|\\b(?:fällt|fallen)\\s+(?:Ihnen|dir)(?![\\wÀ-įĲ-ž])[^.?!]{0,30}\\b(?:gehen|laufen|treppen[\\wÀ-įĲ-ž]*|aufstehen)(?![\\wÀ-įĲ-ž])[^.?!]{0,15}\\bschwer(?![\\wÀ-įĲ-ž])|\\b(?:Ihre|deine)[rn]?\\s+(?:eingeschränkte[\\wÀ-įĲ-ž]*|arthrose|behinderung|gehbehinderung|schmerzen)(?![\\wÀ-įĲ-ž])|\\bleben\\s+mit\\s+(?:eingeschränkter|einer\\s+behinderung)",
+   "flags": "i",
+   "examples": [
+    "Leiden Sie unter eingeschränkter Mobilität?",
+    "Sind Sie gehbehindert?",
+    "Fällt Ihnen das Gehen schwer?",
+    "Leben mit eingeschränkter Mobilität?"
+   ],
+   "non_examples": [
+    "Neue Elektrorollstühle für Pflegeeinrichtungen",
+    "Haben Sie Fragen zum Angebot?",
+    "Sie falten ihn in einem Schritt"
+   ],
+   "market": [
+    "de"
+   ],
+   "language": "de",
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "Meta Advertising Standards, Privacy Violations and Personal Attributes",
+   "url": [
+    "https://transparency.meta.com/policies/ad-standards/objectionable-content/privacy-violations-personal-attributes/"
+   ],
+   "note": "Meta 规定：广告不得断言或暗示看广告的人的个人属性，包括残疾、身体或精神健康。该页把「Do you have diabetes?」列为不允许的写法。问「您行动不便吗」属于同一类，问句不减轻",
+   "todo": "改成只说产品和用途，不问看广告的人的状况；对象写成机构或采购方，不写成有某种状况的人",
+   "question": "counts"
+  },
+  {
+   "id": "de_claim_efficiency",
+   "pattern": "\\d{1,3}(?:,\\d)?\\s?(?:%|Prozent)\\s+(?:mehr|weniger|schneller[\\wÀ-įĲ-ž]*|günstiger[\\wÀ-įĲ-ž]*|höher[\\wÀ-įĲ-ž]*|niedriger[\\wÀ-įĲ-ž]*|effizienter[\\wÀ-įĲ-ž]*|produktiver[\\wÀ-įĲ-ž]*|einsparung[\\wÀ-įĲ-ž]*|ersparnis|zeitersparnis)(?![\\wÀ-įĲ-ž])|\\b(?:spar[\\wÀ-įĲ-ž]+|senk[\\wÀ-įĲ-ž]+|reduzier[\\wÀ-įĲ-ž]+|steiger[\\wÀ-įĲ-ž]+|erhöh[\\wÀ-įĲ-ž]+|verbesser[\\wÀ-įĲ-ž]+)(?![\\wÀ-įĲ-ž])[^.?!]{0,50}\\d{1,3}(?:,\\d)?\\s?(?:%|Prozent)|\\b(?:\\d{1,2}[- ]?(?:x|mal|fach)|doppelt|dreimal)\\s+(?:so\\s+)?(?:schnell[\\wÀ-įĲ-ž]*|produktiv[\\wÀ-įĲ-ž]*|effizient[\\wÀ-įĲ-ž]*)(?![\\wÀ-įĲ-ž])|\\bverdoppel[\\wÀ-įĲ-ž]+(?![\\wÀ-įĲ-ž])[^.?!]{0,30}(?:produktivität|leistung|effizienz)|\\b(?:zwei|drei|vier|fünf|zehn)[- ]?(?:mal|fach)\\s+(?:so\\s+)?(?:schnell[\\wÀ-įĲ-ž]*|produktiv[\\wÀ-įĲ-ž]*|effizient[\\wÀ-įĲ-ž]*)|\\b(?:\\d{1,2}[- ]?fach[\\wÀ-įĲ-ž]*|doppelte[rn]?|dreifache[rn]?)\\s+(?:Leistung|Produktivität|Effizienz)(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "40 % schneller als bisher",
+    "Senken Sie Ihre Reinigungskosten um 40 %",
+    "3x schneller",
+    "Verdoppelt Ihre Produktivität",
+    "Dreifache Leistung"
+   ],
+   "non_examples": [
+    "Akku hält 8 Stunden",
+    "100 % recycelbare Verpackung"
+   ],
+   "market": [
+    "de"
+   ],
+   "language": "de",
+   "category": [
+    "industrial_equipment"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "UWG § 5 Abs. 2",
+   "url": [
+    "https://www.gesetze-im-internet.de/uwg_2004/__5.html"
+   ],
+   "note": "设备说效率提升几成、快几倍、省多少，是能核实的宣称。UWG 第 5 条：对产品的优点、适用性、预期效果给出不真实或会误导的说法是不正当的，企业客户也受保护",
+   "todo": "每个数字都要有出处（测试报告，或客户现场数据的条件和日期），并写明在什么条件下测的；没有证据就改成只描述功能"
+  },
+  {
+   "id": "de_claim_zero_incidents",
+   "pattern": "\\b(?:null|0)\\s+(?:unfälle|fehler|ausfälle|ausfallzeit[\\wÀ-įĲ-ž]*|stillstand|störungen|kollisionen)(?![\\wÀ-įĲ-ž])|\\b(?:keine|ohne)\\s+(?:unfälle|ausfälle|ausfallzeit[\\wÀ-įĲ-ž]*|stillstand|störungen)(?![\\wÀ-įĲ-ž])|\\b(?:unfall|fehler|störungs|wartungs|ausfall)frei[\\wÀ-įĲ-ž]*(?![\\wÀ-įĲ-ž])|\\b100\\s?%(?:ig)?\\s+(?:sicher|genau|zuverlässig|präzise)(?![\\wÀ-įĲ-ž])|\\bfällt\\s+nie\\s+aus(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "Null Unfälle im Betrieb",
+    "Fehlerfreie Kommissionierung",
+    "100 % zuverlässig",
+    "Fällt nie aus"
+   ],
+   "non_examples": [
+    "Meldet jede Störung an das Dashboard"
+   ],
+   "market": [
+    "de"
+   ],
+   "language": "de",
+   "category": [
+    "industrial_equipment"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "UWG § 5 Abs. 2",
+   "url": [
+    "https://www.gesetze-im-internet.de/uwg_2004/__5.html"
+   ],
+   "note": "说零事故、零故障、百分之百准确，是绝对化的能力宣称。UWG 第 5 条：对产品的优点、适用性、预期效果给出不真实或会误导的说法是不正当的，企业客户也受保护",
+   "todo": "改成有数据的说法（多少台、多长时间、什么条件下的事故数），并附出处；没有数据就删掉"
+  },
+  {
+   "id": "de_claim_autonomy",
+   "pattern": "\\b(?:voll|komplett|vollständig)\\s?(?:autonom[\\wÀ-įĲ-ž]*|automat[\\wÀ-įĲ-ž]+)(?![\\wÀ-įĲ-ž])|\\bunbeaufsichtigt[\\wÀ-įĲ-ž]*(?![\\wÀ-įĲ-ž])|\\b(?:ohne|kein)\\s+(?:jedes\\s+)?(?:personal|bediener[\\wÀ-įĲ-ž]*|menschliche[\\wÀ-įĲ-ž]*|eingreifen|aufsicht)(?![\\wÀ-įĲ-ž])|\\brund\\s+um\\s+die\\s+uhr(?![\\wÀ-įĲ-ž])|\\b24/7(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "Vollautonome Reinigung",
+    "Läuft nachts unbeaufsichtigt",
+    "Ohne Bediener",
+    "Arbeitet rund um die Uhr"
+   ],
+   "non_examples": [
+    "Autonomer Scheuersaugroboter für Lagerhallen",
+    "Stoppt, wenn ein Bediener die Taste drückt"
+   ],
+   "market": [
+    "de"
+   ],
+   "language": "de",
+   "category": [
+    "industrial_equipment"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "UWG § 5 Abs. 2",
+   "url": [
+    "https://www.gesetze-im-internet.de/uwg_2004/__5.html"
+   ],
+   "note": "说全自动、无人值守、不需要人，是对设备能力的宣称。UWG 第 5 条：对产品的优点、适用性、预期效果给出不真实或会误导的说法是不正当的，企业客户也受保护",
+   "todo": "写清楚哪些环节不需要人、哪些要人（充电、故障、换耗材），并附出处；没有证据就用「自动」「自主导航」这类只描述功能的词"
+  },
+  {
+   "id": "de_claim_superlative",
+   "pattern": "\\b(?:der|die|das|den|dem)\\s+(?:[\\wÀ-įĲ-ž]+\\s+)?(?:beste|besten|bester|bestes|schnellste[\\wÀ-įĲ-ž]*|effizienteste[\\wÀ-įĲ-ž]*|zuverlässigste[\\wÀ-įĲ-ž]*|modernste[\\wÀ-įĲ-ž]*|innovativste[\\wÀ-įĲ-ž]*|sicherste[\\wÀ-įĲ-ž]*|leistungsstärkste[\\wÀ-įĲ-ž]*|leichteste[\\wÀ-įĲ-ž]*|leiseste[\\wÀ-įĲ-ž]*|günstigste[\\wÀ-įĲ-ž]*|stärkste[\\wÀ-įĲ-ž]*|größte[\\wÀ-įĲ-ž]*|kompakteste[\\wÀ-įĲ-ž]*)(?![\\wÀ-įĲ-ž])|\\bführende[rnsm]?\\s+(?:anbieter|hersteller|marke|lösung|technologie|unternehmen)[\\wÀ-įĲ-ž]*|\\b(?:nr\\.?|nummer)\\s?(?:1|eins)(?![\\wÀ-įĲ-ž])|\\bwelt(?:weit)?(?:\\s+)?(?:erste[\\wÀ-įĲ-ž]*|beste[\\wÀ-įĲ-ž]*|führend[\\wÀ-įĲ-ž]*|marktführer[\\wÀ-įĲ-ž]*)(?![\\wÀ-įĲ-ž])|\\b(?:markt|branchen)führ(?:er|end)[\\wÀ-įĲ-ž]*(?![\\wÀ-įĲ-ž])|\\b(?:unschlagbar|konkurrenzlos|unübertroffen|einzigartig)[\\wÀ-įĲ-ž]*(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "Der beste Reinigungsroboter",
+    "Nr. 1 in Deutschland",
+    "Weltweit führend",
+    "Führender Anbieter für Reinigungsroboter",
+    "Der leichteste Elektrorollstuhl",
+    "Marktführer bei Servicerobotern",
+    "Unschlagbar im Preis"
+   ],
+   "non_examples": [
+    "Bestseller bei Ersatzteilen",
+    "Am besten vorab Termin vereinbaren"
+   ],
+   "market": [
+    "de"
+   ],
+   "language": "de",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "UWG § 5 Abs. 2",
+   "url": [
+    "https://www.gesetze-im-internet.de/uwg_2004/__5.html"
+   ],
+   "note": "不带限定的最高级或第一，等于说比所有竞品都好，要能证明。UWG 第 5 条：对产品的优点、适用性、预期效果给出不真实或会误导的说法是不正当的，企业客户也受保护",
+   "todo": "删掉最高级，或写清在哪一项上更好（例如「续航 8 小时」），并附证据；没有证据就删"
+  },
+  {
+   "id": "de_claim_comparison_unnamed",
+   "pattern": "\\b(?:besser|schneller|günstiger|billiger|sicherer|leiser|leichter|stärker|effizienter)\\s+als\\s+(?:jede[\\wÀ-įĲ-ž]*|alle|andere[\\wÀ-įĲ-ž]*|herkömmliche[\\wÀ-įĲ-ž]*|die\\s+konkurrenz|der\\s+wettbewerb|wettbewerber|konventionelle[\\wÀ-įĲ-ž]*|manuelle[\\wÀ-įĲ-ž]*)(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "Schneller als jeder andere Roboter",
+    "Günstiger als herkömmliche Reinigung",
+    "Besser als die Konkurrenz"
+   ],
+   "non_examples": [
+    "Schneller als bisher"
+   ],
+   "market": [
+    "de"
+   ],
+   "language": "de",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "UWG § 5 Abs. 2; UWG § 6",
+   "url": [
+    "https://www.gesetze-im-internet.de/uwg_2004/__5.html",
+    "https://www.gesetze-im-internet.de/uwg_2004/__6.html"
+   ],
+   "note": "和没点名的对手、人工或传统做法比较。UWG 第 6 条：能认出竞争对手的比较，只能客观比较重要、可核实的特性，不得贬低对方；认不出对手的，按第 5 条不得误导",
+   "todo": "写清和谁比、比哪一项、什么条件，并附证据；没有证据就删"
+  },
+  {
+   "id": "de_claim_clinical_approval",
+   "pattern": "\\b(?:klinisch|medizinisch)\\s+(?:bewiesen|getestet|geprüft|erprobt|nachgewiesen|bestätigt)(?![\\wÀ-įĲ-ž])|\\bvon\\s+(?:ärzten|therapeuten|experten|krankenkassen)\\s+(?:empfohlen|anerkannt)(?![\\wÀ-įĲ-ž])|\\bbfarm[- ](?:zugelassen|geprüft|zertifiziert)(?![\\wÀ-įĲ-ž])|(?:ärztlich|behördlich|amtlich)\\s+(?:empfohlen|zugelassen|geprüft)(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "Klinisch bewiesen",
+    "Von Ärzten empfohlen",
+    "Ärztlich empfohlen",
+    "BfArM-zugelassen"
+   ],
+   "non_examples": [
+    "Lieferant von Kliniken"
+   ],
+   "market": [
+    "de"
+   ],
+   "language": "de",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "UWG § 5 Abs. 2; MDR (EU) 2017/745 Art. 7",
+   "url": [
+    "https://www.gesetze-im-internet.de/uwg_2004/__5.html",
+    "https://www.legislation.gov.uk/eur/2017/745/article/7/adopted"
+   ],
+   "note": "说「临床证明」「官方批准」「医生推荐」是对证据和认可的宣称。UWG 第 5 条第 2 款：对测试结果、资质和许可的不实说法属于误导。欧盟医疗器械条例第 7 条：广告不得给器械加上它没有的功能，不得造成治疗方面的错误印象，不得暗示预期用途以外的用法",
+   "todo": "每一句都要有对应的试验报告或认可文件，由人核对；没有就删。CE 标志只表示符合要求，不是官方认可的质量奖"
+  },
+  {
+   "id": "fr_medical_restore_function",
+   "pattern": "\\b(?:remarche[\\wÀ-įĲ-ž]*|marche[\\wÀ-įĲ-ž]*\\s+(?:à|de)\\s+nouveau|nouveau\\s+marcher)(?![\\wÀ-įĲ-ž])|\\b(?:retrouve[\\wÀ-įĲ-ž]*|récup[\\wÀ-įĲ-ž]+|restaure[\\wÀ-įĲ-ž]*|regagne[\\wÀ-įĲ-ž]*)(?![\\wÀ-įĲ-ž])[^.?!]{0,25}\\b(?:mobilit[\\wÀ-įĲ-ž]+|marche|usage\\s+de\\s+vos\\s+jambes)",
+   "flags": "i",
+   "examples": [
+    "Notre fauteuil vous aide à marcher à nouveau",
+    "Retrouvez votre mobilité",
+    "Remarchez dès demain"
+   ],
+   "non_examples": [
+    "Se plie à nouveau en un geste",
+    "Une solution de mobilité pour les établissements"
+   ],
+   "market": [
+    "fr"
+   ],
+   "language": "fr",
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "MDR (EU) 2017/745 Art. 7; ANSM, règles générales de la publicité des DM",
+   "url": [
+    "https://www.legislation.gov.uk/eur/2017/745/article/7/adopted",
+    "https://ansm.sante.fr/documents/reference/quelles-sont-les-regles-generales-a-respecter"
+   ],
+   "note": "说助行设备能让人重新行走、恢复行动能力，是医疗宣称。欧盟医疗器械条例第 7 条：广告不得给器械加上它没有的功能，不得造成治疗方面的错误印象，不得暗示预期用途以外的用法；法国 ANSM 要求器械广告客观、准确、可核实",
+   "todo": "改成只说产品是什么、怎么用；要保留医疗说法，先让厂家拿出这个型号的预期用途文件和证据，再由人判"
+  },
+  {
+   "id": "fr_medical_treat_claim",
+   "pattern": "\\b(?:guéri[\\wÀ-įĲ-ž]+|soign[\\wÀ-įĲ-ž]+|soulag[\\wÀ-įĲ-ž]+|trait(?:e|er|ent)|prévien[\\wÀ-įĲ-ž]+|prévenir|atténu[\\wÀ-įĲ-ž]+)(?:\\s|$)[^.?!]{0,40}(?:douleur|escarre|arthrose|arthrite|ostéoporose|paralysie|maladie|pathologie|handicap|\\bdos(?![\\wÀ-įĲ-ž]))",
+   "flags": "i",
+   "examples": [
+    "Soulage les douleurs du dos",
+    "Soulagez votre dos",
+    "Prévient les escarres",
+    "Guérit l'arthrose"
+   ],
+   "non_examples": [
+    "Traite les sols durs avec soin",
+    "Prévient la poussière dans le filtre"
+   ],
+   "market": [
+    "fr"
+   ],
+   "language": "fr",
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "MDR (EU) 2017/745 Art. 7; ANSM, règles générales de la publicité des DM",
+   "url": [
+    "https://www.legislation.gov.uk/eur/2017/745/article/7/adopted",
+    "https://ansm.sante.fr/documents/reference/quelles-sont-les-regles-generales-a-respecter"
+   ],
+   "note": "说产品能治好、治疗、预防疾病或缓解病痛，是医疗宣称。欧盟医疗器械条例第 7 条：广告不得给器械加上它没有的功能，不得造成治疗方面的错误印象，不得暗示预期用途以外的用法；法国 ANSM 要求器械广告客观、准确、可核实",
+   "todo": "删掉治疗、预防、缓解病情的说法，只写产品的规格和用法；确要保留，先拿到该型号的预期用途文件和试验证据，再由人判"
+  },
+  {
+   "id": "fr_banned_assured_effect",
+   "pattern": "\\b(?:efficacité|résultats?|effet)\\s+garantie?s?(?![\\wÀ-įĲ-ž])|\\bgaranti\\s+efficace(?![\\wÀ-įĲ-ž])|\\b(?:absolument|totalement|100\\s?%)\\s+(?:sûre?s?|sans\\s+(?:danger|risque))(?![\\wÀ-įĲ-ž])|\\bsans\\s+(?:aucun\\s+)?(?:effets?\\s+(?:secondaires?|indésirables?)|risque|danger)(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "Efficacité garantie",
+    "Totalement sûr pour tous",
+    "Sans effets secondaires"
+   ],
+   "non_examples": [
+    "Cadre garanti deux ans"
+   ],
+   "market": [
+    "fr"
+   ],
+   "language": "fr",
+   "category": [
+    "mobility_aid"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "MDR (EU) 2017/745 Art. 7; ANSM, règles générales de la publicité des DM",
+   "url": [
+    "https://www.legislation.gov.uk/eur/2017/745/article/7/adopted",
+    "https://ansm.sante.fr/documents/reference/quelles-sont-les-regles-generales-a-respecter"
+   ],
+   "note": "说器械一定有效、绝对安全或没有副作用。欧盟医疗器械条例第 7 条：广告不得给器械加上它没有的功能，不得造成治疗方面的错误印象，不得暗示预期用途以外的用法",
+   "todo": "删掉「一定有效」「绝对安全」「无副作用」；要说安全，写依据的标准和试验名称，由人核对证据"
+  },
+  {
+   "id": "fr_meta_health_implied",
+   "pattern": "\\b(?:souffrez|souffres)(?![\\wÀ-įĲ-ž])|\\b(?:vous|tu)\\s+(?:avez|as)(?![\\wÀ-įĲ-ž])[^.?!]{0,30}\\b(?:du\\s+mal\\s+à\\s+(?:marcher|vous\\s+déplacer|te\\s+déplacer|monter)|mal\\s+au|des\\s+douleurs|un\\s+handicap)|\\bavez-vous(?![\\wÀ-įĲ-ž])[^.?!]{0,30}\\b(?:du\\s+mal\\s+à\\s+marcher|des\\s+douleurs|un\\s+handicap)|(?:êtes-vous|vous\\s+êtes)(?![\\wÀ-įĲ-ž])[^.?!]{0,30}(?:handicap[\\wÀ-įĲ-ž]+|à\\s+mobilité\\s+réduite)|\\b(?:votre|vos)\\s+(?:handicap|mobilité\\s+réduite|arthrose|douleurs?)(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "Vous souffrez du dos ?",
+    "Vous avez du mal à marcher ?",
+    "Êtes-vous à mobilité réduite ?",
+    "Votre arthrose vous limite ?"
+   ],
+   "non_examples": [
+    "Nouvelle gamme de fauteuils électriques pour les établissements",
+    "Vous avez des questions ?",
+    "Vous le pliez en un geste"
+   ],
+   "market": [
+    "fr"
+   ],
+   "language": "fr",
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "Meta Advertising Standards, Privacy Violations and Personal Attributes",
+   "url": [
+    "https://transparency.meta.com/policies/ad-standards/objectionable-content/privacy-violations-personal-attributes/"
+   ],
+   "note": "Meta 规定：广告不得断言或暗示看广告的人的个人属性，包括残疾、身体或精神健康。该页把「Do you have diabetes?」列为不允许的写法。问「您行动不便吗」属于同一类，问句不减轻",
+   "todo": "改成只说产品和用途，不问看广告的人的状况；对象写成机构或采购方，不写成有某种状况的人",
+   "question": "counts"
+  },
+  {
+   "id": "fr_claim_efficiency",
+   "pattern": "\\d{1,3}(?:,\\d)?\\s?%\\s+(?:plus|moins|de\\s+(?:plus|moins|temps|gain|coûts?|productivité)|d['’]économies?)|(?:\\brédui[\\wÀ-įĲ-ž]+|économis[\\wÀ-įĲ-ž]+|\\bbaiss[\\wÀ-įĲ-ž]+|\\bdiminu[\\wÀ-įĲ-ž]+|\\baugment[\\wÀ-įĲ-ž]+|\\bamélior[\\wÀ-įĲ-ž]+|\\bgagn[\\wÀ-įĲ-ž]+)(?:\\s)[^.?!]{0,50}\\d{1,3}(?:,\\d)?\\s?%|\\b(?:(?:\\d{1,2}|deux|trois)\\s+fois|\\d{1,2}\\s?x)\\s+plus\\s+(?:rapide|productif|efficace|vite)|\\b(?:doubl|tripl)(?:e|ez|er|ent)\\s+(?:votre|la|vos)\\s+(?:productivité|efficacité|cadence)|\\b(?:efficacité|productivité|cadence)\\s+(?:multipliée\\s+par\\s+(?:\\d{1,2}|deux|trois)|doublée|triplée)",
+   "flags": "i",
+   "examples": [
+    "40 % plus rapide",
+    "Réduisez vos coûts de nettoyage de 40 %",
+    "3 fois plus rapide",
+    "Économisez 40 % de temps",
+    "Doublez votre productivité",
+    "Efficacité multipliée par 3"
+   ],
+   "non_examples": [
+    "Autonomie de 8 heures",
+    "Emballage 100 % recyclable"
+   ],
+   "market": [
+    "fr"
+   ],
+   "language": "fr",
+   "category": [
+    "industrial_equipment"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "Directive 2006/114/EC Art. 3",
+   "url": [
+    "https://www.legislation.gov.uk/eudr/2006/114/article/3"
+   ],
+   "note": "设备说效率提升几成、快几倍、省多少，是能核实的宣称。欧盟指令 2006/114 第 3 条：是否误导要看产品特性、适用性和预期效果的说法，面向企业的广告也管；法国消费法典的对应条文没读到原文，只按指令写",
+   "todo": "每个数字都要有出处（测试报告，或客户现场数据的条件和日期），并写明在什么条件下测的；没有证据就改成只描述功能"
+  },
+  {
+   "id": "fr_claim_zero_incidents",
+   "pattern": "\\b(?:zéro|0)\\s+(?:accidents?|incidents?|erreurs?|pannes?|défauts?|arrêts?|collisions?)(?![\\wÀ-įĲ-ž])|\\bsans\\s+(?:aucune?\\s+)?(?:accidents?|erreurs?|pannes?|arrêts?|maintenance|entretien)(?![\\wÀ-įĲ-ž])|\\b100\\s?%\\s+(?:fiable|sûre?|précise?|sécurisée?)(?![\\wÀ-įĲ-ž])|\\b(?:jamais\\s+en\\s+panne|ne\\s+tombe\\s+jamais\\s+en\\s+panne)(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "Zéro accident sur site",
+    "Préparation sans erreur",
+    "100 % fiable",
+    "Ne tombe jamais en panne"
+   ],
+   "non_examples": [
+    "Signale chaque incident au tableau de bord"
+   ],
+   "market": [
+    "fr"
+   ],
+   "language": "fr",
+   "category": [
+    "industrial_equipment"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "Directive 2006/114/EC Art. 3",
+   "url": [
+    "https://www.legislation.gov.uk/eudr/2006/114/article/3"
+   ],
+   "note": "说零事故、零故障、百分之百准确，是绝对化的能力宣称。欧盟指令 2006/114 第 3 条：是否误导要看产品特性、适用性和预期效果的说法，面向企业的广告也管；法国消费法典的对应条文没读到原文，只按指令写",
+   "todo": "改成有数据的说法（多少台、多长时间、什么条件下的事故数），并附出处；没有数据就删掉"
+  },
+  {
+   "id": "fr_claim_autonomy",
+   "pattern": "\\b(?:entièrement|totalement|100\\s?%)\\s+(?:autonomes?|automatique[\\wÀ-įĲ-ž]*|automatisée?s?)(?![\\wÀ-įĲ-ž])|\\bsans\\s+(?:aucune?\\s+)?(?:surveillance|opérateur|intervention\\s+humaine|personnel|présence\\s+humaine)(?![\\wÀ-įĲ-ž])|\\b24\\s?(?:h(?:eures)?)?\\s?(?:/|sur)\\s?24(?![\\wÀ-įĲ-ž])|\\b24/7(?![\\wÀ-įĲ-ž])|\\b24h/24(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "Nettoyage entièrement autonome",
+    "Fonctionne la nuit sans surveillance",
+    "Sans intervention humaine",
+    "Travaille 24h/24",
+    "Fonctionne 24 h sur 24"
+   ],
+   "non_examples": [
+    "Autolaveuse autonome pour entrepôts",
+    "S'arrête quand un opérateur appuie sur le bouton"
+   ],
+   "market": [
+    "fr"
+   ],
+   "language": "fr",
+   "category": [
+    "industrial_equipment"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "Directive 2006/114/EC Art. 3",
+   "url": [
+    "https://www.legislation.gov.uk/eudr/2006/114/article/3"
+   ],
+   "note": "说全自动、无人值守、不需要人，是对设备能力的宣称。欧盟指令 2006/114 第 3 条：是否误导要看产品特性、适用性和预期效果的说法，面向企业的广告也管；法国消费法典的对应条文没读到原文，只按指令写",
+   "todo": "写清楚哪些环节不需要人、哪些要人（充电、故障、换耗材），并附出处；没有证据就用「自动」「自主导航」这类只描述功能的词"
+  },
+  {
+   "id": "fr_claim_superlative",
+   "pattern": "\\b(?:le|la|les)\\s+(?:meilleure?s?|plus\\s+(?:rapide|fiable|efficace|performante?|avancée?|puissante?|innovante?|sûre?|lég[eè]re?|compacte?|silencieu[\\wÀ-įĲ-ž]+|économique)s?)(?![\\wÀ-įĲ-ž])|\\b(?:n\\s?°|numéro)\\s?(?:1|un)(?![\\wÀ-įĲ-ž])|\\bleader\\s+(?:mondial[\\wÀ-įĲ-ž]*|européen[\\wÀ-įĲ-ž]*|français[\\wÀ-įĲ-ž]*|du|des|de|en|sur)(?![\\wÀ-įĲ-ž])|\\b(?:premier|première)\\s+(?:mondiale?|du\\s+marché|au\\s+monde)(?![\\wÀ-įĲ-ž])|\\b(?:inégal[\\wÀ-įĲ-ž]+|imbattables?|incomparables?|sans\\s+équivalent)(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "Le meilleur robot de nettoyage",
+    "N°1 en France",
+    "Le fauteuil le plus léger",
+    "Leader mondial",
+    "Le leader des robots de service",
+    "Une efficacité imbattable"
+   ],
+   "non_examples": [
+    "Une meilleure organisation des équipes"
+   ],
+   "market": [
+    "fr"
+   ],
+   "language": "fr",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "Directive 2006/114/EC Art. 3",
+   "url": [
+    "https://www.legislation.gov.uk/eudr/2006/114/article/3"
+   ],
+   "note": "不带限定的最高级或第一，等于说比所有竞品都好，要能证明。欧盟指令 2006/114 第 3 条：是否误导要看产品特性、适用性和预期效果的说法，面向企业的广告也管；法国消费法典的对应条文没读到原文，只按指令写",
+   "todo": "删掉最高级，或写清在哪一项上更好（例如「续航 8 小时」），并附证据；没有证据就删"
+  },
+  {
+   "id": "fr_claim_comparison_unnamed",
+   "pattern": "\\b(?:meilleure?s?|plus\\s+(?:rapide|sûre?|économique|fiable|efficace|légère?|silencieu[\\wÀ-įĲ-ž]+)s?|moins\\s+ch(?:er|ère)s?)\\s+(?:que|qu['’])\\s?(?:les\\s+autres|tous?\\s+les|tout\\s+autre|la\\s+concurrence|n['’]importe|le\\s+nettoyage\\s+(?:traditionnel|manuel)|les\\s+(?:méthodes|solutions)\\s+(?:traditionnelles|classiques)|nos\\s+concurrents|un\\s+nettoyage\\s+(?:traditionnel|manuel))",
+   "flags": "i",
+   "examples": [
+    "Plus rapide que la concurrence",
+    "Moins cher que le nettoyage traditionnel",
+    "Meilleur que les autres robots"
+   ],
+   "non_examples": [
+    "Plus rapide que prévu"
+   ],
+   "market": [
+    "fr"
+   ],
+   "language": "fr",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "Directive 2006/114/EC Art. 3; Directive 2006/114/EC Art. 4",
+   "url": [
+    "https://www.legislation.gov.uk/eudr/2006/114/article/3",
+    "https://www.legislation.gov.uk/eudr/2006/114/article/4"
+   ],
+   "note": "和没点名的对手、人工或传统做法比较。欧盟指令 2006/114 第 4 条：比较只能针对同类产品，客观比较重要、可核实的特性，不得贬低对手",
+   "todo": "写清和谁比、比哪一项、什么条件，并附证据；没有证据就删"
+  },
+  {
+   "id": "fr_claim_clinical_approval",
+   "pattern": "\\b(?:cliniquement|médicalement)\\s+(?:prouvée?s?|testée?s?|validée?s?|approuvée?s?)(?![\\wÀ-įĲ-ž])|\\b(?:recommandée?s?|approuvée?s?|validée?s?)\\s+par\\s+(?:les\\s+|des\\s+)?(?:médecins|professionnels\\s+de\\s+santé|kinésithérapeutes|ergothérapeutes|experts|l['’]ansm|la\\s+has)(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "Cliniquement prouvé",
+    "Recommandé par les médecins",
+    "Approuvé par l'ANSM"
+   ],
+   "non_examples": [
+    "Fournisseur des hôpitaux"
+   ],
+   "market": [
+    "fr"
+   ],
+   "language": "fr",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "ANSM, publicité des DM auprès du public; MDR (EU) 2017/745 Art. 7",
+   "url": [
+    "https://ansm.sante.fr/documents/reference/quelles-regles-sont-specifiques-aux-publicites-aupres-du-public",
+    "https://www.legislation.gov.uk/eur/2017/745/article/7/adopted"
+   ],
+   "note": "说「临床证明」「官方批准」「医生推荐」是对证据和认可的宣称。法国 ANSM：面向公众的器械广告不得引用科学家或医护人员的推荐，也不得把认证当卖点强调。欧盟医疗器械条例第 7 条：广告不得给器械加上它没有的功能，不得造成治疗方面的错误印象，不得暗示预期用途以外的用法",
+   "todo": "每一句都要有对应的试验报告或认可文件，由人核对；没有就删。CE 标志只表示符合要求，不是官方认可的质量奖"
+  },
+  {
+   "id": "it_medical_restore_function",
+   "pattern": "\\b(?:cammina[\\wÀ-įĲ-ž]*|torna[\\wÀ-įĲ-ž]*\\s+a\\s+camminare)\\s+di\\s+nuovo(?![\\wÀ-įĲ-ž])|\\btorna[\\wÀ-įĲ-ž]*\\s+a\\s+(?:camminare|muover[\\wÀ-įĲ-ž]+)(?![\\wÀ-įĲ-ž])|\\b(?:recuper[\\wÀ-įĲ-ž]+|ripristin[\\wÀ-įĲ-ž]+|riacquist[\\wÀ-įĲ-ž]+|ritrov[\\wÀ-įĲ-ž]+)(?![\\wÀ-įĲ-ž])[^.?!]{0,25}\\b(?:mobilità|capacità\\s+di\\s+camminare|uso\\s+delle\\s+gambe)",
+   "flags": "i",
+   "examples": [
+    "La nostra carrozzina ti fa tornare a camminare",
+    "Recupera la tua mobilità",
+    "Camminare di nuovo è possibile"
+   ],
+   "non_examples": [
+    "Si piega di nuovo in un gesto",
+    "Soluzioni di mobilità per le strutture di cura"
+   ],
+   "market": [
+    "it"
+   ],
+   "language": "it",
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "MDR (EU) 2017/745 Art. 7",
+   "url": [
+    "https://www.legislation.gov.uk/eur/2017/745/article/7/adopted"
+   ],
+   "note": "说助行设备能让人重新行走、恢复行动能力，是医疗宣称。欧盟医疗器械条例第 7 条：广告不得给器械加上它没有的功能，不得造成治疗方面的错误印象，不得暗示预期用途以外的用法",
+   "todo": "改成只说产品是什么、怎么用；要保留医疗说法，先让厂家拿出这个型号的预期用途文件和证据，再由人判"
+  },
+  {
+   "id": "it_medical_treat_claim",
+   "pattern": "\\b(?:guari[\\wÀ-įĲ-ž]+|cura(?:no|re)?|allevia[\\wÀ-įĲ-ž]*|previen[\\wÀ-įĲ-ž]+|prevenire|tratta(?:no|re)?|lenisc[\\wÀ-įĲ-ž]+)(?![\\wÀ-įĲ-ž])[^.?!]{0,40}(?:dolor|piagh|artrosi|artrite|osteoporosi|ictus|paralisi|malatti|patologi|disabilità)",
+   "flags": "i",
+   "examples": [
+    "Allevia il dolore alla schiena",
+    "Previene le piaghe da decubito",
+    "Cura l'artrosi"
+   ],
+   "non_examples": [
+    "Tratta i pavimenti duri con delicatezza",
+    "Previene la polvere nel filtro"
+   ],
+   "market": [
+    "it"
+   ],
+   "language": "it",
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "MDR (EU) 2017/745 Art. 7",
+   "url": [
+    "https://www.legislation.gov.uk/eur/2017/745/article/7/adopted"
+   ],
+   "note": "说产品能治好、治疗、预防疾病或缓解病痛，是医疗宣称。欧盟医疗器械条例第 7 条：广告不得给器械加上它没有的功能，不得造成治疗方面的错误印象，不得暗示预期用途以外的用法",
+   "todo": "删掉治疗、预防、缓解病情的说法，只写产品的规格和用法；确要保留，先拿到该型号的预期用途文件和试验证据，再由人判"
+  },
+  {
+   "id": "it_banned_assured_effect",
+   "pattern": "\\b(?:efficacia|risultat[oi]|effetto)\\s+garantit[aoi](?![\\wÀ-įĲ-ž])|\\b(?:assolutamente|totalmente|completamente|100\\s?%)\\s+sicur[aoei](?![\\wÀ-įĲ-ž])|\\b(?:senza|nessun)\\s+(?:alcun\\s+)?(?:effett[oi]\\s+collateral[ei]|rischi[o]?)(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "Efficacia garantita",
+    "Assolutamente sicura per tutti",
+    "Senza effetti collaterali"
+   ],
+   "non_examples": [
+    "Telaio con garanzia di due anni"
+   ],
+   "market": [
+    "it"
+   ],
+   "language": "it",
+   "category": [
+    "mobility_aid"
+   ],
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "MDR (EU) 2017/745 Art. 7",
+   "url": [
+    "https://www.legislation.gov.uk/eur/2017/745/article/7/adopted"
+   ],
+   "note": "说器械一定有效、绝对安全或没有副作用。欧盟医疗器械条例第 7 条：广告不得给器械加上它没有的功能，不得造成治疗方面的错误印象，不得暗示预期用途以外的用法",
+   "todo": "删掉「一定有效」「绝对安全」「无副作用」；要说安全，写依据的标准和试验名称，由人核对证据"
+  },
+  {
+   "id": "it_meta_health_implied",
+   "pattern": "\\b(?:soffri|soffre|soffrite)(?![\\wÀ-įĲ-ž])|\\b(?:hai|ha|avete)(?![\\wÀ-įĲ-ž])[^.?!]{0,20}\\b(?:difficoltà\\s+(?:a|nel)\\s+(?:camminare|muover[\\wÀ-įĲ-ž]+)|problemi\\s+di\\s+(?:mobilità|deambulazione)|dolori|una\\s+disabilità)|\\b(?:sei|siete)(?![\\wÀ-įĲ-ž])[^.?!]{0,20}\\b(?:disabil[ei]|con\\s+mobilità\\s+ridotta)(?![\\wÀ-įĲ-ž])|\\b(?:tua|vostra|tuo)\\s+(?:disabilità|mobilità\\s+ridotta|artrosi|dolore)|\\bvivere\\s+con\\s+(?:una\\s+disabilità|mobilità\\s+ridotta)",
+   "flags": "i",
+   "examples": [
+    "Soffri di mal di schiena?",
+    "Hai difficoltà a camminare?",
+    "Sei disabile?",
+    "Vivere con mobilità ridotta?"
+   ],
+   "non_examples": [
+    "Nuova gamma di carrozzine elettriche per le strutture",
+    "Hai domande sull'offerta?",
+    "La pieghi in un gesto"
+   ],
+   "market": [
+    "it"
+   ],
+   "language": "it",
+   "severity": "error",
+   "status": "pending",
+   "law_ref": "Meta Advertising Standards, Privacy Violations and Personal Attributes",
+   "url": [
+    "https://transparency.meta.com/policies/ad-standards/objectionable-content/privacy-violations-personal-attributes/"
+   ],
+   "note": "Meta 规定：广告不得断言或暗示看广告的人的个人属性，包括残疾、身体或精神健康。该页把「Do you have diabetes?」列为不允许的写法。问「您行动不便吗」属于同一类，问句不减轻",
+   "todo": "改成只说产品和用途，不问看广告的人的状况；对象写成机构或采购方，不写成有某种状况的人",
+   "question": "counts"
+  },
+  {
+   "id": "it_claim_efficiency",
+   "pattern": "\\d{1,3}(?:,\\d)?\\s?%\\s+(?:più|in\\s+(?:più|meno)|di\\s+(?:risparmio|costi|tempo|produttività)|meno)|\\b(?:riduc[\\wÀ-įĲ-ž]+|ridurre|risparmi[\\wÀ-įĲ-ž]*|abbatt[\\wÀ-įĲ-ž]+|aument[\\wÀ-įĲ-ž]+|miglior[\\wÀ-įĲ-ž]+|taglia[\\wÀ-įĲ-ž]*)(?![\\wÀ-įĲ-ž])[^.?!]{0,50}\\d{1,3}(?:,\\d)?\\s?%|\\b(?:\\d{1,2}|due|tre)\\s+volte\\s+più\\s+(?:veloce|produttiv[\\wÀ-įĲ-ž]+|efficiente)|\\b(?:raddoppi|triplic)[\\wÀ-įĲ-ž]+\\s+(?:la\\s+)?(?:tua\\s+|vostra\\s+)?(?:produttività|efficienza|resa)|\\b(?:efficienza|produttività|resa)\\s+(?:raddoppiata|triplicata|(?:\\d{1,2}|due|tre)\\s+volte\\s+superiore)",
+   "flags": "i",
+   "examples": [
+    "40 % più veloce",
+    "Riduci i costi di pulizia del 40 %",
+    "3 volte più veloce",
+    "Raddoppia la produttività",
+    "Efficienza triplicata"
+   ],
+   "non_examples": [
+    "Batteria da 8 ore",
+    "Imballaggio 100 % riciclabile"
+   ],
+   "market": [
+    "it"
+   ],
+   "language": "it",
+   "category": [
+    "industrial_equipment"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "D.Lgs. 145/2007 art. 3",
+   "url": [
+    "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2007-08-02;145~art3"
+   ],
+   "note": "设备说效率提升几成、快几倍、省多少，是能核实的宣称。145/2007 号立法令第 3 条：是否误导要看产品特性、适用性和使用后能得到的结果；这部法专门保护企业客户",
+   "todo": "每个数字都要有出处（测试报告，或客户现场数据的条件和日期），并写明在什么条件下测的；没有证据就改成只描述功能"
+  },
+  {
+   "id": "it_claim_zero_incidents",
+   "pattern": "\\b(?:zero|0)\\s+(?:incidenti|infortuni|errori|guasti|difetti|fermi|collisioni)(?![\\wÀ-įĲ-ž])|\\bsenza\\s+(?:alcun\\s+)?(?:incidenti|errori|guasti|fermi|manutenzione)(?![\\wÀ-įĲ-ž])|\\b100\\s?%\\s+(?:affidabile|sicur[ao]|precis[ao])(?![\\wÀ-įĲ-ž])|\\bnon\\s+si\\s+(?:guasta|ferma|rompe)\\s+mai(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "Zero incidenti in azienda",
+    "Prelievo senza errori",
+    "100 % affidabile",
+    "Non si guasta mai"
+   ],
+   "non_examples": [
+    "Segnala ogni guasto alla dashboard"
+   ],
+   "market": [
+    "it"
+   ],
+   "language": "it",
+   "category": [
+    "industrial_equipment"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "D.Lgs. 145/2007 art. 3",
+   "url": [
+    "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2007-08-02;145~art3"
+   ],
+   "note": "说零事故、零故障、百分之百准确，是绝对化的能力宣称。145/2007 号立法令第 3 条：是否误导要看产品特性、适用性和使用后能得到的结果；这部法专门保护企业客户",
+   "todo": "改成有数据的说法（多少台、多长时间、什么条件下的事故数），并附出处；没有数据就删掉"
+  },
+  {
+   "id": "it_claim_autonomy",
+   "pattern": "\\b(?:completamente|totalmente|interamente|100\\s?%)\\s+(?:autonom[\\wÀ-įĲ-ž]+|automatic[\\wÀ-įĲ-ž]+|automatizzat[\\wÀ-įĲ-ž]+)(?![\\wÀ-įĲ-ž])|\\b(?:senza(?:\\s+alcun)?|nessun)\\s+(?:operator[ei]|supervisione|sorveglianza|intervento\\s+umano|personale)(?![\\wÀ-įĲ-ž])|\\b24\\s?(?:h|ore)\\s+su\\s+24(?![\\wÀ-įĲ-ž])|\\b24/7(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "Pulizia completamente autonoma",
+    "Funziona di notte senza supervisione",
+    "Senza operatore",
+    "Nessun operatore necessario",
+    "Lavora 24 ore su 24"
+   ],
+   "non_examples": [
+    "Lavapavimenti autonoma per magazzini",
+    "Si ferma quando un operatore preme il pulsante"
+   ],
+   "market": [
+    "it"
+   ],
+   "language": "it",
+   "category": [
+    "industrial_equipment"
+   ],
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "D.Lgs. 145/2007 art. 3",
+   "url": [
+    "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2007-08-02;145~art3"
+   ],
+   "note": "说全自动、无人值守、不需要人，是对设备能力的宣称。145/2007 号立法令第 3 条：是否误导要看产品特性、适用性和使用后能得到的结果；这部法专门保护企业客户",
+   "todo": "写清楚哪些环节不需要人、哪些要人（充电、故障、换耗材），并附出处；没有证据就用「自动」「自主导航」这类只描述功能的词"
+  },
+  {
+   "id": "it_claim_superlative",
+   "pattern": "\\b(?:il|la|i|le)\\s+(?:miglior[ei]?(?![\\wÀ-įĲ-ž])|(?:[\\wÀ-įĲ-ž]+\\s+){0,2}più\\s+(?:veloc|affidabil|efficient|avanzat|potent|innovativ|sicur|legger|silenzios|compatt|economic)[\\wÀ-įĲ-ž]+)|\\b(?:n\\.?\\s?°?|numero)\\s?(?:1|uno)(?![\\wÀ-įĲ-ž])|\\bleader\\s+(?:mondial[\\wÀ-įĲ-ž]*|europe[\\wÀ-įĲ-ž]+|italian[\\wÀ-įĲ-ž]+|di|del|della|nel|nella|nei|in)(?![\\wÀ-įĲ-ž])|\\b(?:ineguagliabil[\\wÀ-įĲ-ž]+|imbattibil[\\wÀ-įĲ-ž]+|insuperabil[\\wÀ-įĲ-ž]+|senza\\s+(?:rivali|pari))(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "Il miglior robot per la pulizia",
+    "Numero 1 in Italia",
+    "Leader di mercato",
+    "Il robot più veloce del mercato",
+    "Leader nella robotica di servizio",
+    "Prestazioni imbattibili"
+   ],
+   "non_examples": [
+    "Una migliore organizzazione dei turni"
+   ],
+   "market": [
+    "it"
+   ],
+   "language": "it",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "D.Lgs. 145/2007 art. 3",
+   "url": [
+    "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2007-08-02;145~art3"
+   ],
+   "note": "不带限定的最高级或第一，等于说比所有竞品都好，要能证明。145/2007 号立法令第 3 条：是否误导要看产品特性、适用性和使用后能得到的结果；这部法专门保护企业客户",
+   "todo": "删掉最高级，或写清在哪一项上更好（例如「续航 8 小时」），并附证据；没有证据就删"
+  },
+  {
+   "id": "it_claim_comparison_unnamed",
+   "pattern": "\\b(?:miglior[ei]|più\\s+(?:veloc|economic|sicur|affidabil|efficient|legger|silenzios)[\\wÀ-įĲ-ž]+|meno\\s+costos[\\wÀ-įĲ-ž]+)\\s+(?:di\\s+(?:qualsiasi|ogni|tutti|tutte|altri)|degli\\s+altri|dei\\s+concorrenti|della\\s+(?:concorrenza|pulizia\\s+(?:tradizionale|manuale))|dei\\s+metodi\\s+tradizionali)(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "Più veloce della concorrenza",
+    "Più economico della pulizia tradizionale",
+    "Migliore di qualsiasi altro robot"
+   ],
+   "non_examples": [
+    "Più veloce del previsto"
+   ],
+   "market": [
+    "it"
+   ],
+   "language": "it",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "D.Lgs. 145/2007 art. 3; D.Lgs. 145/2007 art. 4",
+   "url": [
+    "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2007-08-02;145~art3",
+    "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2007-08-02;145~art4"
+   ],
+   "note": "和没点名的对手、人工或传统做法比较。145/2007 号立法令第 4 条：比较只能针对同类产品，客观比较重要、可核实的特性，不得贬低对手",
+   "todo": "写清和谁比、比哪一项、什么条件，并附证据；没有证据就删"
+  },
+  {
+   "id": "it_claim_clinical_approval",
+   "pattern": "\\bclinicamente\\s+(?:provat[\\wÀ-įĲ-ž]+|testat[\\wÀ-įĲ-ž]+|dimostrat[\\wÀ-įĲ-ž]+|approvat[\\wÀ-įĲ-ž]+)(?![\\wÀ-įĲ-ž])|\\b(?:consigliat|raccomandat|approvat|certificat)[\\wÀ-įĲ-ž]+\\s+(?:da(?:i|gli|l)?)\\s+(?:medici|fisioterapisti|esperti|ministero[\\wÀ-įĲ-ž]*)(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "Clinicamente testato",
+    "Consigliato dai medici",
+    "Approvato dal Ministero della Salute"
+   ],
+   "non_examples": [
+    "Fornitore di ospedali"
+   ],
+   "market": [
+    "it"
+   ],
+   "language": "it",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "D.Lgs. 145/2007 art. 3; MDR (EU) 2017/745 Art. 7",
+   "url": [
+    "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2007-08-02;145~art3",
+    "https://www.legislation.gov.uk/eur/2017/745/article/7/adopted"
+   ],
+   "note": "说「临床证明」「官方批准」「医生推荐」是对证据和认可的宣称。145/2007 号立法令第 3 条：测试结果、资质和奖项的说法都算在是否误导里。欧盟医疗器械条例第 7 条：广告不得给器械加上它没有的功能，不得造成治疗方面的错误印象，不得暗示预期用途以外的用法",
+   "todo": "每一句都要有对应的试验报告或认可文件，由人核对；没有就删。CE 标志只表示符合要求，不是官方认可的质量奖"
+  },
+  {
+   "id": "gb_claim_return_guarantee",
+   "pattern": "\\b(?:(?:guaranteed|guarantees|guaranteeing|we\\s+guarantee|risk[- ]free|no[- ]risk|zero[- ]risk)\\b)[^.?!:;]{0,30}?\\b(?:roi|income|profits?|profitability|earnings|revenue|margins?|payback|investment)\\b|\\b(?:income|profit|roi|earnings)\\s+guarantee\\b|\\bguaranteed\\s+(?:(?:annual|monthly|yearly|high|fixed|financial|investment)\\s+){0,2}returns?\\b(?!\\s+(?:polic|process|service|system|within\\s+\\d+\\s+days|on\\s+(?:all|every)))|\\brisk[- ]free\\s+(?:(?:annual|monthly|yearly|high|fixed|financial|investment)\\s+){1,2}returns?\\b|\\b(?:(?:investment|annual|monthly|financial)\\s+returns?|roi|income|profits?|profitability|earnings|revenue|payback)\\b\\s+(?:(?:is|are)\\s+)?guaranteed\\b|\\b(?:profitable|pays?\\s+(?:for\\s+)?itsel\\w+)\\b[^.?!]{0,30}\\bguaranteed\\b",
+   "flags": "i",
+   "examples": [
+    "Guaranteed returns for every distributor",
+    "Risk-free, guaranteed income",
+    "Your profit is guaranteed"
+   ],
+   "non_examples": [
+    "30-day money-back guarantee and free returns",
+    "Book a risk-free demo",
+    "Guaranteed returns policy: 30 days",
+    "Risk-free returns within 30 days",
+    "Free UK delivery and risk-free returns",
+    "We guarantee free returns on every order",
+    "Guaranteed free returns and 2-year warranty",
+    "No-risk returns: send it back if you don't love it",
+    "Guaranteed delivery by Christmas, easy returns",
+    "Free returns guaranteed",
+    "Guaranteed returns within 30 days",
+    "Our proven returns process",
+    "+10% off in our sales tax week"
+   ],
+   "market": [
+    "gb"
+   ],
+   "language": "en",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "CAP Code rules 3.7 and 20.7; Meta Community Standards, Prohibited Commercial Practices",
+   "url": [
+    "https://www.asa.org.uk/type/non_broadcast/code_section/03.html",
+    "https://www.asa.org.uk/type/non_broadcast/code_section/20.html",
+    "https://transparency.meta.com/policies/community-standards/prohibited-commercial-practices/"
+   ],
+   "note": "保证收益或零风险是最常见也最难兑现的招商说法。Meta 禁止回报有保证或无风险的投资机会（招代理算不算投资机会页面没写明，由人定）。CAP 3.7：投放前就要持有书面证据；20.7：招商广告不得写没有代表性或夸大的收益数字",
+   "todo": "删掉“保证”“零风险”；要写就写清合同里实际承诺什么（例如回购、换货或退出条件），并附书面依据"
+  },
+  {
+   "id": "gb_claim_payback",
+   "pattern": "\\bpayback\\s*(?:period\\s*)?(?:(?:is|of|in|within|under|after)\\b|:)?\\s*(?:(?:just|only|less\\s+than|under|about)\\s+)*(?:\\d{1,3}|one|two|three|four|five|six|nine|twelve|eighteen|a|an)[- ](?:days?|weeks?|months?|years?)\\b|\\b(?:pays?\\s+(?:for\\s+)?itself|break[- ]?even|recoup\\w*[^.?!]{0,30}?|roi|return\\s+on\\s+(?:your\\s+)?investment|profitable)\\s+(?:in|within|after|of)\\s+(?:(?:just|only|less\\s+than|under|about)\\s+)*(?:\\d{1,3}|one|two|three|four|five|six|nine|twelve|eighteen|a|an)[- ](?:days?|weeks?|months?|years?)\\b|\\b\\d{1,2}[- ]month\\s+(?:payback|roi|break[- ]?even)\\b",
+   "flags": "i",
+   "examples": [
+    "Payback in just 12 months",
+    "Pays for itself within six months",
+    "ROI in 9 months",
+    "Break even after one year"
+   ],
+   "non_examples": [
+    "Ask us for a payback calculation sheet",
+    "Request our ROI calculator"
+   ],
+   "market": [
+    "gb"
+   ],
+   "language": "en",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "CAP Code rules 3.7 and 20.7",
+   "url": [
+    "https://www.asa.org.uk/type/non_broadcast/code_section/03.html",
+    "https://www.asa.org.uk/type/non_broadcast/code_section/20.html"
+   ],
+   "note": "几个月回本是能核实的收益预测。CAP 3.7：投放前就要持有书面证据；20.7：招商广告不得写没有代表性或夸大的收益数字",
+   "todo": "要有依据：已有代理或客户的实际回本数据（样本数、时间段、地区、含哪些成本）；没有就删掉期限，改成提供回本测算表，让对方按自己的数字算"
+  },
+  {
+   "id": "gb_claim_revenue_growth",
+   "pattern": "\\+\\s?\\d{1,4}(?:\\.\\d)?\\s?%(?!\\s*off)[^.?!]{0,30}?\\b(?:revenue|sales(?!\\s+(?:tax|price|items?))|turnover|profits?|income|earnings)\\b|\\b\\d{1,4}(?:\\.\\d)?\\s?%\\s+(?:(?:average|more|higher|extra|additional)\\s+)*(?:(?:revenue|sales|turnover|profit|income|earnings)\\s+(?:growth|increase|uplift|boost)|more\\s+(?:revenue|sales|profits?|income)|(?:growth|increase)\\s+in\\s+(?:revenue|sales|turnover|profits?|income))\\b|\\b(?:grow\\w*|increase[sd]?|boost\\w*|lift\\w*|raise[sd]?)\\b[^.?!]{0,20}?\\b(?:revenue|sales|turnover|profits?|income|earnings)\\b[^.?!]{0,15}?\\b\\d{1,4}(?:\\.\\d)?\\s?%|\\b(?:revenue|sales|turnover|profits?|income|earnings)\\s+(?:is\\s+|are\\s+)?(?:up|grew|rose|growth\\s+of)\\s+(?:by\\s+)?\\d{1,4}(?:\\.\\d)?\\s?%|\\b(?:double|triple)[sd]?\\s+(?:your\\s+)?(?:revenue|sales|turnover|profits?|income)\\b",
+   "flags": "i",
+   "examples": [
+    "+180% average revenue growth",
+    "Grow your sales by 40%",
+    "Double your profits",
+    "Revenue up 30%"
+   ],
+   "non_examples": [
+    "Summer sale: 20% off all spare parts",
+    "Distributor discount of 30% on list price"
+   ],
+   "market": [
+    "gb"
+   ],
+   "language": "en",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "CAP Code rules 3.7 and 20.7; Meta Community Standards, Prohibited Commercial Practices",
+   "url": [
+    "https://www.asa.org.uk/type/non_broadcast/code_section/03.html",
+    "https://www.asa.org.uk/type/non_broadcast/code_section/20.html",
+    "https://transparency.meta.com/policies/community-standards/prohibited-commercial-practices/"
+   ],
+   "note": "收入、销量或利润增长几成是能核实的收益数字。Meta 禁止在投资机会广告里拿过去的成绩让人期待同样结果。CAP 3.7：投放前就要持有书面证据；20.7：招商广告不得写没有代表性或夸大的收益数字",
+   "todo": "要有依据：这个数字是谁、在什么时间段、多少家样本里测到的，并写明结果不代表都能达到；没有就删掉数字，改成描述产品和代理支持"
+  },
+  {
+   "id": "gb_claim_proven_return",
+   "pattern": "\\bproven\\s+(?:roi|returns?\\b(?!\\s+(?:polic|process|service|system|within\\s+\\d+\\s+days|on\\s+(?:all|every)))|profitability|profits?|income|revenue|earnings|payback|business\\s+model)\\b|\\b(?:roi|profitability|investment\\s+returns?|business\\s+model)\\s+(?:is\\s+)?proven\\b",
+   "flags": "i",
+   "examples": [
+    "Proven ROI",
+    "Proven profitability",
+    "A proven business model"
+   ],
+   "non_examples": [
+    "Proven technology, 8 hour battery"
+   ],
+   "market": [
+    "gb"
+   ],
+   "language": "en",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "CAP Code rules 3.7 and 20.7; Meta Community Standards, Prohibited Commercial Practices",
+   "url": [
+    "https://www.asa.org.uk/type/non_broadcast/code_section/03.html",
+    "https://www.asa.org.uk/type/non_broadcast/code_section/20.html",
+    "https://transparency.meta.com/policies/community-standards/prohibited-commercial-practices/"
+   ],
+   "note": "“已证明”的回报或盈利模式是能核实的说法，读的人会当成有实绩。Meta 禁止在投资机会广告里拿过去的成绩让人期待同样结果。CAP 3.7：投放前就要持有书面证据；20.7：招商广告不得写没有代表性或夸大的收益数字",
+   "todo": "要有依据：可出示的实绩（账目、客户案例，含样本和时间段）；没有就删掉“已证明”，改成说明产品、价格和支持条件"
+  },
+  {
+   "id": "de_claim_return_guarantee",
+   "pattern": "\\b(?:garantiert[\\wÀ-įĲ-ž]*|risikofrei[\\wÀ-įĲ-ž]*|risikolos[\\wÀ-įĲ-ž]*|sicher[\\wÀ-įĲ-ž]{0,2})\\s+(?:(?:hohe[rns]?|monatliche[rns]?)\\s+)?(?:Gewinn(?:es|e)?|Rendite(?:n)?|Einkommen|Einnahmen|Umsatz(?:es)?|ROI|Amortisation|Verdienst)(?![\\wÀ-įĲ-ž])|\\b(?:Gewinn|Rendite|Umsatz|Einkommens|Verdienst)garantie(?![\\wÀ-įĲ-ž])|\\b(?:Gewinn(?:es|e)?|Rendite|Einkommen|Einnahmen|Umsatz|ROI|Verdienst)\\s+(?:ist\\s+|sind\\s+)?garantiert(?![\\wÀ-įĲ-ž])|\\bohne\\s+(?:jedes\\s+)?Risiko\\b[^.?!]{0,30}?\\b(?:Gewinn|Rendite|Einkommen|verdien)",
+   "flags": "i",
+   "examples": [
+    "Garantierter Gewinn für Händler",
+    "ROI garantiert",
+    "Risikofreie Rendite",
+    "Mit Gewinngarantie"
+   ],
+   "non_examples": [
+    "2 Jahre Garantie und kostenlose Rücksendung",
+    "Garantiert leise im Betrieb"
+   ],
+   "market": [
+    "de"
+   ],
+   "language": "de",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "UWG § 5 Abs. 2; Meta Community Standards, Prohibited Commercial Practices",
+   "url": [
+    "https://www.gesetze-im-internet.de/uwg_2004/__5.html",
+    "https://transparency.meta.com/policies/community-standards/prohibited-commercial-practices/"
+   ],
+   "note": "保证收益或零风险是最常见也最难兑现的招商说法。Meta 禁止回报有保证或无风险的投资机会（招代理算不算投资机会页面没写明，由人定）。UWG 第 5 条：对使用后的预期结果给出不真实或会误导的说法是不正当的，企业客户也受保护",
+   "todo": "删掉“保证”“零风险”；要写就写清合同里实际承诺什么（例如回购、换货或退出条件），并附书面依据"
+  },
+  {
+   "id": "de_claim_payback",
+   "pattern": "\\b(?:in|nach|innerhalb(?:\\s+von)?|binnen|unter)\\s+(?:(?:nur|weniger\\s+als|rund|etwa)\\s+)*(?:\\d{1,3}|einem|einer|zwei|drei|sechs|zwölf)\\s+(?:Tagen?|Wochen?|Monat(?:en?|s)?|Jahr(?:en?|es)?)\\s+(?:amortisiert|refinanziert|rentabel|profitabel)(?![\\wÀ-įĲ-ž])|\\b(?:amortisier[\\wÀ-įĲ-ž]+|rechnet\\s+sich|refinanzier[\\wÀ-įĲ-ž]+|ROI|Amortisation|rentabel|profitabel|Break[- ]?even)(?![\\wÀ-įĲ-ž])[^.?!]{0,25}?\\b(?:in|nach|innerhalb(?:\\s+von)?|binnen)\\s+(?:(?:nur|weniger\\s+als|rund|etwa)\\s+)*(?:\\d{1,3}|einem|einer|zwei|drei|sechs|zwölf)\\s+(?:Tagen?|Wochen?|Monat(?:en?|s)?|Jahr(?:en?|es)?)(?![\\wÀ-įĲ-ž])|\\bAmortisations(?:zeit|dauer)\\s*(?:von|:|unter)\\s*(?:nur\\s+)?\\d{1,3}\\s+(?:Monaten?|Jahren?)(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "In 12 Monaten amortisiert",
+    "Amortisiert sich nach 8 Monaten",
+    "ROI in 12 Monaten",
+    "Amortisationszeit von nur 9 Monaten"
+   ],
+   "non_examples": [
+    "Fordern Sie eine Amortisationsrechnung an",
+    "Jetzt ROI-Rechner anfordern"
+   ],
+   "market": [
+    "de"
+   ],
+   "language": "de",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "UWG § 5 Abs. 2",
+   "url": [
+    "https://www.gesetze-im-internet.de/uwg_2004/__5.html"
+   ],
+   "note": "几个月回本是能核实的收益预测。UWG 第 5 条：对使用后的预期结果给出不真实或会误导的说法是不正当的，企业客户也受保护",
+   "todo": "要有依据：已有代理或客户的实际回本数据（样本数、时间段、地区、含哪些成本）；没有就删掉期限，改成提供回本测算表，让对方按自己的数字算"
+  },
+  {
+   "id": "de_claim_revenue_growth",
+   "pattern": "\\+\\s?\\d{1,4}(?:,\\d)?\\s?(?:%|Prozent)[^.?!]{0,40}?(?:(?:Umsatz|Gewinn|Einnahmen|Einkommen)(?:s?(?:wachstum|steigerung|plus|zuwachs)|es|e|s)?|Absatz(?:wachstum|steigerung|plus|zuwachs))(?![\\wÀ-įĲ-ž])|\\b\\d{1,4}(?:,\\d)?\\s?(?:%|Prozent)\\s+(?:(?:mehr|höhere[rn]?|durchschnittliche[rs]?)\\s+)*(?:(?:Umsatz|Gewinn|Einnahmen|Einkommen)(?:s?(?:wachstum|steigerung|plus|zuwachs)|es|e|s)?|Absatz(?:wachstum|steigerung|plus|zuwachs))(?![\\wÀ-įĲ-ž])|\\b(?:(?:Umsatz|Gewinn|Einnahmen|Einkommen)(?:s?(?:wachstum|steigerung|plus|zuwachs)|es|e|s)?|Absatz(?:wachstum|steigerung|plus|zuwachs))(?![\\wÀ-įĲ-ž])[^.?!]{0,25}?(?:um|\\+)\\s?\\d{1,4}(?:,\\d)?\\s?(?:%|Prozent)|\\b(?:verdoppel|verdreifach)[\\wÀ-įĲ-ž]*\\s+(?:Sie\\s+)?(?:Ihren?\\s+)?(?:Umsatz|Gewinn|Absatz|Einnahmen)(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "+180% durchschnittliches Umsatzwachstum",
+    "40 % mehr Umsatz",
+    "Steigern Sie Ihren Gewinn um 30 %",
+    "Verdoppeln Sie Ihren Umsatz"
+   ],
+   "non_examples": [
+    "20 % Rabatt auf Ersatzteile",
+    "Alle Preise inkl. Umsatzsteuer – jetzt um 20 % reduziert",
+    "Jetzt beim Gewinnspiel mitmachen und um 20 % sparen",
+    "Stiefel mit Absatz – um 30 % reduziert",
+    "Bis zu 50 % Gewinnspiel-Rabatt",
+    "Preise inkl. 19 % Umsatzsteuer",
+    "Sicheres Gewinnspiel ohne Kaufzwang"
+   ],
+   "market": [
+    "de"
+   ],
+   "language": "de",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "UWG § 5 Abs. 2; Meta Community Standards, Prohibited Commercial Practices",
+   "url": [
+    "https://www.gesetze-im-internet.de/uwg_2004/__5.html",
+    "https://transparency.meta.com/policies/community-standards/prohibited-commercial-practices/"
+   ],
+   "note": "收入、销量或利润增长几成是能核实的收益数字。Meta 禁止在投资机会广告里拿过去的成绩让人期待同样结果。UWG 第 5 条：对使用后的预期结果给出不真实或会误导的说法是不正当的，企业客户也受保护",
+   "todo": "要有依据：这个数字是谁、在什么时间段、多少家样本里测到的，并写明结果不代表都能达到；没有就删掉数字，改成描述产品和代理支持"
+  },
+  {
+   "id": "de_claim_proven_return",
+   "pattern": "\\b(?:nachweisbar|nachweislich|nachgewiesen|bewiesen|bewährt|erwiesen|belegt|belegbar)[\\wÀ-įĲ-ž]{0,3}\\s+(?:ROI|Rendite|Rentabilität|Gewinne?|Profitabilität|Einnahmen|Geschäftsmodell)(?![\\wÀ-įĲ-ž])|\\b(?:ROI|Rentabilität|Rendite|Profitabilität)\\s+(?:ist\\s+)?(?:nachgewiesen|bewiesen|erwiesen|belegt)(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "Nachweisbarer ROI",
+    "Bewiesene Rentabilität",
+    "Ein bewährtes Geschäftsmodell"
+   ],
+   "non_examples": [
+    "Bewährte Technik, Akku hält 8 Stunden"
+   ],
+   "market": [
+    "de"
+   ],
+   "language": "de",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "UWG § 5 Abs. 2; Meta Community Standards, Prohibited Commercial Practices",
+   "url": [
+    "https://www.gesetze-im-internet.de/uwg_2004/__5.html",
+    "https://transparency.meta.com/policies/community-standards/prohibited-commercial-practices/"
+   ],
+   "note": "“已证明”的回报或盈利模式是能核实的说法，读的人会当成有实绩。Meta 禁止在投资机会广告里拿过去的成绩让人期待同样结果。UWG 第 5 条：对使用后的预期结果给出不真实或会误导的说法是不正当的，企业客户也受保护",
+   "todo": "要有依据：可出示的实绩（账目、客户案例，含样本和时间段）；没有就删掉“已证明”，改成说明产品、价格和支持条件"
+  },
+  {
+   "id": "fr_claim_return_guarantee",
+   "pattern": "\\b(?:revenus?|bénéfices?|profits?|gains?|rendements?|rentabilité|ROI|retour\\s+sur\\s+investissement|chiffre\\s+d['’]affaires)\\s+(?:(?:est|sont)\\s+)?(?:garanti[\\wÀ-įĲ-ž]*|assurée?s?|sans\\s+(?:aucun\\s+)?risques?)|\\brentable\\b[^.?!]{0,30}?\\bgaranti[\\wÀ-įĲ-ž]*|\\b(?:garanti[\\wÀ-įĲ-ž]*|sans\\s+(?:aucun\\s+)?risques?)[^.?!]{0,30}?\\b(?:revenus?|bénéfices?|profits?|rendement|rentabilité|ROI)\\b|\\binvestissement\\s+sans\\s+(?:aucun\\s+)?risques?",
+   "flags": "i",
+   "examples": [
+    "Revenus garantis",
+    "Rentable en 3 mois, garanti",
+    "Investissement sans risque"
+   ],
+   "non_examples": [
+    "Garantie 2 ans, retours gratuits",
+    "Essai sans risque"
+   ],
+   "market": [
+    "fr"
+   ],
+   "language": "fr",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "Directive 2006/114/EC Art. 3; Meta Community Standards, Prohibited Commercial Practices",
+   "url": [
+    "https://www.legislation.gov.uk/eudr/2006/114/article/3",
+    "https://transparency.meta.com/policies/community-standards/prohibited-commercial-practices/"
+   ],
+   "note": "保证收益或零风险是最常见也最难兑现的招商说法。Meta 禁止回报有保证或无风险的投资机会（招代理算不算投资机会页面没写明，由人定）。欧盟指令 2006/114 第 3 条：是否误导要看使用后预期结果的说法，面向企业的广告也管；法国消费法典的对应条文没读到原文，只按指令写",
+   "todo": "删掉“保证”“零风险”；要写就写清合同里实际承诺什么（例如回购、换货或退出条件），并附书面依据"
+  },
+  {
+   "id": "fr_claim_payback",
+   "pattern": "\\b(?:rentable|rentabilisée?s?|amortie?s?|retour\\s+sur\\s+investissement|ROI|rentabilité|seuil\\s+de\\s+rentabilité)(?![\\wÀ-įĲ-ž])[^.?!]{0,20}?\\b(?:en|sous|dès|après|au\\s+bout\\s+de)\\s+(?:(?:seulement|moins\\s+d(?:e\\s+|['’])|environ)\\s*)*(?:\\d{1,3}|un|une|deux|trois|six|douze)\\s+(?:jours?|semaines?|mois|ans?|années?)(?![\\wÀ-įĲ-ž])|\\b(?:se\\s+rembourse|s['’]amortit)\\s+en\\s+(?:(?:seulement|moins\\s+d(?:e\\s+|['’]))\\s*)*(?:\\d{1,3}|un|une|deux|trois|six|douze)\\s+(?:mois|ans?)(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "Rentable en 3 mois",
+    "Retour sur investissement en 12 mois",
+    "Amorti en moins d'un an",
+    "Se rembourse en 8 mois"
+   ],
+   "non_examples": [
+    "Demandez le tableau de calcul du retour sur investissement",
+    "Recevez notre simulateur de rentabilité"
+   ],
+   "market": [
+    "fr"
+   ],
+   "language": "fr",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "Directive 2006/114/EC Art. 3",
+   "url": [
+    "https://www.legislation.gov.uk/eudr/2006/114/article/3"
+   ],
+   "note": "几个月回本是能核实的收益预测。欧盟指令 2006/114 第 3 条：是否误导要看使用后预期结果的说法，面向企业的广告也管；法国消费法典的对应条文没读到原文，只按指令写",
+   "todo": "要有依据：已有代理或客户的实际回本数据（样本数、时间段、地区、含哪些成本）；没有就删掉期限，改成提供回本测算表，让对方按自己的数字算"
+  },
+  {
+   "id": "fr_claim_revenue_growth",
+   "pattern": "\\+\\s?\\d{1,4}(?:,\\d)?\\s?%[^.?!]{0,30}?(?:chiffre\\s+d['’]affaires|ventes(?!\\s+(?:privées|flash))|revenus?|bénéfices?|profits?)|\\b\\d{1,4}(?:,\\d)?\\s?%\\s+(?:de\\s+(?:croissance|hausse|augmentation)\\s+(?:du\\s+|des\\s+|de\\s+vos\\s+)?(?:chiffre\\s+d['’]affaires|ventes|revenus|bénéfices)|de\\s+(?:ventes|revenus|bénéfices|chiffre\\s+d['’]affaires)\\s+(?:en\\s+plus|supplémentaires))|\\b(?:augment|boost|accr|multipli)[\\wÀ-į]*[^.?!]{0,20}?(?:chiffre\\s+d['’]affaires|ventes|revenus|bénéfices)[^.?!]{0,15}?\\d{1,4}(?:,\\d)?\\s?%|\\b(?:doubl|tripl)[\\wÀ-į]*\\s+(?:votre\\s+|vos\\s+|le\\s+|les\\s+)?(?:chiffre\\s+d['’]affaires|ventes|revenus|bénéfices)",
+   "flags": "i",
+   "examples": [
+    "+180 % de croissance du chiffre d'affaires",
+    "Augmentez vos ventes de 40 %",
+    "Doublez vos revenus"
+   ],
+   "non_examples": [
+    "20 % de remise sur les pièces",
+    "+10 % de remise pendant les ventes privées"
+   ],
+   "market": [
+    "fr"
+   ],
+   "language": "fr",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "Directive 2006/114/EC Art. 3; Meta Community Standards, Prohibited Commercial Practices",
+   "url": [
+    "https://www.legislation.gov.uk/eudr/2006/114/article/3",
+    "https://transparency.meta.com/policies/community-standards/prohibited-commercial-practices/"
+   ],
+   "note": "收入、销量或利润增长几成是能核实的收益数字。Meta 禁止在投资机会广告里拿过去的成绩让人期待同样结果。欧盟指令 2006/114 第 3 条：是否误导要看使用后预期结果的说法，面向企业的广告也管；法国消费法典的对应条文没读到原文，只按指令写",
+   "todo": "要有依据：这个数字是谁、在什么时间段、多少家样本里测到的，并写明结果不代表都能达到；没有就删掉数字，改成描述产品和代理支持"
+  },
+  {
+   "id": "fr_claim_proven_return",
+   "pattern": "\\b(?:ROI|retour\\s+sur\\s+investissement|rentabilité|rendement|modèle\\s+(?:économique|commercial))\\s+(?:prouvée?|démontrée?|éprouvée?|avérée?)(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "ROI prouvé",
+    "Une rentabilité démontrée",
+    "Un modèle économique éprouvé"
+   ],
+   "non_examples": [
+    "Technologie éprouvée, autonomie de 8 heures"
+   ],
+   "market": [
+    "fr"
+   ],
+   "language": "fr",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "Directive 2006/114/EC Art. 3; Meta Community Standards, Prohibited Commercial Practices",
+   "url": [
+    "https://www.legislation.gov.uk/eudr/2006/114/article/3",
+    "https://transparency.meta.com/policies/community-standards/prohibited-commercial-practices/"
+   ],
+   "note": "“已证明”的回报或盈利模式是能核实的说法，读的人会当成有实绩。Meta 禁止在投资机会广告里拿过去的成绩让人期待同样结果。欧盟指令 2006/114 第 3 条：是否误导要看使用后预期结果的说法，面向企业的广告也管；法国消费法典的对应条文没读到原文，只按指令写",
+   "todo": "要有依据：可出示的实绩（账目、客户案例，含样本和时间段）；没有就删掉“已证明”，改成说明产品、价格和支持条件"
+  },
+  {
+   "id": "it_claim_return_guarantee",
+   "pattern": "\\b(?:guadagn[oi]|profitt[oi]|rendiment[oi]|redditività|entrate|ricavi|utili|reddito|ROI|rientro|ritorno\\s+(?:sull['’]|dell['’])investimento)\\s+(?:(?:è|sono)\\s+)?(?:garantit[\\wÀ-į]|assicurat[\\wÀ-į]|senza\\s+risch[\\wÀ-į]+)|\\b(?:investimento\\s+)?senza\\s+(?:alcun\\s+)?risch(?:io|i)\\b[^.?!]{0,30}?\\b(?:guadagn|profitt|rendiment|redditività|entrate|reddito)|\\binvestimento\\s+senza\\s+(?:alcun\\s+)?risch(?:io|i)\\b|\\b(?:guadagn[oi]|profitt[oi]|rendiment[oi])\\s+sicur[oi]\\b",
+   "flags": "i",
+   "examples": [
+    "Guadagno garantito",
+    "Investimento senza rischi",
+    "Rientro garantito",
+    "Profitti sicuri"
+   ],
+   "non_examples": [
+    "Garanzia di 2 anni e reso gratuito",
+    "Prova senza rischi"
+   ],
+   "market": [
+    "it"
+   ],
+   "language": "it",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "D.Lgs. 145/2007 art. 3; Meta Community Standards, Prohibited Commercial Practices",
+   "url": [
+    "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2007-08-02;145~art3",
+    "https://transparency.meta.com/policies/community-standards/prohibited-commercial-practices/"
+   ],
+   "note": "保证收益或零风险是最常见也最难兑现的招商说法。Meta 禁止回报有保证或无风险的投资机会（招代理算不算投资机会页面没写明，由人定）。145/2007 号立法令第 3 条：是否误导要看使用后能得到的结果；这部法专门保护企业客户",
+   "todo": "删掉“保证”“零风险”；要写就写清合同里实际承诺什么（例如回购、换货或退出条件），并附书面依据"
+  },
+  {
+   "id": "it_claim_payback",
+   "pattern": "\\brientro\\s+(?:in|entro|dopo)\\s+(?:(?:soli|appena|meno\\s+di|circa)\\s+)*(?:\\d{1,3}|un|uno|due|tre|sei|dodici)\\s+(?:mesi|mese|anni|anno)(?![\\wÀ-įĲ-ž])|\\b(?:rientro\\s+dell['’]investimento|ritorno\\s+(?:sull['’]|dell['’])investimento|ROI|ammortizzat[\\wÀ-į]|si\\s+(?:ripaga|ammortizza)|redditizio|in\\s+pareggio|recuper[\\wÀ-į]*\\s+(?:l['’]|il\\s+)?investimento)(?![\\wÀ-įĲ-ž])[^.?!]{0,15}?\\b(?:in|entro|dopo)\\s+(?:(?:soli|appena|meno\\s+di|circa)\\s+)*(?:\\d{1,3}|un|uno|due|tre|sei|dodici)\\s+(?:giorni|settimane|mesi|mese|anni|anno)(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "Rientro in 12 mesi",
+    "Si ripaga in meno di un anno",
+    "Ritorno dell'investimento in 8 mesi",
+    "ROI in soli 6 mesi"
+   ],
+   "non_examples": [
+    "Richiedi il calcolo del rientro dell'investimento",
+    "Scarica il foglio per calcolare il ROI",
+    "Rientro in 3 giorni, gli ordini partono lunedì"
+   ],
+   "market": [
+    "it"
+   ],
+   "language": "it",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "D.Lgs. 145/2007 art. 3",
+   "url": [
+    "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2007-08-02;145~art3"
+   ],
+   "note": "几个月回本是能核实的收益预测。145/2007 号立法令第 3 条：是否误导要看使用后能得到的结果；这部法专门保护企业客户",
+   "todo": "要有依据：已有代理或客户的实际回本数据（样本数、时间段、地区、含哪些成本）；没有就删掉期限，改成提供回本测算表，让对方按自己的数字算"
+  },
+  {
+   "id": "it_claim_revenue_growth",
+   "pattern": "\\+\\s?\\d{1,4}(?:,\\d)?\\s?%[^.?!]{0,30}?(?:fatturato|vendite|ricavi|profitti|guadagni|degli\\s+utili)|\\b\\d{1,4}(?:,\\d)?\\s?%\\s+(?:di\\s+(?:crescita|aumento)\\s+(?:del\\s+|delle\\s+|dei\\s+)?(?:fatturato|vendite|ricavi|profitti|guadagni)|in\\s+più\\s+di\\s+(?:fatturato|vendite|ricavi|profitti|guadagni)|di\\s+(?:fatturato|vendite|ricavi|profitti|guadagni)\\s+in\\s+più)|\\b(?:aument|increment|cresc)[\\wÀ-į]*[^.?!]{0,20}?(?:fatturato|vendite|ricavi|profitti|guadagni)[^.?!]{0,15}?\\d{1,4}(?:,\\d)?\\s?%|\\b(?:raddoppi|triplic)[\\wÀ-į]*\\s+(?:il\\s+|i\\s+|le\\s+)?(?:tuo\\s+|tuoi\\s+|tue\\s+|vostro\\s+|vostri\\s+|vostre\\s+)?(?:fatturato|vendite|ricavi|profitti|guadagni)",
+   "flags": "i",
+   "examples": [
+    "+180% di crescita del fatturato",
+    "Aumenta le vendite del 40 %",
+    "Raddoppia i tuoi guadagni"
+   ],
+   "non_examples": [
+    "Sconto del 20 % sui ricambi",
+    "+30 % di spazio e tanti consigli utili"
+   ],
+   "market": [
+    "it"
+   ],
+   "language": "it",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "D.Lgs. 145/2007 art. 3; Meta Community Standards, Prohibited Commercial Practices",
+   "url": [
+    "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2007-08-02;145~art3",
+    "https://transparency.meta.com/policies/community-standards/prohibited-commercial-practices/"
+   ],
+   "note": "收入、销量或利润增长几成是能核实的收益数字。Meta 禁止在投资机会广告里拿过去的成绩让人期待同样结果。145/2007 号立法令第 3 条：是否误导要看使用后能得到的结果；这部法专门保护企业客户",
+   "todo": "要有依据：这个数字是谁、在什么时间段、多少家样本里测到的，并写明结果不代表都能达到；没有就删掉数字，改成描述产品和代理支持"
+  },
+  {
+   "id": "it_claim_proven_return",
+   "pattern": "\\b(?:ROI|redditività|rendimento|ritorno\\s+(?:sull['’]|dell['’])investimento|modello\\s+di\\s+business)\\s+(?:dimostrat[\\wÀ-į]|comprovat[\\wÀ-į]|provat[\\wÀ-į]|testat[\\wÀ-į])(?![\\wÀ-įĲ-ž])",
+   "flags": "i",
+   "examples": [
+    "ROI dimostrato",
+    "Redditività comprovata",
+    "Un modello di business testato"
+   ],
+   "non_examples": [
+    "Tecnologia collaudata, batteria da 8 ore"
+   ],
+   "market": [
+    "it"
+   ],
+   "language": "it",
+   "severity": "warn",
+   "status": "pending",
+   "law_ref": "D.Lgs. 145/2007 art. 3; Meta Community Standards, Prohibited Commercial Practices",
+   "url": [
+    "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2007-08-02;145~art3",
+    "https://transparency.meta.com/policies/community-standards/prohibited-commercial-practices/"
+   ],
+   "note": "“已证明”的回报或盈利模式是能核实的说法，读的人会当成有实绩。Meta 禁止在投资机会广告里拿过去的成绩让人期待同样结果。145/2007 号立法令第 3 条：是否误导要看使用后能得到的结果；这部法专门保护企业客户",
+   "todo": "要有依据：可出示的实绩（账目、客户案例，含样本和时间段）；没有就删掉“已证明”，改成说明产品、价格和支持条件"
+  }
+ ]
+}

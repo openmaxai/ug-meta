@@ -1,0 +1,94 @@
+# adcut.delivery/1
+{
+  "schema": "adcut.delivery/1",
+  "date": "2026-10-20",
+  "items": [
+    {
+      "file": "DEMO_prod-x_hook-a_AA_OCT1_woman.mp4",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bytes": 3412345,
+      "duration_s": 24.6,
+      "width": 1080,
+      "height": 1920,
+      "aspect": "9:16",
+      "storyboard": {
+        "id": "sb-demo-1",
+        "file": "storyboards/sb-demo-1.json",
+        "sha": "demo-sha-0001"
+      },
+      "person_cards": [
+        "person-demo-a"
+      ],
+      "consent": {
+        "person-demo-a": true
+      },
+      "language": "zh",
+      "market": "AA",
+      "rights": "Rights A",
+      "qc": {
+        "status": "ready",
+        "warnings": 1,
+        "ai_label": true,
+        "warn_checks": [
+          "loudness"
+        ]
+      },
+      "name_fields": {
+        "prefix": "DEMO",
+        "product": "prod-x",
+        "content": "hook-a",
+        "market": "AA",
+        "month": "OCT",
+        "n": "1",
+        "talent": "woman"
+      },
+      "serial": {
+        "market": "AA",
+        "month": "OCT",
+        "n": 1
+      },
+      "kb_folders": [
+        "视频交付",
+        "2026-10-20"
+      ],
+      "library_path": [
+        "Library",
+        "AA",
+        "Rights A",
+        "spring"
+      ],
+      "code": "DEMO-0001-3",
+      "code_given_at": "2026-10-20T09:12:00+00:00",
+      "code_slot": "none",
+      "md5": "0123456789abcdef0123456789abcdef",
+      "platform": "qianchuan",
+      "product": "DEMO-PROD-X",
+      "tags": {
+        "hook": "H02"
+      },
+      "claim_rows": [
+        {
+          "subject": {
+            "kind": "family",
+            "id": "DEMO-0001-3"
+          },
+          "phrase": "demo price claim",
+          "type": "price",
+          "on": "frame",
+          "by": "maker",
+          "evidence": "overlay 2"
+        }
+      ],
+      "warnings": [
+        {
+          "code": "deliver_qc_stale",
+          "params": {
+            "n": "1"
+          },
+          "text": "qc.json is older than final.mp4",
+          "text_zh": "质检结果早于成片"
+        }
+      ]
+    }
+  ]
+}

@@ -18,9 +18,7 @@ def tell(words, text, about=""):
         out = json.loads(p.stdout)
     except (OSError, ValueError, subprocess.TimeoutExpired) as e:
         return f"发消息的程序没有回应（{type(e).__name__}）"
-    if out.get("ok"):
-        return None
-    return out.get("error") or "；".join(f"{s.get('word')}：{s.get('detail')}" for s in out.get("sent") or [] if not s.get("ok")) or "没有发出去"
+    return None if out.get("ok") else out.get("error") or "；".join(f"{s.get('word')}：{s.get('detail')}" for s in out.get("sent") or [] if not s.get("ok")) or "没有发出去"
 
 
 def lines(rows, most=MOST):
