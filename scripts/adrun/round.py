@@ -18,6 +18,7 @@ from ug_meta_api.media import film
 
 from . import Refusal, Unclear, ads, catalog, fit, gate, kinds, money, shelf, standard, texts, tracking, week
 from .ads import ACTIVE, PAUSED
+from .words import theirs, tr
 
 MAX_ADS, IN_A_ROW, PERSON_DAYS = 50, 5, 7       # ads Meta takes in one ad set; refusals before a country waits; days a person's yes holds
 JUDGED, ENOUGH = 14, 3                          # days an ad's return is judged by; orders' worth of money it must have spent before
@@ -26,7 +27,8 @@ STAGE = {**dict.fromkeys(("switch", "set", "full"), "goods"), **dict.fromkeys(("
 
 
 def said(e):
-    return str(e) if isinstance(e, (MetaError, Refusal, Unknown)) else f"没料到的情况（{type(e).__name__}：{e}）"
+    why = theirs(str(e))
+    return why if isinstance(e, (MetaError, Refusal, Unknown)) else tr("没料到的情况（{name}：{e}）", name=type(e).__name__, e=why)
 
 
 def ad_set_body(s, cc, title, campaign, sid):
@@ -70,7 +72,7 @@ class Round:
                 except Refusal as e:
                     self.bad(cc, "campaign", e.text)
                 except FAILED as e:
-                    self._failed(cc, "read", f"{cc}：{said(e)}", e)
+                    self._failed(cc, "read", tr("{cc}：{why}", cc=cc, why=said(e)), e)
                 if f"{cc}:read" not in self.found:
                     self.clean.add(cc + ":money")
             queue = [] if self.brief else self.goods([c for c in countries if c in self.live])
@@ -84,10 +86,10 @@ class Round:
             self.clean.add("meta:account")
             if "meta:late" not in self.clean:       # only making ads may be left for the next round
                 self.whole = False
-                self.bad("meta", "late", "这一轮的时间不够，有的国家没有看完")
+                self.bad("meta", "late", tr("这一轮的时间不够，有的国家没有看完"))
         except MetaError as e:
             self.whole = False
-            self.bad("meta", "account", f"Meta 嫌请求太多，这一轮没做完：{e.text}" if e.throttled else f"Meta 不让程序操作了，投放照原样跑着，程序改不了：{e.text}")
+            self.bad("meta", "account", tr("Meta 嫌请求太多，这一轮没做完：{x}", x=theirs(e.text)) if e.throttled else tr("Meta 不让程序操作了，投放照原样跑着，程序改不了：{x}", x=theirs(e.text)))
         else:
             self.clean.add("meta:account")
         self.gate.settle(self.clean, self.found)
@@ -143,14 +145,14 @@ class Round:
             for a in many:
                 self._ours(cc, into, a, parts, known)
         self.live[cc] = {"campaign": c, "sets": sets, "ads": rows, "all_sets": all_sets, "all_ads": all_ads}
-        for step, key, what in ((lambda: promotion.step(self, cc), "promo", "看大促"), (lambda: self.cap(cc, c), "read", "写花费上限"), (lambda: self.waste(cc, c, rows), "waste", "停白花钱的广告"),
-                                (lambda: self.poor(cc, c, rows), "poor", "停回报低的广告")):
+        for step, key, what in ((lambda: promotion.step(self, cc), "promo", tr("看大促")), (lambda: self.cap(cc, c), "read", tr("写花费上限")), (lambda: self.waste(cc, c, rows), "waste", tr("停白花钱的广告")),
+                                (lambda: self.poor(cc, c, rows), "poor", tr("停回报低的广告"))):
             try:                                    # each on its own: a cap Meta does not take must not let an ad burn money
                 step()
             except FAILED as e:
-                self._failed(cc, key, f"{cc}：{what}没做成：{said(e)}", e)
+                self._failed(cc, key, tr("{cc}：{what}没做成：{why}", cc=cc, what=what, why=said(e)), e)
         if refused := [a for a in rows.values() if a.get("effective_status") == "DISAPPROVED"]:
-            self.bad(cc, "disapproved", f"{cc}：{len(refused)} 条广告没过 Meta 的审核，例如「{refused[0]['name']}」")
+            self.bad(cc, "disapproved", tr("{cc}：{n} 条广告没过 Meta 的审核，例如「{name}」", cc=cc, n=len(refused), name=refused[0]['name']))
 
     def _ours(self, cc, into, a, parts, known):
         """Ours by the number we wrote down, else by the code in the name (the numbers are gone when the state is lost)."""
@@ -160,7 +162,7 @@ class Round:
         if not k or len(k.split()) != parts:
             return
         if k in into:
-            self.bad(cc, "twice:" + k, f"{cc}：有两个一样的「{a['name']}」，程序只管先建的那个，另一个请人看一下")
+            self.bad(cc, "twice:" + k, tr("{cc}：有两个一样的「{name}」，程序只管先建的那个，另一个请人看一下", cc=cc, name=a['name']))
             if int(a["id"]) > int(into[k]["id"]):
                 return
         into[k] = a
@@ -178,7 +180,7 @@ class Round:
             return c
         found = [x for x in listing.campaigns(self.meta, fields) if x["name"] == title] or self._renamed(cc, fields)
         if len(found) > 1:
-            self.bad(cc, "campaigns", f"有 {len(found)} 个叫「{title}」的广告系列，程序只管最早的那个")
+            self.bad(cc, "campaigns", tr("有 {n} 个叫「{title}」的广告系列，程序只管最早的那个", n=len(found), title=title))
         if found:
             c = min(found, key=lambda x: int(x["id"]))
         elif not self.make or cc in self.s["stopped"]:
@@ -192,22 +194,22 @@ class Round:
             monthly = money.minor(self.s["countries"][cc]["monthly"], self.cur)
             top = catalog.catalog_id(self)          # said now or never: a campaign takes no catalog later
             body = structure.campaign(title, "OUTCOME_SALES", categories=[], daily=money.daily(monthly, self.day), cap=monthly, promoted=top and {"product_catalog_id": top})
-            ok = self.gate.ask("campaign", cc, f"给 {cc} 建一个广告系列", f"每月最多 {money.shown(monthly, self.cur)}，建出来是暂停的", free=True, cost=monthly,
-                               how=f"在 Ads Manager 新建广告系列：目标选「销售」，名称照抄「{title}」，每天的预算 {money.shown(money.daily(monthly, self.day), self.cur)}，花费上限 {money.shown(monthly, self.cur)}" + (f"，打开商品目录，选编号 {top} 的目录" if top else "") + "，先存成暂停")
+            ok = self.gate.ask("campaign", cc, tr("给 {cc} 建一个广告系列", cc=cc), tr("每月最多 {money}，建出来是暂停的", money=money.shown(monthly, self.cur)), free=True, cost=monthly,
+                               how=tr("在 Ads Manager 新建广告系列：目标选「销售」，名称照抄「{title}」，每天的预算 {money}，花费上限 {money2}", title=title, money=money.shown(money.daily(monthly, self.day), self.cur), money2=money.shown(monthly, self.cur)) + (tr("，打开商品目录，选编号 {top} 的目录", top=top) if top else "") + tr("，先存成暂停"))
             if not ok:
                 if self.gate.level == gate.SUGGEST and not self.pacing:       # so that the client gets the whole first batch at once: as if it were there, with nothing in it
                     self.live[cc] = {"campaign": {**body, "id": "new" + cc, "status": None}, "sets": {}, "ads": {}, "all_sets": [], "all_ads": []}
                 return None
             with ok:
                 c = {**body, "id": self.meta.post(self.meta.account + "/campaigns", body)["id"], "created_time": self.now.isoformat()}
-            self.did(cc, "建了广告系列，暂停着等人打开")
+            self.did(cc, tr("建了广告系列，暂停着等人打开"))
             new = {"first": True} if self.gate.level == gate.ASK else {}
         self.state["campaigns"][cc] = {"id": c["id"], **new}
         self.store.save()
         return c
 
     def _gone(self, cc):
-        return Refusal("campaign_gone", f"{cc} 的广告系列被人删了或归档了，程序没有再建。要重新投，请跑 resume {cc}")
+        return Refusal("campaign_gone", tr("{cc} 的广告系列被人删了或归档了，程序没有再建。要重新投，请跑 resume {cc}", cc=cc))
 
     def _renamed(self, cc, fields):
         """A person renamed the campaign, and our record is lost: the ad sets in it still carry our codes."""
@@ -251,8 +253,8 @@ class Round:
             except Exception as e:                  # the weights are no reason to leave the day without its money
                 self._stop_if_fatal(e)
                 rec.setdefault("weights", week.EVEN)
-                rec["why"] = "过去几周的成绩这次没读到，先" + ("照上周的比例" if "week" in rec else "每天一样多")
-                self.bad(cc, "week", f"{cc}：{rec['why']}，下一轮再读：{said(e)}")
+                rec["why"] = tr("过去几周的成绩这次没读到，先") + (tr("照上周的比例") if "week" in rec else tr("每天一样多"))
+                self.bad(cc, "week", tr("{cc}：{why}，下一轮再读：{why2}", cc=cc, why=rec['why'], why2=said(e)))
         today, ask = self.day.isoformat(), rec.get("ask") or {"day": "", "to": None}
         if rec.get("amount", [None])[0] != monthly:           # since when the month has had this amount: a raise we asked for takes one step in, any other amount is the new normal
             rec.update(step=max(rec.get("step", 0) - 1, 0) if (ask["day"][:7], ask["to"]) == (today[:7], monthly) else 0, amount=[monthly, today], level=None, last=None)
@@ -264,7 +266,7 @@ class Round:
             try:
                 days, rec["level"], rec["short"] = week.spread(promotion.plain(self.s, cc, rec, self.day), self.day, monthly, self.s["least"], self.cur)
             except Exception as e:                  # any: the cap and the pause come after this
-                self.bad(cc, "week", f"{cc}：今天的预算没有算出来，Meta 上的数先不动；每月上限和停广告照常，下一轮再算：{said(e)}")
+                self.bad(cc, "week", tr("{cc}：今天的预算没有算出来，Meta 上的数先不动；每月上限和停广告照常，下一轮再算：{why}", cc=cc, why=said(e)))
                 return promotion.after(self, cc)
             rec["days"], rec["plan"], rec["usual"] = {**kept, **days}, key, days[today]
         rec["days"][today] = promotion.amount(self, cc, rec.setdefault("usual", rec["days"][today]))
@@ -283,19 +285,19 @@ class Round:
         why, said_ = promotion.pause_for(self, cc, rec, monthly)
         want = rec["base"] + max(top - rec["elsewhere"], self.s["least"])       # Meta takes no smaller cap; the month's end is watched above too
         if why == "month" and self.gate.level != gate.AUTO and rec["spent"] >= top and 0 < int(c.get("spend_cap") or 0) <= max(want, rec["base"] + rec["spent"] - rec["elsewhere"]):          # Meta stops by the cap itself (R55): the client is only told
-            promotion.note(self.state, f"{cc}:month:{month}", self.day, f"{cc} 这个月的钱花完了，Meta 按上限自己停了，下个月 1 号" + ("自动接着投" if self.gate.level == gate.ASK else "要把上限改大才接着投，到时把数给您") + "。要这个月接着投，请说一个新的每月上限。")
+            promotion.note(self.state, f"{cc}:month:{month}", self.day, tr("{cc} 这个月的钱花完了，Meta 按上限自己停了，下个月 1 号", cc=cc) + (tr("自动接着投") if self.gate.level == gate.ASK else tr("要把上限改大才接着投，到时把数给您")) + tr("。要这个月接着投，请说一个新的每月上限。"))
             why = None
-        self.switch(cc, c, why, said_, f"{cc} 整个国家", "country")
+        self.switch(cc, c, why, said_, tr("{cc} 整个国家", cc=cc), "country")
         same = rec.get("month") == month and rec.get("monthly") == monthly
         change, day, caps, days = {}, self.plan(cc, monthly), True, None
         if int(c.get("spend_cap") or 0) != want and want > rec["base"] + rec["spent"] - rec["elsewhere"]:       # Meta takes no cap below what is spent
             touched = same and rec.get("cap") == want
-            caps = self.gate.ask("cap", cc, f"把 {cc} 这个月的花费上限写成 {money.shown(top, self.cur)}", "有人改过 Meta 上的花费上限，现在的数和您定的不一样" if touched else "这是您定的每月的钱，写上以后 Meta 花到就自己停",
-                                 free=not touched, cost=want, urgent=True, was=f"Meta 上的花费上限是 {money.shown(int(c.get('spend_cap') or 0), self.cur)}" if int(c.get("spend_cap") or 0) else "没有花费上限", how=f"在 Ads Manager 打开广告系列「{c['name']}」，把花费上限改成 {money.shown(want, self.cur)}（这个数含以前几个月花掉的）")
+            caps = self.gate.ask("cap", cc, tr("把 {cc} 这个月的花费上限写成 {money}", cc=cc, money=money.shown(top, self.cur)), tr("有人改过 Meta 上的花费上限，现在的数和您定的不一样") if touched else tr("这是您定的每月的钱，写上以后 Meta 花到就自己停"),
+                                 free=not touched, cost=want, urgent=True, was=tr("Meta 上的花费上限是 {money}", money=money.shown(int(c.get('spend_cap') or 0), self.cur)) if int(c.get("spend_cap") or 0) else tr("没有花费上限"), how=tr("在 Ads Manager 打开广告系列「{name}」，把花费上限改成 {money}（这个数含以前几个月花掉的）", name=c['name'], money=money.shown(want, self.cur)))
             if caps:
                 change["spend_cap"] = want
                 if touched:
-                    self.bad(cc, "cap", f"{cc}：有人改过 Meta 上的花费上限，已经改回这个月的 {money.shown(top, self.cur)}")
+                    self.bad(cc, "cap", tr("{cc}：有人改过 Meta 上的花费上限，已经改回这个月的 {money}", cc=cc, money=money.shown(top, self.cur)))
         have = int(c.get("daily_budget") or 0)
         if day is not None:
             rec["hand"] = self.by_hand(cc, rec, monthly, have, day)
@@ -312,8 +314,8 @@ class Round:
                     if k in change:
                         ok.then(c["id"], **{k: change[k]})
             c.update(change)
-            self.did(cc, "，".join(([f"这个月最多花 {money.shown(top, self.cur)}"] if "spend_cap" in change else [])
-                                  + ([f"今天的预算写成 {money.shown(day, self.cur)}"] if "daily_budget" in change else [])))
+            self.did(cc, tr("，").join(([tr("这个月最多花 {money}", money=money.shown(top, self.cur))] if "spend_cap" in change else [])
+                                  + ([tr("今天的预算写成 {money}", money=money.shown(day, self.cur))] if "daily_budget" in change else [])))
         rec.update(month=month, monthly=monthly, cap=want if caps else rec.get("cap") if same else None)
         if day is not None and not rec["hand"]:
             rec["daily"] = [day] if days or have == day else [have, day]          # not written: what stands is nobody's change, and the plan's amount may be put in by hand
@@ -332,9 +334,9 @@ class Round:
         free = bool(promotion.today(self.s, cc, self.day)) or day <= have and promotion.ours(self, cc, have) or old.get("week") == start and day <= old["top"]
         if not free and set(left.values()) == {have}:
             return None
-        got = self.gate.ask("week", cc, f"{cc} 这一周每天的预算：" + "、".join(f"{d[5:]} {money.shown(n, self.cur)}" for d, n in sorted(left.items())),
-                            f"现在每天 {money.shown(have, self.cur)}，" + (f"最高的一天多花 {money.shown(most - have, self.cur)}" if most > have else f"每天最多花 {money.shown(most, self.cur)}，不比现在多") + "；每月上限不变，随时能改回去",
-                            free=free, cost=most, days=left, was=f"每天 {money.shown(have, self.cur)}", how=f"在 Ads Manager 打开广告系列「{c['name']}」，今天把每天的预算改成 {money.shown(day, self.cur)}，后面几天照上面的数改")
+        got = self.gate.ask("week", cc, tr("{cc} 这一周每天的预算：", cc=cc) + tr("、").join(f"{d[5:]} {money.shown(n, self.cur)}" for d, n in sorted(left.items())),
+                            tr("现在每天 {money}，", money=money.shown(have, self.cur)) + (tr("最高的一天多花 {money}", money=money.shown(most - have, self.cur)) if most > have else tr("每天最多花 {money}，不比现在多", money=money.shown(most, self.cur))) + tr("；每月上限不变，随时能改回去"),
+                            free=free, cost=most, days=left, was=tr("每天 {money}", money=money.shown(have, self.cur)), how=tr("在 Ads Manager 打开广告系列「{name}」，今天把每天的预算改成 {money}，后面几天照上面的数改", name=c['name'], money=money.shown(day, self.cur)))
         if got and not free:
             rec["agreed"] = {"week": start, "top": most}
             if have == day:                         # the yes is for the week; nothing to write today
@@ -356,14 +358,13 @@ class Round:
             return have if q.get("day") == today else None
         if promotion.today(self.s, cc, self.day):   # the sale's own amounts go on tomorrow: there is nothing to keep
             rec["asked"] = {"day": today, "monthly": None, "told": True, "text": ""}
-            self.did(cc, f"大促期间有人把今天的预算改成了 {money.shown(have, self.cur)}，今天照他的，明天回到大促的计划")
+            self.did(cc, tr("大促期间有人把今天的预算改成了 {money}，今天照他的，明天回到大促的计划", money=money.shown(have, self.cur)))
             return have
         new = max(int(monthly * have * rec["level"]) // max(day, 1) // unit * unit, self.s["least"])          # with this month's money the normal day is what they set
         a, b, c, d = (money.shown(n, self.cur) for n in (day, have, monthly, new))
         rec["asked"] = {"day": today, "monthly": money.plain(new, self.cur), "told": False, "text":
-                        f"{cc}：今天有人{'又改了一次，以这一条为准：' if q.get('day') == today else ''}在 Meta 上把每天的预算从 {a} 改成了 {b}，今天照 {b} 花。\n要一直保持这个幅度吗？保持的话，每月上限从 {c} 变成 {d}，后面每天的预算按它重新分。\n"
-                        "要保持，请回复「保持」；不保持或者没有回复，明天恢复原来的计划。"}
-        self.did(cc, f"有人把今天的预算从 {a} 改成了 {b}，今天照他的，问客户要不要保持")
+                        tr("{cc}：今天有人{x}在 Meta 上把每天的预算从 {a} 改成了 {b}，今天照 {b} 花。\n要一直保持这个幅度吗？保持的话，每月上限从 {c} 变成 {d}，后面每天的预算按它重新分。\n要保持，请回复「保持」；不保持或者没有回复，明天恢复原来的计划。", cc=cc, x=tr('又改了一次，以这一条为准：') if q.get('day') == today else '', a=a, b=b, c=c, d=d)}
+        self.did(cc, tr("有人把今天的预算从 {a} 改成了 {b}，今天照他的，问客户要不要保持", a=a, b=b))
         return have
 
     def switch(self, cc, thing, why, said, label, kind="goods", own=False):
@@ -373,8 +374,8 @@ class Round:
             off.pop(thing["id"], None)
             if why:
                 ours = why in ("client", "broken") or why == "kind" and own          # the client's own word
-                ok = self.gate.ask(kind if kind == "country" else "goods" if ours or why == "kind" else "stock", cc, f"停{label}", said + "，现在还在投", key="" if kind == "country" else thing["id"], free=ours, urgent=why == "stock", was="在投",
-                                   how=f"在 Ads Manager 把{'广告系列' if kind == 'country' else '广告组'}「{thing['name']}」关掉")
+                ok = self.gate.ask(kind if kind == "country" else "goods" if ours or why == "kind" else "stock", cc, tr("停{label}", label=label), said + tr("，现在还在投"), key="" if kind == "country" else thing["id"], free=ours, urgent=why == "stock", was=tr("在投"),
+                                   how=tr("在 Ads Manager 把{x}「{name}」关掉", x=tr('广告系列') if kind == 'country' else tr('广告组'), name=thing['name']))
                 if not ok:
                     if self.gate.level == gate.SUGGEST:
                         off[thing["id"]] = why      # they pause it by our word, and are told when it may go on
@@ -389,12 +390,12 @@ class Round:
                     off.pop(thing["id"], None)
                     raise
                 thing["status"] = PAUSED
-                self.did(cc, f"停了{label}：{said}")
+                self.did(cc, tr("停了{label}：{said}", label=label, said=said))
         elif why:
             off.update({thing["id"]: why} if thing["id"] in off else {})
         elif thing["id"] in off:
             free = kind == "country" or off[thing["id"]] == "client" or off[thing["id"]] == "kind" and own
-            ok = self.gate.ask(kind if kind == "country" else "goods" if free or off[thing["id"]] == "kind" else "back", cc, f"重新打开{label}", "又可以投了，打开以后会花钱，不超过这个国家的预算", key="" if kind == "country" else thing["id"], free=free, was="停着", how=f"在 Ads Manager 把「{thing['name']}」打开")
+            ok = self.gate.ask(kind if kind == "country" else "goods" if free or off[thing["id"]] == "kind" else "back", cc, tr("重新打开{label}", label=label), tr("又可以投了，打开以后会花钱，不超过这个国家的预算"), key="" if kind == "country" else thing["id"], free=free, was=tr("停着"), how=tr("在 Ads Manager 把「{name}」打开", name=thing['name']))
             if not ok:
                 return False
             with ok:
@@ -402,7 +403,7 @@ class Round:
                 ok.then(thing["id"], status=ACTIVE)
             thing["status"] = ACTIVE
             off.pop(thing["id"])
-            self.did(cc, f"重新打开了{label}")
+            self.did(cc, tr("重新打开了{label}", label=label))
         else:
             return True
         return False
@@ -420,9 +421,9 @@ class Round:
                 continue
             carts = insights.happened(self.meta, self.day, "cart") if carts is None else carts
             if not carts:
-                self.bad(cc, "tracking", f"{cc}：整个账户 7 天没有一次加购，多半是像素坏了。这段时间白花钱的广告一条都没停，请检查像素")
+                self.bad(cc, "tracking", tr("{cc}：整个账户 7 天没有一次加购，多半是像素坏了。这段时间白花钱的广告一条都没停，请检查像素", cc=cc))
                 return
-            self._stop(cc, by_id[r["ad"]], f"{'今天' if r['since'] == self.day.isoformat() else r['since'][5:] + ' 到现在'}花了 {money.shown(r['spend'], self.cur)}，没有加购、结账和购买", "waste", r["spend"])
+            self._stop(cc, by_id[r["ad"]], tr("{x}花了 {money}，没有加购、结账和购买", x=tr('今天') if r['since'] == self.day.isoformat() else r['since'][5:] + tr(' 到现在'), money=money.shown(r['spend'], self.cur)), "waste", r["spend"])
 
     def _idle(self, cc, c):
         """What each ad spent and brought today; one the client was asked about, or said no to, from that day on: the day being over does not make it a good ad."""
@@ -453,8 +454,8 @@ class Round:
         least = Decimal(promotion.least_return(self, cc))
         low = [(i, n) for i, n in got.items() if n["spend"] >= ENOUGH * one and n["sales"] + rec["order"] < least * n["spend"] and self._may_stop(by_id.get(i))]
         if low and not insights.happened(self.meta, self.day, "purchase"):
-            return self.bad(cc, "orders", f"{cc}：整个账户 7 天没有一次购买，可能是像素没有把购买记下来。回报低的广告一条都没停，请先检查像素")
-        done = [self._stop(cc, by_id[i], f"过去 {JUDGED} 天花了 {money.shown(n['spend'], self.cur)}，卖了 {money.shown(n['sales'], self.cur)}，再多算一单也不到花费的 {least} 倍", "poor", n["spend"]) for i, n in low]
+            return self.bad(cc, "orders", tr("{cc}：整个账户 7 天没有一次购买，可能是像素没有把购买记下来。回报低的广告一条都没停，请先检查像素", cc=cc))
+        done = [self._stop(cc, by_id[i], tr("过去 {JUDGED} 天花了 {money}，卖了 {money2}，再多算一单也不到花费的 {least} 倍", JUDGED=JUDGED, money=money.shown(n['spend'], self.cur), money2=money.shown(n['sales'], self.cur), least=least), "poor", n["spend"]) for i, n in low]
         if all(done):                               # else looked at again in the next round
             rec["judged"] = today
             self.store.save()
@@ -465,7 +466,7 @@ class Round:
         return bool(ad) and ad["status"] == ACTIVE and not (was and was["done"] and self.day - datetime.fromisoformat(was["day"]).date() < timedelta(days=PERSON_DAYS))
 
     def _stop(self, cc, ad, why, kind, spent):
-        ok = self.gate.ask(kind, cc, f"停广告「{ad['name']}」", why, key=ad["id"], urgent=kind == "waste", spent=spent, was="在投", how=f"在 Ads Manager 搜广告编号 {ad['id']}，把它关掉")
+        ok = self.gate.ask(kind, cc, tr("停广告「{name}」", name=ad['name']), why, key=ad["id"], urgent=kind == "waste", spent=spent, was=tr("在投"), how=tr("在 Ads Manager 搜广告编号 {id}，把它关掉", id=ad['id']))
         if not ok:
             return False
         log = self.state["waste"]
@@ -476,10 +477,10 @@ class Round:
                 self.meta.post(ad["id"], {"status": PAUSED})
                 ok.then(ad["id"], status=PAUSED)
         except FAILED as e:                         # one ad Meta does not stop must not keep the others running
-            self._failed(cc, "waste:" + ad["id"], f"{cc}：广告「{ad['name']}」该停，没停成：{said(e)}", e)
+            self._failed(cc, "waste:" + ad["id"], tr("{cc}：广告「{name}」该停，没停成：{why}", cc=cc, name=ad['name'], why=said(e)), e)
             return False
         ad["status"], log[ad["id"]]["done"] = PAUSED, True
-        self.did(cc, f"停了广告「{ad['name']}」：{why}")
+        self.did(cc, tr("停了广告「{name}」：{why}", name=ad['name'], why=why))
         return True
 
     # --- what may be sold, and what is missing ---
@@ -489,11 +490,11 @@ class Round:
             products = shelf.catalog(self.hub, self.now)
             shelf.options(self.hub, products, self.s.get("rules") or {}, self.now)
             if missing := shelf.unmatched(products, self.s.get("rules") or {}):
-                raise Unclear(f"缺货规则里的「{'、'.join(missing)}」在店铺商品里一个都没有，看商品页上选项和值怎么写，改 rules")
+                raise Unclear(tr("缺货规则里的「{list}」在店铺商品里一个都没有，看商品页上选项和值怎么写，改 rules", list=tr('、').join(missing)))
             self.clean.add("shop")
             kinds.sort(self, products)
         except Unclear as e:
-            self.bad("shop", "read", f"{e}。停和开都没有动，也没有建新广告")
+            self.bad("shop", "read", tr("{e}。停和开都没有动，也没有建新广告", e=e))
             products = None
         made = shelf.Creatives(self.now, self.state["hashes"], products, self.s.get("folders")).read(self.s["creatives"], self.hub, self.s.get("library"))
         self.state["hashes"] = {p: v for p, v in made.hashes.items() if os.path.exists(p)}
@@ -510,12 +511,12 @@ class Round:
             try:
                 self.unwanted(cc, made.stop)
                 if served and cc not in served:     # the shop counts stock by where it is sent, and nobody said what is sent there
-                    self.bad(cc, "ships", f"{cc}：没说从哪些仓发货，库存算不出来。停和开都没有动，也没有建新广告。问客户，再写进店铺包的 SHOPIFY_SERVE")
+                    self.bad(cc, "ships", tr("{cc}：没说从哪些仓发货，库存算不出来。停和开都没有动，也没有建新广告。问客户，再写进店铺包的 SHOPIFY_SERVE", cc=cc))
                 elif products is not None:
                     queue += self.country(cc, products, made.found)
                     self.clean.add(cc + ":goods")
             except FAILED as e:
-                self.bad(cc, "switch", f"{cc}：{said(e)}")
+                self.bad(cc, "switch", tr("{cc}：{why}", cc=cc, why=said(e)))
                 self._stop_if_fatal(e)
         return [x for rows in itertools.zip_longest(*[[q for q in queue if q[0] == cc] for cc in countries]) for x in rows if x]
 
@@ -524,13 +525,13 @@ class Round:
         for k, a in self.live[cc]["ads"].items():
             size = self.state["made"].get(k, {}).get("size") or [""]           # the 9:16 put on it, whose stop stops it too
             if (why := keys.get(k.split()[1]) or keys.get(shelf.short(size[0]))) and a["status"] == ACTIVE:
-                if not (ok := self.gate.ask("withdrawn", cc, f"停广告「{a['name']}」", why, key=a["id"], was="在投", how=f"在 Ads Manager 搜广告编号 {a['id']}，把它关掉")):
+                if not (ok := self.gate.ask("withdrawn", cc, tr("停广告「{name}」", name=a['name']), why, key=a["id"], was=tr("在投"), how=tr("在 Ads Manager 搜广告编号 {id}，把它关掉", id=a['id']))):
                     continue
                 with ok:
                     self.meta.post(a["id"], {"status": PAUSED})
                     ok.then(a["id"], status=PAUSED)
                 a["status"] = PAUSED
-                self.did(cc, f"停了广告「{a['name']}」：{why}")
+                self.did(cc, tr("停了广告「{name}」：{why}", name=a['name'], why=why))
 
     def country(self, cc, products, creatives):
         unasked = {p: why for p, x in products.items() if (why := kinds.barred(self.s, cc, x, kinds.had(self.state, p)))}          # what the client does not want, by its name or its kind
@@ -550,7 +551,7 @@ class Round:
         allowed = sells - {*unasked}
         self._believe(cc, len(sells))
         if self.s.get("kinds"):                     # a shop that files its products anew is not the client's word
-            self._believe(cc, len(allowed), "asked_for", "按分类能投的", self.sync)
+            self._believe(cc, len(allowed), "asked_for", tr("按分类能投的"), self.sync)
         deleted = {p for p in allowed if ads.code(cc, p) in self.state["made"] and ads.code(cc, p) not in self.live[cc]["sets"]}
         wanted = allowed - deleted                  # an ad set a person deleted: not made again, nor shown in the catalog ads, until `include`
         gate = {p for p in wanted if ads.code(cc, p) not in sets and shelf.barred(products[p], cc, rules, False)}     # a new ad set waits for `open_units`
@@ -560,10 +561,10 @@ class Round:
             pid = codes.get(k)
             why = None if pid in wanted else "stock" if pid not in sells else "client" if unasked.get(pid, "client") == "client" else "kind"
             try:
-                if self.switch(cc, a, why, why_not.get(pid) or "缺货或下架" if why == "stock" else why and kinds.why(self.s, products[pid], unasked.get(pid, "client"), kinds.had(self.state, pid)), f"「{a['name'].split(' | ')[0]}」", own=self.sync and not self.said or pid in self.said):
+                if self.switch(cc, a, why, why_not.get(pid) or tr("缺货或下架") if why == "stock" else why and kinds.why(self.s, products[pid], unasked.get(pid, "client"), kinds.had(self.state, pid)), tr("「{x}」", x=a['name'].split(' | ')[0]), own=self.sync and not self.said or pid in self.said):
                     held.append(a["name"].split(" | ")[0])
             except FAILED as e:
-                self.bad(cc, "set:" + k, f"{a['name']}：{said(e)}")
+                self.bad(cc, "set:" + k, tr("{name}：{why}", name=a['name'], why=said(e)))
                 self._stop_if_fatal(e)
         self.state["count"][cc] = {**self.state["count"][cc], "held": held, "sells": len(wanted), "left_out": dict(Counter(filter(None, why_not.values()))), "with_ads": 0,
                                    "total": len(products), **{k: sum(unasked.get(p) == code for p in sells) for k, code in (("excluded", "client"), ("by_kind", kinds.OFF), ("unclear", kinds.UNCLEAR), ("unread", kinds.UNREAD))}, "deleted": sorted(shelf.label(products[p]) for p in deleted), "with_files": sum(bool(creatives.get(p)) for p in wanted),
@@ -573,7 +574,7 @@ class Round:
                 raise unread
             catalog.keep(self, cc, wanted - (low - shown), products)           # its own ad set being on does not let it into the catalog ad
         except FAILED as e:
-            self.bad(cc, "set:catalog", f"{cc}：目录广告没有弄好：{said(e)}")
+            self.bad(cc, "set:catalog", tr("{cc}：目录广告没有弄好：{why}", cc=cc, why=said(e)))
             if not catalog.local(e):
                 self._stop_if_fatal(e)
         queue = []
@@ -588,7 +589,7 @@ class Round:
             ran = there | {shelf.short(rec["size"][0]) for rec in mine.values() if rec.get("size")}       # what a delivery `replaces` may never have been an ad: then it is one more size of the file that runs
             todo = [c for c in creatives.get(pid, []) if c["key"] not in there and (c["replaces"] and (shelf.short(c["replaces"]) in ran or not shelf.showing(mine, c)) or not (shown & (files := {c["sha"], (c.get("tall") or c)["sha"], *c["from"]}) or there & {shelf.short(sha[:12]) for sha in files}))]       # by its file too: so the pack before us named it, and one that runs is not made again in other sizes; one that replaces another is made all the same
             if len(have) + len(todo) > MAX_ADS:
-                self.bad(cc, "full:" + code, f"{cc}「{products[pid]['title']}」已经有 {len(have)} 条广告，一组最多 {MAX_ADS} 条，多的没有建")
+                self.bad(cc, "full:" + code, tr("{cc}「{title}」已经有 {n} 条广告，一组最多 {MAX_ADS} 条，多的没有建", cc=cc, title=products[pid]['title'], n=len(have), MAX_ADS=MAX_ADS))
                 todo = todo[:max(0, MAX_ADS - len(have))]
             self.state["count"][cc]["with_ads"] += bool(have)
             queue += [(n + len(have), cc, pid, products[pid], c) for n, c in enumerate(todo)]
@@ -606,17 +607,17 @@ class Round:
             code = ads.code(cc, pid)
             mine = [a for k, a in self.live[cc]["ads"].items() if k.split()[0] == code]
             why = "stock" if why_not.get(pid) else "deleted" if pid in deleted else None if pid in allowed else unasked.get(pid, "client")
-            out[pid] = {"name": shelf.label(p), "code": code, "stock": shelf.units(p, cc), "key": shelf.key_units(p, cc, self.s.get("rules") or {}), "why": why, "short": why_not.get(pid), "low": line if line > 1 and (pid in gate or why_not.get(pid) == shelf.SHORT.format(line)) else None, "ads": len(mine), "files": bool(creatives.get(pid)), "price": money.minor(shelf.price(p, cc, self.cur) or 0, self.cur),
+            out[pid] = {"name": shelf.label(p), "code": code, "stock": shelf.units(p, cc), "key": shelf.key_units(p, cc, self.s.get("rules") or {}), "why": why, "short": why_not.get(pid), "low": line if line > 1 and (pid in gate or why_not.get(pid) == tr(shelf.SHORT).format(line)) else None, "ads": len(mine), "files": bool(creatives.get(pid)), "price": money.minor(shelf.price(p, cc, self.cur) or 0, self.cur),
                         "on": (home := sets.get(code) or {}).get("status") == ACTIVE and home["id"] in running}
         self.state["goods"][cc] = out
         self.state["count"][cc]["running"] = sum(g["on"] for g in out.values())      # the one reading, so that no two pages of the console differ
 
-    def _believe(self, cc, n, key="n", what="能卖的", told=False):
+    def _believe(self, cc, n, key="n", what=None, told=False):
         """A shop that suddenly sells less than half is believed when the next round says so too. told: the client said it, there is nothing to wait for."""
         was = self.state["count"].get(cc) or {}
         if n < was.get(key, 0) / 2 and not was.get("low_" + key) and not told:
             self.state["count"][cc] = {**was, "low_" + key: True}
-            raise Unknown(f"{what}商品从 {was[key]} 款一下变成 {n} 款，先不动，下一轮还是这样才照做")
+            raise Unknown(tr("{what}商品从 {x} 款一下变成 {n} 款，先不动，下一轮还是这样才照做", what=what or tr("能卖的"), x=was[key], n=n))
         self.state["count"][cc] = {**was, key: n, "low_" + key: False}
 
     # --- making ads ---
@@ -628,7 +629,7 @@ class Round:
         for tries, rows in ((1, queue), (8, later)):
             for cc, pid, product, c in rows:
                 if self.store.asked():
-                    raise OutOfTime("客户的指令先做")
+                    raise OutOfTime(tr("客户的指令先做"))
                 key = f"{ads.code(cc, pid)} {c['key']}"
                 if cc in self.s["stopped"]:
                     continue
@@ -655,11 +656,11 @@ class Round:
         return wait
 
     def _refused(self, cc, key, product, c, e):
-        text = f"{cc}「{product['title']}」的素材「{c['id']}」没建成：{said(e)}"
+        text = tr("{cc}「{title}」的素材「{id}」没建成：{why}", cc=cc, title=product['title'], id=c['id'], why=said(e))
         self.bad(cc, "ad:" + key, text)
         self.row[cc] = self.row.get(cc, 0) + 1
         if self.row[cc] == IN_A_ROW:
-            self.bad(cc, "row", f"{cc}：一连 {IN_A_ROW} 条没建成，这一轮不再给这个国家建新广告")
+            self.bad(cc, "row", tr("{cc}：一连 {IN_A_ROW} 条没建成，这一轮不再给这个国家建新广告", cc=cc, IN_A_ROW=IN_A_ROW))
         if isinstance(e, MetaError) and (e.fatal or e.throttled):
             return
         if isinstance(e, Unknown):                  # its ad set may be there by now: the next listing tells
@@ -689,16 +690,16 @@ class Round:
         label, code, sets = shelf.label(product), ads.code(cc, pid), self.live[cc]["sets"]
         deck, said = texts.deck(self.words, product["names"], cc, label, self.s.get("brand", ""), self.day)
         if code not in sets and catalog.in_catalog_campaign(self, cc) and not catalog.set_of(self, cc) and not ((waits := self.gate.waits("catalog_ad:" + cc)) and not self.gate.only):
-            self.bad(cc, "set:products", f"{cc}：这个系列按商品目录建的，新广告组要有商品组，现在没有，新商品的广告没建。" + ("要先批「建目录广告」那一条" if waits else "在 setup 文件里写 catalog_id"))
+            self.bad(cc, "set:products", tr("{cc}：这个系列按商品目录建的，新广告组要有商品组，现在没有，新商品的广告没建。", cc=cc) + (tr("要先批「建目录广告」那一条") if waits else tr("在 setup 文件里写 catalog_id")))
             return True
         fits = fit.judge(c)
         blocked, unsaid = fits["blocked"], fits["lacks"]       # unsaid: a size with neither a file nor a verdict
         if blocked or unsaid:                       # not sent to Meta at all: the client is asked for a better file, or the size wants its verdict
-            self.bad("creatives", "fit:" + c["key"], f"「{label}」的素材「{c['id']}」" + (f"不能投：{'；'.join(blocked)}，要换合格的原片" if blocked else f"没有建广告：{'、'.join(unsaid)} 没有结论（缺这个尺寸，或缺验收过的交付单）。按补尺寸的步骤出交付单，或向客户要这个尺寸"))
+            self.bad("creatives", "fit:" + c["key"], tr("「{label}」的素材「{id}」", label=label, id=c['id']) + (tr("不能投：{list}，要换合格的原片", list=tr('；').join(blocked)) if blocked else tr("没有建广告：{list} 没有结论（缺这个尺寸，或缺验收过的交付单）。按补尺寸的步骤出交付单，或向客户要这个尺寸", list=tr('、').join(unsaid))))
             return True
-        files = "、".join(f["path"] for f in (c, c.get("tall")) if f)
-        ok = self.gate.ask("ad", cc, f"{cc}「{label}」建新广告", "建出来" + ("直接打开" if self.s.get("auto_open") else "是暂停的，您打开才花钱"), key=code, part=key, free=self.first(cc, key) or bool(promotion.held(self.s, cc, key)),
-                           how=f"广告组（没有就新建，名称照抄）：「{ads.name(cc, label, code)}」；广告名称照抄：「{ads.name(cc, label, code, c['key'])}」；素材：{files}；正文：{' / '.join(deck['bodies'])}；标题：{' / '.join(deck['titles'])}；链接：{self.link(cc, product)}；网址参数：{ads.URL_TAGS}；先存成暂停")
+        files = tr("、").join(f["path"] for f in (c, c.get("tall")) if f)
+        ok = self.gate.ask("ad", cc, tr("{cc}「{label}」建新广告", cc=cc, label=label), tr("建出来") + (tr("直接打开") if self.s.get("auto_open") else tr("是暂停的，您打开才花钱")), key=code, part=key, free=self.first(cc, key) or bool(promotion.held(self.s, cc, key)),
+                           how=tr("广告组（没有就新建，名称照抄）：「{x}」；广告名称照抄：「{x2}」；素材：{files}；正文：{list}；标题：{list2}；链接：{x3}；网址参数：{URL_TAGS}；先存成暂停", x=ads.name(cc, label, code), x2=ads.name(cc, label, code, c['key']), files=files, list=' / '.join(deck['bodies']), list2=' / '.join(deck['titles']), x3=self.link(cc, product), URL_TAGS=ads.URL_TAGS))
         if not ok:
             return True
         with ok:
@@ -713,12 +714,12 @@ class Round:
             return False
         if code in sets and not c["replaces"] and (other := self.already(cc, sets[code]["id"], c, [m for m in (media, tall) if m])):
             self.state["theirs"][key] = other["id"]
-            self.did(cc, f"「{label}」的素材 {c['id']} 账户里已经有广告「{other['name']}」在用（不是程序建的），没有再建")
+            self.did(cc, tr("「{label}」的素材 {id} 账户里已经有广告「{name}」在用（不是程序建的），没有再建", label=label, id=c['id'], name=other['name']))
             return True
         if code not in sets:
             sets[code] = {"id": self.ad_set(cc, ads.name(cc, label, code), catalog.set_of(self, cc)), "name": ads.name(cc, label, code), "status": ACTIVE}
             self.state["made"][code] = {"id": sets[code]["id"], "country": cc}
-            self.did(cc, f"建了「{label}」的广告组")
+            self.did(cc, tr("建了「{label}」的广告组", label=label))
         title = ads.name(cc, f"{sale['name']} {label}" if (sale := promotion.held(self.s, cc, key)) else label, code, c["key"])
         on = bool(self.store.settings().get("auto_open")) and not (c["unseen"] or c["replaces"] or c["ordered"] or sale)        # read for each ad: the client may say "off" meanwhile; what an agent cut and the client has not said yes to, or replaces an ad, is looked at first
         rows = creative.forms(title, c["kind"], media, deck, self.link(cc, product), self.who(), tall, ads.URL_TAGS, () if (as_is := "none" in c["sizes"].values()) else ("crop",) if on else ("crop", "expand"), full)       # what Meta draws by AI is looked at before it runs
@@ -734,9 +735,9 @@ class Round:
         self.state["refused"].pop(key, None)
         self.row[cc], self.made = 0, self.made + 1
         if tall and not (tall := tall if "asset_customization_rules" in rows[self.mode[mode]].get("asset_feed_spec", {}) else None):        # the form Meta took has the main file only
-            self.bad(cc, "tall:" + key, f"{cc}「{label}」的素材「{c['id']}」：Meta 没收两个尺寸一起的写法，这条广告只用了一个尺寸，9:16 没有用上")
-        self.did(cc, f"建了广告「{label}」，素材 {c['id']}，" + ("直接打开了（客户说过新广告自动打开）" if on else f"暂停着，大促「{sale['name']}」开始时自动打开" if sale else "暂停着等人打开") + ("，尺寸是 Agent 补的，客户还没验收，先看预览再打开" if c["unseen"] else "") + ("" if "asset_feed_spec" in rows[self.mode[mode]] else "；Meta 只收了一条文字") + ("；素材自带提醒：" + "、".join(c["warnings"]) if c["warnings"] else "") + ("；这些版位放不了：" + "、".join(missing) if missing else "") + (f"；没有 {'、'.join(lacks)} 的版本" if lacks else "") + ("，只投快拍和 Reels" if full else "")
-                 + ("；组里有别人建的广告，如果用的是同一张图，正式跑时不会建" if c["kind"] == "image" and media.get("hash") == "dry" and self.others(cc, sets[code]["id"]) else ""))
+            self.bad(cc, "tall:" + key, tr("{cc}「{label}」的素材「{id}」：Meta 没收两个尺寸一起的写法，这条广告只用了一个尺寸，9:16 没有用上", cc=cc, label=label, id=c['id']))
+        self.did(cc, tr("建了广告「{label}」，素材 {id}，", label=label, id=c['id']) + (tr("直接打开了（客户说过新广告自动打开）") if on else tr("暂停着，大促「{name}」开始时自动打开", name=sale['name']) if sale else tr("暂停着等人打开")) + (tr("，尺寸是 Agent 补的，客户还没验收，先看预览再打开") if c["unseen"] else "") + ("" if "asset_feed_spec" in rows[self.mode[mode]] else tr("；Meta 只收了一条文字")) + (tr("；素材自带提醒：") + tr("、").join(c["warnings"]) if c["warnings"] else "") + (tr("；这些版位放不了：") + tr("、").join(missing) if missing else "") + (tr("；没有 {list} 的版本", list=tr('、').join(lacks)) if lacks else "") + (tr("，只投快拍和 Reels") if full else "")
+                 + (tr("；组里有别人建的广告，如果用的是同一张图，正式跑时不会建") if c["kind"] == "image" and media.get("hash") == "dry" and self.others(cc, sets[code]["id"]) else ""))
         self.as_made(cc, label, got["id"], {**body, "link": self.link(cc, product)}, (media, tall))
         return True
 
@@ -746,15 +747,15 @@ class Round:
         try:
             a = None if i.startswith("dry") else edit.read(self.meta, i)
         except FAILED as e:
-            return self.did(cc, f"新广告「{what}」建好了，但没能读回来核对：{said(e)}")
+            return self.did(cc, tr("新广告「{what}」建好了，但没能读回来核对：{why}", what=what, why=said(e)))
         if not a:
             return
         c = a.get("creative") or {}
         same = {"status": a.get("status") == sent["status"], "link": (standard.leads_to(c) or {""}) == {sent["link"].rstrip("/")}}      # the button may lead elsewhere than the ad
         off = standard.off(self.state, creative.strays(c, ads.URL_TAGS, ("crop", "expand")), itertools.chain(*creative.words(c).values()))
-        names = [name for k, (name, _want) in standard.SETUP.items() if k in off] + [name for k, name in (("status", "开着还是暂停"), ("link", "链接")) if not same[k]]
-        if names := names + ["素材"] * bool({m.get("hash") or m.get("video_id") for m in files if m} - set().union(*creative.shows(c))):
-            self.bad("state", "made:" + i, f"{cc}：新广告「{what}」（{i}）建好了，读回来有几项和标准不一样：{'、'.join(names)}。请在 Ads Manager 看一下")
+        names = [tr(name) for k, (name, _want) in standard.SETUP.items() if k in off] + [name for k, name in (("status", tr("开着还是暂停")), ("link", tr("链接"))) if not same[k]]
+        if names := names + [tr("素材")] * bool({m.get("hash") or m.get("video_id") for m in files if m} - set().union(*creative.shows(c))):
+            self.bad("state", "made:" + i, tr("{cc}：新广告「{what}」（{i}）建好了，读回来有几项和标准不一样：{list}。请在 Ads Manager 看一下", cc=cc, what=what, i=i, list=tr('、').join(names)))
 
     def who(self):
         return {"page_id": self.s["page_id"], **({"instagram_user_id": self.s["instagram_id"]} if self.s.get("instagram_id") else {})}

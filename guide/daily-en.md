@@ -1,0 +1,112 @@
+# How to use it every day (one page for the marketing team, under 30 minutes a day)
+
+You do two things: **read the console** and **talk to the AI assistant**. Say the words in quotes as they are; put in your own country (such as SG), number or product name.
+To confirm: which chat window the assistant is in, and what it is called.
+
+## 1. What to look at every morning
+
+Every morning the assistant updates the console and sends you one short message: what is for you to decide, the link to the console, and which numbers could not be read.
+To confirm: it starts at 8:30 by the host's clock; what time that is where you are. The link needs a password: ask whoever sent you the link.
+
+| Section of the console | What to look at | Time |
+|---|---|---|
+| For you | What only you can decide. Read this first | 10 minutes |
+| Countries and budget | What each country spends today, why it went up or down, what the month has spent, whether it is stopped | 5 minutes |
+| Products, Creatives | Which product sells, which creative does well, which should be replaced | 5 minutes |
+| Text and setup, Log | Not needed day to day; the Log shows what the assistant changed and what is not fixed yet | When you have a question |
+
+- The console is **for reading only; nothing on it can be clicked to change an ad**. Its data ends yesterday; what you have changed during the day shows there **the next morning**.
+- Only orders within 1 day of a click on an ad are counted, so there are fewer than Meta Ads Manager shows by default.
+- When the page says something was not judged, or the message says something could not be read, there is no conclusion this time. Tell whoever installed the system.
+- The details of each part of the page (written for the assistant): [console.md](console.md).
+
+## 2. How to answer "For you"
+
+First see which level your shop is on. Ask the assistant "Which level are we on?" To change it, say "Switch to approve first" or "Switch to suggest only"; it applies from the next round.
+
+| Level | What the assistant does | What you do |
+|---|---|---|
+| Suggest only (new clients start here) | Reads the numbers and lists what should change; writes nothing on Meta | Follow its steps in Meta yourself |
+| Approve first | Makes each change once you approve it, then reads it back to check | Reply with the numbers |
+| Change automatically, as before | Shops that ran before there were levels: goes on changing by itself until you say you want to switch | Answer only what is for you to decide |
+
+On the first two levels, every change has a number and is listed first:
+
+| You say | What happens |
+|---|---|
+| "Approve 1 and 3" | Approve first: it checks again with the numbers of now, makes the change if it still holds, and tells you the result. Suggest only: it sends you the steps for 1 and 3 |
+| "No to 2" | Not changed, and not raised again for 7 days (unless the wasted money has grown by more than half) |
+| Nothing | Not changed. If it still holds the next morning it is listed again under a new number; always answer by the latest numbers |
+
+- Ads that waste money and products out of stock are sent to you during the day, without waiting for the next morning. **Until you approve, they go on spending.** If you do not want to wait, say "Stop these two kinds first, then tell me" (only useful on Approve first).
+- These need no approval one by one: what you ask for yourself; the monthly amounts you set; this week's daily budgets once you approved them; a sale you said yes to. Anything beyond them is asked separately.
+- When a country has used up its month's money, Meta stops it at the cap by itself. You need not approve that; you are only told.
+
+Answer the other questions as follows.
+
+Where it gives you words to reply, send those words to the assistant. Where it asks you to do something (restock, make creatives, turn something on in Meta, place a test order, check the pixel, edit the text page), you do it. **If you do not answer one of these questions, it does not do that thing.** A shop on "Change automatically, as before" goes on with what it already does by itself: stop what is out of stock, stop what wastes money or returns less than your minimum, and set daily budgets from the month's money (see parts 3 and 4).
+
+| It asks | If you agree |
+|---|---|
+| This month's money will not last; add more? | "Change SG to N a month" (N is the number it gives) |
+| A product is losing money; stop it? | "Stop advertising PRODUCT" |
+| It sells well in the shop; advertise it? | Stopped before: "Advertise PRODUCT again". No creatives: send some to the assistant |
+| A country is on its lowest budget and still does poorly | "Stop SG", or try new creatives first |
+| New ads are waiting for you to turn on | Look at the preview in Meta Ads Manager, then turn them on; or "Turn on ad ID" |
+| Someone changed a daily budget by hand; keep it? (sent as its own message) | "Keep it". Without a reply it goes back to the plan the next day |
+
+## 3. Stopping, more or less money, new ads
+
+The assistant's reply says **what Meta itself shows now**. If it does not say it worked, take it as not changed.
+What you ask for yourself needs no approval. On Suggest only, it notes what you said and sends you the steps to do in Meta; "How soon" below is about the other two levels.
+
+| You say | How soon | How to check in Meta Ads Manager |
+|---|---|---|
+| "Stop SG" / "Stop everything" | At once, usually within minutes | Campaign "OpenMax SG" is off |
+| "Pause ad ID" | At once | That ad is off (use the ad ID from Ads Manager) |
+| "Do not advertise PRODUCT in SG" | At once | That product's ad set in that country is off |
+| "Resume SG" | At once | The campaign is on. A **campaign** you or someone else turned off by hand is turned on by this too |
+| "Change SG to N a month" (for more and for less) | At once | The campaign's daily budget has changed; for its spending limit see below |
+| Send a picture or video and say which product it is | The ad is made in the next round. **Whether it spends right away depends on "turn on automatically"**: when off, it is made paused; when on, most are turned on once made (and spend if the campaign is on); exceptions below | A new ad appears; its status is what the assistant's reply says |
+
+- **A round** runs once an hour in the daytime (about 9:35 to 20:35 by the host's clock), none at night. A stop or a change of money that did not go through is tried again in the next round. A change to one named ad is not tried again by itself: please say it again.
+- **Money** is in the currency of the ad account. A campaign's spending limit is not the month's amount: it is what the campaign spent in earlier months plus this month's amount. If you set less than the month has already spent, that country stops until the 1st of next month.
+- **New ads**: best in both sizes, 4:5 and 9:16; send videos as a file. If a size is missing, the assistant asks you first. What you put into the asset library yourself becomes an ad within about two hours. Once turned on it still has to pass Meta's review (to confirm: how long that takes). Details: [pictures.md](pictures.md).
+- **Turn on automatically**: off to begin with. It goes on only when you say "Turn new ads on automatically from now on", and only for ads made afterwards; to turn it off, tell the assistant. Even when it is on, these are made paused for you to look at: a size the assistant made for you that you have not accepted yet, ads that replace old ones, pictures made on order, and ads for a sale (they turn on by themselves the day the sale starts). A new campaign is always paused, and somebody has to turn it on in Meta.
+- To change texts or links see [texts.md](texts.md) and [edit.md](edit.md); for sales see [sale.md](sale.md).
+
+## 4. What not to change yourself in Meta Ads Manager
+
+You may: look; turn on the campaigns and ads that wait for you; pause (the system does not turn on again what a person turned off, unless you tell it to "resume" or "turn on").
+
+| Do not | What happens if you do |
+|---|---|
+| Change a daily budget | Your number holds for the day; it asks whether to keep it, and without a reply changes it back the next day |
+| Change a campaign's spending limit | It is changed back to what the month should have; on Approve first you are asked first |
+| Make an ad by hand | The system does not know it, will not stop it for you, and may make a second ad of the same creative. Its spend still counts (against the month's money when it is in the system's campaign) |
+| Delete an ad, ad set or campaign (pause it instead) | What is deleted is not made again by itself, and the console can only give the sum of what deleted ads spent. To get an ad set back say "Advertise PRODUCT again"; for a campaign, "Resume SG"; **a single ad you deleted cannot be brought back** |
+| Turn on what the system stopped as out of stock, a product you said not to advertise, or a country you said to stop | Turned off again in the next round |
+| Change names | The names hold the code by which the system knows its ads |
+| Change audience, placements, bids, creatives or other settings | To confirm: whether the system notices or changes it back. Ask the assistant first |
+
+"Changed back" and "turned off again" above: on Approve first you are asked first; on Suggest only you are only told. The exception is what you decided or approved yourself (a country you stopped, a product you do not advertise, this week's daily budgets): on Approve first these are put back at once, as you said.
+
+Ads that spend with no result or return less than the agreed minimum are stopped by the system itself on "Change automatically, as before"; on the other two levels they are listed for you to approve. If you look at one and turn it on again, it is not stopped for the same reason for 7 days.
+
+## 5. What this version cannot do
+
+- Set a budget for one ad or one product; set what one given day spends; move money between countries by itself.
+- Let you act on the console page itself; show changes made today on the page the same day; look after ads at night by itself (except during a sale).
+- Put another picture or video into an existing ad (it can only make a new one and stop the old one).
+- Order videos (your own videos can be advertised); AI-drawn scene pictures are not advertised for now.
+- Advertise posts of your page as they are; run partnership ads with creators; gather the comments under ads.
+- Notice that an ad's landing page does not open; explain the policy behind a rejected ad and how to fix it (it only tells you which ads did not pass).
+- Work out what return you need to break even; work out the cost of a new customer and when it pays back; leave out people who have just bought.
+- Bring back a single deleted ad.
+
+## A rehearsal (costs nothing)
+
+1. Say "Show me the demo": it invents a shop and an account and shows you the console and the morning message, without reading or writing your Meta or shop. Go through parts 1 and 2 with it.
+2. Once your real account is connected, say "Do not change anything yet, just tell me what the next round would change": it only reads, and says separately what it would change and what it would ask you to approve.
+3. Before changing named ads, say "First show me what it would become"; without your yes nothing changes. Stopping a country or changing the month's money has no rehearsal: it is done as soon as you say it.
+4. Before you rehearse on the real account, make sure of three things: ask whether "turn on automatically" is on, and if it is, have it turned off; you have not turned on the new campaign in Meta; and you know that ads already running in the account go on spending, and that a shop on "Change automatically, as before" goes on stopping ads and setting budgets as described above. The safest is to switch to Suggest only first: then it writes nothing. This way the new campaigns and ads are all paused, and **nothing is spent until you turn them on**. To have ads turn on automatically again afterwards, say "Turn new ads on automatically from now on".

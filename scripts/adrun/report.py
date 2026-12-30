@@ -14,6 +14,7 @@ from ug_meta_api.results import document
 
 from . import Refusal, ads, catalog, gate, money, say, shelf, standard
 from .store import put
+from .words import theirs, tr
 
 WINDOW = 30                        # days in the file
 AIM = 14                            # days in a row that count as stable
@@ -42,7 +43,7 @@ def results(meta, store, settings, hub, now, out=None, write=True):
     if not campaigns and gate.level(settings) == gate.SUGGEST:          # the client has not made the first one yet: nothing was spent
         return [], set(), None
     if not campaigns:
-        raise Refusal("no_campaigns", "这里还没有广告系列的记录，要等下一轮从 Meta 认回来", "openmax-meta round")
+        raise Refusal("no_campaigns", tr("这里还没有广告系列的记录，要等下一轮从 Meta 认回来"), "openmax-meta round")
     rows = insights.ads(meta, campaigns, today - timedelta(days=WINDOW), today - timedelta(days=1))
     told = [{**r, "code": store.state["codes"].get((ads.key(r["ad_name"]) or " ").split(" ")[-1])} for r in rows]
     text, marks = document([r for r in told if r["code"]], settings["account"], _had(store, "results-seen.json"), now, today)
@@ -83,6 +84,7 @@ def keep(meta, store, settings, now, hub):
     read = {key: insights.by_ad(meta, first_day(key, last), last, cur) for key in READ}
     near = insights.history(meta, min(first_day("month", last), first_day("d28", last)), last, cur)
     past, stopped = insights.months(meta, _had(store, "console-past.json"), last, today, cur, SIZES[-1], lambda got: store.put("console-past.json", json.dumps(got, ensure_ascii=False)))
+    stopped = theirs(stopped)
     old = console(store) or {}
     if stopped and not past and set(old.get("ranges") or {}) - set(READ):          # the month just closed did not come: better yesterday's page
         return {**old, "stopped": stopped}                                          # with its long ranges than today's without them
@@ -164,7 +166,7 @@ def _pictures(meta, ranges, markets, had):
     wanted = list(dict.fromkeys(wanted))[:PICTURES]
     got, why = listing.pictures(meta, [a for a in wanted if a not in had], 160)
     out = {**{ad: had[ad] for ad in wanted if ad in had}, **got}
-    return out, why if why or len(out) == len(wanted) else f"{len(wanted) - len(out)} 张小图没有取到"
+    return out, theirs(why) if why or len(out) == len(wanted) else tr("{x} 张小图没有取到", x=len(wanted) - len(out))
 
 
 def console(store):
@@ -201,10 +203,10 @@ def message(data, asks, link, why, today):
     `asks` None: nothing was judged, so nobody can say there is nothing to decide."""
     asks, waiting = asks and [a for a in asks if "no" not in a], bool(asks) and any("no" in a for a in asks)          # what waits for a yes is listed below them, with its numbers
     old, asks = sum(bool(a.get("asked")) for a in asks or ()), asks and [a for a in asks if not a.get("asked")]          # asked on an earlier morning: it stays on the console and is not sent again
-    head = "控制台已更新" if data else "控制台这次没有更新，还是上一次的"
-    out = [f"{head}（{today:%m-%d}）：{link}" if link else f"{head}（{today:%m-%d}）。控制台的地址还没有设置，请装包的人设一下。"]
+    head = tr("控制台已更新") if data else tr("控制台这次没有更新，还是上一次的")
+    out = [tr("{head}（{today:%m-%d}）：{link}", head=head, today=today, link=link) if link else tr("{head}（{today:%m-%d}）。控制台的地址还没有设置，请装包的人设一下。", head=head, today=today)]
     if data and asks:
-        out += ["", f"要您定的事（{len(asks)} 件，详情和回话的话在控制台第一栏）"] + say.lines((a["title"] for a in asks), 6)
+        out += ["", tr("要您定的事（{n} 件，详情和回话的话在控制台第一栏）", n=len(asks))] + say.lines((a["title"] for a in asks), 6)
     elif data and asks is not None and not waiting:
-        out += ["", f"没有新的要您定的事，以前问过的还有 {old} 件在控制台第一栏。" if old else "现在没有要您定的事。"]
-    return "\n".join(out + (["", f"没读到的：{why}"] if why else []))
+        out += ["", tr("没有新的要您定的事，以前问过的还有 {old} 件在控制台第一栏。", old=old) if old else tr("现在没有要您定的事。")]
+    return "\n".join(out + (["", tr("没读到的：{why}", why=why)] if why else []))

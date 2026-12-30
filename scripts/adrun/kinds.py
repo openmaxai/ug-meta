@@ -4,6 +4,7 @@ new is sorted by the same words; what fits no kind is not advertised before the 
 import re
 
 from . import Refusal, Unclear, shelf
+from .words import tr
 
 FILE = "openmax-meta kinds --file FILE --dry"
 PARTS = ("types", "tags", "words")
@@ -22,16 +23,16 @@ def clean(doc):
     for x in rows if isinstance(rows, list) else ():
         name = x.get("name") if isinstance(x, dict) else None
         if not isinstance(name, str) or not name.strip() or _word(name) in names:
-            bad.append("每一类都要有自己的 name")
+            bad.append(tr("每一类都要有自己的 name"))
             continue
         names.add(_word(name))
         match = x.get("match")
         if not isinstance(x.get("on"), bool):
-            bad.append(f"「{name}」要写 on：true（能投）或 false（不投）")
+            bad.append(tr("「{name}」要写 on：true（能投）或 false（不投）", name=name))
         if not isinstance(match, dict) or not match or not set(match) <= set(PARTS) or not all(isinstance(v, list) and v and all(isinstance(w, str) and w.strip() for w in v) for v in match.values()):
-            bad.append(f'「{name}」的 match 要写怎么认出它，例如 {{"types": ["Coffee"], "tags": ["retail"], "words": ["beans"]}}，至少一样')
+            bad.append(tr("「{name}」的 match 要写怎么认出它，例如 {{\"types\": [\"Coffee\"], \"tags\": [\"retail\"], \"words\": [\"beans\"]}}，至少一样", name=name))
     if bad or not isinstance(rows, list) or not rows:
-        raise Refusal("bad_kinds", "；".join(dict.fromkeys(bad)) or '要写成 {"kinds": [{"name": "咖啡豆", "on": true, "match": {"types": ["Coffee"]}}]}', FILE)
+        raise Refusal("bad_kinds", tr("；").join(dict.fromkeys(bad)) or tr('要写成 {"kinds": [{"name": "咖啡豆", "on": true, "match": {"types": ["Coffee"]}}]}'), FILE)
     return [{"name": x["name"].strip(), "on": x["on"], "match": x["match"]} for x in rows]
 
 
@@ -78,7 +79,7 @@ def barred(s, cc, p, had=None):
 
 
 def why(s, p, code, had=None):
-    return "客户不投这款" if code == "client" else SAID[code].format(of(s, p, had))
+    return tr("客户不投这款") if code == "client" else tr(SAID[code]).format(of(s, p, had))
 
 
 def sort(r, products):
@@ -87,7 +88,7 @@ def sort(r, products):
         return
     book, first = r.state["sorted"], not r.state["sorted"]
     if dark := [p for p in products.values() if unread(r.s["kinds"], p) and _named(r.s.get("placed"), p) is None]:
-        r.bad("shop", "kinds", f"店铺的数据里没有 {len(dark)} 款商品的标签和类型，分不出是哪一类：原来能投的照旧，新上的先不投")
+        r.bad("shop", "kinds", tr("店铺的数据里没有 {n} 款商品的标签和类型，分不出是哪一类：原来能投的照旧，新上的先不投", n=len(dark)))
     for pid, p in products.items():
         had = book.get(pid)
         if unread(r.s["kinds"], p) and _named(r.s.get("placed"), p) is None:
@@ -97,7 +98,7 @@ def sort(r, products):
             fresh = not first and not had
             book[pid] = {"kind": name, "new": fresh and name is not None and barred(r.s, "*", p) is None, "told": False}
             if book[pid]["new"]:
-                r.did("商品", f"新上的「{shelf.label(p)}」算「{name}」，这一类能投")
+                r.did(tr("商品"), tr("新上的「{label}」算「{name}」，这一类能投", label=shelf.label(p), name=name))
 
 
 def had(state, pid):
@@ -113,13 +114,13 @@ def news(s, state, asked):
     """(what the morning's message says of new products, what to write down once it was sent). asked: the question about what is unclear was in the message."""
     names = {pid: g["name"] for land in state["goods"].values() for pid, g in land.items()}
     may = {pid for land in state["goods"].values() for pid, g in land.items() if g["why"] not in ("client", OFF, UNCLEAR, UNREAD)}          # the client may have said no since
-    new = [f"{names[pid]}（{x['kind']}）" for pid, x in state["sorted"].items() if x["new"] and pid in may]
+    new = [tr("{x}（{kind}）", x=names[pid], kind=x['kind']) for pid, x in state["sorted"].items() if x["new"] and pid in may]
 
     def sent():
         waits = unsure(s, state)
         for pid, x in state["sorted"].items():
             x.update(new=x["new"] and pid not in names, told=x["told"] or asked and pid in waits)
-    return "\n\n" + f"新上的 {len(new)} 款能投，有货就进目录广告：" + "、".join(new[:5]) + ("……" if len(new) > 5 else "") if new else "", sent
+    return "\n\n" + tr("新上的 {n} 款能投，有货就进目录广告：", n=len(new)) + tr("、").join(new[:5]) + (tr("……") if len(new) > 5 else "") if new else "", sent
 
 
 # --- the client's word ---
@@ -127,13 +128,13 @@ def shop(hub, now):
     try:
         return shelf.catalog(hub, now)
     except Unclear as e:
-        raise Refusal("no_shop", f"{e}。没有改", "装好店铺数据包，让它先交一次商品数据") from None
+        raise Refusal("no_shop", tr("{e}。没有改", e=e), tr("装好店铺数据包，让它先交一次商品数据")) from None
 
 
 def one(products, word, again):
     hits = shelf.called(products, word)
     if len(hits) != 1:
-        raise Refusal("which_product" if hits else "no_product", f"有 {len(hits)} 款都叫「{word}」：{'、'.join(p['handle'] for p in hits)}，要说是哪一款" if hits else f"店铺里没有「{word}」这款商品，用商品链接最后那一段", again)
+        raise Refusal("which_product" if hits else "no_product", tr("有 {n} 款都叫「{word}」：{list}，要说是哪一款", n=len(hits), word=word, list=tr('、').join(p['handle'] for p in hits)) if hits else tr("店铺里没有「{word}」这款商品，用商品链接最后那一段", word=word), again)
     return hits[0]
 
 
@@ -146,16 +147,16 @@ def change(s, args, doc, products):
             now = {k["name"]: next((x["name"] for x in s["kinds"] if x["match"] == k["match"]), k["name"]) for k in was if k["name"] not in {x["name"] for x in s["kinds"]}}
             s["placed"] = {h: now.get(v, v) for h, v in s["placed"].items()}
         if dark := sum(unread(s["kinds"], p) for p in products.values()):
-            raise Refusal("not_read", f"店铺的数据里没有 {dark} 款商品的标签和类型，按它们分不了类。没有改", "升级店铺数据包，让它再交一次商品数据；或者 match 里只用 words")
+            raise Refusal("not_read", tr("店铺的数据里没有 {dark} 款商品的标签和类型，按它们分不了类。没有改", dark=dark), tr("升级店铺数据包，让它再交一次商品数据；或者 match 里只用 words"))
         return s
     if not s.get("kinds"):
-        raise Refusal("no_kinds", "还没有和客户分过类", "openmax-meta kinds")
+        raise Refusal("no_kinds", tr("还没有和客户分过类"), "openmax-meta kinds")
     names = {_word(k["name"]): k["name"] for k in s["kinds"]}
     verb, rest = (args[0], args[1:]) if args else ("", [])
     if verb not in ("on", "off", "put") or len(rest) != (2 if verb == "put" else 1):
-        raise Refusal("bad_order", "写 on 类名、off 类名，或者 put 商品 类名", "openmax-meta kinds")
+        raise Refusal("bad_order", tr("写 on 类名、off 类名，或者 put 商品 类名"), "openmax-meta kinds")
     if (name := names.get(_word(rest[-1]))) is None:
-        raise Refusal("no_kind", f"没有「{rest[-1]}」这一类。现在有：{'、'.join(names.values())}", "openmax-meta kinds")
+        raise Refusal("no_kind", tr("没有「{x}」这一类。现在有：{list}", x=rest[-1], list=tr('、').join(names.values())), "openmax-meta kinds")
     if verb == "put":
         p = one(products, rest[0], f"openmax-meta kinds put HANDLE {name}")
         s["placed"] = {**{h: v for h, v in s.get("placed", {}).items() if h not in p["names"]}, p["handle"].strip().lower(): name}
@@ -204,5 +205,5 @@ def propose(products):
             lost.append(shelf.label(p))
     rows = [(name, False, part, name, [*ps.values()]) for (part, _w), (name, ps) in off.items()] + [(name, True, "types", name, ps) for name, ps in types.values()]
     names = [_word(x[0]) for x in rows]
-    return {"kinds": [{"name": name if names.count(_word(name)) == 1 else f"{name}（{ {'tags': '标签', 'types': '类型', 'words': '名字'}[part]}）", "on": on, "match": {part: [w]}, "products": len(ps), "examples": sorted(shelf.label(p) for p in ps)[:3]} for name, on, part, w, ps in rows],
+    return {"kinds": [{"name": name if names.count(_word(name)) == 1 else tr("{name}（{x}）", name=name, x={'tags': tr('标签'), 'types': tr('类型'), 'words': tr('名字')}[part]), "on": on, "match": {part: [w]}, "products": len(ps), "examples": sorted(shelf.label(p) for p in ps)[:3]} for name, on, part, w, ps in rows],
             "unclear": sorted(lost), "not_read": sum(p["tags"] is None and p["type"] is None for p in products.values())}

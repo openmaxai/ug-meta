@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from . import Refusal, shelf
+from .words import tr
 
 CHANNELS = json.loads(Path(__file__).with_name("channels.json").read_text("utf-8"))          # what adcopy is told of Meta's fields (channels/1)
 FIELDS, NAMES = {"primary_text": "bodies", "headline": "titles", "description": "descriptions"}, {"bodies": "正文", "titles": "标题", "descriptions": "描述"}
@@ -21,9 +22,9 @@ def agreed(hub):
         if (doc := shelf.newest(hub, "adcopy.proposals", "adcopy.agreed*")) and (doc["agreed"] is not True or not all(p["item"] and p["text"] and p["status"] for p in doc["proposals"])):
             raise ValueError
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
-        raise Refusal("texts_unread", f"客户的广告文案读不了（{type(e).__name__}），没有建新广告", WRITE) from None
+        raise Refusal("texts_unread", tr("客户的广告文案读不了（{name}），没有建新广告", name=type(e).__name__), WRITE) from None
     if not doc or not doc["proposals"]:
-        raise Refusal("no_texts", "知识库里还没有广告文案，没有建新广告", WRITE)
+        raise Refusal("no_texts", tr("知识库里还没有广告文案，没有建新广告"), WRITE)
     return {**doc, "proposals": [p for p in doc["proposals"] if p["placement"] == "meta_feed" and p["field"] in FIELDS]}
 
 
@@ -31,8 +32,8 @@ def refused(doc):
     """{number: what to tell} of the client's own texts that no ad can carry."""
     def why(p):
         n = LIMITS[FIELDS[p["field"]]][2]
-        return f"有 {p['length']} 个字，Meta 最多收 {n} 个" if p["length"] > n else "、".join(dict.fromkeys(WHY.get(f["check"], f["message"]) for f in p.get("findings") or () if f["severity"] == "block"))
-    return {p["id"]: f"客户给{'所有商品' if p['item'] == SHARED else '「' + p['item'] + '」'}写的{NAMES[FIELDS[p['field']]]}「{p['text'][:30]}」没有用上：{why(p)}" for p in doc["proposals"] if p.get("origin") == CLIENT and p["status"] == "blocked"}
+        return tr("有 {length} 个字，Meta 最多收 {n} 个", length=p['length'], n=n) if p["length"] > n else tr("、").join(dict.fromkeys(tr(WHY[f["check"]]) if f["check"] in WHY else f["message"] for f in p.get("findings") or () if f["severity"] == "block"))
+    return {p["id"]: tr("客户给{x}写的{x2}「{x3}」没有用上：{x4}", x=tr('所有商品') if p['item'] == SHARED else tr('「') + p['item'] + tr('」'), x2=tr(NAMES[FIELDS[p['field']]]), x3=p['text'][:30], x4=why(p)) for p in doc["proposals"] if p.get("origin") == CLIENT and p["status"] == "blocked"}
 
 
 def _fill(text, title, brand, high):
@@ -60,5 +61,5 @@ def deck(doc, names, country, title, brand, today):
                 out[kind].append(text)
                 said[text] = [CLIENT if own else p.get("angle"), p.get("until")]
         if not out.get(kind):
-            raise Refusal("no_texts", f"「{title}」在 {country} 没有能用的{NAMES[kind]}" + ("（客户说只用自己的）" if alone else "") + "，没有建新广告", WRITE)
+            raise Refusal("no_texts", tr("「{title}」在 {country} 没有能用的{x}", title=title, country=country, x=tr(NAMES[kind])) + (tr("（客户说只用自己的）") if alone else "") + tr("，没有建新广告"), WRITE)
     return out, said

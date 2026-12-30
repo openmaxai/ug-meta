@@ -6,6 +6,7 @@ import promotion
 from ug_meta_api import insights
 
 from . import ads, money, tracking, week
+from .words import theirs, tr
 
 LONG = 14                                           # days read: what the core is given, and what a question to the client tells
 TOLD = {"YESTERDAY_BRAKE": "但昨天突然变差，今天不加", "MONEY_NOT_LIMITING": "但昨天的预算没花到九成，加了也花不掉", "RETURN_NEAR_LINE": "离目标不到一成，不动",
@@ -24,8 +25,8 @@ def check(r):
             rec["checked"] = today
         except Exception as e:                      # one country alone: the others go on, and a step taken stands
             if rec.get("checked") != today:
-                rec["said"] = "成绩没有读到，今天不加不减"
-            missed.append(f"{cc} 的预算检查没有读完：{getattr(e, 'text', None) or e}")
+                rec["said"] = tr("成绩没有读到，今天不加不减")
+            missed.append(tr("{cc} 的预算检查没有读完：{x}", cc=cc, x=theirs(getattr(e, 'text', None) or str(e))))
     return missed
 
 
@@ -34,7 +35,7 @@ def _country(r, cc, rec, monthly):
     today = r.day.isoformat()
     sale, live = promotion.quiet(r.s, cc, r.day), r.meta.get(rec["id"], fields="status")["status"] == ads.ACTIVE
     if (held := tracking.broken(r.state, r.day)) or sale or not live or rec.get("amount", [None])[0] != monthly:
-        rec["said"] = "Meta 记的购买数现在不可信，不加不减" if held else "大促期间不加不减" if sale else "每月的钱刚改过，先照新的数花" if live else "广告系列没有开着，没有看"
+        rec["said"] = tr("Meta 记的购买数现在不可信，不加不减") if held else tr("大促期间不加不减") if sale else tr("每月的钱刚改过，先照新的数花") if live else tr("广告系列没有开着，没有看")
         return
     days = {d: x for d, x in insights.by_day(r.meta, rec["id"], r.day - timedelta(days=LONG), r.day - timedelta(days=1), r.cur).items() if d not in promotion.dates(r.state, r.s, cc, r.day)}
     asked = _facts(r, cc, rec, monthly, days)
@@ -45,14 +46,14 @@ def _country(r, cc, rec, monthly):
             raise RuntimeError(r.found[f"{cc}:week"])
         return week.core("meta_decide_country_step", {**asked, "heldByMonth": rec["short"], **more})
 
-    got, said = ask(), "近 14 天花的钱还少，看不准，不动"
+    got, said = ask(), tr("近 14 天花的钱还少，看不准，不动")
     if n := got.get("readingDays"):
         read = _sum(r, days, n)
-        said = f"近 {n} 天每花 1 元带回 {money.ratio(read['sales'], read['spend'])} 元，目标 {money.target(r.s)}，{TOLD.get(got['action']) or TOLD.get(got['reasons'][0]['code'], '不动')}"
+        said = tr("近 {n} 天每花 1 元带回 {ratio} 元，目标 {x}，{x2}", n=n, ratio=money.ratio(read['sales'], read['spend']), x=money.target(r.s), x2=tr(TOLD.get(got['action']) or TOLD.get(got['reasons'][0]['code'], "不动")))
     rec["said"] = said
     if got["action"] != "keep":
         rec["moves"], rec["step"] = [*rec.get("moves", []), [today, rec.get("step", 0), got["step"], said]][-10:], got["step"]
-        r.state["journal"].append({"at": r.now.isoformat(), "country": cc, "text": f"每天的预算{TOLD[got['action']][0]}了一步：{said}"})
+        r.state["journal"].append({"at": r.now.isoformat(), "country": cc, "text": tr("每天的预算加了一步：{said}", said=said) if got["action"] == "up" else tr("每天的预算减了一步：{said}", said=said)})
         rec["checked"] = today                      # the step stands, also when what follows does not answer
         got = ask(step=rec["step"], lastMoveDate=today)              # of this only the question
     if say := got.get("ask"):

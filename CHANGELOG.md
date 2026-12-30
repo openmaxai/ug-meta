@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.31.0] - 2026-12-31
+
+- What the client reads (the console, the morning message, what they are asked to settle, what a command says) comes in English or in Chinese, by `language` in the settings: `en` or `zh`. A shop set up from now on that does not say gets English. A shop that was running before keeps Chinese, word for word (F49).
+- The names of products, files and sales stay as the shop wrote them. The names of campaigns and ads on Meta do not change with the language. Sentences written down before a switch keep their language until they are written again.
+- `guide/daily-en.md` is the client's guide in English. The demonstration speaks the language of the shop set up on the host, or English when none is; `demo --language en|zh` names another.
+- A few words the page itself puts on the console (copy, range, no preview) are still Chinese in English consoles.
+
+Host action: none beyond the upgrade. If a client who is already running wants English, keep `{"language": "en"}` with `openmax-meta setup --file`.
+
 ## [0.30.2] - 2026-12-31
 
 - The capabilities it brings are newer: asset 0.6.0, kb 0.7.0. The ideas a client put into the `点子` folder are handed over by the asset shelf, and no longer reported as pictures of no product.

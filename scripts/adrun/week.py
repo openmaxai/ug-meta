@@ -4,10 +4,11 @@ from datetime import timedelta
 from pathlib import Path
 
 from . import Refusal, money
+from .words import tr
 
 KEY = "在本包的文件夹里跑 python3 scripts/host.py connections set UG_MCP_KEY_META --stdin"
 PACK = Path(__file__).resolve().parents[2]
-EVEN, NAMES = [1.0] * 7, "一二三四五六日"
+EVEN, NAMES = [1.0] * 7, ("周一", "周二", "周三", "周四", "周五", "周六", "周日")
 WHY = {"TOO_FEW_WEEKS": "账户在这个国家还没有一个每天都花了钱的整周，先每天一样多", "NO_RETURN": "过去几周看不出哪天更好，每天一样多", "TOO_FEW_ORDERS": "过去几周的单数太少，看不出哪天更好，先每天一样多", "NOT_SETTLED": "过去几周看不出哪天更好，每天一样多"}
 
 
@@ -24,7 +25,7 @@ def core(tool, args):
         return door.call(tool, args) if tool else None
     except call.CoreError as e:
         key = e.code == "config" or e.detail in ("HTTP_401", "HTTP_403")
-        raise Refusal("core_key" if key else "core_failed", f"算预算、判好坏的服务{'没有钥匙，或者不认这把钥匙' if key else '没有答上来'}（{e.code}{f'，{e.detail}' if e.detail else ''}）", KEY if key else "openmax-meta doctor --live") from None
+        raise Refusal("core_key" if key else "core_failed", tr("算预算、判好坏的服务{x}（{code}{x2}）", x=tr('没有钥匙，或者不认这把钥匙') if key else tr('没有答上来'), code=e.code, x2=tr("，{detail}", detail=e.detail) if e.detail else ''), tr(KEY) if key else "openmax-meta doctor --live") from None
 
 
 def cash(n, cur):
@@ -40,7 +41,7 @@ def weigh(days, start, monthly, cur, sales=()):
     code = got["reasons"][0]["code"]
     if code == "BY_RESULTS" and len(set(got["weights"])) == 1:
         code = "NO_RETURN"
-    return got["weights"], WHY.get(code) or f"按账户在这个国家过去 {got['weeksRead']} 周里每个星期几花 1 元带回多少定的"
+    return got["weights"], tr(WHY[code]) if code in WHY else tr("按账户在这个国家过去 {weeksRead} 周里每个星期几花 1 元带回多少定的", weeksRead=got['weeksRead'])
 
 
 def spread(rec, day, monthly, least, cur):
@@ -59,5 +60,5 @@ def table(rec, day):
         d = begin(day) + timedelta(days=i)
         had = real.get(d.isoformat(), had)
         plan = had if d < day or d.isoformat() in real else rec.get("days", {}).get(d.isoformat(), had if d == day else None)
-        out.append({"date": d, "name": "周" + NAMES[d.weekday()], "today": d == day, "plan": plan, "spent": rec.get("went", {}).get(d.isoformat(), 0) if d <= day else None})
+        out.append({"date": d, "name": tr(NAMES[d.weekday()]), "today": d == day, "plan": plan, "spent": rec.get("went", {}).get(d.isoformat(), 0) if d <= day else None})
     return out

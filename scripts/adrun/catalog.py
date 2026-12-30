@@ -11,6 +11,7 @@ from ug_meta_api.graph import MetaError, Unknown
 
 from . import Refusal, ads, gate, kinds, shelf, texts
 from .ads import ACTIVE, PAUSED
+from .words import theirs, tr
 
 NAMED = re.compile("catalog|目录|dpa", re.I)
 
@@ -33,7 +34,7 @@ def catalog_id(r):
             except MetaError as e:
                 if not local(e):
                     raise
-                raise Unknown(f"商品目录读不到：{e.text}") from None
+                raise Unknown(tr("商品目录读不到：{x}", x=theirs(e.text))) from None
             if got:
                 r.state["catalog_id"] = got
                 break
@@ -83,7 +84,7 @@ def keep(r, cc, wanted, products):
             rec["synced"] = mark                    # only once it went through: what failed is tried again within the hour
         rec["refused"] = kept(lambda: [[x["name"], x["reasons"]] for x in listing.refused(r.meta, catalog_id(r))])          # None: not to be read
     if not ids and any(a["status"] == ACTIVE for a in there) and (left := [shelf.label(products[p]) for p in sorted(shows(r, cc)) if p in products and kinds.barred(r.s, cc, products[p], kinds.had(r.state, p))]):
-        r.bad(cc, "set:catalog", f"{cc} 没有一款能投的了，Meta 不收空的商品组，目录广告里还有 {len(left)} 款不该投的：{'、'.join(left[:5])}。请在 Ads Manager 把「{title(cc)}」关掉")
+        r.bad(cc, "set:catalog", tr("{cc} 没有一款能投的了，Meta 不收空的商品组，目录广告里还有 {n} 款不该投的：{list}。请在 Ads Manager 把「{x}」关掉", cc=cc, n=len(left), list=tr('、').join(left[:5]), x=title(cc)))
     if rec.get("seen"):
         mine = [a for a in there if a["name"] == title(cc)]
         rec["state"] = "deleted" if not (there or other) else "waiting" if mine and mine[0]["status"] == PAUSED and not rec["opened"] else "there"
@@ -103,18 +104,18 @@ def _refresh(r, cc, rec, ids):
     if have != set(ids) and (now := _at_once(r, have, set(ids))) != have:
         with r.gate.own():
             r.meta.post(sid, {"filter": creative.in_stock(sorted(now))})
-        r.did(cc, f"目录广告先换了 {len(now ^ have)} 款：您点名的，或者您说过缺货先停再报的")
+        r.did(cc, tr("目录广告先换了 {n} 款：您点名的，或者您说过缺货先停再报的", n=len(now ^ have)))
         have = now
     if have != set(ids):
         more, less = len(set(ids) - have), len(have - set(ids))
-        ok = r.gate.ask("catalog", cc, f"{cc} 目录广告换商品：加 {more} 款，拿掉 {less} 款", "加的是又有货或新上的，拿掉的是缺货、下架或您不投的；预算不变", free=r.sync and not r.said or r.state["campaigns"].get(cc, {}).get("first") is True, part=[*(f"+{i}" for i in sorted(set(ids) - have)), *(f"-{i}" for i in sorted(have - set(ids)))],
-                        how=f"在商务管理平台打开商品组 {sid}，只留这些商品编号：{'、'.join(ids)}")
+        ok = r.gate.ask("catalog", cc, tr("{cc} 目录广告换商品：加 {more} 款，拿掉 {less} 款", cc=cc, more=more, less=less), tr("加的是又有货或新上的，拿掉的是缺货、下架或您不投的；预算不变"), free=r.sync and not r.said or r.state["campaigns"].get(cc, {}).get("first") is True, part=[*(f"+{i}" for i in sorted(set(ids) - have)), *(f"-{i}" for i in sorted(have - set(ids)))],
+                        how=tr("在商务管理平台打开商品组 {sid}，只留这些商品编号：{list}", sid=sid, list=tr('、').join(ids)))
         if not ok:
             return False
         with ok:
             r.meta.post(sid, {"filter": creative.in_stock(ids)})
             ok.checks.append(lambda: listing.products_in(r.meta, sid) == set(ids))
-        r.did(cc, f"目录广告换成现在能投的 {len(ids)} 款：加了 {more} 款，拿掉 {less} 款")
+        r.did(cc, tr("目录广告换成现在能投的 {n} 款：加了 {more} 款，拿掉 {less} 款", n=len(ids), more=more, less=less))
     return True
 
 
@@ -144,8 +145,8 @@ def _find_set(r, cc, rec, ids):
 
 def _may(r, cc):
     """The pass for the country's catalog ad and what it needs: one matter for the client."""
-    return r.gate.ask("catalog_ad", cc, f"{cc} 建目录广告", "自动展示店里能卖的商品；" + ("建好直接打开" if r.s.get("auto_open") else "建出来是暂停的，您打开才花钱"), free=r.first(cc) or bool(r.state["catalog"][cc].get("again")),
-                      how=f"在商务管理平台的商品目录里建商品组「OpenMax {cc} in stock」，只放现在能卖的商品；再到 Ads Manager 的「OpenMax {cc}」里建广告组和广告，名称都照抄「{title(cc)}」，广告选目录素材和这个商品组，先存成暂停")
+    return r.gate.ask("catalog_ad", cc, tr("{cc} 建目录广告", cc=cc), tr("自动展示店里能卖的商品；") + (tr("建好直接打开") if r.s.get("auto_open") else tr("建出来是暂停的，您打开才花钱")), free=r.first(cc) or bool(r.state["catalog"][cc].get("again")),
+                      how=tr("在商务管理平台的商品目录里建商品组「OpenMax {cc} in stock」，只放现在能卖的商品；再到 Ads Manager 的「OpenMax {cc}」里建广告组和广告，名称都照抄「{x}」，广告选目录素材和这个商品组，先存成暂停", cc=cc, x=title(cc)))
 
 
 def _make(r, cc, rec, sid, home, product):
@@ -168,7 +169,7 @@ def _made(r, cc, rec, sid, home, product):
     if not home:
         home = {"id": r.ad_set(cc, title(cc), sid), "name": title(cc), "status": ACTIVE}
         r.live[cc]["all_sets"].append(home)
-        r.did(cc, "建了目录广告组")
+        r.did(cc, tr("建了目录广告组"))
     on = bool(r.store.settings().get("auto_open"))
     ad = {"name": title(cc), "adset_id": home["id"], "status": ACTIVE if on else PAUSED,
           "tracking_specs": [{"action.type": ["offsite_conversion"], "fb_pixel": [r.s["pixel_id"]]}]}
@@ -178,5 +179,5 @@ def _made(r, cc, rec, sid, home, product):
     rec.pop("again", None)
     rec.update(seen=True, opened=on, state="there" if on else "waiting")
     r.made += 1
-    r.did(cc, "建了广告「目录广告」，" + ("直接打开了（客户说过新广告自动打开）" if on else "暂停着等人打开"))
-    r.as_made(cc, "目录广告", got["id"], {**ad, "link": link})
+    r.did(cc, tr("建了广告「目录广告」，") + (tr("直接打开了（客户说过新广告自动打开）") if on else tr("暂停着等人打开")))
+    r.as_made(cc, tr("目录广告"), got["id"], {**ad, "link": link})

@@ -7,6 +7,7 @@ from datetime import timedelta
 from ug_meta_api import insights, listing
 
 from . import money, week
+from .words import tr
 
 DAYS, LIVE = 28, "ACTIVE"
 STATE = {"ACTIVE": "running", "WITH_ISSUES": "limited", "DISAPPROVED": "disapproved"}
@@ -33,7 +34,7 @@ def run(meta, day, cur):
     live += [s for s in sets if s.get("status") == LIVE and int(s.get("daily_budget") or 0) and s["campaign_id"] in on - {c["id"] for c in live}]
     v = week.core("meta_review_account", {"ads": ads, "windowDays": DAYS, "asOfDate": day.isoformat(), **({"liveBudgets": [{"dailyBudget": week.cash(int(b["daily_budget"]), cur), "spend": week.cash(of[b["id"]], cur)} for b in live]} if live else {})})
     m = lambda x: money.shown(money.minor(x["amount"], cur), cur)          # noqa: E731
-    found = [{"code": f["code"], "severity": f["severity"], "ads": f.get("exampleAdIds", []), "text": SAID[f["code"]].format(n=f.get("adCount", f.get("budgetCount")), ids="、".join(f.get("exampleAdIds", [])),
+    found = [{"code": f["code"], "severity": f["severity"], "ads": f.get("exampleAdIds", []), "text": tr(SAID[f["code"]], n=f.get("adCount", f.get("budgetCount")), ids=tr("、").join(f.get("exampleAdIds", [])),
                                                                                                                               **{k: m(f[x]) for k, x in (("m", "spend"), ("d", "dailyBudget"), ("p", "spendPerDay")) if x in f})} for f in v["findings"]]
     idle = any(x["reason"] == "NO_SPEND" for x in v["notChecked"])
-    return {"findings": found, "not_checked": [x["check"] for x in v["notChecked"]], "text": "\n".join([f["text"] for f in found] + [f"近 {DAYS} 天广告没花钱，看不了广告本身" if idle else ""]).strip() or f"近 {DAYS} 天没看到要修的"}
+    return {"findings": found, "not_checked": [x["check"] for x in v["notChecked"]], "text": "\n".join([f["text"] for f in found] + [tr("近 {DAYS} 天广告没花钱，看不了广告本身", DAYS=DAYS) if idle else ""]).strip() or tr("近 {DAYS} 天没看到要修的", DAYS=DAYS)}

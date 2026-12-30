@@ -9,6 +9,7 @@ from pathlib import Path
 import creative_order
 
 from . import Unclear
+from .words import tr
 
 FRESH = timedelta(hours=26)           # the shop's file is written new every day, and again whenever something changes
 SETTLED = 120                         # seconds a file must lie still: before that it may still be on its way in
@@ -43,18 +44,18 @@ def catalog(hub, now):
     try:
         doc, out = newest(hub, "catalog"), {}
         if not doc:
-            raise Unclear("店铺的商品数据还没有送来")
-        _fresh(doc["produced_at"], now, "商品数据")
+            raise Unclear(tr("店铺的商品数据还没有送来"))
+        _fresh(doc["produced_at"], now, tr("商品数据"))
         for r in doc["products"]:
             _add(out, r)
     except (OSError, ValueError, KeyError, TypeError) as e:
-        raise Unclear(f"店铺的商品数据读不了（{type(e).__name__}）") from None
+        raise Unclear(tr("店铺的商品数据读不了（{name}）", name=type(e).__name__)) from None
     return out
 
 
 def _fresh(text, now, what):
     if (at := datetime.fromisoformat(text)).tzinfo is None or now - at > FRESH:
-        raise Unclear(f"店铺的{what}停在 {at:%m-%d %H:%M}，没有更新" if at.tzinfo else f"店铺的{what}没写时区，分不清新旧")
+        raise Unclear(tr("店铺的{what}停在 {at:%m-%d %H:%M}，没有更新", what=what, at=at) if at.tzinfo else tr("店铺的{what}没写时区，分不清新旧", what=what))
 
 
 def orders(hub):
@@ -97,15 +98,15 @@ def options(hub, products, rules, now):
     files = sorted((Path(hub) / "exchange" / "stock.verdict" / "1").glob("shopify*/????-??-??.json"),          # under shopify, shopify-r02, …
                    key=lambda p: (p.stem, int(p.parent.name.rpartition("-r")[2]) if "-r" in p.parent.name else 1))
     if not files:
-        raise Unclear("店铺的库存判断没有覆盖全部商品，缺货规则算不准")
+        raise Unclear(tr("店铺的库存判断没有覆盖全部商品，缺货规则算不准"))
     try:
         doc = creative_order.read_file(files[-1])
         said = {str(row["variant_id"]): {_word(o["name"]): _word(o["value"]) for o in row["options"]} for v in doc["verdicts"] for row in v["variants"]}
-        _fresh(doc["read"]["stock_taken_at"], now, "库存判断")
+        _fresh(doc["read"]["stock_taken_at"], now, tr("库存判断"))
     except (OSError, ValueError, KeyError, TypeError) as e:
-        raise Unclear(f"店铺的库存判断读不了（{type(e).__name__}）") from None
+        raise Unclear(tr("店铺的库存判断读不了（{name}）", name=type(e).__name__)) from None
     if any(v["variant"] not in said for p in products.values() for v in p["rows"]):
-        raise Unclear("店铺的库存判断没有覆盖全部商品，缺货规则算不准")
+        raise Unclear(tr("店铺的库存判断没有覆盖全部商品，缺货规则算不准"))
     for v in (v for p in products.values() for v in p["rows"]):
         v["options"] = {**said[v["variant"]], **v["options"]}
 
@@ -149,14 +150,14 @@ def barred(product, country, rules, was=True):
     rows = product["rows"]
     here = [v for v in rows if v["open"] and not (v["stock"] and v["geo"].get(country) == 0)]
     if not here:
-        return "缺货或下架"
+        return tr("缺货或下架")
     for option, value in keys(rules):
         has = [v for v in rows if v["options"].get(_word(option)) == _word(value)]
         if has and not any(v["open"] and v["geo"].get(country, v["stock"]) != 0 for v in has):
-            return f"{option} {value} 没货"
+            return tr("{option} {value} 没货", option=option, value=value)
     n, top = counted(product, country, rules), rules.get("open_units", OPEN)
     line = min(LAST + 1, top) if was else top
-    return None if n is None or n >= line else "本国没货" if line == 1 else f"只剩 {LAST} 件或没货" if was else SHORT.format(line)
+    return None if n is None or n >= line else tr("本国没货") if line == 1 else tr("只剩 {LAST} 件或没货", LAST=LAST) if was else tr(SHORT).format(line)
 
 
 def counted(product, country, rules):
@@ -210,7 +211,7 @@ class Creatives:
                 note = self._note(d / "sources.json") if (d / "sources.json").is_file() else None
                 out += self._families(d, files, note and {"creative": d.name, "sources": [], **note})
             except (OSError, LookupError, TypeError, ValueError, AttributeError) as e:
-                self.problems["folder:" + short(str(d))] = f"素材「{d.name}」读不了（{type(e).__name__}）"
+                self.problems["folder:" + short(str(d))] = tr("素材「{name}」读不了（{name2}）", name=d.name, name2=type(e).__name__)
         return out
 
     def read(self, folder, hub, library=None):
@@ -222,17 +223,17 @@ class Creatives:
             try:
                 self._library(Path(library).expanduser().resolve(), Path(hub) / "exchange" / "handoff.batch" / "1")
             except (OSError, RuntimeError, ValueError, KeyError, TypeError, AttributeError) as e:      # not the folder alone: it may hold copies of what the library made ads of
-                self.found, self.problems["library"] = {}, f"素材库的清单读不了（{type(e).__name__}），这一轮没有建新广告"
+                self.found, self.problems["library"] = {}, tr("素材库的清单读不了（{name}），这一轮没有建新广告", name=type(e).__name__)
                 return self
         else:
-            self.problems["library"] = "素材库没有接好（投放设置里没写 library），放进素材库的图和视频没有建广告"
+            self.problems["library"] = tr("素材库没有接好（投放设置里没写 library），放进素材库的图和视频没有建广告")
         try:
             shelves = sorted(d for d in Path(folder).expanduser().iterdir() if d.is_dir() and not d.name.startswith("."))
         except OSError as e:
             if not (library and isinstance(e, FileNotFoundError)):       # it may hold a stop nobody can see now
-                self.found, self.problems["creatives"] = {}, "素材文件夹读不到，这一轮没有建新广告"
+                self.found, self.problems["creatives"] = {}, tr("素材文件夹读不到，这一轮没有建新广告")
                 return self
-            shelves, self.problems["creatives"] = [], "素材文件夹不在了，只用了素材库里的素材"
+            shelves, self.problems["creatives"] = [], tr("素材文件夹不在了，只用了素材库里的素材")
         for d in shelves:
             self._product(d)
         for rows in self.found.values():            # what is stopped or replaced; sizes made of a file go with it
@@ -254,10 +255,10 @@ class Creatives:
             try:
                 self._handed(top, c, waits, lost)
             except (OSError, RuntimeError, ValueError, KeyError, TypeError, AttributeError) as e:     # only this one is left out
-                self.problems["family:" + str(c)[:60]] = f"素材库里的「{str(c.get('family') if isinstance(c, dict) else c)[:60]}」读不了（{type(e).__name__}），没有投"
-        for k, rows, text in (("waits", waits, "个成品还不能投，原因看 asset 的 show files"), ("lost", sorted(lost), "个商品文件夹对不上店里的商品，里面的成品没有投")):
+                self.problems["family:" + str(c)[:60]] = tr("素材库里的「{x}」读不了（{name}），没有投", x=str(c.get('family') if isinstance(c, dict) else c)[:60], name=type(e).__name__)
+        for k, rows, text in (("waits", waits, tr("个成品还不能投，原因看 asset 的 show files")), ("lost", sorted(lost), tr("个商品文件夹对不上店里的商品，里面的成品没有投"))):
             if rows:
-                self.problems[k] = f"素材库里有 {len(rows)} {text}：{'、'.join(rows[:3])}{'…' if len(rows) > 3 else ''}"
+                self.problems[k] = tr("素材库里有 {n} {x}：{list}{x2}", n=len(rows), x=text, list=tr('、').join(rows[:3]), x2=tr('…') if len(rows) > 3 else '')
 
     def _handed(self, top, c, waits, lost):
         mine = [x for x in (*(c.get("ready_for") or []), *(c.get("live") or [])) if x["destination"] == "meta"]
@@ -278,24 +279,24 @@ class Creatives:
         if not pids:
             lost.add(str(c.get("product") or c["product_id"]))
         elif other or len(pids) > 1:
-            why = "的说明写的是另一个编号" if other else "对上了好几款商品"
+            why = tr("的说明写的是另一个编号") if other else tr("对上了好几款商品")
         elif not any(p.suffix.lower() in (*IMAGE, *VIDEO) for p in paths):
-            why = "的文件格式 Meta 这边不收"
+            why = tr("的文件格式 Meta 这边不收")
         elif any(f["sha"] not in listed for m in made for f in (m, m.get("tall")) if f):
-            why = "在清单之后改过，等 asset 的下一份清单"
+            why = tr("在清单之后改过，等 asset 的下一份清单")
         else:
             self.found.setdefault(next(iter(pids)), []).extend(made)
         if why:
-            self.problems["family:" + c["family"]] = f"素材库里的「{c['family']}」{why}，没有投"
+            self.problems["family:" + c["family"]] = tr("素材库里的「{family}」{why}，没有投", family=c['family'], why=why)
 
     def _note(self, path):
         try:
             note = creative_order.read_marked(path, "shelf.delivery/1")
             for x in note.get("stop") or []:
-                self.stop[str(x["creative"])] = x.get("reason") or "做素材的人要求停"
+                self.stop[str(x["creative"])] = x.get("reason") or tr("做素材的人要求停")
             return note
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            self.problems["note:" + short(str(path))] = f"素材说明读不了：{path.parent.name}/{path.name}"
+            self.problems["note:" + short(str(path))] = tr("素材说明读不了：{name}/{name2}", name=path.parent.name, name2=path.name)
 
     def _product(self, top):
         own = self.names.get(self.folders.get(top.name, top.name).strip().lower(), set())
@@ -303,7 +304,7 @@ class Creatives:
             try:
                 self._folder(top, d, files, own)
             except (OSError, LookupError, TypeError, ValueError, AttributeError) as e:          # whatever is in it, only this folder is left out
-                self.problems["folder:" + short(str(d))] = f"素材「{top.name}/{d.name}」读不了（{type(e).__name__}），没有投"
+                self.problems["folder:" + short(str(d))] = tr("素材「{name}/{name2}」读不了（{name3}），没有投", name=top.name, name2=d.name, name3=type(e).__name__)
 
     def _folder(self, top, d, files, own):
         note = None
@@ -317,16 +318,16 @@ class Creatives:
             pids = own & set().union(*named) or (set().union(*named) if not own else own)
         made = self._families(d, files, note)
         if made and len(pids) != 1:
-            self.problems["folder:" + top.name] = f"素材文件夹「{top.name}」" + ("对不上在售的商品" if not pids else "对上了好几款商品，分不清是哪一款")
+            self.problems["folder:" + top.name] = tr("素材文件夹「{name}」", name=top.name) + (tr("对不上在售的商品") if not pids else tr("对上了好几款商品，分不清是哪一款"))
         elif made:
             self.found.setdefault(next(iter(pids)), []).extend(made)
 
     def _usable(self, d, note):
         if note.get("replaces"):
             self.replaced.add(note["replaces"])
-        for key, bad, what in (("sample:", note.get("placeholders"), "还是样稿"), ("name:", note.get("creative") != d.name, "的说明写的是另一个编号")):
+        for key, bad, what in (("sample:", note.get("placeholders"), tr("还是样稿")), ("name:", note.get("creative") != d.name, tr("的说明写的是另一个编号"))):
             if bad:
-                self.problems[key + d.name] = f"素材「{d.name}」{what}，没有投"
+                self.problems[key + d.name] = tr("素材「{name}」{what}，没有投", name=d.name, what=what)
                 return False
         return True
 
@@ -342,14 +343,14 @@ class Creatives:
                 st = path.stat()
                 path.open("rb").close()
             except OSError as e:
-                self.problems["file:" + short(str(path))] = f"素材文件「{d.name}/{name}」打不开（{type(e).__name__}），没有投"
+                self.problems["file:" + short(str(path))] = tr("素材文件「{name}/{name2}」打不开（{name3}），没有投", name=d.name, name2=name, name3=type(e).__name__)
                 continue
             if self.now.timestamp() - st.st_mtime < SETTLED:
                 if note:                            # the folder is one creative: not half of it
                     return []
                 continue
             if not 0 < st.st_size <= MAX[kind]:
-                self.problems["file:" + short(str(path))] = f"素材文件「{d.name}/{name}」" + ("太大" if st.st_size else "是空的") + "，没有投"
+                self.problems["file:" + short(str(path))] = tr("素材文件「{name}/{name2}」", name=d.name, name2=name) + (tr("太大") if st.st_size else tr("是空的")) + tr("，没有投")
                 continue
             m, said = SIZE.search(stem), files[name] if isinstance(files, dict) else None       # the library's list says the size
             size = said if said in SIZES else m.group(1).lower() if m else ""

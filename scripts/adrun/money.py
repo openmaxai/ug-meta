@@ -9,6 +9,7 @@ from ug_meta_api.graph import Unknown
 from ug_meta_api.insights import WHOLE
 
 from . import Refusal
+from .words import tr
 
 SUMS = ("spend", "orders", "sales", "cart", "checkout")          # what is added up of an ad, in this order
 
@@ -16,9 +17,9 @@ SUMS = ("spend", "orders", "sales", "cart", "checkout")          # what is added
 def amount(text, currency):
     """An amount a person wrote: 5000, 5,000 or 5000.50. "5.000" is refused: it may mean five or five thousand."""
     if not re.fullmatch(r"(\d+|\d{1,3}(,\d{3})+)(\.\d{1,2})?", str(text).strip()):
-        raise Refusal("bad_amount", f"看不懂金额「{text}」，写成 5000 或 5,000.50", "openmax-meta status")
+        raise Refusal("bad_amount", tr("看不懂金额「{x}」，写成 5000 或 5,000.50", x=text), "openmax-meta status")
     if currency in WHOLE and "." in str(text):
-        raise Refusal("bad_amount", f"{currency} 没有小数，「{text}」请写成整数", "openmax-meta status")
+        raise Refusal("bad_amount", tr("{currency} 没有小数，「{x}」请写成整数", currency=currency, x=text), "openmax-meta status")
     return minor(text, currency)
 
 
@@ -27,7 +28,7 @@ def minor(amount, currency):
     try:
         return insights.minor(amount, currency)
     except Unknown:
-        raise Refusal("bad_amount", f"「{amount}」不是一个金额", "换成数字再来一次，例如 3000") from None
+        raise Refusal("bad_amount", tr("「{amount}」不是一个金额", amount=amount), tr("换成数字再来一次，例如 3000")) from None
 
 
 def shown(n, currency):

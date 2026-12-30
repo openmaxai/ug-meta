@@ -8,6 +8,7 @@ from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from adrun import Refusal, ads, gate, money, say, shelf
+from adrun.words import theirs, tr
 from ug_meta_api import schedule
 from ug_meta_api.graph import MetaError, OutOfTime, Unknown
 
@@ -154,7 +155,7 @@ def tell(state, now):
     """Tell the client what is new, by day only, but for what is urgent. Why it could not be told, or None."""
     state["notes"] = {k: n for k, n in state["notes"].items() if not n["told"] or n["day"] >= (now.date() - timedelta(days=KEPT)).isoformat()}
     fresh = [n for _k, n in sorted(state["notes"].items()) if not n["told"] and (awake(now) or n.get("urgent"))]
-    why = say.tell(["client"], "\n\n".join(n["text"] for n in fresh), about="广告花费有反常") if fresh else None
+    why = say.tell(["client"], "\n\n".join(n["text"] for n in fresh), about=tr("广告花费有反常")) if fresh else None
     for n in fresh:
         n["told"] = why is None
     return why
@@ -167,23 +168,23 @@ def step(r, cc):
     try:
         open_and_close(r, cc)
     except FAILED as e:
-        r._failed(cc, "promo", f"{cc}：开停大促的广告没做成：{getattr(e, 'text', None) or e}", e)
+        r._failed(cc, "promo", tr("{cc}：开停大促的广告没做成：{x}", cc=cc, x=theirs(getattr(e, 'text', None) or str(e))), e)
     try:
         pace.look(r, cc)
     except FAILED as e:                             # a hint only: the round is whole without it
-        r.bad(cc, "pace", f"{cc}：花得快慢这次没有看成：{e}")
+        r.bad(cc, "pace", tr("{cc}：花得快慢这次没有看成：{e}", cc=cc, e=theirs(str(e))))
         r._stop_if_fatal(e)
     try:
         days.arrange(r, cc)
     except FAILED as e:
-        r._failed(cc, "promo", f"{cc}：大促的钱没有排成，下一次接着排：{getattr(e, 'text', None) or e}", e)
+        r._failed(cc, "promo", tr("{cc}：大促的钱没有排成，下一次接着排：{x}", cc=cc, x=theirs(getattr(e, 'text', None) or str(e))), e)
 
 
 def pause_for(r, cc, rec, monthly):
     """(why the country may not run now, how the records say it), or two times None."""
     from . import funnel
     why = "client" if cc in r.s["stopped"] else "month" if used_up(r.s, cc, rec, monthly, r.day) else "broken" if funnel.halted(r.state, r.s, cc) else None
-    return why, {"client": "客户要停", "month": "这个月的钱花完了", "broken": "大促期间从点击到购买断了，客户授权过自动停"}.get(why)
+    return why, {"client": tr("客户要停"), "month": tr("这个月的钱花完了"), "broken": tr("大促期间从点击到购买断了，客户授权过自动停")}.get(why)
 
 
 def open_and_close(r, cc):
@@ -205,8 +206,8 @@ def open_and_close(r, cc):
         b["ads"] = {i: got if (got := _stage(rows)) != "running" or begun else "ready" for i, rows in mine.items()}
         if begun and cc not in r.s["stopped"] and (shut or "running" not in b["ads"].values()):
             why = "广告系列有人暂停着，程序不会打开" if shut else "广告还在等 Meta 审核，审过了自动打开" if "review" in b["ads"].values() else "大促广告还停着，怎么打开已经列在待您拍板里" if r.gate.level == gate.SUGGEST and "ready" in b["ads"].values() else "没有一条能投的大促广告"
-            note(r.state, f"{sale['id']}:none:{why[:4]}", day, f"{cc} 的大促「{sale['name']}」已经开始，但{why}。现在没有多花钱。\n" + (
-                f"要投，请在 Meta 上打开这个系列；不做了，说「{cc} 大促不做了」。" if shut else f"要多投几条，把大促素材发来；不做了，说「{cc} 大促不做了」。"))
+            note(r.state, f"{sale['id']}:none:{why[:4]}", day, tr("{cc} 的大促「{name}」已经开始，但{why}。现在没有多花钱。\n", cc=cc, name=sale['name'], why=tr(why)) + (
+                tr("要投，请在 Meta 上打开这个系列；不做了，说「{cc} 大促不做了」。", cc=cc) if shut else tr("要多投几条，把大促素材发来；不做了，说「{cc} 大促不做了」。", cc=cc)))
     r.store.save()
 
 
@@ -229,9 +230,9 @@ def _has(b, a, start, stop):
 def _on(r, cc, sale, a, start, stop):
     """The pass to give an ad of the sale its hours and open it: the client agreed to the sale. On `suggest` they get the steps."""
     zone = ZoneInfo(r.s["zone"])
-    first, end = (f"{datetime.fromtimestamp(t, zone):%m-%d %H:%M}" if t else "现在" for t in (start, stop))
-    return r.gate.ask("sale", cc, f"打开大促「{sale['name']}」的广告「{a['name']}」", f"大促从 {first} 投到 {end}，钱照大促的计划", key=a["id"] + ":on", free=True,
-                      how=f"在 Ads Manager 搜广告编号 {a['id']}，把排期写成 {first} 到 {end}（{r.s['zone']} 时间），再打开")
+    first, end = (f"{datetime.fromtimestamp(t, zone):%m-%d %H:%M}" if t else tr("现在") for t in (start, stop))
+    return r.gate.ask("sale", cc, tr("打开大促「{name}」的广告「{name2}」", name=sale['name'], name2=a['name']), tr("大促从 {first} 投到 {end}，钱照大促的计划", first=first, end=end), key=a["id"] + ":on", free=True,
+                      how=tr("在 Ads Manager 搜广告编号 {id}，把排期写成 {first} 到 {end}（{zone} 时间），再打开", id=a['id'], first=first, end=end, zone=r.s['zone']))
 
 
 def _timed(r, b, a, start, stop):
@@ -268,7 +269,7 @@ def _open(r, cc, sale, b, k, a, begun, stop):
     if r.state["made"][k].get("opened") or a["id"] in r.state["waste"]:
         return
     if (state := a.get("effective_status")) == "DISAPPROVED":
-        return note(r.state, f"{sale['id']}:refused:{a['id']}", r.day, f"{cc} 大促「{sale['name']}」的广告「{a['name']}」没过 Meta 的审核，没有打开，别的照跑。请换一份素材，或让 Agent 查是哪一条没过。")
+        return note(r.state, f"{sale['id']}:refused:{a['id']}", r.day, tr("{cc} 大促「{name}」的广告「{name2}」没过 Meta 的审核，没有打开，别的照跑。请换一份素材，或让 Agent 查是哪一条没过。", cc=cc, name=sale['name'], name2=a['name']))
     if state in WAITS:
         return                                      # the next run opens it
     if not begun and b["hours"].get(a["id"]) is False:
@@ -288,26 +289,26 @@ def _open(r, cc, sale, b, k, a, begun, stop):
     except FAILED as e:
         if isinstance(e, MetaError) and a["id"] in b["mine"]:           # Meta said no: whoever opens it now, it was not us
             b["mine"].remove(a["id"])
-        return r._failed(cc, "sale:" + a["id"], f"{cc}：大促广告「{a['name']}」没打开：{e}", e)
+        return r._failed(cc, "sale:" + a["id"], tr("{cc}：大促广告「{name}」没打开：{e}", cc=cc, name=a['name'], e=theirs(str(e))), e)
     a["status"], a["effective_status"], r.state["made"][k]["opened"] = ads.ACTIVE, ads.ACTIVE, True
-    r.did(cc, f"打开了大促「{sale['name']}」的广告「{a['name']}」" + ("" if begun else "，到开始那一刻 Meta 才投"))
+    r.did(cc, tr("打开了大促「{name}」的广告「{name2}」", name=sale['name'], name2=a['name']) + ("" if begun else tr("，到开始那一刻 Meta 才投")))
 
 
 def _close(r, cc, sale, b, there):
     for i in dict.fromkeys([*b["mine"], *b["asked"]]):
         k, a = there.get(i, (None, None))
         if a and a["status"] == ads.ACTIVE and f"sale:{cc}:{i}:off" not in r.state["declined"]:        # a no: they want it to go on
-            if not (ok := r.gate.ask("sale", cc, f"停大促广告「{a['name']}」", f"大促「{sale['name']}」已经过了，它还在投", key=i + ":off", free=True, how=f"在 Ads Manager 搜广告编号 {i}，把它关掉")):
+            if not (ok := r.gate.ask("sale", cc, tr("停大促广告「{name}」", name=a['name']), tr("大促「{name}」已经过了，它还在投", name=sale['name']), key=i + ":off", free=True, how=tr("在 Ads Manager 搜广告编号 {i}，把它关掉", i=i))):
                 continue                            # stays on the list
             try:
                 with ok:
                     r.meta.post(i, {"status": ads.PAUSED})
             except FAILED as e:                     # stays on the list: the next run stops it
-                r._failed(cc, "sale:" + i, f"{cc}：大促「{sale['name']}」过了，广告「{a['name']}」没停成：{e}", e)
+                r._failed(cc, "sale:" + i, tr("{cc}：大促「{name}」过了，广告「{name2}」没停成：{e}", cc=cc, name=sale['name'], name2=a['name'], e=theirs(str(e))), e)
                 continue
             a["status"], a["effective_status"] = ads.PAUSED, ads.PAUSED
             r.state["made"][k]["opened"] = False    # it was us, not a person: another sale may open it again
-            r.did(cc, f"大促「{sale['name']}」过了，停了广告「{a['name']}」")
+            r.did(cc, tr("大促「{name}」过了，停了广告「{name2}」", name=sale['name'], name2=a['name']))
         b["mine"], b["asked"] = ([x for x in b[k] if x != i] for k in ("mine", "asked"))
         r.store.save()
     b["closed"] = not (b["mine"] or b["asked"])
@@ -360,5 +361,5 @@ def dates(state, s, cc, day):
 
 def blocks(b, cc):
     """For the console's page of countries, from a board.Board: the sales that are on or to come."""
-    return [{"type": "note", "text": f"{cc} 大促「{x['name']}」{x['start'][5:]} 到 {last(x)[5:]}，一共 {b.m(sum(x['days'].values()))}（{'在每月上限外另加' if x['extra'] else '算在每月上限里'}）" + (f"，到现在花了 {b.m(_went(b.rec(cc), x))}" if on(x, b.day) else "，到时候自动开始") + "。"}
+    return [{"type": "note", "text": tr("{cc} 大促「{name}」{start} 到 {x}，一共 {money}（{x2}）", cc=cc, name=x['name'], start=x['start'][5:], x=last(x)[5:], money=b.m(sum(x['days'].values())), x2=tr('在每月上限外另加') if x['extra'] else tr('算在每月上限里')) + (tr("，到现在花了 {money}", money=b.m(_went(b.rec(cc), x))) if on(x, b.day) else tr("，到时候自动开始")) + tr("。")}
             for x in sales(b.s, cc) if not over(x, b.day)]

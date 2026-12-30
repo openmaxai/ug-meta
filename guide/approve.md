@@ -2,10 +2,10 @@
 
 Every shop is at one of two levels, which the client chooses when they are set up and may change with one sentence at any time:
 
-- `suggest` (只给建议; what a new client has until they choose): the program reads, and lists what should change. It writes nothing on Meta. A yes brings the client the steps to click.
-- `ask` (批了才改): each change is made once the client said yes to it, and is read back afterwards.
+- `suggest` ("Suggest only", 只给建议; what a new client has until they choose): the program reads, and lists what should change. It writes nothing on Meta. A yes brings the client the steps to click.
+- `ask` ("Approve first", 批了才改): each change is made once the client said yes to it, and is read back afterwards.
 
-A client whose ads ran before there were levels goes on as before (照原来的方式自动改) until they say they want one of the two. Nobody can choose that way anew. `openmax-meta status` says which one it is (`level`).
+A client whose ads ran before there were levels goes on as before ("Change automatically, as before", 照原来的方式自动改) until they say they want one of the two. Nobody can choose that way anew. `openmax-meta status` says which one it is (`level`).
 
 ## Changing the level
 
@@ -27,8 +27,8 @@ What waits has a number, on the console, in the morning message and in `openmax-
 
 | They say | Run |
 |---|---|
-| yes to 1 and 3 / 批 1、3 | `openmax-meta approve 1 3` |
-| not 2 / 2 不要 | `openmax-meta decline 2` |
+| yes to 1 and 3 / approve 1 and 3 / 批 1、3 | `openmax-meta approve 1 3` |
+| not 2 / no to 2 / 2 不要 | `openmax-meta decline 2` |
 | yes / 好, with one thing waiting | `openmax-meta approve N` |
 | yes / 好, with more than one waiting | ask which numbers; never approve all because of one "yes" |
 

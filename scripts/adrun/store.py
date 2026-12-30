@@ -9,7 +9,8 @@ import time
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import Refusal
+from . import Refusal, words
+from .words import tr
 
 EMPTY = {"campaigns": {}, "made": {}, "codes": {}, "media": {}, "hashes": {}, "off": {}, "waste": {}, "refused": {}, "problems": {}, "count": {},
          "past": {}, "catalog": {}, "goods": {}, "sorted": {}, "strangers": [], "theirs": {}, "wrote": {}, "journal": [], "rounds": [], "reported": "", "sales": {}, "pace": {}, "notes": {}, "calendar": [],
@@ -64,11 +65,11 @@ class Store:
         except FileNotFoundError:
             return none
         except ValueError:
-            raise Refusal(f"{name}_damaged", f"{what}读不了，没有改任何东西", f"openmax-meta {'doctor' if name == 'adopted' else 'setup --file FILE'}") from None
+            raise Refusal(f"{name}_damaged", tr("{what}读不了，没有改任何东西", what=what), f"openmax-meta {'doctor' if name == 'adopted' else 'setup --file FILE'}") from None
 
     def adopted(self):
         """What was taken over from ads-launch, the pack before this one, on a host where it ran (R45: taking over is gone, the record is still read); None when nothing was."""
-        return self._kept("adopted", "认领旧包的记录")
+        return self._kept("adopted", tr("认领旧包的记录"))
 
     def _new(self, lost=False):
         """A state with nothing in it but what was taken over: its numbers are written nowhere on Meta. A lost state no longer knows who paused what."""
@@ -77,8 +78,10 @@ class Store:
 
     # --- what the client decided ---
     def settings(self):
-        if (doc := self._kept("settings", "投放设置")) is None:
-            raise Refusal("not_set_up", "还没有上岗设置", "openmax-meta setup --file FILE")
+        if (doc := self._kept("settings", tr("投放设置"))) is None:
+            words.use(words.NEW)
+            raise Refusal("not_set_up", tr("还没有上岗设置"), "openmax-meta setup --file FILE")
+        words.use(doc.get("language"))
         return doc
 
     def save_settings(self, doc):
@@ -105,7 +108,7 @@ class Store:
                         if ask:
                             please.touch()
                         if time.monotonic() >= until:
-                            raise Refusal("busy", "另一轮正在跑，这次没有做", "过几分钟再跑一次同样的命令") from None
+                            raise Refusal("busy", tr("另一轮正在跑，这次没有做"), tr("过几分钟再跑一次同样的命令")) from None
                         time.sleep(0.5)
             finally:
                 if ask:
@@ -127,9 +130,9 @@ class Store:
         try:
             got = _state(now)
             if got is None and (self.root / "started").exists():
-                why = "状态文件不见了"
+                why = tr("状态文件不见了")
         except ValueError:
-            got, why = None, "状态文件坏了"
+            got, why = None, tr("状态文件坏了")
             os.replace(now, self.root / f"state.damaged-{int(time.time())}.json")
         if why:
             try:
@@ -138,7 +141,7 @@ class Store:
                 got = None
         self.state = got or self._new(lost=bool(why))
         if why:
-            text = f"{why}，用了上一轮的备份" if got else f"{why}，备份也没有：从 Meta 重新认一遍，分不清谁暂停的广告组都留着没开"
+            text = tr("{why}，用了上一轮的备份", why=why) if got else tr("{why}，备份也没有：从 Meta 重新认一遍，分不清谁暂停的广告组都留着没开", why=why)
             self.state["problems"][f"state:{at:%Y%m%d%H%M}"] = {"first": at.isoformat(), "last": at.isoformat(), "told": False, "text": text}
         if got:
             put(before, _dump(got))
@@ -151,7 +154,7 @@ class Store:
         try:
             return _state(self.root / "state.json") or self._new()
         except ValueError:
-            raise Refusal("state_damaged", "状态文件坏了，下一轮会用备份", "openmax-meta round") from None
+            raise Refusal("state_damaged", tr("状态文件坏了，下一轮会用备份"), "openmax-meta round") from None
 
     def save(self):
         self.state["journal"] = self.state["journal"][-KEEP_JOURNAL:]

@@ -3,6 +3,7 @@
 from datetime import timedelta
 
 from adrun import ads, week
+from adrun.words import tr
 from ug_meta_api import insights
 
 from . import dates
@@ -30,9 +31,9 @@ def blocks(b):
     if "tired" not in b.data:
         return []
     if b.data["tired"] is None:
-        return [{"type": "note", "text": "哪些素材看腻了，这次没有读到，明早再读。"}]
+        return [{"type": "note", "text": tr("哪些素材看腻了，这次没有读到，明早再读。")}]
     if not (rows := b.data["tired"]):
         return []
-    return [{"type": "lead", "text": f"**{len(rows)} 条在投的广告看腻了**：点的人比最好的那周明显少，同一个人看到的次数也多了。该换新素材了；程序不会因为这个停它们。"},
-            {"type": "table", "title": "看腻了的广告", "head": ["广告", "国家", "最好那周，每 100 次展示点几下", "最近一周", "最近一周每人看到几次"],
+    return [{"type": "lead", "text": tr("**{n} 条在投的广告看腻了**：点的人比最好的那周明显少，同一个人看到的次数也多了。该换新素材了；程序不会因为这个停它们。", n=len(rows))},
+            {"type": "table", "title": tr("看腻了的广告"), "head": [tr("广告"), tr("国家"), tr("最好那周，每 100 次展示点几下"), tr("最近一周"), tr("最近一周每人看到几次")],
              "rows": [[x["name"].split(" | ")[0].removeprefix(x["country"] + " ")[:60], x["country"], f"{100 * x['best']:.2f}", f"{100 * x['now']:.2f}", f"{x['times']:.1f}"] for x in rows]}]

@@ -5,6 +5,7 @@ from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from adrun import Refusal, ads, gate, money, week
+from adrun.words import theirs, tr
 from ug_meta_api import insights, schedule
 from ug_meta_api.graph import MetaError
 
@@ -77,7 +78,7 @@ def forecast(r, cc, sale, b):
             "finishedDays": [{"date": d, "spend": cash(x["spend"]), "purchases": x["orders"], "purchaseValue": cash(x["sales"])} for d in sorted(sale["days"]) if d < now for x in [rows.get(d) or none]],
             "standing": [{"date": d, "amount": cash(n)} for d, n in sorted(b["amounts"].items()) if d >= now and d in sale["days"]]})
     except Refusal as e:
-        return r.bad(cc, "promo", f"{cc}：大促后面几天的钱这次没有算出来，先照排好的花，下一次再算：{e.text}")
+        return r.bad(cc, "promo", tr("{cc}：大促后面几天的钱这次没有算出来，先照排好的花，下一次再算：{x}", cc=cc, x=e.text))
     if r.here.hour >= MORNING:
         b["judged"] = now
     new, had = {x["date"]: money.minor(x["amount"]["amount"], r.cur) for x in got["days"]}, {d: n for d, n in b["amounts"].items() if d >= now}
@@ -85,28 +86,28 @@ def forecast(r, cc, sale, b):
     b["used"], b["why"] = got["state"] == "used_up", got["state"]
     if got["changed"] and new != had:
         b["changes"] += 1
-        r.did(cc, f"大促「{sale['name']}」后面几天的钱重新排了：一共 {money.shown(sum(had.values()), r.cur)} 改成 {money.shown(sum(new.values()), r.cur)}")
+        r.did(cc, tr("大促「{name}」后面几天的钱重新排了：一共 {money} 改成 {money2}", name=sale['name'], money=money.shown(sum(had.values()), r.cur), money2=money.shown(sum(new.values()), r.cur)))
     _say(r, cc, sale, b, got, sum(had.values()), sum(new.values()))
     r.store.save()
 
 
 def _say(r, cc, sale, b, got, had, new):
-    head, now = f"{cc} 大促「{sale['name']}」", r.day.isoformat()
+    head, now = tr("{cc} 大促「{name}」", cc=cc, name=sale['name']), r.day.isoformat()
 
     def m(n):
         return money.shown(n, r.cur)
     if got["state"] == "used_up":
-        return note(r.state, f"{sale['id']}:used:{sum(sale['days'].values())}", r.day, f"{head}定的钱花完了，剩下几天这个国家基本不再花钱，大促过了恢复平常。要再加，请说一个新的总数。")
+        return note(r.state, f"{sale['id']}:used:{sum(sale['days'].values())}", r.day, tr("{head}定的钱花完了，剩下几天这个国家基本不再花钱，大促过了恢复平常。要再加，请说一个新的总数。", head=head))
     if got["state"] == "under_target" and got["changed"] and new < had:
         f, t = got.get("forecast") or {}, sale["target"]
-        why = f"每花 1 元大约带回 {f['roas']} 元，达不到您定的 {t['roas']}" if f.get("roas") is not None else f"一单大约要花 {m(money.minor(f['costPerPurchase']['amount'], r.cur))}，超过您定的 {m(t['cost'])}" if f.get("costPerPurchase") else "达不到您定的目标"
-        return note(r.state, f"{sale['id']}:less:{now}", r.day, f"{head}照现在的成绩，剩下的钱照原计划花，{why}。后面几天从一共 {m(had)} 减到 {m(new)}，广告不停，省下的不硬花；成绩好转会自动加回来。")
+        why = tr("每花 1 元大约带回 {roas} 元，达不到您定的 {roas2}", roas=f['roas'], roas2=t['roas']) if f.get("roas") is not None else tr("一单大约要花 {money}，超过您定的 {money2}", money=m(money.minor(f['costPerPurchase']['amount'], r.cur)), money2=m(t['cost'])) if f.get("costPerPurchase") else tr("达不到您定的目标")
+        return note(r.state, f"{sale['id']}:less:{now}", r.day, tr("{head}照现在的成绩，剩下的钱照原计划花，{why}。后面几天从一共 {money} 减到 {money2}，广告不停，省下的不硬花；成绩好转会自动加回来。", head=head, why=why, money=m(had), money2=m(new)))
     if got["state"] == "over_target" and got.get("suggestedTotal") and not lacking(r.state, cc, sale):
         total, more = sum(sale["days"].values()), money.minor(got["suggestedTotal"]["amount"], r.cur)
         gone = rec_went(r, cc, sale)
         spare = [(x["country"], n) for x in r.s.get("sales", []) if x["country"] != cc and x["state"] == "set" and on(x, r.day) and (n := sum(max(a - (r.state["sales"].get(x["id"]) or {}).get("amounts", {}).get(d, a), 0) for d, a in x["days"].items() if d >= now))]
-        note(r.state, f"{sale['id']}:more:{total}", r.day, f"{head}成绩明显好过您定的目标：已经花了 {m(gone)}。要不要把总数从 {m(total)} 加到 {m(more)}？越往上加，多花的那部分回报越低。\n"
-             + "".join(f"{land} 的大促减下来 {m(n)}，可以先挪这一笔，不用多花。\n" for land, n in spare[:1]) + "要加，请回一个新的总数；不回就照原来的总数花。")
+        note(r.state, f"{sale['id']}:more:{total}", r.day, tr("{head}成绩明显好过您定的目标：已经花了 {money}。要不要把总数从 {money2} 加到 {money3}？越往上加，多花的那部分回报越低。\n", head=head, money=m(gone), money2=m(total), money3=m(more))
+             + "".join(tr("{land} 的大促减下来 {money}，可以先挪这一笔，不用多花。\n", land=land, money=m(n)) for land, n in spare[:1]) + tr("要加，请回一个新的总数；不回就照原来的总数花。"))
 
 
 def rec_went(r, cc, sale):
@@ -137,8 +138,8 @@ def _undo(r, cc, sale, b):
     left = [x for x in b["laid"].values() if x["end"] > r.now.timestamp() and not x.get("theirs")]
     there = {(t["start"], t["end"], t["add"]) for t in schedule.listed(r.meta, r.live[cc]["campaign"]["id"])} if left else set()
     if left := [x for x in left if (x["start"], x["end"], x["add"]) in there]:
-        r.gate.ask("sale", cc, f"撤掉大促「{sale['name']}」还排着的加钱", "大促已经结束，留着的话到点还会多花", key=sale["id"] + ":lift", free=True,
-                   how=f"在 Ads Manager 打开广告系列「{r.live[cc]['campaign']['name']}」，在预算下面的定时增加预算里删掉：" + "、".join(f"{_clock(r, x['start'])} 到 {_clock(r, x['end'])}" for x in left))
+        r.gate.ask("sale", cc, tr("撤掉大促「{name}」还排着的加钱", name=sale['name']), tr("大促已经结束，留着的话到点还会多花"), key=sale["id"] + ":lift", free=True,
+                   how=tr("在 Ads Manager 打开广告系列「{name}」，在预算下面的定时增加预算里删掉：", name=r.live[cc]['campaign']['name']) + tr("、").join(tr("{x} 到 {x2}", x=_clock(r, x['start']), x2=_clock(r, x['end'])) for x in left))
     else:
         b["laid"] = {}
 
@@ -150,11 +151,11 @@ def _steps(r, cc, sale, b):
     for d in sorted(d for d in b["amounts"] if d >= r.day.isoformat() and d in sale["days"]):
         a, z, whole, add = _stretch(r, cc, sale, b, d, spends)
         if add and z - a >= schedule.SHORTEST and not any(t["add"] is not None and t["end"] == z and t["start"] <= a and abs(t["add"] - add) <= NEAR * whole for t in there):
-            rows.append(f"{_clock(r, a)} 到 {_clock(r, z)} 加 {money.shown(add, r.cur)}")
+            rows.append(tr("{x} 到 {x2} 加 {money}", x=_clock(r, a), x2=_clock(r, z), money=money.shown(add, r.cur)))
             more += add
     if rows:
-        r.gate.ask("sale", cc, f"给大促「{sale['name']}」排好每天多加的预算，一共 {money.shown(more, r.cur)}", "这是您定的大促总数分到每天的，到点由 Meta 自己加、自己退回", key=sale["id"] + ":days", free=True, cost=more,
-                   how=f"在 Ads Manager 打开广告系列「{c['name']}」，在预算下面加定时增加预算（{r.s['zone']} 时间）：" + "；".join(rows))
+        r.gate.ask("sale", cc, tr("给大促「{name}」排好每天多加的预算，一共 {money}", name=sale['name'], money=money.shown(more, r.cur)), tr("这是您定的大促总数分到每天的，到点由 Meta 自己加、自己退回"), key=sale["id"] + ":days", free=True, cost=more,
+                   how=tr("在 Ads Manager 打开广告系列「{name}」，在预算下面加定时增加预算（{zone} 时间）：", name=c['name'], zone=r.s['zone']) + tr("；").join(rows))
 
 
 def _stretch(r, cc, sale, b, d, spends):
@@ -215,10 +216,10 @@ def _put(r, cc, sale, b, d, x):
         b["way"] = "daily"                          # this account cannot: the round writes the day's amount
         for other in list(b["laid"]):
             _lift(r, camp, b, other)
-        said = f"Meta 不收大促「{sale['name']}」{d[5:]} 的定时加预算（{e.text}），整个大促改成每天写一次当天的预算，总数不变"
+        said = tr("Meta 不收大促「{name}」{d} 的定时加预算（{x}），整个大促改成每天写一次当天的预算，总数不变", name=sale['name'], d=d[5:], x=theirs(e.text))
         r.did(cc, said)
-        r.bad(cc, "promo", f"{cc}：{said}")
+        r.bad(cc, "promo", tr("{cc}：{said}", cc=cc, said=said))
         return False
     r.store.save()
-    r.did(cc, f"大促「{sale['name']}」{d[5:]} 排好了：比平常多 {money.shown(x['add'], r.cur)}，到点由 Meta 自己加、自己退回")
+    r.did(cc, tr("大促「{name}」{d} 排好了：比平常多 {money}，到点由 Meta 自己加、自己退回", name=sale['name'], d=d[5:], money=money.shown(x['add'], r.cur)))
     return True

@@ -5,6 +5,7 @@ from datetime import timedelta
 from ug_meta_api import insights, listing
 
 from . import ads, money
+from .words import tr
 
 NAMES, SAME = {"selling_point": "卖点", "function": "好处", "detail": "细节", "occasion": "场景", "problem": "解决麻烦", "reassurance": "打消顾虑", "renewal": "新品",
          "offer": "优惠", "review": "真人评价", "client": "客户原文", None: "没有标公式"}, {"fabric": "selling_point"}  # kept as "fabric" before adcopy 0.5.0
@@ -40,14 +41,14 @@ def leads_to(creative):
 def blocks(b):
     """The view of the console, for a board.Board."""
     if not (got := b.data.get("standard")):
-        return [{"type": "note", "text": "广告的配置和文案的成绩这次没有读到，明早再读。"}]
+        return [{"type": "note", "text": tr("广告的配置和文案的成绩这次没有读到，明早再读。")}]
     wrong, n = {a["id"]: off(b.state, a["wrong"], (*a["bodies"], *a["titles"])) for a in got["running"]}, len(got["running"])
     bad, fine = {k: [a["name"] for a in got["running"] if k in wrong[a["id"]]] for k in SETUP}, sum(not x for x in wrong.values())
-    setup = [{"type": "lead", "text": f"在投的 {n} 条广告里，**{fine} 条**完全按标准配置。程序新建的都按这一套；以前的和手工建的，哪里不一样列在下面。"},
-           {"type": "table", "title": "广告配置的标准", "head": ["项目", "标准", "合标准", "不合的，举几条"],
-            "rows": [[name, want, f"{n - len(bad[k])} / {n}", "、".join(x[:40] for x in bad[k][:3]) + ("……" if len(bad[k]) > 3 else "") or "没有"] for k, (name, want) in SETUP.items()]}]
-    told = [x for kind, (_many, name) in KINDS.items() for x in _formulas(b, got, kind, name)]
-    return told + [{"type": "note", "text": "一条广告带几条文案时，钱是 Meta 自己分给各条的，不是公平对比：只当线索，不会自动停用哪个公式。「没有标公式」是以前写的文案。"}] + setup
+    setup = [{"type": "lead", "text": tr("在投的 {n} 条广告里，**{fine} 条**完全按标准配置。程序新建的都按这一套；以前的和手工建的，哪里不一样列在下面。", n=n, fine=fine)},
+           {"type": "table", "title": tr("广告配置的标准"), "head": [tr("项目"), tr("标准"), tr("合标准"), tr("不合的，举几条")],
+            "rows": [[tr(name), tr(want), f"{n - len(bad[k])} / {n}", tr("、").join(x[:40] for x in bad[k][:3]) + (tr("……") if len(bad[k]) > 3 else "") or tr("没有")] for k, (name, want) in SETUP.items()]}]
+    told = [x for kind, (_many, name) in KINDS.items() for x in _formulas(b, got, kind, tr(name))]
+    return told + [{"type": "note", "text": tr("一条广告带几条文案时，钱是 Meta 自己分给各条的，不是公平对比：只当线索，不会自动停用哪个公式。「没有标公式」是以前写的文案。")}] + setup
 
 
 def groups(b):
@@ -66,9 +67,9 @@ def _formulas(b, got, kind, name):
             continue
         a, x = money.total(texts), ruled[k, f]
         best = f if x.get("cheapest") else best
-        said = {"good": "已经赚钱", "too_few": "还看不出", "none": "没判"}.get(x["verdict"]) or f"加购比平均{'便宜' if x['verdict'] == 'cheaper' else '贵'} {x['percent']}%"
-        rows.append([NAMES.get(f, f), str(len({r["text"] for r in texts})), b.m(a["spend"]), str(a["cart"]), str(a["checkout"]), str(a["orders"]), money.ratio(a["sales"], a["spend"]), said])
-    lead = f"{name}：加购最便宜的是**{NAMES.get(best, best)}**。" if best else f"{name}：哪个公式好，这次没判，明早再看。" if b.unjudged else f"{name}：哪个公式好，还看不出：要至少两个公式的加购都够多才比。"
+        said = {"good": tr("已经赚钱"), "too_few": tr("还看不出"), "none": tr("没判")}.get(x["verdict"]) or tr("加购比平均{x} {percent}%", x=tr('便宜') if x['verdict'] == 'cheaper' else tr('贵'), percent=x['percent'])
+        rows.append([tr(NAMES[f]) if f in NAMES else f, str(len({r["text"] for r in texts})), b.m(a["spend"]), str(a["cart"]), str(a["checkout"]), str(a["orders"]), money.ratio(a["sales"], a["spend"]), said])
+    lead = tr("{name}：加购最便宜的是**{x}**。", name=name, x=tr(NAMES[best]) if best in NAMES else best) if best else tr("{name}：哪个公式好，这次没判，明早再看。", name=name) if b.unjudged else tr("{name}：哪个公式好，还看不出：要至少两个公式的加购都够多才比。", name=name)
     left = got["spend"] - sum(r["spend"] for r in got["texts"][kind])
-    return [{"type": "lead", "text": lead}, *([{"type": "table", "title": f"{name}的公式，近 28 天", "head": ["公式", "几条", "花费", "加购", "结账", "下单", "每花 1 元带回", "看得出什么"], "rows": rows}] if rows else []),
-            *([{"type": "note", "text": f"另有 {b.m(left)} 的花费分不到哪一条{name}：Meta 没有拆，或广告已经停了。"}] if left > 0 else [])]
+    return [{"type": "lead", "text": lead}, *([{"type": "table", "title": tr("{name}的公式，近 28 天", name=name), "head": [tr("公式"), tr("几条"), tr("花费"), tr("加购"), tr("结账"), tr("下单"), tr("每花 1 元带回"), tr("看得出什么")], "rows": rows}] if rows else []),
+            *([{"type": "note", "text": tr("另有 {money} 的花费分不到哪一条{name}：Meta 没有拆，或广告已经停了。", money=b.m(left), name=name)}] if left > 0 else [])]

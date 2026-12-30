@@ -8,6 +8,7 @@ from datetime import date, timedelta
 from ug_meta_api.graph import Unknown
 
 from . import say
+from .words import tr
 
 SUGGEST, ASK, AUTO = "suggest", "ask", "auto"
 NAMES = {SUGGEST: "只给建议", ASK: "批了才改", AUTO: "照原来的方式自动改"}
@@ -174,19 +175,19 @@ def rows(state):
 
 
 def line(x):
-    return f"第 {x['no']} 条：{x['what']}" + (f"。{x['why']}" if x["why"] else "")
+    return tr("第 {no} 条：{what}", no=x['no'], what=x['what']) + (tr("。{why}", why=x['why']) if x["why"] else "")
 
 
 def answer_with(s, no):
     """How the client answers, and what a yes brings at this shop's level."""
-    return f"回「批 {no}」，" + ("我把在 Meta 里一步步怎么点发给您" if level(s) == SUGGEST else "程序就去改") + f"；不要就回「{no} 不要」。不回就不改。"
+    return tr("回「批 {no}」，", no=no) + (tr("我把在 Meta 里一步步怎么点发给您") if level(s) == SUGGEST else tr("程序就去改")) + tr("；不要就回「{no} 不要」。不回就不改。", no=no)
 
 
 def tell(s, state, day):
     """What cannot wait for the morning, as soon as it is found. Why it could not be told, or None."""
     if not (fresh := [x for x in rows(state) if x["urgent"] and not x["told"]]):
         return None
-    why = say.tell(["client"], "有事要您批，现在还没有动：\n" + "\n".join(say.lines(line(x) for x in fresh)) + "\n" + answer_with(s, fresh[0]["no"]), about="广告有事要您批")
+    why = say.tell(["client"], tr("有事要您批，现在还没有动：\n") + "\n".join(say.lines(line(x) for x in fresh)) + "\n" + answer_with(s, fresh[0]["no"]), about=tr("广告有事要您批"))
     for x in fresh:
         x.update(told=why is None, sent=x["sent"] if why else day.isoformat())
     return why
@@ -195,16 +196,16 @@ def tell(s, state, day):
 def morning(s, state, day, dry=False):
     """(what the morning message adds, what to write down once it was sent). What was sent on an earlier morning and has no answer gets a new number: a yes to yesterday's does not reach it."""
     now, out = day.isoformat(), []
-    if answered := [f"第 {x['no']} 条 {x['what']}：{x['result']}" for x in state["answers"] if not x["told"]]:
-        out += ["", "您上次批的结果"] + say.lines(answered)
+    if answered := [tr("第 {no} 条 {what}：{result}", no=x['no'], what=x['what'], result=x['result']) for x in state["answers"] if not x["told"]]:
+        out += ["", tr("您上次批的结果")] + say.lines(answered)
     for x in rows(state):
         if x["sent"] and x["sent"] < now and not dry:          # a look gives no numbers that would not hold
             x.update(no=number(state), given=now, sent="")
     if waiting := rows(state) if level(s) != AUTO else []:
-        out += ["", f"待您拍板（{len(waiting)} 条）"] + say.lines((line(x) for x in waiting), 15) + [answer_with(s, waiting[0]["no"]) + "几条一起说也可以。"]
+        out += ["", tr("待您拍板（{n} 条）", n=len(waiting))] + say.lines((line(x) for x in waiting), 15) + [answer_with(s, waiting[0]["no"]) + tr("几条一起说也可以。")]
     offer = level(s) == SUGGEST and s.get("started") and not state["offered"] and (since := s.get("level_since")) and day - date.fromisoformat(since) >= timedelta(days=OFFER)
     if offer:
-        out += ["", "这家店用「只给建议」已经两周了。要不要换成「批了才改」？换了以后您批一条，程序就去改一条，不用自己在 Meta 里点。要换就回「换成批了才改」，不换不用回，这件事只问这一次。"]
+        out += ["", tr("这家店用「只给建议」已经两周了。要不要换成「批了才改」？换了以后您批一条，程序就去改一条，不用自己在 Meta 里点。要换就回「换成批了才改」，不换不用回，这件事只问这一次。")]
 
     def sent():
         for x in state["asks"].values():

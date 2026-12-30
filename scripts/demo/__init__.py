@@ -16,7 +16,8 @@ from zoneinfo import ZoneInfo
 
 import ug_console
 
-from adrun import Refusal, ads, board, report, week
+from adrun import Refusal, ads, board, report, week, words
+from adrun.words import tr
 
 ZONE, CUR = "Asia/Singapore", "USD"
 SAID = "这是演示：商店、广告账户和所有数字都是编的，没有连 Meta 和店铺，也不会改任何东西。"
@@ -41,10 +42,11 @@ def world(now):
     for cc, share, stock_at in (("SG", 1.0, 2), ("MY", 0.5, 3)):
         goods, got = {}, {}
         for i, (name, price, *stocks, stand) in enumerate(GOODS):
+            name = tr(name)
             pid, (key, units) = f"9{i:05d}", stocks[stock_at - 2]
             code, on = ads.code(cc, pid), stand == "on" and units > 1
             goods[pid] = {"name": name, "code": code, "stock": units, "key": key, "why": {"stock": "stock", "client": "client"}.get(stand) or (None if units else "stock"),
-                          "short": "S 码没货" if not key and key is not None or stand == "stock" else None, "ads": 2 if i in SPEND else int(stand == "files"),
+                          "short": tr("S 码没货") if not key and key is not None or stand == "stock" else None, "ads": 2 if i in SPEND else int(stand == "files"),
                           "files": stand != "none", "price": price, "on": on}
             daily, orders, carts, checks = SPEND.get(i, (0, 0, 0, 0))
             qty = round((orders + rnd.randint(2, 9)) * share) if stand != "none" else rnd.randint(0, 3)
@@ -53,7 +55,7 @@ def world(now):
                 if daily and on:
                     for j, sha in enumerate((f"{i:02d}a1{cc.lower()}0000000", f"{i:02d}b2{cc.lower()}0000000")):
                         part, n = (0.65, 0.35)[j] * share * days / 28, round(orders * (0.65, 0.35)[j] * share * days / 28)
-                        ranges[k].append({"country": cc, "ad": f"{70 + i}{j}{len(cc)}", "name": f"{cc} {name} {sha[:6]}", "campaign": f"{cc} 销售", "campaign_id": f"c{cc}",
+                        ranges[k].append({"country": cc, "ad": f"{70 + i}{j}{len(cc)}", "name": f"{cc} {name} {sha[:6]}", "campaign": tr("{cc} 销售", cc=cc), "campaign_id": f"c{cc}",
                                           "set": code, "catalog": False, "creative": sha[:12], "product": f"{cc} {name} | id-{code}", "spend": round(daily * share * days * (0.65, 0.35)[j]),
                                           "orders": n, "sales": n * price, "cart": round(carts * part), "checkout": round(checks * part)})
         ranges["month"] = list(ranges["d28"])
@@ -66,25 +68,26 @@ def world(now):
     return state, settings, data
 
 
-def show(now, folder):
-    """Draw the console and write the morning's message into `folder`; nothing else is touched."""
+def show(now, folder, language=None):
+    """Draw the console and write the morning's message into `folder`, in English when no language is named; nothing else is touched."""
+    words.use(language or words.NEW)
     said = {a["ask"]: a["answer"] for a in json.loads(ANSWERS.read_text(encoding="utf-8"))}
 
     def answer(tool, args):
         if (got := said.get(_ask(tool, args))) is None:
-            raise Refusal("core_failed", "演示没有录下核心服务对这个问题的答案", "openmax-meta demo")
+            raise Refusal("core_failed", tr("演示没有录下核心服务对这个问题的答案"), "openmax-meta demo")
         return got
 
     doc, asks = _build(now, answer)
-    doc["title"], doc["lines"] = "客户控制台（演示）", [SAID, *doc["lines"]]
-    text = "【演示】" + report.message(doc, asks, "（演示没有链接，页面在下面的文件里）", "", now.astimezone(ZoneInfo(ZONE)).date())
+    doc["title"], doc["lines"] = tr("客户控制台（演示）"), [tr(SAID), *doc["lines"]]
+    text = tr("【演示】") + report.message(doc, asks, tr("（演示没有链接，页面在下面的文件里）"), "", now.astimezone(ZoneInfo(ZONE)).date())
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / MARK).write_text(SAID + "\n", encoding="utf-8")
+    (folder / MARK).write_text(tr(SAID) + "\n", encoding="utf-8")
     (folder / "index.html").write_text(ug_console.draw(doc), encoding="utf-8")
     (folder / "message.txt").write_text(text + "\n", encoding="utf-8")
     (folder / "console.json").write_text(json.dumps(doc, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return {"demo": True, "folder": str(folder), "console": str(folder / "index.html"), "text": text, "asks": len(asks or []),
-            "then": "打开 index.html 看控制台；真的开始投要先上岗：openmax-meta setup --file FILE"}
+            "then": tr("打开 index.html 看控制台；真的开始投要先上岗：openmax-meta setup --file FILE")}
 
 
 def _build(now, core):
@@ -135,13 +138,13 @@ def folder(data_dir, hub, out):
     """Where the demonstration goes: never inside the pack's data or the hub; a new or empty folder, or one the demonstration made (MARK)."""
     data_dir = Path(data_dir).expanduser().resolve()
     there = Path(out or data_dir.parent / "meta-demo").expanduser().resolve()          # a linked folder is judged, and written, where it really is
-    for name, own in (("本岗位的数据文件夹", data_dir), ("交接目录", Path(hub).expanduser().resolve() if hub else None)):
+    for name, own in ((tr("本岗位的数据文件夹"), data_dir), (tr("交接目录"), Path(hub).expanduser().resolve() if hub else None)):
         if own and (there == own or own in there.parents or there in own.parents):
-            raise Refusal("demo_folder", f"演示不能放在{name}里面或它的上层（{there}）", "openmax-meta demo --out 一个单独的空文件夹")
+            raise Refusal("demo_folder", tr("演示不能放在{name}里面或它的上层（{there}）", name=name, there=there), tr("openmax-meta demo --out 一个单独的空文件夹"))
     if there.is_dir() and (others := sorted(p.name for p in there.iterdir() if p.name not in NAMES)):
-        raise Refusal("demo_folder", f"{there} 里已经有别的文件（{'、'.join(others[:3])}），演示不往里写", "openmax-meta demo --out 一个单独的空文件夹")
+        raise Refusal("demo_folder", tr("{there} 里已经有别的文件（{list}），演示不往里写", there=there, list=tr('、').join(others[:3])), tr("openmax-meta demo --out 一个单独的空文件夹"))
     if there.is_dir() and (odd := sorted(p.name for p in there.iterdir() if not _plain_file(p))):          # writing would follow a link out of the folder
-        raise Refusal("demo_folder", f"{there} 里的 {'、'.join(odd[:3])} 是链接或不是普通文件，演示不覆盖", "openmax-meta demo --out 一个单独的空文件夹")
+        raise Refusal("demo_folder", tr("{there} 里的 {list} 是链接或不是普通文件，演示不覆盖", there=there, list=tr('、').join(odd[:3])), tr("openmax-meta demo --out 一个单独的空文件夹"))
     if there.is_dir() and any(there.iterdir()) and not (there / MARK).is_file():          # the same names are not proof that they are ours
-        raise Refusal("demo_folder", f"{there} 不是演示建的文件夹，里面已经有文件，演示不覆盖", "openmax-meta demo --out 一个单独的空文件夹")
+        raise Refusal("demo_folder", tr("{there} 不是演示建的文件夹，里面已经有文件，演示不覆盖", there=there), tr("openmax-meta demo --out 一个单独的空文件夹"))
     return there

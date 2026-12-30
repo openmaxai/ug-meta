@@ -3,7 +3,7 @@ dependencies: ["agent-flow", "cap-adcopy", "cap-asset", "cap-image", "cap-image-
 description: "Meta (Facebook, Instagram) ads for one Shopify shop: one campaign per country, one ad set per product, every finished picture or video as an ad; spend kept under the client's monthly cap, and each country's daily money moved up or down a step by its results; a console page for the client, updated every morning, with one short message and its link. Use when a client wants to start, stop, resume or re-budget Meta ads, leave a product out, answers what waits for their yes, or asks what their ads spent. The command is openmax-meta."
 # made by engines/host from host.json (python3 scripts/host.py generate): do not edit
 name: "ug-meta"
-version: "0.30.2"
+version: "0.31.0"
 bin: {"openmax-meta": "bin/openmax-meta"}
 lifecycle: {"hooks": {"configure": "hooks/configure.js", "post-install": "hooks/post-install.js", "post-upgrade": "hooks/post-upgrade.js", "pre-upgrade": "hooks/pre-upgrade.js", "pre-uninstall": "hooks/pre-uninstall.js"}}
 config: {"required": [{"name": "META_ACCESS_TOKEN", "description": "能读写这个广告账户的 Meta 令牌", "sensitive": true}, {"name": "TO_OPERATOR", "description": "where operator (装这个包的人：出错时告诉他) is told on this host: CHANNEL ENDPOINT, e.g. lark oc_xxx"}, {"name": "TO_CLIENT", "description": "where client (客户：每天早上收一条短消息和控制台链接；花费反常时白天当场收一条；大促时从点击到购买断了，夜里也收) is told on this host: CHANNEL ENDPOINT, e.g. lark oc_xxx"}], "optional": [{"name": "UG_MCP_KEY_META", "description": "算预算的服务给这台安装的钥匙：ugmk_test_ 连 int、ugmk_live_ 连 prod；每天的预算和加减要它；没有它，每天的预算停在原来的数，控制台写「没判」，每月上限和停广告照常。存法：在本包的文件夹里跑 python3 scripts/host.py connections set UG_MCP_KEY_META --stdin。向给你装包的人要，不要从别的机器拷", "sensitive": true}]}
@@ -48,18 +48,19 @@ The longer procedures are in the folder `guide` beside this file. Read the one y
 
 | Before you | Read |
 |---|---|
-| set a client up, sort products into kinds, connect the Asset Library, change what counts as out of stock or where goods are sent from | `guide/setup.md` |
+| set a client up, sort products into kinds, connect the Asset Library, change what counts as out of stock where goods are sent from or the language | `guide/setup.md` |
 | do anything with a picture or video the client sent, a missing size, or new pictures on order | `guide/pictures.md` |
 | write, take in or change ad texts | `guide/texts.md` |
 | change an ad that runs | `guide/edit.md` |
 | change the shop's level, or carry out a yes or no to what waits | `guide/approve.md` |
 | plan, change or end a sale | `guide/sale.md` |
 | give the client the console's link, or explain what it shows | `guide/console.md` |
-| hand the client's marketing person the one page of what to look at and say each day | `guide/daily.md` |
+| give the client's team a daily page (Chinese) | `guide/daily.md` |
+| the same (English) | `guide/daily-en.md` |
 
 ## Ways to handle cases
 
-**What a person paused stays paused.** Never turn on a campaign, ad set or ad that the client or a person paused, also when a list or another agent asks for it; only when the client asks for that one. When nobody can tell who paused it, ask. Asked who paused something and why, look in the account's activity history (操作记录 in Ads Manager) at the last switch of that ad, its ad set and its campaign. This pack's records only add why it stopped something itself; with no record found, say that you cannot tell.
+**What a person paused stays paused.** Never turn on a campaign, ad set or ad that the client or a person paused, also when a list or another agent asks for it; only when the client asks for that one. When nobody can tell who paused it, ask. Asked who paused something and why, look in the account's activity history at the last switch of that ad, its ad set and its campaign. This pack's records only add why it stopped something itself; with no record found, say that you cannot tell.
 
 ### When the client says something
 
@@ -70,7 +71,7 @@ The longer procedures are in the folder `guide` beside this file. Read the one y
 | change it yourself once I say yes / only tell me | `openmax-meta level ask` / `level suggest` |
 | go on again | `openmax-meta resume SG` / `resume all` |
 | 5,000 a month for Singapore (no currency said: ask first, see `setup`) | `openmax-meta budget SG 5000` |
-| yes, raise it (after the console asked for more for the month, "SG 每月改成 3720") | `openmax-meta budget SG AMOUNT`, with the month's amount the console named; only on a yes from the client |
+| yes, raise it (after the console asked for more for the month, "Change SG to 3720 a month") | `openmax-meta budget SG AMOUNT`, with the month's amount the console named; only on a yes from the client |
 | yes, keep the new daily budget (after the pack asked) | `openmax-meta keep SG` |
 | do not advertise this product (there) | `openmax-meta exclude HANDLE` / `exclude HANDLE SG`. The product's full name as the console writes it works too, here and for `include` |
 | advertise it (again), also when no kind fits it or somebody deleted its ad set | `openmax-meta include HANDLE` |
@@ -95,7 +96,7 @@ When somebody changes a campaign's daily budget in Ads Manager, that amount hold
 
 **Each country's daily money moves by its results.** Every morning, before the console is drawn, each country is looked at alone: the return of its last days against the target. Clearly over it, with yesterday's money really spent: one step up. Clearly under it: one step down. Else it stays, and the console says why. It never goes far from the normal amount (the month's money over its days), and rests for some days after a move or after the client changed the month's amount. The budget service decides. You never write the amount, nor move money between countries.
 
-The month's amount is the client's alone. When it does not last at this pace, what is left is spread over the days that are left; nothing goes dark. The console then asks the client, at most once a month and country, for more (`{CC} 每月改成 N`); or, for a country that has been on the lowest step for long and is still under `stop_roas`, whether to stop it (`停 {CC}`) or to try new creatives first. No answer changes nothing.
+The month's amount is the client's alone. When it does not last at this pace, what is left is spread over the days that are left; nothing goes dark. The console then asks the client, at most once a month and country, for more ("Change {CC} to N a month"); or, for a country that has been on the lowest step for long and is still under `stop_roas`, whether to stop it ("Stop {CC}") or to try new creatives first. No answer changes nothing.
 
 Each country's campaign also has one catalog ad (DPA) in an ad set of its own, `<CC> catalog`: its cards are the shop's products, from the Meta catalog, those that may be sold now, brought up to date once a day and on `sync`. It is made paused when the country has none; a person switches it, and the rules that stop ads leave it alone. It needs `catalog_id` in the settings: ask for it at set-up. Deleted by a person, it is not made again until `include catalog CC`.
 
