@@ -6,7 +6,7 @@ comes in the data, already written, and every text is escaped here. Money arrive
 needs a size); there is no float for money anywhere. Pictures come as data addresses. The shape, in one place (a key that starts with `?` may
 be left out; ids are letters, digits, `_` or `-`, up to 24; `*` is the wildcard of a pick):
 
-    data  = {"title": str, "?lines": [str], "ranges": [{"id", "name"}], "markets": [{"id", "name"}], "views": [VIEW], "?pictures": {key: "data:image/..."}}
+    data  = {"title": str, "?lang": en|zh, "?lines": [str], "ranges": [{"id", "name"}], "markets": [{"id", "name"}], "views": [VIEW], "?pictures": {key: "data:image/..."}}
     VIEW  = {"id", "name", "?badge": int, "blocks": [BLOCK]}        the first view is shown first; the badge is a count beside the name
     BLOCK = one of (`**x**` in a lead is bold)
       {"type": "lead",   "text"}                                     the conclusion a view starts with
@@ -62,6 +62,9 @@ be left out; ids are letters, digits, `_` or `-`, up to 24; `*` is the wildcard 
                                                                        cropped: `width` and `height`, given together, are its shape. `without` says why there is no
                                                                        picture; `shots` is what each shot of a film says; `reminders` stand apart from the reasons
 
+`lang` is the language of the library's own words (the menu, the buttons, 没有预览图, 同意就回：); the default is zh. What the data says is drawn as it is: the
+caller writes it in that language. The words are in words.py.
+
 A post's `post_url` must be `https://` (nothing else is drawn or accepted); it opens in a new window with `rel="noopener noreferrer"`. A number the read did
 not show is left out of the post and drawn as 没有, never as 0. `worth` (the post is worth learning from) and `vs_usual.percent` (the post's figure as a percent
 of the account's usual, 100 is the usual) are worked out by the caller; the library only draws and sorts by them. `unread` lists accounts the read could not
@@ -92,6 +95,8 @@ from datetime import date
 from html import escape
 from pathlib import Path
 from urllib.parse import urlsplit
+
+from .words import LANG, t
 
 __all__ = ["BadData", "check", "draw"]
 
@@ -193,7 +198,7 @@ def _ids(rows, path):
 
 def check(data):
     """Raise BadData, naming the field, unless `data` has the shape in the module's text."""
-    _shape(data, {"title": S, "?lines": [S], "ranges": [{"id": S, "name": S}], "markets": [{"id": S, "name": S}], "views": [{"id": S, "name": S, "?badge": I, "blocks": [dict]}],
+    _shape(data, {"title": S, "?lang": ("en", "zh"), "?lines": [S], "ranges": [{"id": S, "name": S}], "markets": [{"id": S, "name": S}], "views": [{"id": S, "name": S, "?badge": I, "blocks": [dict]}],
                   "?pictures": dict}, "data")
     ranges, markets, _views = _ids(data["ranges"], "data.ranges"), _ids(data["markets"], "data.markets"), _ids(data["views"], "data.views")
     for k, u in (data.get("pictures") or {}).items():
@@ -422,7 +427,7 @@ def rich(x):
 
 def _pic(c, cls):
     key = c.get("picture")
-    return f"<i class=\"{cls} p-{key}\" role=img aria-label=预览></i>" if key else f"<i class={cls}><small>没有预览图</small></i>" if cls == "pic" else f"<i class={cls}></i>"
+    return f"<i class=\"{cls} p-{key}\" role=img aria-label={t('预览')}></i>" if key else f"<i class={cls}><small>{t('没有预览图')}</small></i>" if cls == "pic" else f"<i class={cls}></i>"
 
 
 def _card(c):
@@ -434,11 +439,11 @@ def _card(c):
 
 def _words(text, label):
     """Words to copy: the button is hidden until the script is there to serve it."""
-    return f"<p class=say>{e(label)}<span class=cyt>{e(text)}</span><button type=button class=cyb aria-live=polite hidden>复制</button></p>"
+    return f"<p class=say>{e(label)}<span class=cyt>{e(text)}</span><button type=button class=cyb aria-live=polite hidden>{t('复制')}</button></p>"
 
 
 def _reply(x):
-    return _words(x["say"], x.get("say_label") or "同意就回：") if x.get("say") else ""
+    return _words(x["say"], x.get("say_label") or t("同意就回：")) if x.get("say") else ""
 
 
 def _row(r):
@@ -460,24 +465,24 @@ def _table(b):
     body = ("<div class=scroll><table class=blk><thead><tr>" + "".join(cell(i, h, "th") for i, h in enumerate(heads))
             + "</tr></thead><tbody>" + "".join("<tr>" + "".join(cell(i, x, "td") for i, x in enumerate(r)) + "</tr>" for r in b["rows"]) + "</tbody></table></div>")
     if b.get("fold"):               # shut until clicked: the summary says what is inside and how many rows
-        return f"<details class=more><summary>{e(b.get('title') or '表')}（{len(b['rows'])} 行，点开看）</summary>{body}</details>"
+        return f"<details class=more><summary>{e(t('{title}（{n} 行，点开看）', title=b.get('title') or t('表'), n=len(b['rows'])))}</summary>{body}</details>"
     return (f"<h4>{e(b['title'])}</h4>" if b.get("title") else "") + body
 
 
 def _choices(b):
     title = f"<h3>{e(b['title'])}</h3>" if b.get("title") else ""
     if not b["items"]:
-        return f"<section class=mod>{title}<p class=muted>还没有回答</p></section>"
-    names = (b.get("first_name") or "甲", b.get("second_name") or "乙", "选了", "原话", "谁答的")
+        return f"<section class=mod>{title}<p class=muted>{t('还没有回答')}</p></section>"
+    names = (b.get("first_name") or t("甲"), b.get("second_name") or t("乙"), t("选了"), t("原话"), t("谁答的"))
 
     def row(x):
         said = (e(x["first"]), e(x["second"]), f"<b>{e(x['answer'])}</b>", e(x.get("words") or "—"), f"{e(x['by'])} <span class=qd>{x['day']}</span>")
-        return "<tr>" + "".join(f"<td{' class=qp' if side and side == x.get('picked') else ''}><small>{e(n)}</small>{t}</td>"      # the small name shows on a phone, where there is no head
-                                for side, n, t in zip(("first", "second", "", "", ""), names, said, strict=True)) + "</tr>"
+        return "<tr>" + "".join(f"<td{' class=qp' if side and side == x.get('picked') else ''}><small>{e(n)}</small>{cell}</td>"      # the small name shows on a phone, where there is no head
+                                for side, n, cell in zip(("first", "second", "", "", ""), names, said, strict=True)) + "</tr>"
 
     def fold(x):
         old = x.get("before")
-        return (f"<tr class=qo><td colspan=5><details class=more><summary>以前的回答（{len(old)} 次）</summary><table class=\"blk qa\"><tbody>{''.join(map(row, old))}</tbody></table></details></td></tr>"
+        return (f"<tr class=qo><td colspan=5><details class=more><summary>{t('以前的回答（{n} 次）', n=len(old))}</summary><table class=\"blk qa\"><tbody>{''.join(map(row, old))}</tbody></table></details></td></tr>"
                 if old else "")
     return (f"<section class=mod>{title}<table class=\"blk qa\"><thead><tr>{''.join(f'<th>{e(n)}</th>' for n in names)}</tr></thead><tbody>"
             + "".join(row(x) + fold(x) for x in b["items"]) + "</tbody></table></section>")
@@ -496,9 +501,9 @@ def _chart(b):
     tops, box, said = "", "0 0 560 146", b["caption"]
     if own:
         nm = b.get("names") or {}
-        left, right = f"{nm.get('a') or '柱'}：最高 {ta}", f"{nm.get('b') or '线'}：最高 {tb}"
+        left, right = t("{name}：最高 {top}", name=nm.get("a") or t("柱"), top=ta), t("{name}：最高 {top}", name=nm.get("b") or t("线"), top=tb)
         tops = (f"<text x=0 y=-3 font-size=11 fill=var(--muted)>{e(left)}</text><text x=560 y=-3 font-size=11 fill=var(--muted) text-anchor=end>{e(right)}</text>")
-        box, said = "0 -16 560 162", f"{said}（两边刻度不同。{left}；{right}）"
+        box, said = "0 -16 560 162", t("{caption}（两边刻度不同。{left}；{right}）", caption=said, left=left, right=right)
     return (f"<figure class=chart><svg viewBox=\"{box}\" role=img aria-label=\"{e(said)}\">{tops}<line x1=0 x2=560 y1=124 y2=124 stroke=var(--rule)></line>{bars}"
             f"<polyline points=\"{line}\" fill=none stroke=var(--d-l) stroke-width=2 pointer-events=none></polyline>{names}</svg><figcaption>{e(b['caption'])}</figcaption></figure>")
 
@@ -509,7 +514,7 @@ STATE = {"done": "已完成", "now": "现在", "wait": "等您", "gap": "缺数�
 def _stages(b):
     def one(x):
         st = x.get("state")
-        word = f"<em class=\"sw{' sr' if st == 'done' else ''}\">{STATE[st]}</em>" if st else ""
+        word = f"<em class=\"sw{' sr' if st == 'done' else ''}\">{t(STATE[st])}</em>" if st else ""
         inner = f"<small>{e(x['label'])}</small><b>{e(x['value'])}</b>" + (f"<small>{e(x['note'])}</small>" if x.get("note") else "") + word
         tag = f"label for=vw-{e(x['view'])}" if x.get("view") else "div"
         return f"<li class=\"{'s-' + st if st else 's-none'}\"><{tag} class=sg>{inner}</{tag.split()[0]}></li>"
@@ -518,7 +523,7 @@ def _stages(b):
 
 def _asks(b):
     items = b["items"]
-    more = (f"<details class=more><summary>另有 {len(items) - FIRST} 件，点开看</summary><div class=asks>{''.join(map(_ask, items[FIRST:]))}</div></details>") if len(items) > FIRST else ""
+    more = (f"<details class=more><summary>{t('另有 {n} 件，点开看', n=len(items) - FIRST)}</summary><div class=asks>{''.join(map(_ask, items[FIRST:]))}</div></details>") if len(items) > FIRST else ""
     return f"<div class=asks>{''.join(map(_ask, items[:FIRST]))}</div>{more}" if items else ""
 
 
@@ -559,46 +564,46 @@ SCRIPT = (
 
 def _post_card(p, i):
     mult = p.get("vs_usual")
-    num = lambda label, k: f"<span><small>{label}</small>{e(p[k]) if k in p else '没有'}</span>"      # noqa: E731
+    num = lambda label, k: f"<span><small>{t(label)}</small>{e(p[k]) if k in p else t('没有')}</span>"      # noqa: E731
     if mult:
         times = f"{mult['percent'] / 100:.1f}"
-        ratio = f"<span class=mx><small>比账号平常（{e(METRIC.get(mult['metric'], mult['metric']))}）</small>{times} 倍</span>"
+        ratio = f"<span class=mx><small>{e(t('比账号平常（{metric}）', metric=t(METRIC[mult['metric']]) if mult['metric'] in METRIC else mult['metric']))}</small>{t('{n} 倍', n=times)}</span>"
     else:
-        ratio = "<span class=mx><small>比账号平常</small>没有</span>"
+        ratio = f"<span class=mx><small>{t('比账号平常')}</small>{t('没有')}</span>"
     cap = p.get("caption")
     if cap is None:
-        words = "<p class=cp><small>没有文案</small></p>"
+        words = f"<p class=cp><small>{t('没有文案')}</small></p>"
     elif len(cap) <= CAPTION_FOLD:
         words = f"<p class=cp>{e(cap)}</p>"
     else:
-        words = f"<details class=cp><summary><span class=pv>{e(cap[:CAPTION_FOLD])}…</span><small> 展开</small></summary>{e(cap)}</details>"
+        words = f"<details class=cp><summary><span class=pv>{e(cap[:CAPTION_FOLD])}…</span><small>{t(' 展开')}</small></summary>{e(cap)}</details>"
     key = p.get("picture")
-    cover = f"<i class=\"pc p-{key}\" role=img aria-label=封面></i>" if key else "<i class=pc><small>没有封面</small></i>"
-    when = e(p["posted_at"]) if "posted_at" in p else "没有日期"
+    cover = f"<i class=\"pc p-{key}\" role=img aria-label={t('封面')}></i>" if key else f"<i class=pc><small>{t('没有封面')}</small></i>"
+    when = e(p["posted_at"]) if "posted_at" in p else t("没有日期")
     pct = format(mult["percent"], "g") if mult else ""
     return (f"<article class=\"post\" data-a=\"{e(p['account'])}\" data-t=\"{e(p.get('posted_at', ''))}\" data-m=\"{pct}\" data-w=\"{int(bool(p.get('worth')))}\" data-i=\"{i}\">"
-            f"{cover}<div class=pb><div class=ph><b>{e(p['account'])}</b><small>{when}</small>" + ("<mark>值得学</mark>" if p.get("worth") else "") + f"</div>{words}"
+            f"{cover}<div class=pb><div class=ph><b>{e(p['account'])}</b><small>{when}</small>" + (f"<mark>{t('值得学')}</mark>" if p.get("worth") else "") + f"</div>{words}"
             f"<div class=pn>{num('点赞', 'likes')}{num('评论', 'comments')}{num('播放', 'plays')}{ratio}</div>"
-            f"<a class=go href=\"{e(p['post_url'])}\" target=\"_blank\" rel=\"noopener noreferrer\">点开原帖</a></div></article>")
+            f"<a class=go href=\"{e(p['post_url'])}\" target=\"_blank\" rel=\"noopener noreferrer\">{t('点开原帖')}</a></div></article>")
 
 
 def _unread(b):
     if not b.get("unread"):
         return ""
-    return ("<section class=unread><h4>没读到的账号</h4><ul>" + "".join(f"<li><b>{e(u['account'])}</b> {e(u['reason'])}</li>" for u in b["unread"]) + "</ul></section>")
+    return (f"<section class=unread><h4>{t('没读到的账号')}</h4><ul>" + "".join(f"<li><b>{e(u['account'])}</b> {e(u['reason'])}</li>" for u in b["unread"]) + "</ul></section>")
 
 
 def _posts(b):
     posts = b["posts"]
     if not posts:
-        return "<p class=muted>没有帖子</p>" + _unread(b)
+        return f"<p class=muted>{t('没有帖子')}</p>" + _unread(b)
     accounts = list(dict.fromkeys(p["account"] for p in posts))
-    opts = "<option value=\"\">全部账号</option>" + "".join(f"<option value=\"{e(a)}\">{e(a)}</option>" for a in accounts)
-    bar = (f"<div class=pbar hidden><label>账号 <select class=fa>{opts}</select></label>"
-           "<label>排序 <select class=fs><option value=t>按时间，新的在前</option><option value=m>按比平常高几倍，高的在前</option></select></label>"
-           "<label><input type=checkbox class=fw> 只看值得学</label><span class=fn aria-live=polite></span></div>")
+    opts = f"<option value=\"\">{t('全部账号')}</option>" + "".join(f"<option value=\"{e(a)}\">{e(a)}</option>" for a in accounts)
+    bar = (f"<div class=pbar hidden><label>{t('账号')} <select class=fa>{opts}</select></label>"
+           f"<label>{t('排序')} <select class=fs><option value=t>{t('按时间，新的在前')}</option><option value=m>{t('按比平常高几倍，高的在前')}</option></select></label>"
+           f"<label><input type=checkbox class=fw> {t('只看值得学')}</label><span class=fn aria-live=polite></span></div>")
     return (f"<div class=px data-batch=\"{BATCH}\">{bar}<div class=pl>{''.join(_post_card(p, i) for i, p in enumerate(posts))}</div>"
-            "<p class=fz hidden>没有符合的帖子</p><button type=button class=fm hidden>再看更多</button></div>" + _unread(b))
+            f"<p class=fz hidden>{t('没有符合的帖子')}</p><button type=button class=fm hidden>{t('再看更多')}</button></div>" + _unread(b))
 
 
 def _lists(b):
@@ -616,27 +621,27 @@ WIDE = 3                                        # a case with more stills than t
 
 
 def _case(x, more="", cls=""):
-    stills = "".join(f"<figure><i class=\"st p-{s['picture']}\" role=img aria-label=案例截图></i>" + (f"<figcaption>{e(s['note'])}</figcaption>" if s.get("note") else "") + "</figure>"
+    stills = "".join(f"<figure><i class=\"st p-{s['picture']}\" role=img aria-label={t('案例截图')}></i>" + (f"<figcaption>{e(s['note'])}</figcaption>" if s.get("note") else "") + "</figure>"
                      for s in x.get("stills", ()))
     cls += " wide" if len(x.get("stills", ())) > WIDE else ""
     more = (f"<p>{e(x['say'])}</p>" if x.get("say") else "") + more
-    note = f"<a class=go href=\"#rd-{x['record']}\">看逐张记录</a>" if x.get("record") else ""
+    note = f"<a class=go href=\"#rd-{x['record']}\">{t('看逐张记录')}</a>" if x.get("record") else ""
     return (f"<article class={f'"ex{cls}"' if cls else 'ex'}><p class=hd><b>{e(x['name'])}</b>" + (f"<b>{e(x['big'])}</b>" if x.get("big") else "") + (f"<small>{e(x['note'])}</small>" if x.get("note") else "") + "</p>"
-            + (f"<div class=sts>{stills}</div>" if stills else "") + more + note + f"<a class=go href=\"{e(x['post_url'])}\" target=\"_blank\" rel=\"noopener noreferrer\">点开原帖</a></article>")
+            + (f"<div class=sts>{stills}</div>" if stills else "") + more + note + f"<a class=go href=\"{e(x['post_url'])}\" target=\"_blank\" rel=\"noopener noreferrer\">{t('点开原帖')}</a></article>")
 
 
 SAID = {"time": ("时间轴", "镜头表", "时间", "镜头", "屏幕文字"), "pictures": ("张序", "每张内容表", "第几张", "部分", "图上文字")}
 
 
 def _said(r):
-    return SAID[r.get("counts", "time")]
+    return tuple(map(t, SAID[r.get("counts", "time")]))
 
 
 def _bar(r, colour):
     beats = r["beats"]
     names = list(dict.fromkeys(b["kind"] for b in beats))
     return (f"<h4>{_said(r)[0]}</h4><div class=tl><div class=bar>" + "".join(f"<div class=\"bt k{colour[b['kind']]}\" style=\"flex:{b['size']}\" title=\"{e(b['label'])}\"><span>{e(b['label'])}</span></div>" for b in beats)
-            + "</div>" + (f"<p class=tk>{''.join(f'<span>{e(t)}</span>' for t in r['ticks'])}</p>" if r.get("ticks") else "")
+            + "</div>" + (f"<p class=tk>{''.join(f'<span>{e(x)}</span>' for x in r['ticks'])}</p>" if r.get("ticks") else "")
             + f"<p class=lgd>{''.join(f'<span><i class="dot k{colour[k]}"></i>{e(k)}</span>' for k in names)}</p></div>")
 
 
@@ -645,37 +650,37 @@ def _shots(r, colour):
     dot = lambda s: f"<i class=\"dot k{colour[s['kind']]}\"></i>" if "kind" in s else ""      # noqa: E731
     _, title, when, part, text = _said(r)
     jobs = any("job" in s for s in r["shots"])
-    return (f"<h4>{title}</h4><div class=scroll><table class=\"blk sht\"><thead><tr><th>{when}</th><th>{part}</th><th>画面里有什么</th><th>{text}</th>{'<th>起什么作用</th>' if jobs else ''}</tr></thead><tbody>"
+    return (f"<h4>{title}</h4><div class=scroll><table class=\"blk sht\"><thead><tr><th>{when}</th><th>{part}</th><th>{t('画面里有什么')}</th><th>{text}</th>{f'<th>{t("起什么作用")}</th>' if jobs else ''}</tr></thead><tbody>"
             + "".join(f"<tr>{cell(s.get('when', ''))}<td>{dot(s)}{e(s['name'])}</td>{cell(s['sees'])}{cell(s.get('text', ''))}{cell(s.get('job', '')) if jobs else ''}</tr>" for s in r["shots"]) + "</tbody></table></div>")
 
 
 def _recipe(r, letter):
     points = lambda k: "<ul>" + "".join(f"<li>{e(x)}</li>" for x in r[k]) + "</ul>"      # noqa: E731
-    boxes = lambda *ks: "".join(f"<div class=\"bx {c}\"><h4>{t}</h4>{points(k)}</div>" for k, t, c in ks if r.get(k))      # noqa: E731
+    boxes = lambda *ks: "".join(f"<div class=\"bx {c}\"><h4>{t(name)}</h4>{points(k)}</div>" for k, name, c in ks if r.get(k))      # noqa: E731
     two = lambda x: f"<div class=two>{x}</div>" if x else ""      # noqa: E731
     kinds = dict.fromkeys([b["kind"] for b in r.get("beats", ())] + [s["kind"] for s in r["shots"] if "kind" in s])
     colour = {k: i % COLOURS + 1 for i, k in enumerate(kinds)}
     chips = [*r.get("facts", ()), *(r[k] for k in ("people", "voice", "length") if r.get(k))]
-    return (f"<section class=\"mod rcp\" id=\"rc-{r['id']}\"><small>配方 {letter}</small><h3>{e(r['title'])}</h3><p>{e(r['one'])}</p>"
-            + (f"<p class=chs>{''.join(f'<span>{e(x)}</span>' for x in chips)}</p>" if chips else "") + f"<h4>这种拍法的共同点</h4>{points('rule')}"
-            + f"<h4>可以去看的案例</h4><div class=exs>{''.join(map(_case, r['examples']))}</div>" + (f"<p><b>看什么：</b>{e(r['watch'])}</p>" if r.get("watch") else "")
-            + (f"<h4>同样的路子，没那么好的</h4><div class=exs>{''.join(_case(x, cls=' low') for x in r['low'])}</div>" if r.get("low") else "")
-            + (f"<p class=gap><b>差在哪：</b>{e(r['gap'])}</p>" if r.get("gap") else "")
+    return (f"<section class=\"mod rcp\" id=\"rc-{r['id']}\"><small>{t('配方 {letter}', letter=letter)}</small><h3>{e(r['title'])}</h3><p>{e(r['one'])}</p>"
+            + (f"<p class=chs>{''.join(f'<span>{e(x)}</span>' for x in chips)}</p>" if chips else "") + f"<h4>{t('这种拍法的共同点')}</h4>{points('rule')}"
+            + f"<h4>{t('可以去看的案例')}</h4><div class=exs>{''.join(map(_case, r['examples']))}</div>" + (f"<p><b>{t('看什么：')}</b>{e(r['watch'])}</p>" if r.get("watch") else "")
+            + (f"<h4>{t('同样的路子，没那么好的')}</h4><div class=exs>{''.join(_case(x, cls=' low') for x in r['low'])}</div>" if r.get("low") else "")
+            + (f"<p class=gap><b>{t('差在哪：')}</b>{e(r['gap'])}</p>" if r.get("gap") else "")
             + (_bar(r, colour) if r.get("beats") else "") + _shots(r, colour)
             + two(boxes(("bring", "要带什么", ""), ("back", "要交什么", ""))) + two(boxes(("do", "要做", "yes"), ("dont", "不要做", "no")))
-            + (f"<div class=\"bx eg\"><h4>用你们的商品拍，示例</h4><p>{e(r['example'])}</p></div>" if r.get("example") else "")
-            + (f"<h4>下一步测什么</h4>{points('test')}" if r.get("test") else "") + "</section>")
+            + (f"<div class=\"bx eg\"><h4>{t('用你们的商品拍，示例')}</h4><p>{e(r['example'])}</p></div>" if r.get("example") else "")
+            + (f"<h4>{t('下一步测什么')}</h4>{points('test')}" if r.get("test") else "") + "</section>")
 
 
 def _recipes(b):
     rows = [(r, _letter(i)) for i, r in enumerate(b["recipes"])]
-    top = "".join(f"<a class=pk1 href=\"#rc-{r['id']}\"><small>配方 {n}</small>" + (f"<span class=tag>{e(r['tag'])}</span>" if r.get("tag") else "") + f"<b>{e(r['title'])}</b><span>{e(r['one'])}</span>"
+    top = "".join(f"<a class=pk1 href=\"#rc-{r['id']}\"><small>{t('配方 {letter}', letter=n)}</small>" + (f"<span class=tag>{e(r['tag'])}</span>" if r.get("tag") else "") + f"<b>{e(r['title'])}</b><span>{e(r['one'])}</span>"
                   + (f"<small>{e(' · '.join(r['facts']))}</small>" if r.get("facts") else "") + "</a>" for r, n in rows)
-    waiting, title = b.get("waiting", ()), e(b.get("waiting_title") or "还没成配方的")
-    made = lambda w: (f"<h4>怎么拍的</h4><ul>{''.join(f'<li>{e(x)}</li>' for x in w['how'])}</ul>" if w.get("how") else "") + (f"<p><b>值不值得试：</b>{e(w['try'])}</p>" if w.get("try") else "")      # noqa: E731
+    waiting, title = b.get("waiting", ()), e(b.get("waiting_title") or t("还没成配方的"))
+    made = lambda w: (f"<h4>{t('怎么拍的')}</h4><ul>{''.join(f'<li>{e(x)}</li>' for x in w['how'])}</ul>" if w.get("how") else "") + (f"<p><b>{t('值不值得试：')}</b>{e(w['try'])}</p>" if w.get("try") else "")      # noqa: E731
     cards = "".join(_case(w["case"], f"<p><b>{e(w['title'])}</b> {e(w['text'])}</p>{made(w)}") for w in waiting if "case" in w)
     lines = "".join(f"<li><b>{e(w['title'])}</b> {e(w['text'])}</li>" for w in waiting if "case" not in w)
-    return ((f"<div class=pks>{top}</div>" if rows else "<p class=muted>还没有配方</p>") + (f"<section class=mod><h3>{title}</h3><div class=exs>{cards}</div></section>" if cards else "")
+    return ((f"<div class=pks>{top}</div>" if rows else f"<p class=muted>{t('还没有配方')}</p>") + (f"<section class=mod><h3>{title}</h3><div class=exs>{cards}</div></section>" if cards else "")
             + "".join(_recipe(r, n) for r, n in rows) + (f"<section class=mod><h3>{title}</h3><ul class=log>{lines}</ul></section>" if lines else ""))
 
 
@@ -685,26 +690,26 @@ def _record(x):
     rows = "".join("<tr>" + (f"<td>{_pic(r, 'th')}</td>" if pics else "") + cell(r, "when") + cell(r, "sees") + cell(r, "text") + cell(r, "who") + (cell(r, "job") if jobs else "") + "</tr>" for r in x["rows"])
     # the id is inside the fold: a browser opens the fold a link leads into
     return (f"<details class=\"lg rec\"><summary><b>{e(x['title'])}</b>" + (f" <small>{e(x['note'])}</small>" if x.get("note") else "") + f"</summary><div id=\"rd-{x['id']}\" class=rd>"
-            f"<a class=go href=\"{e(x['post_url'])}\" target=\"_blank\" rel=\"noopener noreferrer\">点开原帖</a>"
+            f"<a class=go href=\"{e(x['post_url'])}\" target=\"_blank\" rel=\"noopener noreferrer\">{t('点开原帖')}</a>"
             + (f"<dl>{''.join(f'<dt>{e(f["label"])}</dt><dd>{e(f["value"])}</dd>' for f in x['facts'])}</dl>" if x.get("facts") else "")
-            + f"<div class=scroll><table class=\"blk sht\"><thead><tr>{'<th>画面</th>' if pics else ''}<th>位置</th><th>画面里有什么</th><th>图上文字</th><th>景别 / 谁</th>{'<th>起什么作用</th>' if jobs else ''}</tr></thead>"
+            + f"<div class=scroll><table class=\"blk sht\"><thead><tr>{f'<th>{t("画面")}</th>' if pics else ''}<th>{t('位置')}</th><th>{t('画面里有什么')}</th><th>{t('图上文字')}</th><th>{t('景别 / 谁')}</th>{f'<th>{t("起什么作用")}</th>' if jobs else ''}</tr></thead>"
             f"<tbody>{rows}</tbody></table></div></div></details>")
 
 
 def _work(x):
     key = x.get("picture")
     shape = f" style=\"aspect-ratio:{x['width']}/{x['height']}\"" if "width" in x else ""
-    pic = f"<i class=\"wp p-{key}\"{shape} role=img aria-label=\"{e(x['name'])}\"></i>" if key else f"<i class=\"wp wno\"><small>{e(x.get('without') or '没有图')}</small></i>"
+    pic = f"<i class=\"wp p-{key}\"{shape} role=img aria-label=\"{e(x['name'])}\"></i>" if key else f"<i class=\"wp wno\"><small>{e(x.get('without') or t('没有图'))}</small></i>"
     why = "".join(f"<dt>{e(r['label'])}</dt><dd><b>{e(r['value'])}</b>" + (f"<small>{e(r['note'])}</small>" if r.get("note") else "")
-                  + (f"<a class=go href=\"{e(r['link'])}\" target=\"_blank\" rel=\"noopener noreferrer\">点开看</a>" if r.get("link") else "") + "</dd>" for r in x["reasons"])
+                  + (f"<a class=go href=\"{e(r['link'])}\" target=\"_blank\" rel=\"noopener noreferrer\">{t('点开看')}</a>" if r.get("link") else "") + "</dd>" for r in x["reasons"])
     shots = "".join("<li>" + (f"<small>{e(s['when'])}</small>" if s.get("when") else "") + f"{e(s['says'])}</li>" for s in x.get("shots", ()))
-    told = "".join(f"<li>{e(t)}</li>" for t in x.get("reminders", ()))
+    told = "".join(f"<li>{e(y)}</li>" for y in x.get("reminders", ()))
     return (f"<article class=wk>{pic}<div class=wt><h3>{e(x['name'])}" + (f" <span class=tag>{e(x['tag'])}</span>" if x.get("tag") else "") + f"</h3><dl>{why}</dl>"
-            + (f"<h4>每个镜头说什么</h4><ol class=wsh>{shots}</ol>" if shots else "") + (f"<h4>提醒</h4><ul class=wrm>{told}</ul>" if told else "") + "</div></article>")
+            + (f"<h4>{t('每个镜头说什么')}</h4><ol class=wsh>{shots}</ol>" if shots else "") + (f"<h4>{t('提醒')}</h4><ul class=wrm>{told}</ul>" if told else "") + "</div></article>")
 
 
 def _works(b):
-    return (f"<h3>{e(b['title'])}</h3>" if b.get("title") else "") + ("".join(map(_work, b["works"])) or "<p class=muted>还没有成品</p>")
+    return (f"<h3>{e(b['title'])}</h3>" if b.get("title") else "") + ("".join(map(_work, b["works"])) or f"<p class=muted>{t('还没有成品')}</p>")
 
 
 DRAW = {
@@ -750,13 +755,33 @@ def _pictures(pictures, room):
         else:
             left.append(f".p-{k}:after")
     if left:
-        rules.append(",".join(left) + "{content:\"图未放入\";font:11px sans-serif;color:var(--muted)}")
+        rules.append(",".join(left) + "{content:\"" + t("图未放入") + "\";font:11px sans-serif;color:var(--muted)}")
     return "".join(rules)
+
+
+SAYS = ("复制", "已复制", "已选中，请手动复制", "显示 ", " 条")          # the words in the script
+EN_CSS = "body{overflow-wrap:break-word}.cp{overflow-wrap:anywhere}.stp div{grid-template-columns:auto 1fr auto}"          # a word breaks only where it fits no line of its own
+
+
+def _script():
+    """The fixed script, its words in the page's language."""
+    script = SCRIPT
+    for x in SAYS:
+        script = script.replace(f"'{x}'", f"'{t(x)}'")
+    return script
 
 
 def draw(data):
     """The whole HTML document, from data that passes check()."""
     check(data)
+    was = LANG.set(data.get("lang", "zh"))
+    try:
+        return _draw(data)
+    finally:
+        LANG.reset(was)
+
+
+def _draw(data):
     ranges, markets, views, pictures = data["ranges"], data["markets"], data["views"], data.get("pictures") or {}
     picks, rules, bodies = [], [], []
     for v in views:
@@ -765,7 +790,7 @@ def draw(data):
     inputs = "".join(f"<input type=radio name={g} id={g}-{x['id']} aria-label=\"{e(x['name'])}\"{' checked' if i == 0 else ''}>"
                      for g, rows in (("vw", views), ("rg", ranges), ("sd", markets)) for i, x in enumerate(rows))
     menu = "".join(f"<label for=vw-{v['id']}>{e(v['name'])}" + (f" <i>{v['badge']}</i>" if v.get("badge") else "") + "</label>" for v in views)
-    bar = "".join(f"<span class=grp><span class=gl>{name}</span>" + "".join(f"<label for={g}-{x['id']}>{e(x['name'])}</label>" for x in rows) + "</span>"
+    bar = "".join(f"<span class=grp><span class=gl>{t(name)}</span>" + "".join(f"<label for={g}-{x['id']}>{e(x['name'])}</label>" for x in rows) + "</span>"
                   for g, name, rows in (("rg", "范围", ranges), ("sd", "市场", markets)) if len(rows) > 1)
     for v, _body, picked in bodies:
         k = v["id"]
@@ -776,11 +801,11 @@ def draw(data):
     posted = any(True for _ in _blocks(data, "posts"))
     has = lambda *ks: any(True for k in ks for _ in _blocks(data, k))      # noqa: E731
     sheets = ["console.css", *(["posts.css"] if posted else []), *(["recipes.css"] if has("recipes", "records") else []), *(["works.css"] if has("works") else [])]
-    css = "".join(Path(__file__).with_name(n).read_text("utf-8") for n in sheets) + "".join(rules)
+    css = "".join(Path(__file__).with_name(n).read_text("utf-8") for n in sheets) + (EN_CSS if LANG.get() == "en" else "") + "".join(rules)
     head = "".join(f"<p class=muted>{e(x)}</p>" for x in data.get("lines") or [])
     views_html = "".join(f"<div class=\"view v-{v['id']}\">{body}</div>" for v, body, _p in bodies)
-    script = f"<script>{SCRIPT}</script>" if posted or 'href="#' in views_html or "<button type=button class=cyb" in views_html else ""
-    document = lambda style: (f"<!doctype html><html lang=zh-CN><head><meta charset=utf-8><meta name=viewport content=\"width=device-width,initial-scale=1\"><title>{e(data['title'])}</title><style>{style}</style></head>"
-            f"<body><main><header><h1>{e(data['title'])}</h1>{head}</header><div class=cc>{inputs}<nav class=menu aria-label=菜单>{menu}</nav><div class=cbar role=group>{bar}</div><div class=views>"
+    script = f"<script>{_script()}</script>" if posted or 'href="#' in views_html or "<button type=button class=cyb" in views_html else ""
+    document = lambda style: (f"<!doctype html><html lang={'en' if LANG.get() == 'en' else 'zh-CN'}><head><meta charset=utf-8><meta name=viewport content=\"width=device-width,initial-scale=1\"><title>{e(data['title'])}</title><style>{style}</style></head>"
+            f"<body><main><header><h1>{e(data['title'])}</h1>{head}</header><div class=cc>{inputs}<nav class=menu aria-label={t('菜单')}>{menu}</nav><div class=cbar role=group>{bar}</div><div class=views>"
             + views_html + "</div></div></main>" + script + "</body></html>\n")
     return document(css + _pictures(pictures, PAGE_MAX - len(document(css).encode("utf-8"))))

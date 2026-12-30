@@ -24,6 +24,11 @@ def use(language):
     _at["language"] = language
 
 
+def spoken():
+    """The language it speaks now, for a library that has words of its own."""
+    return _at["language"]
+
+
 def tr(text, /, **values):
     """The sentence in the shop's language, with the values in it. A sentence with no English stays as it is; the tests let none through."""
     if _at["language"] == "en":

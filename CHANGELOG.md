@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.31.1] - 2026-12-31
+
+- The words the console page itself puts there (menu, copy, range, preview, no preview) are in the language of the shop too, so an English shop reads them in English (F49). What the shop wrote, such as the names of products, files and sales, stays as it is, Chinese or not. The console of a Chinese shop says what it said before.
+- On a phone, opening a folded table no longer makes the whole page wider: only the table scrolls sideways.
+
+Host action: none beyond the upgrade. The console changes with the next morning's report.
+
 ## [0.31.0] - 2026-12-31
 
 - What the client reads (the console, the morning message, what they are asked to settle, what a command says) comes in English or in Chinese, by `language` in the settings: `en` or `zh`. A shop set up from now on that does not say gets English. A shop that was running before keeps Chinese, word for word (F49).

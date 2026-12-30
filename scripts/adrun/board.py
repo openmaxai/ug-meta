@@ -16,7 +16,7 @@ from promotion import tired
 from . import Refusal, gate, kinds, money, report, shelf, standard, tracking, week
 from .ads import ACTIVE
 from .money import ratio
-from .words import tr
+from .words import spoken, tr
 
 RANGES = (("d28", "近 28 天"), ("d1", "昨天"), ("d7", "最近 7 天"), ("month", "本月至今"), *((f"m{n}", "近 {n} 个月") for n in report.SIZES))
 FIXED = 28                                      # the days every verdict looks at
@@ -479,7 +479,7 @@ class Board:
         for _m, lands in self.choices():
             self.ruled(lands)          # before a word is written: what fails is said on every view
         asks = self.asks()
-        return {"title": tr("客户控制台"), "lines": [tr("数据截至 {last}，每天早上更新一次；白天的改动第二天早上才在这里看到。币种 {cur}，日期按广告账户的时区（{zone}）。", last=self.last, cur=self.cur, zone=self.s['zone']), tr("只读：页面只提醒，要改什么请对 Agent 说。")],
+        return {"title": tr("客户控制台"), "lang": spoken(), "lines": [tr("数据截至 {last}，每天早上更新一次；白天的改动第二天早上才在这里看到。币种 {cur}，日期按广告账户的时区（{zone}）。", last=self.last, cur=self.cur, zone=self.s['zone']), tr("只读：页面只提醒，要改什么请对 Agent 说。")],
                 "ranges": [{"id": k, "name": n} for k, n in self.ranges], "markets": [{"id": m, "name": tr("全部") if m == "all" else m} for m, _l in self.choices()], "pictures": self.pictures,
                 "views": [{"id": "ask", "name": tr("要您定的"), **({"badge": len(asks)} if asks else {}), "blocks": self.ask_view(asks)}, {"id": "prod", "name": tr("商品"), "blocks": [self.by_range(self.money_blocks), self.by_range(self.product_view)]},
                           {"id": "crea", "name": tr("创意"), "blocks": [self.by_range(self.creative_view)]}, {"id": "land", "name": tr("国家和预算"), "blocks": [self.by_market(self.land_money), self.by_range(self.land_view)]}, {"id": "set", "name": tr("文案和配置"), "blocks": standard.blocks(self)}, {"id": "rec", "name": tr("记录"), "blocks": self.records()}]}, asks or (None if self.unjudged else [])

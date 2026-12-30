@@ -30,7 +30,7 @@ image-edit = { repo = "ug/capabilities/image/image-edit", tag = "v0.5.4" }
 kb = { repo = "ug/capabilities/kb", tag = "v0.7.0" }
 shopify = { repo = "ug/capabilities/shopify", tag = "v0.7.5" }
 video = { repo = "ug/capabilities/video/video", tag = "v0.12.1" }
-library = { shared = "ug-console" }   # uv.lock 已锁 ug-console（shared/console v0.11.0）
+library = { shared = "ug-console" }   # uv.lock 已锁 ug-console（shared/console v0.12.1）
 
 [feedback]
 repo = "https://github.com/openmaxai/ug-meta"
