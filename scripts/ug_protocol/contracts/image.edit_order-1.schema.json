@@ -11,7 +11,7 @@
   "x-personal-data": "pseudonymous",
   "x-producer": [
     "catalog",
-    "image-creative:planned",
+    "image-creative",
     "video-creative"
   ],
   "x-consumers": [

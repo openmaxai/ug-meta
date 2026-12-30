@@ -14,7 +14,6 @@
     "competitor-research"
   ],
   "x-consumers": [
-    "amazon",
     "amazon-consult"
   ],
   "x-rules": [
@@ -22,6 +21,7 @@
     "A day nobody read has no row.",
     "units_month, converts_on, searches and suggested_bid are a third party's estimates: never shown or summed as the marketplace's own numbers.",
     "A value the source did not give is absent, never 0.",
+    "products[] carries price, rating, ratings and read_on of our own product too, from the same source as the candidates', so that a reader compares like with like. Our own product is never put among its own candidates.",
     "A candidate may be another product of the shop itself: the reader drops those by its own catalogue.",
     "One document is one market, partitioned by it (protocol 3.5): exchange/competitor.asins/1/<producer>.<market in lower case>/<day>.json. It holds the newest answer kept about every product asked for."
   ],
@@ -65,6 +65,44 @@
             "type": "string",
             "minLength": 1,
             "pattern": "^[A-Z0-9]{10}$"
+          },
+          "read_on": {
+            "description": "The day price, rating and ratings of our product were read (YYYY-MM-DD).",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "price": {
+            "description": "The price shown for our product.",
+            "type": "object",
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "properties": {
+              "amount": {
+                "description": "The amount.",
+                "type": "number",
+                "minimum": 0
+              },
+              "currency": {
+                "description": "ISO 4217.",
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^[A-Z]{3}$"
+              }
+            }
+          },
+          "rating": {
+            "description": "Our product's average rating, 0 to 5.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5
+          },
+          "ratings": {
+            "description": "How many ratings our product has.",
+            "type": "integer",
+            "minimum": 0
           },
           "candidates": {
             "description": "Competing products proposed.",

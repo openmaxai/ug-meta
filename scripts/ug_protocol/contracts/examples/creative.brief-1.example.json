@@ -59,7 +59,28 @@
       "selling_point": "folds-flat",
       "words": {
         "title": "Flach gefaltet nur 4 cm",
+        "parts": [
+          {
+            "kind": "tag",
+            "text": "Für Küchengeschäfte"
+          },
+          {
+            "kind": "item",
+            "text": "Klappregal S",
+            "product": "SKU-104"
+          }
+        ],
         "language": "de"
+      },
+      "client_idea": {
+        "idea": "drawer-gap",
+        "words": "DEMO: show it slipping into the gap beside the drawer",
+        "pictures": [
+          {
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "origin_ref": "n-42"
+          }
+        ]
       },
       "opening": "The rack standing folded beside a drawer",
       "visual_form": "The product in an empty kitchen",

@@ -12,9 +12,10 @@
     "creative-strategist"
   ],
   "x-consumers": [
-    "image-creative:planned",
+    "image-creative",
     "image-edit:planned",
-    "metaleads:planned",
+    "metaleads",
+    "userinsight:planned",
     "video-creative"
   ],
   "x-rules": [
@@ -30,6 +31,8 @@
     "`text_position`, `text_backing` and `text_tone` of `look` are the exception to the rule above: they say what words laid on a photo start from, not what must be made. Where the photo does not suit them the maker chooses otherwise, still delivers, and writes what it made into `attrs` of shelf.delivery/1. No colour is written: that is each photo's own matter. Absent means the maker decides.",
     "`selling_point` is the strategist's id, so the same selling point can be compared across markets, languages and pictures; the maker copies it unchanged onto shelf.delivery/1. One creative leads with one selling point. It is an id, not the wording handoff.inputs/1 tells selling points apart by. The ad role that made the request reads it to see which selling points still have no picture; it takes nothing else from a brief.",
     "`words` is for a still picture; a brief for another maker leaves it out. Every statement in it is one of `claims`: the words may say it shorter, never more. The maker sets them as written, never translates, shortens or adds to them; when they do not fit it says so (`not_made` of shelf.delivery/1), and it writes what stands on the picture into `files[].text_on_image` of shelf.delivery/1 with the same language. Whether the words say more than the claims, nothing here can check: whoever writes the brief looks.",
+    "`words.parts` is every other word on the picture, and `words` keeps its rules for them: set as written, in this order, each one a piece of its own in `files[].text_on_image` of shelf.delivery/1. A part that states something is one of `claims`, whatever its `kind`: a `tag` that says it won a test as much as a `number` or a `point`. A product's name, and a label that only says who the picture speaks to, state nothing. A picture has one `number` and one `tag` at most: a second figure is a `point`. What the number counts is said by the title, the line or the number's own text. A number whose figure is somebody else's (`whose` third_party) stands with a `source`, which names who published it and when, as the strategist read it; a third party's figure in the title, the line or a point needs one just as much, and that nothing here can check: whoever writes the brief looks. A maker that does not read `parts` yet makes a picture without them, so a brief carries `parts` only for a maker that does.",
+    "`client_idea` is there when the brief was written from an idea of the client's own (handoff.ideas/1); absent means it was not. Its `words` tell the maker how the client wants it told and are no claim: what may be said is still only `claims`. Its `pictures` show what the client means and may be somebody else's: the maker learns from them as from `references`, and sets one into a creative only when handoff.originals/1 lists the same sha256. No bytes are carried: the maker finds the file by `origin_ref`.",
     "The first line of the file is `# creative.brief/1`."
   ],
   "type": "object",
@@ -352,6 +355,50 @@
             "type": "string",
             "minLength": 1
           },
+          "client_idea": {
+            "description": "The client's own idea the brief was written from; absent when it was not written from one.",
+            "type": "object",
+            "required": [
+              "idea"
+            ],
+            "properties": {
+              "idea": {
+                "description": "The idea's name (ideas[].idea of handoff.ideas/1), copied unchanged.",
+                "type": "string",
+                "minLength": 1
+              },
+              "words": {
+                "description": "The client's words, unchanged (ideas[].words of handoff.ideas/1); absent when the client only gave pictures.",
+                "type": "string",
+                "minLength": 1
+              },
+              "pictures": {
+                "description": "The pictures the client put beside the idea; absent when there are none.",
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "description": "One picture, never its bytes.",
+                  "required": [
+                    "sha256",
+                    "origin_ref"
+                  ],
+                  "properties": {
+                    "sha256": {
+                      "description": "The picture's sha256: its identity.",
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "origin_ref": {
+                      "description": "Where to find the file, copied from handoff.ideas/1.",
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
           "selling_point": {
             "description": "The one selling point this creative leads with: its id in the strategist's own table, never reused, the same in every market and language. Absent when the brief leads with none.",
             "type": "string",
@@ -378,11 +425,73 @@
                 "pattern": "\\S",
                 "maxLength": 300
               },
+              "parts": {
+                "description": "The other words on the picture, in the order they are read; absent when the title and the line are all.",
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 12,
+                "items": {
+                  "type": "object",
+                  "description": "One piece of text.",
+                  "required": [
+                    "kind",
+                    "text"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "description": "What it is: tag (a small label over the title), number (the one big figure), point (one entry of a list), item (a word on one product: its name, or what it is for), source (where a figure was published).",
+                      "type": "string",
+                      "enum": [
+                        "tag",
+                        "number",
+                        "point",
+                        "item",
+                        "source"
+                      ]
+                    },
+                    "text": {
+                      "description": "The words, as they are to stand on the picture.",
+                      "type": "string",
+                      "pattern": "\\S",
+                      "maxLength": 200
+                    },
+                    "product": {
+                      "description": "With kind item, and needed there: the product it stands on, a sku of catalog/1 when there is one.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "whose": {
+                      "description": "With kind number, and needed there: whose figure it is. client: the client's own; third_party: anyone else's (a study, an authority, a trade body).",
+                      "type": "string",
+                      "enum": [
+                        "client",
+                        "third_party"
+                      ]
+                    }
+                  }
+                }
+              },
               "language": {
                 "description": "The language of the words, a BCP 47 tag (for example de or fr).",
                 "type": "string",
                 "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
               }
+            }
+          },
+          "buyer": {
+            "description": "The type of buyer it speaks to: the id in `buyers` of buyer.insight/1; absent when the audience comes from elsewhere.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "insights": {
+            "description": "The ids of the statements of buyer.insight/1 it was written from; absent when none.",
+            "type": "array",
+            "items": {
+              "description": "An id of `statements`.",
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[a-z0-9_]+$"
             }
           }
         }

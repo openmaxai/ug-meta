@@ -1,20 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "The advertising capability hands summarized style signals to the shop and creative readers. The contract records reported results, not a decision on what to produce next.",
+  "$comment": "Retired after protocol v0.9.34 at ug/base/protocol@b3559c3c371764b66a35460d800f7383a424a7a7 (issue #327). No process of meta or shopify has this step. The schema and example remain as a record. The advertising capability hands summarized style signals to the shop and creative readers. The contract records reported results, not a decision on what to produce next.",
   "$id": "ads.style_signals-1.schema.json",
   "title": "ads.style_signals/1",
   "description": "What a channel role's ads say about the shop's styles (a style is the item its colour listings share): per style, the shoppers who landed on one colour and bought another, the spend and impressions per colour listing, and the ROAS of catalog against manual ads; and which shop products the ads point to, per creative. The shop capability reads it to judge whether listing a style's colours apart helps, and which draft or archived listing ads still point to; the channel role states facts only.",
   "x-contract": "ads.style_signals/1",
   "x-label": "广告给款式的信号",
-  "x-status": "draft",
+  "x-status": "retired",
   "x-format": "json",
   "x-personal-data": "none",
-  "x-producer": [
-    "meta:planned"
-  ],
-  "x-consumers": [
-    "shopify:planned"
-  ],
+  "x-producer": [],
+  "x-consumers": [],
   "x-rules": [
     "The file is <hub>/exchange/ads.style_signals/1/<the producer's short name>/<as_of>.json (protocol §3.5), one per channel role and day; a reader takes the newest of each producer.",
     "A style key is catalog/1 `style` of the listings (the grouping a person confirmed, else the shop's default); the reader compares keys with their whitespace collapsed. A style the shop does not list with two or more colours is reported by the reader, not an error.",

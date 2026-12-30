@@ -1,0 +1,318 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "shop.item_metrics-1.schema.json",
+  "title": "shop.item_metrics/1",
+  "description": "A shop's products by the day: units, orders, takings, returns and ad spend, with the running totals of views and sales the platform shows. Facts only; whether a product does well is the reader's call.",
+  "x-contract": "shop.item_metrics/1",
+  "x-label": "店里每款的数",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "shopee-store:planned"
+  ],
+  "x-consumers": [
+    "product-selection:planned"
+  ],
+  "x-rules": [
+    "A figure is missing, never 0, on a day the part's `coverage` lists in `missing_days`; when the part's status is not read, on every day.",
+    "`totals` run from the day the product was created: the views of a span are the difference of two readings, and one reading alone stands for the span from `listed_on` only.",
+    "Ads that promote several products at once are in no product's `ad_spend`.",
+    "An order cancelled before it was paid is not counted; one cancelled after is, and its units are in `returned_units`.",
+    "An absent key means the source did not say; it is never 0 and never null.",
+    "No buyer is in the document: no id, no name, no address, no message.",
+    "The partition key is `shop_id` in lower case (protocol 3.5), so one shop never replaces another: exchange/shop.item_metrics/1/shopee-store.<shop_id>/<day>.json."
+  ],
+  "x-evidence": [
+    "ecommerce-onboarding@76ba8ad:scripts/store_sync.py the tables orders, order_items, returns, item_views, item_snapshot; scripts/profit.py:1742-1785 a product's ad spend; product-selection@92efd73 (ug/parked/ada_parked) scripts/shop_data.py the test result reading"
+  ],
+  "$defs": {
+    "time": {
+      "description": "A moment: RFC 3339 with its offset.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "day": {
+      "description": "A calendar day, YYYY-MM-DD.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "part": {
+      "description": "How far one kind of data was read.",
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "description": "read (all days but `missing_days`); not_connected (the shop has not given access); failed (the platform did not answer).",
+          "enum": [
+            "read",
+            "not_connected",
+            "failed"
+          ]
+        },
+        "missing_days": {
+          "description": "The covered days that could not be read.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/day",
+            "description": "A day."
+          },
+          "minItems": 1
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "platform",
+    "country",
+    "shop_id",
+    "currency",
+    "timezone",
+    "from",
+    "to",
+    "coverage",
+    "items"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "produced_at": {
+      "description": "When the document was written.",
+      "$ref": "#/$defs/time"
+    },
+    "platform": {
+      "description": "The platform, in the lower-case word catalog/1 uses for a store: shopee, tiktok_shop.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "country": {
+      "description": "The shop's country, ISO 3166-1 alpha-2.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Z]{2}$"
+    },
+    "shop_id": {
+      "description": "The platform's id of the shop.",
+      "type": "string",
+      "minLength": 1
+    },
+    "currency": {
+      "description": "ISO 4217 currency of every amount.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Z]{3}$"
+    },
+    "timezone": {
+      "description": "The shop's IANA time zone, in which a day is cut.",
+      "type": "string",
+      "minLength": 1
+    },
+    "from": {
+      "description": "The first shop day covered.",
+      "$ref": "#/$defs/day"
+    },
+    "to": {
+      "description": "The last shop day covered, a day already over.",
+      "$ref": "#/$defs/day"
+    },
+    "coverage": {
+      "description": "What was read and what was not.",
+      "type": "object",
+      "required": [
+        "orders",
+        "returns",
+        "ads",
+        "views"
+      ],
+      "properties": {
+        "orders": {
+          "description": "Orders: units, orders, takings.",
+          "$ref": "#/$defs/part"
+        },
+        "returns": {
+          "description": "Returns.",
+          "$ref": "#/$defs/part"
+        },
+        "ads": {
+          "description": "Spend of ads that promote one product.",
+          "$ref": "#/$defs/part"
+        },
+        "views": {
+          "description": "Running totals of views and sales.",
+          "$ref": "#/$defs/part"
+        }
+      }
+    },
+    "items": {
+      "description": "The products on sale, and those not on sale any more that sold in the days covered.",
+      "type": "array",
+      "items": {
+        "description": "One product.",
+        "type": "object",
+        "required": [
+          "item_id",
+          "title",
+          "on_sale",
+          "days"
+        ],
+        "properties": {
+          "item_id": {
+            "description": "The platform's id of the product, the refs[].value of catalog/1.",
+            "type": "string",
+            "minLength": 1
+          },
+          "seller_sku": {
+            "description": "The product code the seller gave it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "description": "Its title.",
+            "type": "string",
+            "minLength": 1
+          },
+          "on_sale": {
+            "description": "Whether it is on sale now.",
+            "type": "boolean"
+          },
+          "category": {
+            "description": "Its category.",
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "description": "The platform's own category id.",
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "description": "The category's name.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "listed_on": {
+            "description": "The shop day it was created.",
+            "$ref": "#/$defs/day"
+          },
+          "price": {
+            "description": "What a shopper pays now for the cheapest variant.",
+            "type": "number",
+            "minimum": 0
+          },
+          "stock": {
+            "description": "Units that can be sold now.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "days": {
+            "description": "The days something happened, in order; a covered day without a row had nothing.",
+            "type": "array",
+            "items": {
+              "description": "One shop day, by the day an order was placed.",
+              "type": "object",
+              "required": [
+                "day"
+              ],
+              "properties": {
+                "day": {
+                  "description": "The day.",
+                  "$ref": "#/$defs/day"
+                },
+                "orders": {
+                  "description": "Paid orders with this product.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "units": {
+                  "description": "Units in them.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "sales": {
+                  "description": "What shoppers paid for them, before refunds.",
+                  "type": "number",
+                  "minimum": 0
+                },
+                "returned_units": {
+                  "description": "Units of this day's orders returned so far.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "ad_spend": {
+                  "description": "Spent that day on ads that promote this product only.",
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "return_reasons": {
+            "description": "Why units were returned, most first.",
+            "type": "array",
+            "items": {
+              "description": "One reason.",
+              "type": "object",
+              "required": [
+                "reason",
+                "units"
+              ],
+              "properties": {
+                "reason": {
+                  "description": "The platform's reason code.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "units": {
+                  "description": "Units.",
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "totals": {
+            "description": "The running totals, one row per reading, in order.",
+            "type": "array",
+            "items": {
+              "description": "One reading.",
+              "type": "object",
+              "required": [
+                "read_at"
+              ],
+              "properties": {
+                "read_at": {
+                  "description": "When it was read.",
+                  "$ref": "#/$defs/time"
+                },
+                "views": {
+                  "description": "Views since the product was created.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "sold": {
+                  "description": "Units sold since then, as the platform counts.",
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

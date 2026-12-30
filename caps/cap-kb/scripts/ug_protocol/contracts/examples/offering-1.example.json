@@ -1,5 +1,10 @@
 # offering/1
 {
+  "brand": {
+    "confirmed": {"at": "2026-11-20T10:08:00+08:00", "by": "owner", "via": "agent card"},
+    "purpose": "A plant should never stop because of a part that costs less than an hour of its downtime.",
+    "source": "brand/about.md"
+  },
   "excluded": [
     {
       "confirmed": {"at": "2026-11-20T10:05:00+08:00", "by": "owner", "via": "agent card"},
@@ -22,6 +27,7 @@
       ],
       "category_label": "Industrial valves",
       "confirmed": {"at": "2026-11-20T10:00:00+08:00", "by": "owner", "via": "agent card"},
+      "design_reasons": ["The handle locks in both end positions, so nobody opens the line by leaning on it."],
       "id": "ball-valves",
       "names": [
         {"lang": "en", "text": "Ball valves"},

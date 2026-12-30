@@ -33,7 +33,7 @@
     "With `creatives`, the capability makes exactly those videos: `count` is the number of different creatives[].id, one (id, channel) appears once, every scenes[].source is one of `sources` or of `portraits` and every `voiceover` one of `voiceovers`. It cuts the pieces in order, draws `text` and `legal` word for word and the on-screen AI mark where `ai_label` is true, and chooses no source and writes no word of its own; what it cannot make as written it says, with why.",
     "The white-board capability takes `creatives` too: each scene is one still, drawn by hand and held for its `seconds`; `start_s` is not used, and a scene whose source is a video is not made, with why.",
   "A scene with `speaks` true is a person on screen saying the creative's `voiceover`: the voiceover's time line starts at the video's first piece, so the piece says the sound from the sum of the earlier pieces' `seconds` for its own `seconds`. Its `source` is a picture, so it has no `start_s`, and the creative names a `voiceover`. A capability that cannot move that mouth does not show the still in its place: it says the video is not made, with why.",
-    "`action`, `second`, `callouts`, `cta`, `music` and `scene_sound` are optional and say what the creative role decided; an order without them is made as before. A capability that knows the key and cannot do it says the video is not made, with why; it never leaves it out in silence. Seconds of `callouts` and `cta` are counted from the start of the video and lie inside it. No text of these is drawn over the legal bar or the AI mark."
+    "`action`, `setting`, `second`, `zoom`, `callouts`, `cta`, `music`, `scene_sound` and `otc` are optional and say what the creative role decided; an order without them is made as before. A capability that knows the key and cannot do it says the video is not made, with why; it never leaves it out in silence. Seconds of `callouts` and `cta` are counted from the start of the video and lie inside it. No text of these is drawn over the legal bar or the AI mark."
   ],
   "$defs": {
     "time": {"description": "A moment, RFC 3339 date-time with its offset (Z or +hh:mm).", "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"}
@@ -89,13 +89,18 @@
             "description": "The finished voiceovers to use.",
             "type": "array",
             "items": {
-              "description": "One voiceover.",
+              "description": "One voiceover: either one the voice capability made (`order`) or the client's own finished audio that asset lists in handoff.originals/1 `items[].audio` (`original`), exactly one of the two. Either way it is named by `sha256` and used as it is: a client's audio is never voiced again.",
               "type": "object",
-              "required": ["order", "sha256"],
+              "required": ["sha256"],
               "properties": {
                 "order": {"description": "The voice.order/1 order it answers (voice.result/1 order).", "type": "string", "pattern": "^[a-z0-9][a-z0-9_]*$"},
-                "sha256": {"description": "The audio file's SHA-256 (voice.result/1 audio.sha256).", "type": "string", "pattern": "^[0-9a-f]{64}$"}
-              }
+                "original": {"description": "The handoff.originals/1 `items[].audio[].id` of the client's own audio it is (the origin, a colon and its id there).", "type": "string", "pattern": "^[a-z][a-z0-9_-]*:.+$"},
+                "sha256": {"description": "The audio file's SHA-256 (voice.result/1 audio.sha256, or that handoff.originals/1 audio entry's sha256).", "type": "string", "pattern": "^[0-9a-f]{64}$"}
+              },
+              "oneOf": [
+                {"required": ["order"]},
+                {"required": ["original"]}
+              ]
             }
           },
           "portraits": {
@@ -113,12 +118,13 @@
             }
           },
           "quote": {"description": "The spend.quote/1 `quote` the role estimated this order with.", "type": "string", "minLength": 1},
-          "creatives": {"description": "For a video or white-board capability: what each video is, as the creative role decided it, one entry per creative and channel. Absent: the order says it in no more than the keys above.", "type": "array", "minItems": 1, "items": {"description": "One video: one creative for one channel.", "type": "object", "required": ["id", "channel", "size", "ai_label", "scenes"], "properties": {
+          "creatives": {"description": "For a video or white-board capability: what each video is, as the creative role decided it, one entry per creative and channel. Absent: the order says it in no more than the keys above.", "type": "array", "minItems": 1, "items": {"description": "One video: one creative for one channel.", "type": "object", "required": ["id", "channel", "size", "ai_label", "scenes"], "allOf": [{"description": "An OTC mark is drawn with the legal bar, so it needs one.", "if": {"description": "The video says an OTC class.", "required": ["otc"]}, "then": {"description": "It has a legal bar.", "required": ["legal"]}}], "properties": {
             "id": {"description": "The creative as the role names it; the same id for two channels is one creative in two versions.", "type": "string", "pattern": "^[^/\\s]+$", "maxLength": 200},
             "channel": {"description": "The channels/1 channel id this version is for.", "type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
             "size": {"description": "The frame the video is made in.", "enum": ["9x16", "4x5", "1x1", "16x9"]},
             "ai_label": {"description": "Whether the capability draws the on-screen AI mark on this version.", "type": "boolean"},
             "legal": {"description": "The legal bar shown for the whole video (ad approval number, warnings), word for word.", "type": "string", "minLength": 1},
+            "otc": {"description": "For a medicine sold over the counter: its class, so the mark drawn with the legal bar has the class's colour (`class_a` red, `class_b` green). Only with `legal`. Absent: no OTC mark is drawn.", "type": "string", "enum": ["class_a", "class_b"]},
             "voiceover": {"description": "The sha256 of one of `voiceovers`: it is the video's sound.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
             "callouts": {"description": "Large words shown over the picture (花字), besides the subtitle.", "type": "array", "minItems": 1, "items": {"description": "One of them.", "type": "object", "required": ["text", "from_s", "to_s"], "properties": {
               "text": {"description": "The words, word for word.", "type": "string", "minLength": 1},
@@ -147,8 +153,10 @@
                 "source": {"description": "The sha256 of one of `sources` or of `portraits`; it is shown without its own sound.", "type": "string", "pattern": "^[0-9a-f]{64}$"},
                 "place": {"description": "The half it fills.", "enum": ["top", "bottom"]},
                 "start_s": {"description": "Where in a clip it starts.", "type": "number", "minimum": 0}}},
-              "text": {"description": "The subtitle shown during the piece, word for word.", "type": "string", "minLength": 1}},
-                "allOf": [{"description": "A generated piece is not a speaking one.", "if": {"description": "The piece is generated.", "required": ["generate"]}, "then": {"description": "It does not speak.", "properties": {"speaks": {"description": "Absent or false.", "const": false}}}}]}}}}},
+              "text": {"description": "The subtitle shown during the piece, word for word.", "type": "string", "minLength": 1},
+              "setting": {"description": "Where a speaking piece takes place, as its reference picture shows it, in plain English for the video model: only what can be seen, no word of the voiceover, no Chinese, quotes, apostrophes or brackets. The capability puts it into the model's words so the person stays in that place. Only with `speaks` true. With `action` too, `setting` says where and `action` only how the person moves: where the two name different places, `setting` wins.", "type": "string", "minLength": 1, "maxLength": 300, "pattern": "^[^\\u3000-\\u9fff\\uff00-\\uffef\"'“”‘’()\\[\\]{}<>«»]+$"},
+              "zoom": {"description": "The picture is slowly enlarged (`push_in`, from the whole frame to `to`) or made smaller (`pull_out`, from `to` back to the whole frame) over the piece, when the video is cut: nothing more is made or paid. On a split-screen piece (`second`) the whole frame is enlarged, both halves together. How many pieces of a video may do it, and how far, is the ordering role's rule.", "type": "object", "required": ["move", "to"], "properties": {"move": {"description": "`push_in` or `pull_out`.", "type": "string", "enum": ["push_in", "pull_out"]}, "to": {"description": "The scale at the enlarged end, the whole frame being 1.", "type": "number", "exclusiveMinimum": 1, "maximum": 1.5}}}},
+                "allOf": [{"description": "A generated piece is not a speaking one.", "if": {"description": "The piece is generated.", "required": ["generate"]}, "then": {"description": "It does not speak.", "properties": {"speaks": {"description": "Absent or false.", "const": false}}}}, {"description": "A setting is said for a speaking piece only.", "if": {"description": "The piece says where it takes place.", "required": ["setting"]}, "then": {"description": "It speaks.", "required": ["speaks"], "properties": {"speaks": {"description": "True.", "const": true}}}}]}}}}},
           "lease": {"description": "Not used since v0.9.9 (no machine is rented any more, gpu.order/1 is retired); a new order leaves it out. Was: the gpu.order/1 order whose machine this is made on.", "type": "string", "pattern": "^[a-z0-9][a-z0-9_]*$"}
         }
       }

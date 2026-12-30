@@ -14,12 +14,13 @@
     "answers[].lead_id"
   ],
   "x-producer": [
-    "inbound:planned",
-    "leads:planned"
+    "inbound",
+    "leads"
   ],
   "x-consumers": [
-    "inbound:planned",
-    "leads:planned"
+    "inbound",
+    "leads",
+    "userinsight:planned"
   ],
   "x-rules": [
     "One file is one hand-over, in its own directory: partitioned by `batch`. A reader reads every batch. It keeps each (`lead_id` or `company`, `product`, `by`, `at`) once.",

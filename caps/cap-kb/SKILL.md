@@ -4,7 +4,7 @@ dependencies:
   - agent-flow
 # made by engines/host from host.json (python3 scripts/host.py generate): do not edit
 name: "cap-kb"
-version: "0.6.1"
+version: "0.7.0"
 bin: {"openmax-kb": "bin/openmax-kb"}
 lifecycle: {"hooks": {"configure": "hooks/configure.js", "post-install": "hooks/post-install.js", "post-upgrade": "hooks/post-upgrade.js", "pre-upgrade": "hooks/pre-upgrade.js", "pre-uninstall": "hooks/pre-uninstall.js"}}
 config: {"required": [{"name": "TO_OPERATOR", "description": "where operator (装这个包的人：写单或查知识库连续一天做不成、有文件一天以上读不到时告诉他，每天最多一次) is told on this host: CHANNEL ENDPOINT, e.g. lark oc_xxx"}], "optional": [{"name": "KB_ALLOW_WRITES", "description": "写 1 才往客户知识库写；不设就只出计划", "sensitive": false}, {"name": "ASSET_SHELF_DIR", "description": "客户知识库文件夹在本机的同步目录（素材架读的就是它）：设了，每小时查变化时一起同步；不设不同步", "sensitive": false}]}
@@ -25,16 +25,19 @@ next-steps: "If zylos ran no hook (an install from a conversation): in the pack'
 JSON 的键：`names`（`[{lang, text}]`，客户自己的叫法）、`status`（`live` / `roadmap` / `discontinued`）、`category`（`[{system, code, path}]`，
 `system` 是 `hs`、`unspsc`、`naics`、`google_product_taxonomy`；至少一个）、`category_label`、`parent`、`terms`（`[{text, lang, market, kind}]`，
 `kind` 是 `buyer`、`trade`、`abbreviation`、`own_brand_model`）、`applications`、`buyers`、`specs`（`[{name, value, unit}]`）、
-`proofs`（有凭据的说法：`[{id, kind, statement, evidence, valid_until}]`，除 `kind` 都要写；`id` 用小写词加连字符，一条线里不重复；`kind` 是 `spec`、`certificate`、`standard`；`statement` 是能对外说的一句话，`evidence` 是知识库里的文件或网址，`valid_until` 是能用到哪天，写成 `YYYY-MM-DD`；没有凭据的话不写在这里）。
+`proofs`（有凭据的说法：`[{id, kind, statement, evidence, valid_until}]`，除 `kind` 都要写；`id` 用小写词加连字符，一条线里不重复；`kind` 是 `spec`、`certificate`、`standard`；`statement` 是能对外说的一句话，`evidence` 是知识库里的文件或网址，`valid_until` 是能用到哪天，写成 `YYYY-MM-DD`；没有凭据的话不写在这里）、
+`design_reasons`（为什么做成这样：`["…"]`，一句一条，说清选了什么做法、省掉买家什么麻烦，照客户资料里的话；这是理由，不是凭据，功效仍要写进 `proofs`）。资料里没写就不记，不替客户想。
 记下的是「待核实」，客户确认以前不算客户的话。记错了：同一个 id 再记一次；整条不要了记 `null`。
 记完或改完跑一次 `export offering/1`：岗位流程只读交出去的这份文件，不读本包的库（跑者每天也交一次，记完不必等它）。
 
 **不卖什么**（`record exclusion <词> '{"name": ..., "terms": [...], "reason": ...}' --source ...`）：跟产品线相近、买家会当成同一类、但客户不卖的。
 
-**向客户确认时问全**：每条线叫什么、在售与否、品类、买家和行业怎么叫它、用在哪、卖给谁、通用规格；清单是否齐全；有没有相近但不卖的。
+**品牌为什么存在**（`record brand company '{"purpose": "…"}' --source <出处>`）：客户自己说的品牌主张，一两句。出处写知识库里的文件、网址，或说这话的人的角色、代号，不写邮箱。没写过就不记。
+
+**向客户确认时问全**：每条线叫什么、在售与否、品类、买家和行业怎么叫它、用在哪、卖给谁、通用规格、为什么做成这样；清单是否齐全；有没有相近但不卖的。
 问和记确认是岗位流程的事，确认过的值由岗位用 `client.facts/1` 交回（`import client.facts/1 <文件>`）。
 
-`export offering/1` 输出里的 `gaps` 说明哪些还只是待核实、哪些没问过。
+`export offering/1` 输出里的 `gaps` 说明哪些还只是待核实、哪些没问过。`design_reasons_unconfirmed` 是那条线确认之后才读到的理由：先不交出去，下次向客户确认这条线时带上。
 
 **各岗位确认过的事实**（`export client.facts/1`）。本包把各岗位最新的那份（它们自己写进交换目录的，和用 `import` 交来的）合成一份，写到 `exchange/client.facts/1/kb/`，任何岗位问客户之前先读它。
 同一个键、对象、市场，留确认时间较晚的，同一时刻人优先于 Agent；每条照原样带确认人、时间、出处和市场。只带合约里登记过的键；本包自己不确认任何事。主机每小时自己交一次，`import` 之后立刻交一次。

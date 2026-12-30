@@ -24,10 +24,10 @@ modules = ["meta"]
 
 [bundle]
 adcopy = { repo = "ug/capabilities/adcopy", tag = "v0.9.0" }
-asset = { repo = "ug/capabilities/asset", tag = "v0.5.8" }
+asset = { repo = "ug/capabilities/asset", tag = "v0.6.0" }
 image = { repo = "ug/capabilities/image/image", tag = "v0.10.5" }
 image-edit = { repo = "ug/capabilities/image/image-edit", tag = "v0.5.4" }
-kb = { repo = "ug/capabilities/kb", tag = "v0.6.1" }
+kb = { repo = "ug/capabilities/kb", tag = "v0.7.0" }
 shopify = { repo = "ug/capabilities/shopify", tag = "v0.7.5" }
 video = { repo = "ug/capabilities/video/video", tag = "v0.12.1" }
 library = { shared = "ug-console" }   # uv.lock 已锁 ug-console（shared/console v0.11.0）
@@ -48,4 +48,5 @@ key_var = "UG_GH_APP_PRIVATE_KEY"
 # 发什么：引擎固定的基础集（SKILL.md、host.json、CHANGELOG.md、scripts/ 等）之外，运行时要读的才写在这里。
 # README.md 是 GitHub 上的首页（规范 L3）。processes/ 是流程的说明，host.json 不声明流程，命令不读它，所以不发。
 [release]
+delivery = "direct"   # 主机用 zylos add 直接装（引擎 v0.14.0 起，组里设了发版策略时没写就拒发）
 ship = ["README.md", "guide/"]

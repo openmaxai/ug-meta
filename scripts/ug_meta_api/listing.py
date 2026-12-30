@@ -10,6 +10,7 @@ from .insights import LISTED
 
 CAMPAIGN = "id,name,status,daily_budget,spend_cap,created_time,promoted_object"
 AD = "id,name,adset_id,status,effective_status"
+REVIEW = "ad_review_feedback,issues_info"          # what Meta said in review: its policy names with its words, and the errors of an ad with issues
 
 
 def get(meta, thing, fields):
@@ -27,17 +28,76 @@ def ad_sets(meta, campaign=None, fields="id,name,status"):
     return meta.all((campaign or meta.account) + "/adsets", fields=fields)
 
 
-def ads(meta, campaign, fields=None):
+def ads(meta, campaign, fields=None, review=False):
     """The ads of a campaign. Without `fields`: their state, and for a catalog ad the product set it draws from, left out when Meta
-    will not say it (100): the list itself does not depend on that."""
+    will not say it (100): the list itself does not depend on that. `review`: also what Meta said in review (`refusals` reads it)."""
     if fields:
         return meta.all(campaign + "/ads", fields=fields)
+    own = AD + ("," + REVIEW if review else "")
     try:
-        return meta.all(campaign + "/ads", fields=AD + ",creative{product_set_id}")
+        return meta.all(campaign + "/ads", fields=own + ",creative{product_set_id}")
     except MetaError as e:
         if e.fatal or e.throttled or e.code != 100:
             raise
-        return meta.all(campaign + "/ads", fields=AD)
+        return meta.all(campaign + "/ads", fields=own)
+
+
+def refusals(rows):
+    """The ads of `rows` (as `ads(..., review=True)` lists them) that Meta refused or limits: [{"id", "name", "verdict", "reasons"}], in
+    the order given. `verdict` is "disapproved" (Meta's DISAPPROVED) or "limited" (not refused, but Meta said something in review or names an issue, as of WITH_ISSUES). Each of
+    `reasons` is {"code", "text", "where"}: Meta's name of the policy and its words, `where` "global" or the placement Meta names; an error
+    of `issues_info` comes as its code, its summary and "issue". Nothing is placed or judged here: an answer in a shape nobody expected is
+    kept as words with no name. A refused ad Meta gave no reason for has none."""
+    out = []
+    for a in rows:
+        said, refused = a.get("ad_review_feedback"), a.get("effective_status") == "DISAPPROVED"
+        issues = a.get("issues_info") or []
+        reasons = _feedback(said) + [_issue(x) for x in (issues if isinstance(issues, list) else [issues]) if x]
+        if not (refused or reasons):
+            continue
+        out.append({"id": str(a["id"]), "name": a.get("name") or "", "verdict": "disapproved" if refused else "limited", "reasons": reasons})
+    return out
+
+
+def _issue(x):
+    if not isinstance(x, dict):
+        return {"code": "", "text": _words(x), "where": "issue"}
+    return {"code": str(x.get("error_code") or ""), "text": str(x.get("error_summary") or x.get("error_message") or ""), "where": "issue"}
+
+
+def _feedback(said):
+    """Meta's review feedback as [{code, text, where}]. A shape not known at any level keeps its words: no reason is dropped or breaks the rest."""
+    out = []
+
+    def keep(code, text, where):
+        if (one := {"code": str(code), "text": _words(text), "where": str(where)}) not in out:
+            out.append(one)
+
+    if not said:
+        return out
+    if not isinstance(said, dict):
+        keep("", said, "global")
+        return out
+    places = said.get("placement_specific")
+    pairs = [("global", said.get("global"))]
+    if isinstance(places, dict):
+        pairs += sorted(places.items())
+    elif places:
+        pairs.append(("placement_specific", places))
+    for place, policies in pairs:
+        if isinstance(policies, dict):
+            for code, text in policies.items():
+                keep(code, text, place)
+        elif policies:
+            keep("", policies, place)
+    return out
+
+
+def _words(text):
+    """Meta's own words, whatever shape they came in."""
+    if isinstance(text, (list, tuple)):
+        return "; ".join(_words(t) for t in text if t)
+    return str(text or "")
 
 
 def shown(meta, ad_set):
@@ -84,13 +144,13 @@ def running(meta):
 
 
 def setups(meta, url_tags, event, fit=()):
-    """Every ad that runs: its name, the texts it carries (creative.words) and in what it differs from the way we make ads: creative.strays, and
-    "goal" when its ad set is not aimed at `event` (Meta's name for it, as PURCHASE)."""
+    """Every ad that runs: its name, the texts it carries (creative.words), the pages it sends its viewer to (creative.links) and in what it
+    differs from the way we make ads: creative.strays, and "goal" when its ad set is not aimed at `event` (Meta's name for it, as PURCHASE)."""
     out = []
     for a in running(meta):
         made, home = a.get("creative") or {}, a.get("adset") or {}
         wrong = set(creative.strays(made, url_tags, fit)) | ({"goal"} if (home.get("promoted_object") or {}).get("custom_event_type") != event else set())
-        out.append({"id": str(a["id"]), "name": a.get("name") or "", "wrong": sorted(wrong), **creative.words(made)})
+        out.append({"id": str(a["id"]), "name": a.get("name") or "", "wrong": sorted(wrong), "links": creative.links(made), **creative.words(made)})
     return out
 
 

@@ -1,21 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Photo scenes expressed in the closed scene-words vocabulary.",
+  "$comment": "Retired after protocol v0.9.34 at ug/base/protocol@b3559c3c371764b66a35460d800f7383a424a7a7 (issue #327). No process step uses it (ug/capabilities/asset#4). The schema and example remain as a record. Photo scenes expressed in the closed scene-words vocabulary.",
   "$id": "handoff.scenes-1.schema.json",
   "title": "handoff.scenes/1",
   "description": "What the Agent saw in photos: per photo, its scene, eight fields each holding one word of the closed scene words (vocab/scene-words.jsonld). The client's Agent writes it after it looked at the picture (never its file name); asset keeps it for the originals and image reads it for the pictures of the client's ideas.",
   "x-contract": "handoff.scenes/1",
   "x-label": "照片里看到的场景",
-  "x-status": "draft",
+  "x-status": "retired",
   "x-format": "json",
   "x-personal-data": "none",
-  "x-producer": [
-    "asset:planned"
-  ],
-  "x-consumers": [
-    "asset:planned",
-    "image:planned"
-  ],
+  "x-producer": [],
+  "x-consumers": [],
   "x-evidence": [
     "asset-skill-pack@3c0559c2:references/ideas-scenes.md:9 the step that has the client's Agent write {contract, scenes [{ref, scene}]} and run `import scenes FILE`; scripts/import_handoff.py:89-93,120-128 reads the file as JSON and keeps it; scripts/_lib/scene_core.py:20-48 scenes_problem checks contract, ref (sha256 or an originals id) once, by, the scene words; :51-67 apply_scenes hands the scene on in handoff.originals/1",
     "image-creatives-skill-pack@6a40c8b7:scripts/_lib/scenes_io.py:26-68 scenes_problem and read_scenes: contract, ref a sha256 only and once, by agent_vision or vision_model, the kit's scene words; scripts/ingest_ideas.py:7,57-62,96 --scenes FILE; references/learn-rules.md:31 the Agent's step; image-recipes-skill-pack@491b2fc8:scripts/_lib/scenes_io.py:26 and scripts/ingest_ideas.py:7 the same reader"

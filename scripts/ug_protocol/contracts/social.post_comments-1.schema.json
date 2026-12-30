@@ -19,6 +19,7 @@
   "x-consumers": [
     "meta:planned",
     "support:planned",
+    "userinsight:planned",
     "video:planned"
   ],
   "x-evidence": [

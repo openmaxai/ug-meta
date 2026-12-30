@@ -11,7 +11,7 @@
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
-    "amazon:planned",
+    "amazon-execute:planned",
     "google:planned",
     "meta",
     "qianchuan:planned",
@@ -29,7 +29,7 @@
     "The channel role that runs a channel declares its rows (one document per role); a capability reads them and never keeps its own copy of a platform's numbers.",
     "A channels row is one size of one channel: (channel, size) is unique. demo_reels has a 9x16 picture row and a 9x16v video row; a channel that takes three ratios has three rows.",
     "A zones row belongs to an existing (channel, size); (channel, size, zone) is unique. A box is fractions of the frame, x0,y0,x1,y1, each from 0 to 1 with x0 below x1 and y0 below y1; a pack that wants margins derives four bands from the boxes.",
-    "A copy row is one text field of one copy placement: (placement, field) is unique; a channels row's copy_placement names a placement that has copy rows in the same document (or, during the move, in the copy capability's own table). min_count is not above max_count and min_chars not above max_chars; a hard limit blocks, a recommended one warns; a field nobody sourced has no numbers and is not checked.",
+    "A copy row is one text field of one copy placement: (placement, field) is unique; a channels row's copy_placement names a placement that has copy rows in the same document (or, during the move, in the copy capability's own table). min_count is not above max_count and min_chars not above max_chars; a hard limit blocks, a recommended one warns; a field nobody sourced has no numbers and is not checked. refused_above, when given, is not below max_chars: a text the client wrote is blocked above it, and above max_chars only warned about.",
     "confidence is documented only for the platform's own page; a third-party number is vendor or working, never documented. Every row but unsourced names its source.",
     "A video row may hold min_s, max_s, warn_s (min_s not above warn_s not above max_s), audio_required and cover_max_kb; a picture row holds none of them.",
     "ai_label says what the platform or the market's law requires; a stricter rule of the client's is the role's brief, not this field.",
@@ -298,6 +298,11 @@
           "max_chars": {
             "type": "integer",
             "description": "The longest length of one text, counted by count_rule.",
+            "minimum": 0
+          },
+          "refused_above": {
+            "type": "integer",
+            "description": "The length above which the platform itself refuses the text, counted by count_rule, when max_chars is a tighter line of the role's own. A text the client wrote is held to this one. Absent: max_chars.",
             "minimum": 0
           },
           "limit_kind": {

@@ -1,0 +1,48 @@
+# selection.picks/1
+{
+  "producer": "product-selection",
+  "produced_at": "2026-12-08T09:00:00+08:00",
+  "platform": "shopee",
+  "country": "MY",
+  "shop_id": "1",
+  "picks": [
+    {
+      "pick_id": "R3-02",
+      "name": "示例阔腿裤",
+      "category": {
+        "id": "100017"
+      },
+      "positioning": {
+        "for_whom": "通勤的人",
+        "solves": "坐久了不皱"
+      },
+      "references": [
+        {
+          "platform": "shopee",
+          "item_id": "2000000001",
+          "url": "https://example.com/product/1/2000000001"
+        }
+      ],
+      "keywords": [
+        "wide leg pants"
+      ],
+      "supply": {
+        "kind": "offer",
+        "url": "https://example.com/offer/900001.html",
+        "unit_price": {
+          "amount": 21.5,
+          "currency": "CNY"
+        },
+        "quoted": false,
+        "moq": 20
+      },
+      "price": {
+        "amount": 42.0,
+        "currency": "MYR"
+      },
+      "gaps": [
+        "尺码表"
+      ]
+    }
+  ]
+}

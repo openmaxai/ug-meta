@@ -1,17 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "The review records one abstract score from 0 to 100. Measured advertising results belong in ads.results/2.",
+  "$comment": "Retired after protocol v0.9.34 at ug/base/protocol@b3559c3c371764b66a35460d800f7383a424a7a7 (issue #327). The role's weekly review judges recipes; no score is written (issue #301). The schema and example remain as a record. The review records one abstract score from 0 to 100. Measured advertising results belong in ads.results/2.",
   "$id": "creative.score-1.schema.json",
   "title": "creative.score/1",
   "description": "One score from 0 to 100 for a delivered creative, from whoever judged its effect.",
   "x-contract": "creative.score/1",
   "x-label": "创意打分",
-  "x-status": "draft",
+  "x-status": "retired",
   "x-format": "json",
   "x-personal-data": "none",
-  "x-producer": [
-    "measurement:planned"
-  ],
+  "x-producer": [],
   "x-consumers": [],
   "x-rules": [
     "A creative is named by the id its shelf.delivery/1 gave it.",
@@ -21,7 +19,7 @@
     "`mature` false says the numbers are still too small: a reader does not rank by the score. The thresholds are measurement's params (default, which a role may override), written in `thresholds`; a reader does not re-judge maturity.",
     "measurement computes the score for every ad channel from the role's ads.results/2; an ad role writes no score itself.",
     "`scorer` is a role or tool word, never a person's name.",
-    "The win or lose verdict meta writes in creative.learnings/1 decides budget; this 0 to 100 score only ranks recipes. Neither replaces or overrides the other."
+    "This 0 to 100 score only ranks recipes. The role's own verdict on ad results decides budget."
   ],
   "type": "object",
   "required": [

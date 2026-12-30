@@ -34,7 +34,7 @@
 
 `x-producer` / `x-consumers` 写新架构的短名（`packs.yaml` 里 `packs` 下的键）。不带后缀 = 这个包接手的旧仓前身包今天在 main 上的代码读写它（迁过来时带上）；
 `:planned` = 今天任何代码都没有。旧仓的 video-creatives 一分为二（D3）：**接单、读投放结果定下一批**是岗位 `video-creative`
-（收 `ads.demand/1`、`ads.results/2`、`creative.learnings/1`，`remake.brief/1` 计划中），**渲染、配方、拆片、素材和交出成品**（`ads.creatives/1`、`shelf.delivery/1`）是能力 `video`；
+（收 `ads.demand/1`、`ads.results/2`、`creative.brief/1`，`remake.brief/1` 计划中），**渲染、配方、拆片、素材和交出成品**（`ads.creatives/1`、`shelf.delivery/1`）是能力 `video`；
 image-creatives 同样一分为二：岗位 `image-creative`（收前三份），能力 `image`。人点「交片」是岗位决定什么时候交，交出方仍是能力（12.1）。v0.4.0 的岗位 `creative` 在 v0.5.0 改名 `video-creative`，不留别名。能力 `copy` 在 v0.5.4 改名 `adcopy`（仓库本来就是 `ug/capabilities/adcopy`），不留别名；它的三份合约跟着改名 `adcopy.request/1`、`adcopy.proposals/1`、`adcopy.review/1`，字段不变，过渡期读者也认旧名（见各自 `x-rules`）。
 lifecycle 并入 measurement；video-recipes 并入 video；image-recipes 并入 image；social-library、search-intel 并入 ad-library。
 
@@ -42,12 +42,11 @@ schema 的 `$comment` 写现行规则和兼容说明。用 `x-evidence` 定位�
 
 **`shared` 是能力（v0.5.5）。** `shared` 交产物；
 接客户、选市场、分预算、定自动化级别归渠道岗位。目前由 meta 承担。计划中的 shared 读方登记为 `shared:planned`。
-选市场归渠道岗位，按协议 12.1 (c)，`markets/1` 的交出方登记为 `meta:planned`。未有现役交出方或收入方的合约保留 `draft` 和 `x-evidence`。
-`markets.map/1` 是 meta（和计划中的 shopify）交给 `shared:planned`，照旧 `draft`。
+选市场归渠道岗位（协议 12.1 (c)），客户做哪些市场写在 `client.facts/1`。未有现役交出方或收入方的合约保留 `draft` 和 `x-evidence`。
 
 ## 不在这里的
 
 - 岗位 ↔ 岗位的合约（`ads.ops/1`、`inquiries/1` 等）：
-  第 3.5 节不分岗位还是能力，两个包读写就进来；其余在协议仓库议题里排。旧仓 meta-ads ↔ ads-hub 的 6 个已在这里，v0.5.5 起是岗位 ↔ 能力，见上一段。
+  第 3.5 节不分岗位还是能力，两个包读写就进来；其余在协议仓库议题里排。旧仓 meta-ads ↔ ads-hub 的 6 个只剩 `console.page/1` 还留着，其余 5 个已退役（#327）。
 - 只有一个包写、也只有它读的内部文件格式（如 meta 内部的 `structure.verdict/1`、`smartly.op/1`，seo 内部的 `relevant.market/1`，video 内部约 50 种 `vrec.*`）：
   v0.5.0 起放本包的 `schemas/<名>-<版本>.schema.json`，不放 `contracts/`（协议 12.1，P12 查）；本包的 `contracts/` 只放收/交用、今天只有本包代码的合约（12.3）。

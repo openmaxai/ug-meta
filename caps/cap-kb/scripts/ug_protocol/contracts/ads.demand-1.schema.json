@@ -10,7 +10,7 @@
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
-    "amazon:planned",
+    "amazon-execute:planned",
     "google:planned",
     "meta:planned",
     "metaleads:planned",

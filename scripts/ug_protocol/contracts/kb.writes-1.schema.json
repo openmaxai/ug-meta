@@ -11,11 +11,12 @@
   "x-personal-data": "none",
   "x-producer": [
     "adcopy:planned",
-    "image-creative:planned",
+    "image-creative",
     "meta:planned",
     "metaleads:planned",
+    "product-selection",
     "seo",
-    "video-creative"
+    "video-creative:planned"
   ],
   "x-consumers": [
     "kb"

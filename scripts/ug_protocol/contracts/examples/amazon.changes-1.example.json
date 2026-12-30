@@ -1,6 +1,6 @@
 # amazon.changes/1
 {
-  "producer": "amazon",
+  "producer": "amazon-execute",
   "produced_at": "2026-12-03T03:00:00Z",
   "plan_id": "words-2026-12-03",
   "target": "amazon_ads",

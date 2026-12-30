@@ -15,7 +15,7 @@
   "x-consumers": [
     "meta:planned",
     "seo",
-    "video-creative"
+    "video-creative:planned"
   ],
   "x-rules": [
     "One document is about one root and holds only what changed since the one before it, never the state of the folder. A reader reads every document of the root it has not read yet, in the order of `seq` (1, 2, 3, … per root), and never only the newest.",

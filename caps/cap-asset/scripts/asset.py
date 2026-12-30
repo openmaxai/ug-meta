@@ -33,11 +33,12 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from assetlib import batch, channels, coverage, doctor, files, folder, inputs, ledger, originals, shelf, shop, store  # noqa: E402
+from assetlib import batch, channels, coverage, doctor, files, folder, ideas, inputs, ledger, originals, shelf, shop, store  # noqa: E402
 from assetlib.core import PACK, Refusal, params  # noqa: E402
 
 EXPORTS = {batch.CONTRACT: lambda a: batch.export(params(a.params), a.out),
            coverage.CONTRACT: lambda a: coverage.export(a.reader or "seo", a.campaign, params(a.params), a.out),
+           ideas.CONTRACT: lambda a: ideas.export(a.out),
            inputs.CONTRACT: lambda a: inputs.export(params(a.params), a.out),
            originals.CONTRACT: lambda a: originals.export(params(a.params), a.out)}
 IMPORTS = {channels.CONTRACT: lambda a: channels.import_channels(a.file),
@@ -62,9 +63,10 @@ def pull_shelf(a) -> dict:
     fetched, warnings = batch.pull_shelf(directory)
     out = {"source": a.source, "fetched": fetched}
     written, refused = [], []
+    warnings += ideas.keep(directory)
     if wanted and not fetched:
         warnings.append({"code": "shelf_empty", "params": {"dir": directory}})
-        wanted = []
+        wanted = [c for c in wanted if c == ideas.CONTRACT]          # an empty shelf has ideas too: pages, none, or those taken away
     defaults = argparse.Namespace(params=None, out=None, reader=None, campaign=None)
     for cid in wanted:
         try:

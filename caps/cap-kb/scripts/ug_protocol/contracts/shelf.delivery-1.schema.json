@@ -17,7 +17,7 @@
     "video-creative"
   ],
   "x-consumers": [
-    "amazon:planned",
+    "amazon-execute:planned",
     "asset",
     "creative-strategist",
     "google:planned",

@@ -3,7 +3,7 @@
   "install_name": "cap-asset",
   "short": "asset",
   "kind": "capability",
-  "version": "0.5.8",
+  "version": "0.6.0",
   "engine": "0.10.0",
   "card": {
     "needs": [
@@ -29,7 +29,7 @@
     {"name": "import", "means": "收一份合约文件，核对后记下", "writes": false,
      "contracts": ["ads.demand/1", "channels/1", "handoff.needs/1", "offering/1"]},
     {"name": "export", "means": "交出一份合约文件到交换目录（或 --out）", "writes": false,
-     "contracts": ["handoff.batch/1", "handoff.coverage/1", "handoff.inputs/1", "handoff.originals/1"]},
+     "contracts": ["handoff.batch/1", "handoff.coverage/1", "handoff.ideas/1", "handoff.inputs/1", "handoff.originals/1"]},
     {"name": "show", "means": "看每个文件认成了什么、缺什么、该问客户什么", "writes": false},
     {"name": "record", "means": "记下看到的和人确认的话", "writes": false},
     {"name": "doctor", "means": "自检", "writes": false}
@@ -43,9 +43,9 @@
   ],
   "tasks": [
     {"name": "shelf-hourly", "cron": "20 * * * *",
-     "run": ["pull", "shelf", "--export", "handoff.batch/1", "--export", "handoff.originals/1", "--json"],
+     "run": ["pull", "shelf", "--export", "handoff.batch/1", "--export", "handoff.originals/1", "--export", "handoff.ideas/1", "--json"],
      "requires": ["ASSET_SHELF_DIR"], "notify": ["operator"], "miss_threshold": 1800, "expect_within": 7200, "timeout_minutes": 15,
-     "data": {"produces": ["handoff.batch/1", "handoff.originals/1"]}}
+     "data": {"produces": ["handoff.batch/1", "handoff.originals/1", "handoff.ideas/1"]}}
   ],
   "migrations": {
     "database": {"file": "asset.sqlite3", "migrate": ["db", "migrate", "--json"]}

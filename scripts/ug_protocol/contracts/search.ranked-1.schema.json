@@ -10,7 +10,8 @@
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
-    "competitor-research"
+    "competitor-research",
+    "search-market:planned"
   ],
   "x-consumers": [
     "competitive-analyst:planned",

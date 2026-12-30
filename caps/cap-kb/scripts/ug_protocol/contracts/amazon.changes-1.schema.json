@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in v0.8.26, with amazon.ads/1: the plan of `apply amazon_ads` (protocol 12.9), the same shape as site.changes/1. The kinds are the ones the amazon role may write (ug/roles/paid-media/amazon scripts/flow_2/card.py WRITABLE) and the old pack's own allow list took (amazon-ppc-skill-pack@3ff5131a amazon_apis/ads_write.py ALLOWED). Creating campaigns, deleting, archiving and raising placement bids are not in it.",
+  "$comment": "New in v0.8.26, with amazon.ads/1: the plan of `apply amazon_ads` (protocol 12.9), the same shape as site.changes/1. The kinds are the ones the role amazon-execute (named amazon until 2026-12-24) may write (ug/roles/paid-media/amazon scripts/flow_2/card.py WRITABLE) and the old pack's own allow list took (amazon-ppc-skill-pack@3ff5131a amazon_apis/ads_write.py ALLOWED). enable_campaign came with the split of the amazon role (R41): what was paused because nobody could buy it is switched on again. Creating campaigns, deleting, archiving and raising placement bids are not in it.",
   "$id": "amazon.changes-1.schema.json",
   "title": "amazon.changes/1",
   "description": "A change plan for one advertising profile on Amazon: bids, budgets, pauses, negatives and new targets a role decided on, each from what it is now to what it shall be.",
@@ -10,11 +10,10 @@
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
-    "amazon"
+    "amazon-execute"
   ],
   "x-consumers": [
-    "amazon-ads-write:planned",
-    "amazon-api"
+    "amazon-ads-write"
   ],
   "x-rules": [
     "The role decides and checks its limits before it writes the plan; the capability keeps no limit of its own and refuses what the plan or the account does not allow (12.9).",
@@ -23,7 +22,9 @@
     "Changes are written one by one in their order and read back; the first one not written ends the run and the rest are `skipped`.",
     "Every `id` is once in the plan, and an object (one campaign's budget, one target's bid, one word of an ad group) is changed once.",
     "The first line of the file is `# amazon.changes/1`; the sha256 an approval names is that of the whole file, this line included.",
-    "A change to a whole campaign (set_budget, pause_campaign) names no ad_group_id and no target_id; pausing one target is pause_target, which must name it, so a target left out never pauses the campaign."
+    "A change to a whole campaign (set_budget, pause_campaign, enable_campaign) names no ad_group_id and no target_id; pausing one target is pause_target, which must name it, so a target left out never pauses the campaign.",
+    "enable_campaign is only for a campaign the role itself paused through this contract and nobody has switched since: the role looks it up in its own record of what was written, never in the advice alone.",
+    "`basis` says what the role approved the plan by itself on (12.9, R41); a plan a person approved on a card of its own has none. `kind` `rules`: the client agreed to a rules file on a card, and every change names its `rule`; `kind` `picked`: the client answered the day's list with numbers. In both every change names its `line` in that list, and the two kinds are never in one plan."
   ],
   "type": "object",
   "required": [
@@ -68,6 +69,79 @@
       "type": "string",
       "pattern": "^[A-Z]{3}$"
     },
+    "basis": {
+      "description": "What the role approved this plan by itself on; absent when a person approved the plan on a card.",
+      "type": "object",
+      "required": [
+        "kind",
+        "list_sha256"
+      ],
+      "properties": {
+        "kind": {
+          "description": "rules: by the rules the client agreed to beforehand; picked: the client named the lines of the list.",
+          "type": "string",
+          "enum": [
+            "rules",
+            "picked"
+          ]
+        },
+        "list_sha256": {
+          "description": "The sha256 of the amazon.advice/1 file the changes come from.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "card": {
+          "description": "The card the client agreed to the rules on, as the engine names it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "rules_sha256": {
+          "description": "The sha256 of the rules file, the same as on that card.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "heard_at": {
+          "description": "When the client named the lines (RFC 3339).",
+          "type": "string",
+          "minLength": 1,
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "rules",
+                "description": "By the rules."
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "card",
+              "rules_sha256"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "picked",
+                "description": "By the client's numbers."
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "heard_at"
+            ]
+          }
+        }
+      ]
+    },
     "changes": {
       "description": "The changes, in the order they are written.",
       "type": "array",
@@ -89,12 +163,13 @@
             "minLength": 1
           },
           "kind": {
-            "description": "set_bid: a target's bid; set_budget: a campaign's daily budget; pause_campaign: a whole campaign; pause_target: one target of an ad group; add_negative: shut a word out of an ad group; add_keyword: bid on a word, exact; add_target: bid on one product.",
+            "description": "set_bid: a target's bid; set_budget: a campaign's daily budget; pause_campaign: a whole campaign; enable_campaign: switch a paused campaign on again; pause_target: one target of an ad group; add_negative: shut a word out of an ad group; add_keyword: bid on a word, exact; add_target: bid on one product.",
             "type": "string",
             "enum": [
               "set_bid",
               "set_budget",
               "pause_campaign",
+              "enable_campaign",
               "pause_target",
               "add_negative",
               "add_keyword",
@@ -143,7 +218,7 @@
             "pattern": "^[A-Z0-9]{10}$"
           },
           "before": {
-            "description": "What it is now: the amount for set_bid and set_budget, `enabled` for pause_campaign and pause_target, null for what is added.",
+            "description": "What it is now: the amount for set_bid and set_budget, `enabled` for pause_campaign and pause_target, `paused` for enable_campaign, null for what is added.",
             "type": [
               "number",
               "string",
@@ -151,11 +226,21 @@
             ]
           },
           "after": {
-            "description": "What it shall be: the amount for set_bid and set_budget, the bid for add_keyword and add_target, `paused` for pause_campaign and pause_target, `enabled` for add_negative.",
+            "description": "What it shall be: the amount for set_bid and set_budget, the bid for add_keyword and add_target, `paused` for pause_campaign and pause_target, `enabled` for enable_campaign and add_negative.",
             "type": [
               "number",
               "string"
             ]
+          },
+          "line": {
+            "description": "The change's number in the day's list `basis` names.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "rule": {
+            "description": "The rule of the rules file that lets it be made without asking.",
+            "type": "string",
+            "minLength": 1
           }
         },
         "allOf": [
@@ -238,6 +323,31 @@
                 "after": {
                   "const": "paused",
                   "description": "Paused."
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "enable_campaign"
+                  ],
+                  "description": "These kinds."
+                }
+              }
+            },
+            "then": {
+              "required": [],
+              "properties": {
+                "before": {
+                  "const": "paused",
+                  "description": "Paused now."
+                },
+                "after": {
+                  "const": "enabled",
+                  "description": "Running again."
                 }
               }
             }

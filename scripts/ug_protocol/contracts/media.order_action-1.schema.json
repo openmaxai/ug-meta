@@ -13,7 +13,7 @@
     "geo:planned"
   ],
   "x-consumers": [
-    "meijiehezi:planned"
+    "media-placement:planned"
   ],
   "x-rules": [
     "`apply` rules of protocol 12.9 hold, with one exception: the orders do not depend on each other, so one that is not written does not stop the next ones.",
@@ -23,6 +23,7 @@
     "`fee_max` is the most the client agreed to pay for a `correct` or `remove`, 0 when absent. It is what is offered to the medium; the site takes it from the balance, so the balance must cover it.",
     "`applied` means the site took the request, not that the medium did it. A withdrawal has succeeded only when media.orders/1 says `refunded`, `refused` or `deleted`; a correction or removal only when the page itself shows it.",
     "`note` is what the medium reads: required for `correct` and `remove`. It never names the client beyond what the article says.",
+    "`target` is the `site` of the media.orders/1 the plan was made from.",
     "Each order is in a plan once, and each action of a `plan_id` is sent once.",
     "The first line of the file is `# media.order_action/1`."
   ],
@@ -55,9 +56,11 @@
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"
     },
     "target": {
-      "description": "Where `apply` writes.",
-      "type": "string",
-      "const": "meijiehezi"
+      "description": "The placement site `apply` writes to: `meijiehezi` is 媒介盒子, `meijiehangye` is 媒介行业.",
+      "enum": [
+        "meijiehangye",
+        "meijiehezi"
+      ]
     },
     "currency": {
       "description": "The currency of every price, ISO 4217.",

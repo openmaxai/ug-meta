@@ -3,6 +3,25 @@
   "contract": "handoff.originals/1",
   "items": [
     {
+      "audio": [
+        {
+          "bytes": 412000,
+          "duration_s": 4.2,
+          "id": "kb:node-demo-0301",
+          "line": "demo line spoken by the client's own voice",
+          "line_language": "en",
+          "locator": {
+            "kind": "kb_node",
+            "value": "node-demo-0301"
+          },
+          "obtained": "client_supplied",
+          "origin": "kb",
+          "origin_ref": "node-demo-0301",
+          "position": 1,
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+          "voice": "brand"
+        }
+      ],
       "clips": [
         {
           "class": "koc",

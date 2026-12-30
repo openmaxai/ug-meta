@@ -24,6 +24,7 @@ Protocol verbs (12.9):
 For the agent (not a protocol interface):
     kb record line ID JSON --source WHERE              what you read about one product line
     kb record exclusion ID JSON --source WHERE         what you read the client does not sell
+    kb record brand company JSON --source WHERE        what the brand stands for, in the client's words
     kb record reads REQUEST-ID FILE.json               what you read in the files about a product: a JSON array of
                                                        {item, field, value, unit?, file, page, lang, doc_kind}; replaces the
                                                        request's earlier record whole
@@ -165,9 +166,9 @@ def parser() -> argparse.ArgumentParser:
     d.add_argument("action", choices=("migrate",))
     r = sub.add_parser("record", parents=[common])
     r.add_argument("kind", choices=(*offering.KINDS, reads.KIND))
-    r.add_argument("entity", help="the line's or exclusion's id; for reads, the request id")
+    r.add_argument("entity", help="the line's or exclusion's id; for brand, company; for reads, the request id")
     r.add_argument("value", help="a JSON object, or null to take a draft back; for reads, the path of the JSON array file")
-    r.add_argument("--source", help="where it was read (needed for line and exclusion; each read names its own file)")
+    r.add_argument("--source", help="where it was read (needed for line, exclusion and brand; each read names its own file)")
     return p
 
 

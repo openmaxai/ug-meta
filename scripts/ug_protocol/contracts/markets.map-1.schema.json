@@ -1,21 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "The mapping of the client’s markets to a pack’s local keys. Mapping is distinct from selecting those markets.",
+  "$comment": "Retired after protocol v0.9.34 at ug/base/protocol@b3559c3c371764b66a35460d800f7383a424a7a7 (issue #327). It followed markets/1, retired with it. The schema and example remain as a record. The mapping of the client’s markets to a pack’s local keys. Mapping is distinct from selecting those markets.",
   "$id": "markets.map-1.schema.json",
   "title": "markets.map/1",
   "description": "How one pack reads the client's markets (markets/1) and the key it uses for each: a platform's geo key, or the shop locations that serve it. The shared capability reads every pack's newest one to tell which pack does not read the current markets, keeps its own list of countries, or cannot map a market.",
   "x-contract": "markets.map/1",
   "x-label": "各包对市场的键",
-  "x-status": "draft",
+  "x-status": "retired",
   "x-format": "json",
   "x-personal-data": "none",
-  "x-producer": [
-    "meta:planned",
-    "shopify:planned"
-  ],
-  "x-consumers": [
-    "shared:planned"
-  ],
+  "x-producer": [],
+  "x-consumers": [],
   "x-vocabulary": {
     "why": [
       "unshippable",

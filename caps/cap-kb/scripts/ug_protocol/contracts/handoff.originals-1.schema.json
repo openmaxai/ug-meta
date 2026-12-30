@@ -17,7 +17,7 @@
     "asset"
   ],
   "x-consumers": [
-    "amazon:planned",
+    "amazon-execute:planned",
     "catalog",
     "google:planned",
     "image-creative:planned",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in v0.8.26, with amazon.ads/1: the plan of `apply amazon_ads` (protocol 12.9), the same shape as site.changes/1. The kinds are the ones the amazon role may write (ug/roles/paid-media/amazon scripts/flow_2/card.py WRITABLE) and the old pack's own allow list took (amazon-ppc-skill-pack@3ff5131a amazon_apis/ads_write.py ALLOWED). enable_campaign came with the split of the amazon role (R41): what was paused because nobody could buy it is switched on again. Creating campaigns, deleting, archiving and raising placement bids are not in it.",
+  "$comment": "New in v0.8.26, with amazon.ads/1: the plan of `apply amazon_ads` (protocol 12.9), the same shape as site.changes/1. The kinds are the ones the role amazon-execute (named amazon until 2026-12-24) may write (ug/roles/paid-media/amazon scripts/flow_2/card.py WRITABLE) and the old pack's own allow list took (amazon-ppc-skill-pack@3ff5131a amazon_apis/ads_write.py ALLOWED). enable_campaign came with the split of the amazon role (R41): what was paused because nobody could buy it is switched on again. Creating campaigns, deleting, archiving and raising placement bids are not in it.",
   "$id": "amazon.changes-1.schema.json",
   "title": "amazon.changes/1",
   "description": "A change plan for one advertising profile on Amazon: bids, budgets, pauses, negatives and new targets a role decided on, each from what it is now to what it shall be.",
@@ -10,11 +10,10 @@
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
-    "amazon"
+    "amazon-execute"
   ],
   "x-consumers": [
-    "amazon-ads-write:planned",
-    "amazon-api"
+    "amazon-ads-write"
   ],
   "x-rules": [
     "The role decides and checks its limits before it writes the plan; the capability keeps no limit of its own and refuses what the plan or the account does not allow (12.9).",

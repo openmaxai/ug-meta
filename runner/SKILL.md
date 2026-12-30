@@ -1,6 +1,6 @@
 ---
 name: agent-flow
-version: 0.13.0
+version: 0.14.0
 description: >-
   The agent-flow runner: one service per host that runs every installed agent-flow pack's schedule on time (host.json
   triggers and tasks, wake included), each through the pack's own command, with no agent turn in between. Use when

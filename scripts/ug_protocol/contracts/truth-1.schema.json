@@ -1,24 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Base version from skill-pack-playbook@a7e14606:contracts/truth-1.schema.json, identical to kit/contracts.d/ there and to the vendored kit copies, except the older copies in sdr-skill-pack and social-library-skill-pack scripts/kit/contracts.d/, which differ only in writing x-producer (`measurement`) and x-consumers (`operators`) as sentences; the merge takes the list form. No system-1 code writes or reads truth/1 (measurement-skill-pack@8a69fb09 names it only in docs/history and docs/prior-art; its SKILL.md lists trust per campaign type and the coefficient as 'later'), so every side is planned and the status stays draft. Fields unchanged. D4 reading: `coefficient` and `break_even_roas` are computations and `trust` is measurement's grade of the evidence; what a role does with a low trust (hold, discount the platform's number) is the role's decision and is not in the document.",
+  "$comment": "Retired after protocol v0.9.34 at ug/base/protocol@b3559c3c371764b66a35460d800f7383a424a7a7 (issue #327). The break-even line stands in customer.value/1; no process uses the coefficient. The schema and example remain as a record. Base version from skill-pack-playbook@a7e14606:contracts/truth-1.schema.json, identical to kit/contracts.d/ there and to the vendored kit copies, except the older copies in sdr-skill-pack and social-library-skill-pack scripts/kit/contracts.d/, which differ only in writing x-producer (`measurement`) and x-consumers (`operators`) as sentences; the merge takes the list form. No system-1 code writes or reads truth/1 (measurement-skill-pack@8a69fb09 names it only in docs/history and docs/prior-art; its SKILL.md lists trust per campaign type and the coefficient as 'later'), so every side was planned. Fields unchanged. D4 reading: `coefficient` and `break_even_roas` are computations and `trust` is measurement's grade of the evidence; what a role does with a low trust (hold, discount the platform's number) is the role's decision and is not in the document.",
   "$id": "truth-1.schema.json",
   "title": "truth/1",
   "description": "What the company's own numbers say about an ad platform's: per campaign type, the coefficient between the platform's results and the internal ones, the break-even ROAS and how far the platform's numbers can be trusted. measurement writes it; operators read it before they act on a platform's numbers.",
   "x-contract": "truth/1",
   "x-label": "平台数字与公司实际的校正系数",
-  "x-status": "draft",
+  "x-status": "retired",
   "x-format": "json",
   "x-personal-data": "none",
-  "x-producer": [
-    "measurement:planned"
-  ],
-  "x-consumers": [
-    "amazon:planned",
-    "google:planned",
-    "meta:planned",
-    "qianchuan:planned",
-    "tencent:planned"
-  ],
+  "x-producer": [],
+  "x-consumers": [],
   "x-rules": [
     "A platform and campaign_type pair appears once.",
     "A value with confirmed false is a finding, not a fact: an operator may show it and must not act on it as if a person had confirmed it.",

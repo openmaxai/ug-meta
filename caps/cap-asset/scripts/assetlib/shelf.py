@@ -17,6 +17,7 @@ the client's knowledge base as kb files it (meta R459):
                                             sizes is unclear. A creative of 9:16 files alone joins the one whose name differs only by
                                             feed / story / reels or pixels (a_feed_4x5 and a_story_9x16 are `a_feed`)
     products/_shared/..., inbox/...         the product is not told yet
+    点子/ ideas/                                      the client's own ideas: read by assetlib/ideas.py, no product and no creative
     archive/ brand/ campaigns/ competitors/ data/    never read
 
 and utm.json (the client's own table of URL tags) and items.json at the root.
@@ -41,7 +42,8 @@ from pathlib import PurePosixPath
 from assetlib.media import VIDEO_EXTENSIONS
 
 SOURCE = "shelf"
-ASIDE = ("archive", "brand", "campaigns", "competitors", "data")
+IDEAS = ("点子", "ideas")
+ASIDE = ("archive", "brand", "campaigns", "competitors", "data", *IDEAS)
 SHARED = "_shared"
 CREATORS = "creators"
 # Pictures and videos in a form this pack cannot measure: said, never dropped in silence.
@@ -52,6 +54,7 @@ IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png")
 SHA = re.compile(r"[0-9a-f]{64}")
 POINT = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")
 LANGUAGE = re.compile(r"[a-z]{2,3}(-[A-Za-z0-9]+)*")
+PRODUCT = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")          # a product folder's name as makers take it
 CLEAN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,59}")
 CLAIM_KINDS = ("promotion", "date", "price")
 DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -125,7 +128,7 @@ def public_path(path: str, sha256: str) -> str:
 
 def place(path: str) -> dict | None:
     """What a file is by where it stands: {what: original | creative | unclear, ...}, or None for a file that is not read
-    (a note, the archive, a document). An original has `product` and `creator` (None: the client's own); a creative has `layer`,
+    (a note, the archive, an idea, a document). An original has `product` and `creator` (None: the client's own); a creative has `layer`,
     `product` and `creative` (and a `group` when one layer holds two media, so two names never meet); unclear has `why` (product_unclear | kind_unclear | format_unknown) and the `product` if told."""
     parts = path.split("/")
     top, n, kind = parts[0], len(parts), kind_of(path)

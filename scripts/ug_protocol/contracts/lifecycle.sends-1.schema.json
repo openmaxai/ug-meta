@@ -13,7 +13,7 @@
     "measurement:planned"
   ],
   "x-consumers": [
-    "meta:planned"
+    "retention:planned"
   ],
   "x-file": "window",
   "x-row-key": [

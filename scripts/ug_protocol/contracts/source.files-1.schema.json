@@ -1,21 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "A role hands files to the capabilities that keep them, with the relative names needed to find each file.",
+  "$comment": "Retired after protocol v0.9.34 at ug/base/protocol@b3559c3c371764b66a35460d800f7383a424a7a7 (issue #327). kb.writes/1 and source.reads/1 do this (issue #296). The schema and example remain as a record. A role hands files to the capabilities that keep them, with the relative names needed to find each file.",
   "$id": "source.files-1.schema.json",
   "title": "source.files/1",
   "description": "The files a role hands to a capability to keep: what the client sent (data sheets, certificates, test reports, old catalogs, photos), the role's record of confirmed product facts, and the finished files the client signed off. kb keeps them and reads the ones asked; asset puts the pictures and videos on its shelf.",
   "x-contract": "source.files/1",
   "x-label": "交来保存的资料文件",
-  "x-status": "draft",
+  "x-status": "retired",
   "x-format": "json",
   "x-personal-data": "none",
-  "x-producer": [
-    "catalog:planned"
-  ],
-  "x-consumers": [
-    "asset:planned",
-    "kb:planned"
-  ],
+  "x-producer": [],
+  "x-consumers": [],
   "x-rules": [
     "One document is one hand-over, partitioned by its request (protocol 3.5): exchange/source.files/1/<producer>.<key>/<day>.json, the key being the request when it is lower-case letters, digits and underscores only, else the first 12 hex digits of the request's sha256.",
     "The files lie beside the document, each named by its sha256 and its extension (`<sha256>.pdf`), so no name carries what the client called it; the writer puts them there before the document, once.",

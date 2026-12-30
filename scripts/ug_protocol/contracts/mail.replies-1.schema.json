@@ -16,7 +16,7 @@
     "mail:planned"
   ],
   "x-consumers": [
-    "inbound:planned",
+    "inbound",
     "outbound:planned"
   ],
   "x-rules": [

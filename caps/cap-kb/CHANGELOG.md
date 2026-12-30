@@ -2,6 +2,19 @@
 
 能力包 kb 的版本记录。版本号在 `VERSION`；每一版写一节，新的在上，带一行 `Host action:`（升级时主机要做什么）。
 
+## [0.7.0] - 2026-12-25
+
+Host action: 照常升级，不用改配置，库版本不变。
+
+### Added
+
+- `offering/1` 写出品牌主张 `brand` 和每条产品线的设计理由 `design_reasons`（#36）。`record brand company` 记品牌主张，设计理由写在 `record line` 里；资料里没写的整项不出。
+- 产品线确认之后才读到的设计理由先不交出去，`gaps` 里报 `design_reasons_unconfirmed`，等客户下一次确认这条线。
+
+### Changed
+
+- 协议 v0.9.23 → **v0.9.29**。
+
 ## [0.6.1] - 2026-12-24
 
 Host action: 照常升级，不用改配置，库版本不变。

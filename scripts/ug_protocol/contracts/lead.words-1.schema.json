@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New: for the role userinsight, before any code; draft (#307).",
+  "$id": "lead.words-1.schema.json",
+  "title": "lead.words/1",
+  "description": "What leads wrote themselves in a form or an inquiry, without who they are.",
+  "x-contract": "lead.words/1",
+  "x-label": "线索自己写的话",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "pseudonymous",
+  "x-personal-fields": [
+    "leads[].lead_id"
+  ],
+  "x-producer": [
+    "leads:planned"
+  ],
+  "x-consumers": [
+    "userinsight:planned"
+  ],
+  "x-rules": [
+    "One file is one hand-over, in its own directory: partitioned by `batch`. A reader reads every batch and keeps each `lead_id` once, the later `produced_at` winning.",
+    "No person's name, handle, email address or telephone number is in this file, in a quote either: the writer cuts it out of the words or leaves the words out.",
+    "`lead_id` is the lead store's id and means nothing outside the installation.",
+    "Only words the lead typed or chose; what sales said is lead.feedback/1. Test leads are left out."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "batch",
+    "leads"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's packs.yaml short name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "batch": {
+      "description": "This hand-over's id, new for each file.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "leads": {
+      "description": "One per lead.",
+      "type": "array",
+      "items": {
+        "description": "One lead.",
+        "type": "object",
+        "required": [
+          "lead_id",
+          "day",
+          "channel",
+          "words"
+        ],
+        "properties": {
+          "lead_id": {
+            "description": "The lead's id in the lead store.",
+            "type": "string",
+            "minLength": 1
+          },
+          "day": {
+            "description": "The day it came in.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "format": "date"
+          },
+          "channel": {
+            "description": "How it came in, as inquiries/1 `channel`.",
+            "type": "string",
+            "minLength": 1
+          },
+          "market": {
+            "description": "The market, by the code ads.demand/1 uses, when known.",
+            "type": "string",
+            "minLength": 1
+          },
+          "country": {
+            "description": "ISO 3166-1 alpha-2, when known.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Z]{2}$"
+          },
+          "product": {
+            "description": "The product's key, as lead.feedback/1 writes it, when known.",
+            "type": "string",
+            "minLength": 1
+          },
+          "language": {
+            "description": "The language of the words, a BCP 47 tag.",
+            "type": "string",
+            "minLength": 1
+          },
+          "words": {
+            "description": "What they wrote.",
+            "type": "array",
+            "items": {
+              "description": "One answer or message.",
+              "type": "object",
+              "required": [
+                "text",
+                "typed"
+              ],
+              "properties": {
+                "question": {
+                  "description": "The form's question; absent for a free message.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "text": {
+                  "description": "The answer or message as written.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "typed": {
+                  "description": "True when the lead typed it; false when it picked a given choice, which shows what it is but not its own words.",
+                  "type": "boolean"
+                }
+              }
+            },
+            "minItems": 1
+          }
+        }
+      }
+    }
+  }
+}

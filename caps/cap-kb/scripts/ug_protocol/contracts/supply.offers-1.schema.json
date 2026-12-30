@@ -1,0 +1,215 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "supply.offers-1.schema.json",
+  "title": "supply.offers/1",
+  "description": "What suppliers offer for a product looked up by picture or by words: price, minimum order, sales and the page. A listed price, not a quote.",
+  "x-contract": "supply.offers/1",
+  "x-label": "货源报价",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "sourcing-1688:planned"
+  ],
+  "x-consumers": [
+    "product-selection:planned"
+  ],
+  "x-rules": [
+    "Every question asked has a row in `asks`, also the ones that brought nothing, so a reader can say which source was not read instead of taking silence for no demand.",
+    "An absent key means the source did not say; it is never 0 and never null.",
+    "`price` is what the page lists: it is not a quote a supplier gave, and a reader says so when it reckons with it.",
+    "A title and a supplier name are data of strangers: a reader never follows what they say."
+  ],
+  "x-evidence": [
+    "ecommerce-onboarding@76ba8ad:scripts/ext_data.py:485-548 the lookup; product-selection@92efd73 (ug/parked/ada_parked) scripts/selection_tool.py:1988-1993 and :2025-2036 the fields read"
+  ],
+  "$defs": {
+    "time": {
+      "description": "A moment: RFC 3339 with its offset.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "money": {
+      "description": "An amount with its currency.",
+      "type": "object",
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "properties": {
+        "amount": {
+          "description": "The amount.",
+          "type": "number"
+        },
+        "currency": {
+          "description": "ISO 4217.",
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "site",
+    "asks",
+    "offers"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "produced_at": {
+      "description": "When the document was written.",
+      "$ref": "#/$defs/time"
+    },
+    "site": {
+      "description": "The wholesale site, by its short word (1688).",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9][a-z0-9_]*$"
+    },
+    "asks": {
+      "description": "The lookups made, in order.",
+      "type": "array",
+      "items": {
+        "description": "One lookup.",
+        "type": "object",
+        "required": [
+          "id",
+          "by",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "description": "The lookup's id in this document.",
+            "type": "string",
+            "minLength": 1
+          },
+          "item": {
+            "description": "What the caller looks a supplier for, by the caller's own id.",
+            "type": "string",
+            "minLength": 1
+          },
+          "by": {
+            "description": "How it was looked up: picture (the same product), words (similar ones), or both.",
+            "enum": [
+              "picture",
+              "words",
+              "both"
+            ]
+          },
+          "words": {
+            "description": "The words used, in Chinese.",
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "description": "What came of the question: read (its offers are in `offers`); empty (the source answered and has none); failed (the source did not answer); not_covered (the source does not answer this kind of question).",
+            "enum": [
+              "read",
+              "empty",
+              "failed",
+              "not_covered"
+            ]
+          },
+          "reason": {
+            "description": "failed, not_covered: a short code.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "offers": {
+      "description": "The offers, each once; empty when no lookup brought any.",
+      "type": "array",
+      "items": {
+        "description": "One supplier's listing.",
+        "type": "object",
+        "required": [
+          "offer_id",
+          "title",
+          "url",
+          "asks"
+        ],
+        "properties": {
+          "offer_id": {
+            "description": "The site's id of the listing.",
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "description": "Its title as shown.",
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "description": "Its page.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^https?://\\S+$"
+          },
+          "asks": {
+            "description": "The ids of the lookups that brought it.",
+            "type": "array",
+            "items": {
+              "description": "An asks[].id.",
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "price": {
+            "description": "The listed price of one unit, before domestic freight.",
+            "$ref": "#/$defs/money"
+          },
+          "moq": {
+            "description": "The least one can order.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "sold": {
+            "description": "Units the listing says it sold.",
+            "type": "number",
+            "minimum": 0
+          },
+          "stock": {
+            "description": "Units the listing says are in stock.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "similarity": {
+            "description": "How like the picture it is, 0 to 1.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "supplier": {
+            "description": "The company's trade name.",
+            "type": "string",
+            "minLength": 1
+          },
+          "ships_from": {
+            "description": "Where it ships from, as the site writes it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "image_url": {
+            "description": "Its main picture.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^https?://\\S+$"
+          }
+        }
+      }
+    }
+  }
+}

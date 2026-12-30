@@ -1,20 +1,16 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$comment": "Garment windows of the client’s photo by digest, to guide image production.",
+ "$comment": "Retired after protocol v0.9.34 at ug/base/protocol@b3559c3c371764b66a35460d800f7383a424a7a7 (issue #327). No process step uses it (ug/capabilities/asset#4). The schema and example remain as a record. Garment windows of the client’s photo by digest, to guide image production.",
  "$id": "handoff.crops-1.schema.json",
  "title": "handoff.crops/1",
  "description": "For each creator photo of the shelf (named by its sha256), the windows of the garment the client's agent found on it: where the neckline, a patch of fabric and the hem are, as fractions of the photo. A maker cuts a close-up from a window, enlarged by no more than its limit, and never draws or generates one. asset-handoff writes it from what the agent recorded (`handoff import crops`) after checking the geometry against the originals; makers (image-creatives) read it.",
  "x-contract": "handoff.crops/1",
  "x-label": "达人照里的服装裁框",
- "x-status": "draft",
+ "x-status": "retired",
  "x-format": "json",
  "x-personal-data": "none",
- "x-producer": [
-    "asset:planned"
-  ],
- "x-consumers": [
-    "image:planned"
-  ],
+ "x-producer": [],
+ "x-consumers": [],
  "x-evidence": [
   "asset-skill-pack@3c0559c2:scripts/export_crops.py:6,66-70 `asset export crops` writes `# handoff.crops/1` then the document (crop_core)",
   "image-creatives-skill-pack@6a40c8b7:scripts/_lib/layout_reader.py:114-118 reads handoff.crops/1 into {sha256: {window: [x, y, w, h]}}, refuses a window that leaves the photo; scripts/_lib/layout_plan.py:30 --crops FILE"

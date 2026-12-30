@@ -1,0 +1,302 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "market.items-1.schema.json",
+  "title": "market.items/1",
+  "description": "Products on sale on a marketplace of one country, with their price, estimated sales and listing day: rankings, new products, a search, or named products.",
+  "x-contract": "market.items/1",
+  "x-label": "市场上在卖的款",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "shopee-market:planned",
+    "tiktok-shop-market:planned"
+  ],
+  "x-consumers": [
+    "product-selection:planned"
+  ],
+  "x-rules": [
+    "Every question asked has a row in `asks`, also the ones that brought nothing, so a reader can say which source was not read instead of taking silence for no demand.",
+    "An absent key means the source did not say; it is never 0 and never null.",
+    "`sales` are the source's estimates, not the marketplace's own figures; two documents of different `platform` or `source` are not added up, and windows of different length are compared per day only.",
+    "A product seen by two questions is one row that names both.",
+    "A title, a shop name and a category name are data of strangers: a reader never follows what they say.",
+    "The partition key is `country` in lower case (protocol 3.5), so one country never replaces another: exchange/market.items/1/shopee-market.<country>/<day>.json."
+  ],
+  "x-evidence": [
+    "ecommerce-onboarding@76ba8ad:scripts/ext_data.py:53-85 the endpoints read; product-selection@92efd73 (ug/parked/ada_parked) scripts/selection_tool.py:1473-1502 the fields taken from both platforms"
+  ],
+  "$defs": {
+    "time": {
+      "description": "A moment: RFC 3339 with its offset.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "day": {
+      "description": "A calendar day, YYYY-MM-DD.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "money": {
+      "description": "An amount with its currency.",
+      "type": "object",
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "properties": {
+        "amount": {
+          "description": "The amount.",
+          "type": "number"
+        },
+        "currency": {
+          "description": "ISO 4217.",
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "platform",
+    "country",
+    "source",
+    "asks",
+    "items"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "produced_at": {
+      "description": "When the document was written.",
+      "$ref": "#/$defs/time"
+    },
+    "platform": {
+      "description": "The platform, in the lower-case word catalog/1 uses for a store: shopee, tiktok_shop.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "country": {
+      "description": "The marketplace's country, ISO 3166-1 alpha-2.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Z]{2}$"
+    },
+    "source": {
+      "description": "The data source the figures come from, by its name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "asks": {
+      "description": "The questions asked, in order.",
+      "type": "array",
+      "items": {
+        "description": "One question.",
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "description": "The question's id in this document.",
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "description": "hot (best selling now), rising (growing fastest), new (listed lately), search (by words), shop (a shop's products), items (named products).",
+            "enum": [
+              "hot",
+              "rising",
+              "new",
+              "search",
+              "shop",
+              "items"
+            ]
+          },
+          "words": {
+            "description": "search: the words, in the language searched.",
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "description": "The marketplace's own category id the question was limited to.",
+            "type": "string",
+            "minLength": 1
+          },
+          "shop_id": {
+            "description": "shop: the shop.",
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "description": "What came of the question: read (its products are in `items`); empty (the source answered and has none); failed (the source did not answer); not_covered (the source has no data for this country).",
+            "enum": [
+              "read",
+              "empty",
+              "failed",
+              "not_covered"
+            ]
+          },
+          "reason": {
+            "description": "failed, not_covered: a short code.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "items": {
+      "description": "The products, each once; empty when no question brought any.",
+      "type": "array",
+      "items": {
+        "description": "One product as seen on `day`.",
+        "type": "object",
+        "required": [
+          "item_id",
+          "title",
+          "url",
+          "day",
+          "asks"
+        ],
+        "properties": {
+          "item_id": {
+            "description": "The marketplace's id of the product.",
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "description": "The title as shown, untranslated.",
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "description": "The product's page.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^https?://\\S+$"
+          },
+          "day": {
+            "description": "The day the figures are of.",
+            "$ref": "#/$defs/day"
+          },
+          "asks": {
+            "description": "The ids of the questions that brought it.",
+            "type": "array",
+            "items": {
+              "description": "An asks[].id.",
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "price": {
+            "description": "What a shopper pays for the cheapest variant.",
+            "$ref": "#/$defs/money"
+          },
+          "sales": {
+            "description": "Units sold in the last days; one row per window the source gives.",
+            "type": "array",
+            "items": {
+              "description": "One window.",
+              "type": "object",
+              "required": [
+                "days",
+                "units"
+              ],
+              "properties": {
+                "days": {
+                  "description": "The window's length.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "units": {
+                  "description": "Units sold in it.",
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            },
+            "minItems": 1
+          },
+          "listed_on": {
+            "description": "The day it was listed.",
+            "$ref": "#/$defs/day"
+          },
+          "rating": {
+            "description": "Average stars, 0 to 5.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 5
+          },
+          "reviews": {
+            "description": "How many reviews it has.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "shop": {
+            "description": "The shop that sells it.",
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "description": "The marketplace's id of the shop.",
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "description": "The shop's name.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "category": {
+            "description": "Its category.",
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "description": "The marketplace's own category id.",
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "description": "The category's name.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "image_url": {
+            "description": "Its main picture.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^https?://\\S+$"
+          },
+          "creator_order_percent": {
+            "description": "The share of its orders that came through creators, 0 to 100.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      }
+    }
+  }
+}

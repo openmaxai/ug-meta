@@ -1,0 +1,29 @@
+# market.words/1
+{
+  "producer": "shopee-market",
+  "produced_at": "2026-12-08T09:00:00+08:00",
+  "platform": "shopee",
+  "country": "MY",
+  "source": "example-data",
+  "asks": [
+    {
+      "id": "w1",
+      "category": "100017",
+      "status": "read"
+    }
+  ],
+  "words": [
+    {
+      "word": "wide leg pants",
+      "word_id": "77",
+      "day": "2026-12-07",
+      "asks": [
+        "w1"
+      ],
+      "search_index": 5200,
+      "items": 830,
+      "units_30d": 9100,
+      "growth_30d_percent": 12.5
+    }
+  ]
+}

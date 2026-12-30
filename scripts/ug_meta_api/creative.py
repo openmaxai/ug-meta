@@ -104,6 +104,20 @@ def words(creative):
     return {k: [x["text"] for x in feed.get(k) or () if x.get("text")] or [v] * bool(v) for k, v in alone.items()}
 
 
+def links(creative):
+    """The addresses a creative sends its viewer to, as Meta gives it back, whoever made it; each once, in the order found. An ad built on a
+    post, a catalog ad (its address is each product's) and one that opens a lead form send to none of their own."""
+    if form_of(creative):                       # by the form it opens, not by the placeholder address: Meta may give back a real one with it
+        return []
+    story, feed = creative.get("object_story_spec") or {}, creative.get("asset_feed_spec") or {}
+    link, film = story.get("link_data") or {}, story.get("video_data") or {}
+    # The picture and the button may go to two pages: both are told.
+    button = lambda x: ((x.get("call_to_action") or {}).get("value") or {}).get("link")  # noqa: E731
+    found = [u for x in (link, *(link.get("child_attachments") or ()), film) for u in (x.get("link"), button(x))]
+    found += [x.get("website_url") for x in feed.get("link_urls") or ()] + [button({"call_to_action": x}) for x in feed.get("call_to_actions") or ()]
+    return list(dict.fromkeys(u for u in found if isinstance(u, str) and u.strip() and u != FORM_LINK))
+
+
 def form_of(creative):
     """The number of the lead form a creative opens, as Meta gives it back, whoever made it; None when it opens none."""
     story, feed = creative.get("object_story_spec") or {}, creative.get("asset_feed_spec") or {}

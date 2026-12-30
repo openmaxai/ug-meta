@@ -3,7 +3,7 @@
   "install_name": "cap-kb",
   "short": "kb",
   "kind": "capability",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "engine": "0.10.0",
   "card": {
     "needs": [

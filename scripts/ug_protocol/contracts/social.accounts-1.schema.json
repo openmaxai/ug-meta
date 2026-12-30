@@ -529,7 +529,7 @@
                   "object",
                   "null"
                 ],
-                "description": "The social.comment_digest/1 of the post in brief (state, comments, people, fetched, total, labels, ready, signals, groups, topics, purchase_people); null when none was made."
+                "description": "The comments of the post summed up in brief (state, comments, people, fetched, total, labels, ready, signals, groups, topics, purchase_people); null when none was made."
               },
               "account": {
                 "type": "string",

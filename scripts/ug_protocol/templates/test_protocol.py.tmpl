@@ -60,7 +60,7 @@ check("contract_check --pack-root: no failure (P1–P12)", found.items == [], fo
 tmp = Path(tempfile.mkdtemp(prefix="protocol-seed-"))
 try:
     copy = tmp / "pack"
-    shutil.copytree(PACK, copy, ignore=shutil.ignore_patterns(".git", ".venv", "protocol", "__pycache__"))
+    shutil.copytree(PACK, copy, ignore=shutil.ignore_patterns(".git", ".venv", "protocol", "__pycache__", "node_modules"))
     toml = copy / "skill-pack.toml"
     text = toml.read_text(encoding="utf-8")
     accepts = tomllib.loads(text).get("contracts", {}).get("accepts", [])

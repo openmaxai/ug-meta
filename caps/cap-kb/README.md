@@ -13,13 +13,13 @@
 <!-- 生成，勿改：python3 tests/test_readme_table.py --write -->
 | 合约 | 方向 | 状态 | 对面 | 动词 |
 | --- | --- | --- | --- | --- |
-| `client.facts/1` | 交出 | draft | `asset`（planned）、`competitive-analyst`（planned）、`kb`、`measurement`（planned）、`seo`（planned）、`shopify`（planned）、`video-creative` | `export client.facts/1` |
+| `client.facts/1` | 交出 | draft | `amazon-consult`（planned）、`amazon-execute`、`asset`（planned）、`competitive-analyst`（planned）、`kb`、`measurement`（planned）、`seo`（planned）、`shopify`（planned）、`video-creative` | `export client.facts/1` |
 | `kb.changes/1` | 交出 | draft | `meta`（planned）、`seo`、`video-creative` | `export kb.changes/1` |
-| `kb.receipts/1` | 交出 | draft | `image-creative`（planned）、`meta`（planned）、`video-creative` | `export kb.receipts/1` |
+| `kb.receipts/1` | 交出 | draft | `adcopy`（planned）、`image-creative`（planned）、`meta`（planned）、`video-creative` | `export kb.receipts/1` |
 | `offering/1` | 交出 | agreed | `asset`、`catalog`、`competitive-analyst`、`competitor-research`（planned）、`creative-strategist`、`geo`、`outbound`（planned）、`seo`、`shopify`（planned）、`website` | `export offering/1` |
 | `source.reads/1` | 交出 | draft | `catalog`、`geo`（planned）、`seo`（planned） | `export source.reads/1` |
-| `client.facts/1` | 收入 | draft | `amazon-consult`（planned）、`amazon`（planned）、`catalog`、`competitive-analyst`（planned）、`creative-strategist`（planned）、`douyin-video`（planned）、`geo`、`google`（planned）、`image-creative`（planned）、`inbound`（planned）、`kb`（planned）、`meta`（planned）、`metaleads`（planned）、`outbound`（planned）、`partnerships`（planned）、`product-selection`（planned）、`qianchuan`（planned）、`rednote`（planned）、`seo`、`shorts-video`（planned）、`support`（planned）、`tencent-video`（planned）、`tencent`（planned）、`tiktok-video`（planned）、`tiktok`（planned）、`video-creative`、`website`（planned） | `import client.facts/1` |
-| `kb.writes/1` | 收入 | draft | `image-creative`（planned）、`meta`（planned）、`metaleads`（planned）、`seo`、`video-creative` | `apply kb.writes/1` |
+| `client.facts/1` | 收入 | draft | `amazon-consult`（planned）、`amazon-execute`（planned）、`catalog`、`competitive-analyst`（planned）、`creative-strategist`（planned）、`douyin-video`（planned）、`geo`、`google`（planned）、`image-creative`（planned）、`inbound`（planned）、`kb`、`meta`（planned）、`metaleads`（planned）、`outbound`（planned）、`partnerships`（planned）、`product-selection`（planned）、`qianchuan`（planned）、`rednote`（planned）、`seo`、`shorts-video`（planned）、`support`（planned）、`tencent-video`（planned）、`tencent`（planned）、`tiktok-video`（planned）、`tiktok`（planned）、`userinsight`（planned）、`video-creative`、`website`（planned） | `import client.facts/1` |
+| `kb.writes/1` | 收入 | draft | `adcopy`（planned）、`image-creative`（planned）、`meta`（planned）、`metaleads`（planned）、`product-selection`（planned）、`seo`、`video-creative` | `apply kb.writes/1` |
 <!-- 生成部分结束 -->
 
 ## 命令
@@ -82,7 +82,7 @@ uv run python3 scripts/kb.py doctor
 主机的 `python3` 要 **3.11 及以上**，不用装依赖：发版时运行要用的东西全装进安装包的 `scripts/`（引擎的 `engines/`、`kit/`、协议包 `ug_protocol/`），主机上不用 uv、不用联网取依赖。
 实测（macOS、v0.3.0 的安装包）：3.11 到 3.15 通过；3.10 和 3.9 起不来（缺标准库 `tomllib`）。引擎仓的 `requires-python` 是 `>=3.12`，那是它自己开发和测试的版本，3.11 只由本包实测，新装主机用 3.12 更稳。
 
-引擎和协议都按 git tag 引用（#17、#22），本仓不放拷贝：`pyproject.toml` 钉引擎 `v0.12.0`（`agent-flow-engine`）、kit `v0.181.0`（`agent-flow-kit`，写护栏用，和引擎钉的同一个 tag）和协议 `v0.9.23`（`ug-protocol`），`uv.lock` 钉住 commit，做法见引擎仓 `docs/consuming-as-package.md`。
+引擎和协议都按 git tag 引用（#17、#22），本仓不放拷贝：`pyproject.toml` 钉引擎 `v0.12.0`（`agent-flow-engine`）、kit `v0.181.0`（`agent-flow-kit`，写护栏用，和引擎钉的同一个 tag）和协议 `v0.9.29`（`ug-protocol`），`uv.lock` 钉住 commit，做法见引擎仓 `docs/consuming-as-package.md`。
 升级引擎：改 `pyproject.toml` 里的 tag 和 `.gitlab-ci.yml` 里 include 引擎模板的 `ref`（同一个 tag）；升级协议：改 `pyproject.toml` 里的 tag；然后 `uv lock`。运行时依赖只能是纯 Python（发版时拒绝编译出来的轮子），所以 `ug-protocol[check]`（带 PyYAML）只在开发依赖组里。
 CI 的依赖安装（`.locked`）和 tag 发版作业（`host release`）用引擎仓的包 CI 模板（`ci/pack-locked.gitlab-ci.yml`、`ci/pack-host-release.gitlab-ci.yml`，按引擎 tag include）。密钥扫描的规则在 `.gitleaks.toml`（扩展引擎带的基础规则）。
 `host.json` 的 `engine` 是 `0.10.0`：主机上要先装引擎的跑者组件 `agent-flow`（0.10.0；SKILL.md 的 `dependencies`）。

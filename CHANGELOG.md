@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.30.2] - 2026-12-31
+
+- The capabilities it brings are newer: asset 0.6.0, kb 0.7.0. The ideas a client put into the `点子` folder are handed over by the asset shelf, and no longer reported as pictures of no product.
+- Meta is reached through meta-api 0.19.0. What is sent to Meta by this pack is unchanged.
+
+Host action: none beyond the upgrade. The asset shelf copies its library before it adds one table to it.
+
 ## [0.30.1] - 2026-12-31
 
 - When the creatives folder of the settings is not there, the pictures and videos of the Asset Library go through the same rules as ever: one the client or a role stopped, or that was replaced, gets no new ad, and the same file gets one ad only. Before, such an ad was made, paused, while the round said that none was. The round now says that only the library was used.

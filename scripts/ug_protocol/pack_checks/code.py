@@ -36,12 +36,13 @@ def protocol(root: Path) -> list[Finding]:
     tmp = Path(tempfile.mkdtemp(prefix="seed-"))
     try:
         copy = tmp / "pack"
-        shutil.copytree(root, copy, ignore=shutil.ignore_patterns(".git", ".venv", "__pycache__"))
+        shutil.copytree(root, copy, ignore=shutil.ignore_patterns(".git", ".venv", "__pycache__", "node_modules"))
         seeded = json.dumps(sorted(set(accepts) | {"seed.not_a_contract/1"}))
         (copy / "skill-pack.toml").write_text(text.replace(marker, "accepts = " + seeded, 1), encoding="utf-8")
         got = {code for code, _, _ in cc.check_pack(copy, contracts).items}
         if "P2" not in got:
-            out.append(Finding("skill-pack.toml", "种子用例加了未知合约，contract_check 却没报错：跑 make install-tools，按 uv.lock 重装 ug-protocol 后重试",
+            lock = "tools/checks/uv.lock" if (root / "package.json").is_file() and cc.node_only(read(root, "host.json")) else "uv.lock"
+            out.append(Finding("skill-pack.toml", f"种子用例加了未知合约，contract_check 却没报错：跑 make install-tools，按 {lock} 重装 ug-protocol 后重试",
                                allowable=False))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

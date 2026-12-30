@@ -206,6 +206,8 @@ def _problems(doc: dict, toml: dict | None, bpmn: dict[str, dict] | None, warnin
         line = rel.get("line") if isinstance(rel, dict) else None
         if line is not None and not (isinstance(line, str) and LINE.match(line)):
             out.append(f"skill-pack.toml [release] line {line!r}: one lower-case word (letters, digits, dashes)")
+        if isinstance(rel, dict) and "delivery" in rel and rel["delivery"] not in ("direct", "bundled"):
+            out.append('skill-pack.toml [release] delivery must be "direct" or "bundled"')
     if bpmn is not None:
         out += [f"{v['file']}: does not parse ({v['error']})" for k, v in bpmn.items() if k.startswith("!")]
         for p in procs:

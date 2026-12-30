@@ -845,25 +845,59 @@ def _page_result(doc: dict) -> list[str]:
     return out
 
 
+WHOLE_CAMPAIGN = ("set_budget", "pause_campaign", "enable_campaign")
+SPEND_LESS = ("over_cap", "stock_short", "not_buyable", "loses_money", "no_orders")
+
+
+def _ads_change(c: dict, where: str) -> list[str]:
+    """One change of an advertising account, in amazon.changes/1 and amazon.advice/1: it changes something, and one to a campaign names no target."""
+    out = [f"{where}: it stays as it is"] if c.get("before") == c.get("after") else []
+    if c.get("kind") in WHOLE_CAMPAIGN and ("target_id" in c or "ad_group_id" in c):
+        out.append(f"{where}: {c['kind']} is for the whole campaign, but names an ad group or a target")
+    return out
+
+
 def _amazon_changes(doc: dict) -> list[str]:
-    """An id and an object once in the plan; a change that changes nothing is no change; a change to a campaign names no target."""
+    """An id and an object once in the plan; the changes of a plan the role approved itself say by which line and rule."""
     rows = _list(doc, "changes")
     out = [f"changes: id {x} twice" for x in _twice([c.get("id") for c in rows])]
-    seen = set()
+    basis, seen = doc.get("basis"), set()
+    by = basis.get("kind") if isinstance(basis, dict) else None
     for i, c in enumerate(rows):
         kind = str(c.get("kind"))
-        campaign = kind in ("set_budget", "pause_campaign")
         if kind.startswith("add_"):
             key = (kind, c.get("ad_group_id"), c.get("match"), str(c.get("text") or c.get("asin")).casefold())
+        elif kind in WHOLE_CAMPAIGN:
+            key = ("budget" if kind == "set_budget" else "state", c.get("campaign_id"))
         else:
-            key = (kind, c.get("campaign_id") if campaign else c.get("target_id"))
+            key = (kind, c.get("target_id"))
         if key in seen:
             out.append(f"changes[{i}]: its object is changed twice")
         seen.add(key)
-        if c.get("before") == c.get("after"):
-            out.append(f"changes[{i}]: it stays as it is")
-        if campaign and ("target_id" in c or "ad_group_id" in c):
-            out.append(f"changes[{i}]: {kind} is for the whole campaign, but names an ad group or a target")
+        out += _ads_change(c, f"changes[{i}]")
+        if ("line" in c) != (by is not None):
+            out.append(f"changes[{i}]: " + ("a line of the list, but the plan has no basis" if by is None else "it does not say which line of the list it is"))
+        if ("rule" in c) != (by == "rules"):
+            out.append(f"changes[{i}]: " + ("it does not say by which rule" if by == "rules" else "a rule, but the plan is not approved by rules"))
+    return out
+
+
+def _amazon_advice(doc: dict) -> list[str]:
+    """A number once in the list; a reason to spend less never stands on a change that may spend more."""
+    rows = _list(doc, "lines")
+    out = [f"lines: number {x} twice" for x in _twice([r.get("number") for r in rows])]
+    for i, r in enumerate(rows):
+        c = r.get("change")
+        if not isinstance(c, dict):
+            continue
+        out += _ads_change(c, f"lines[{i}].change")
+        if c.get("kind") == "pause_target" and c.get("target_kind") == "keyword":
+            out.append(f"lines[{i}]: one keyword is paused by a person in the console, so the line has no change")
+        kind, old, new = str(c.get("kind")), c.get("before"), c.get("after")
+        less = kind in ("pause_campaign", "pause_target", "add_negative") or (
+            kind in ("set_bid", "set_budget") and isinstance(old, (int, float)) and isinstance(new, (int, float)) and new < old)
+        if r.get("reason") in SPEND_LESS and not less:
+            out.append(f"lines[{i}]: {r['reason']} is a reason to spend less, but the change may spend more")
     return out
 
 
@@ -1036,6 +1070,36 @@ def _sends(doc: dict) -> list[str]:
     return [f"changes: id {x} twice" for x in _twice([c.get("id") for c in _list(doc, "changes")])]
 
 
+def _media_rates(doc: dict) -> list[str]:
+    """A search id once, a medium once in its catalogue, and only by searches that are listed."""
+    rows, ids = _list(doc, "media"), [x.get("id") for x in _list(doc, "searches")]
+    out = [f"searches: id {x} twice" for x in _twice(ids)]
+    out += [f"media: {k} {m} twice" for k, m in _twice([(x.get("media_kind"), x.get("media_id") or (x.get("name"), x.get("platform"), x.get("example_url")))
+                                                         for x in rows])]
+    return out + [f"media[{i}]: found by {s}, which is no search" for i, x in enumerate(rows) for s in _strings(x, "search") if s not in ids]
+
+
+def _media_orders(doc: dict, rows: str) -> list[str]:
+    """An order of a catalogue once."""
+    return [f"{rows}: {k} order {o} twice" for k, o in _twice([(x.get("media_kind"), x.get("order_ref")) for x in _list(doc, rows)])]
+
+
+# media.order_action/1: where an order must stand for each action
+ACTION_ON = {"urge": {"publishing"}, "withdraw": {"waiting", "publishing"}, "correct": {"published"}, "remove": {"published"}}
+
+
+def _order_actions(doc: dict) -> list[str]:
+    """An action fits where the order stands; what the medium is asked to change on its page is said."""
+    out = []
+    for i, c in enumerate(_words_of(doc, "changes", "action", "before", "note")):
+        action, before = c.get("action"), c.get("before")
+        if action in ACTION_ON and before not in ACTION_ON[action]:
+            out.append(f"changes[{i}]: {action} of an order that is {before}")
+        if action in ("correct", "remove") and not str(c.get("note") or "").strip():
+            out.append(f"changes[{i}]: {action} without a note to the medium")
+    return out
+
+
 PHONE = re.compile(r"\+?\d(?:[\s().-]?\d){8,}")   # nine digits or more: a day (2026-12-20) is eight
 
 
@@ -1147,6 +1211,7 @@ RULES = {"handoff.originals/1": (_originals, lambda r, d: _originals_items(d)),
          "site.edits/1": (lambda r, d: _site_edits(d),),
          "site.page_task/1": (lambda r, d: _page_task(d),),
          "site.page_result/1": (lambda r, d: _page_result(d),),
+         "amazon.advice/1": (lambda r, d: _amazon_advice(d),),
          "amazon.changes/1": (lambda r, d: _amazon_changes(d),),
          "kb.receipts/1": (lambda r, d: _kb_receipts(d),),
          "kb.changes/1": (lambda r, d: _kb_changes(d),),
@@ -1169,7 +1234,10 @@ RULES = {"handoff.originals/1": (_originals, lambda r, d: _originals_items(d)),
          "overlay.result/1": (lambda r, d: _overlay_result(d),),
          "mail.replies/1": (lambda r, d: _replies(d) + _emails(d, ""),),
          "mail.sends/1": (lambda r, d: _sends(d) + _emails(d, ""),),
-         "form.sends/1": (lambda r, d: _sends(d) + _emails(d, ""),)}
+         "form.sends/1": (lambda r, d: _sends(d) + _emails(d, ""),),
+         "media.rates/1": (lambda r, d: _media_rates(d),),
+         "media.orders/1": (lambda r, d: _media_orders(d, "orders"),),
+         "media.order_action/1": (lambda r, d: _sends(d) + _media_orders(d, "changes") + _order_actions(d) + _emails(d, ""),)}
 
 
 def problems(cid: str, document: object, *, read: bool = False, vocab: pathlib.Path = VOCAB) -> list[str]:

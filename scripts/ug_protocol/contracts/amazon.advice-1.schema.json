@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New with the split of the amazon role into amazon-consult, which advises, and amazon, which writes (R41), before the code of either side. `change` has the shape of a change of amazon.changes/1; tests/test_contract_content.py holds the two together.",
+  "$comment": "New with the split of the amazon role into amazon-consult, which advises, and amazon-execute (named amazon until 2026-12-24), which writes (R41), before the code of either side. `change` has the shape of a change of amazon.changes/1; tests/test_contract_content.py holds the two together.",
   "$id": "amazon.advice-1.schema.json",
   "title": "amazon.advice/1",
   "description": "The advice on one marketplace's Amazon ads told to the client on one day, line by line with the numbers the client answers by, for the role that carries it out.",
@@ -10,10 +10,10 @@
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
-    "amazon-consult:planned"
+    "amazon-consult"
   ],
   "x-consumers": [
-    "amazon:planned"
+    "amazon-execute"
   ],
   "x-rules": [
     "The file is what the client was told, not more: `said` is the line as it was sent, and a line that was not sent is not in it.",

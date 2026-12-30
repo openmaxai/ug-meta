@@ -13,7 +13,7 @@
     "adcopy"
   ],
   "x-consumers": [
-    "amazon:planned",
+    "amazon-execute:planned",
     "asset:planned",
     "google:planned",
     "meta",

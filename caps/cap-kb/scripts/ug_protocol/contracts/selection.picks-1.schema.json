@@ -1,0 +1,273 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "selection.picks-1.schema.json",
+  "title": "selection.picks/1",
+  "description": "The products a client chose to sell, with everything the listing needs: what it is, who it is for, the products it is measured against, the supplier, the price and the words to be found by.",
+  "x-contract": "selection.picks/1",
+  "x-label": "选中要上架的款",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "product-selection:planned"
+  ],
+  "x-consumers": [],
+  "x-rules": [
+    "A pick whose `gaps` are not empty may still be listed as a draft.",
+    "The unit cost and the profit reckoned for a pick are not here: a listing never shows them. `supply.unit_price` is the price a supplier lists or the client was quoted.",
+    "An absent key means the source did not say; it is never 0 and never null.",
+    "The partition key is `shop_id` in lower case (protocol 3.5), so one shop never replaces another: exchange/selection.picks/1/product-selection.<shop_id>/<day>.json."
+  ],
+  "x-evidence": [
+    "product-selection@92efd73 (ug/parked/ada_parked) scripts/shop_data.py handoff: the file handoff/product-selection/<round>.json the listing pack read"
+  ],
+  "$defs": {
+    "time": {
+      "description": "A moment: RFC 3339 with its offset.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "money": {
+      "description": "An amount with its currency.",
+      "type": "object",
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "properties": {
+        "amount": {
+          "description": "The amount.",
+          "type": "number"
+        },
+        "currency": {
+          "description": "ISO 4217.",
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "platform",
+    "country",
+    "shop_id",
+    "picks"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "produced_at": {
+      "description": "When the document was written.",
+      "$ref": "#/$defs/time"
+    },
+    "platform": {
+      "description": "The platform, in the lower-case word catalog/1 uses for a store: shopee, tiktok_shop.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "country": {
+      "description": "The shop's country, ISO 3166-1 alpha-2.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Z]{2}$"
+    },
+    "shop_id": {
+      "description": "The platform's id of the shop.",
+      "type": "string",
+      "minLength": 1
+    },
+    "picks": {
+      "description": "The products; a later document with the same pick_id replaces the row.",
+      "type": "array",
+      "items": {
+        "description": "One product to list.",
+        "type": "object",
+        "required": [
+          "pick_id",
+          "name",
+          "references",
+          "keywords",
+          "gaps"
+        ],
+        "properties": {
+          "pick_id": {
+            "description": "Its id, never reused: the listing carries it as the seller's product code, which is how the product is recognised later.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9-]*$"
+          },
+          "name": {
+            "description": "What it is, in the client's language.",
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "description": "The category to list it in.",
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "description": "The platform's own category id.",
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "description": "Its name.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "positioning": {
+            "description": "What the listing should say.",
+            "type": "object",
+            "required": [
+              "for_whom",
+              "solves"
+            ],
+            "properties": {
+              "for_whom": {
+                "description": "Who buys it.",
+                "type": "string",
+                "minLength": 1
+              },
+              "solves": {
+                "description": "What it does for them.",
+                "type": "string",
+                "minLength": 1
+              },
+              "differs": {
+                "description": "Why this one and not the others.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "changes": {
+            "description": "What the factory is to change on the base product.",
+            "type": "array",
+            "items": {
+              "description": "One change.",
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "references": {
+            "description": "The products it is measured against.",
+            "type": "array",
+            "items": {
+              "description": "One product.",
+              "type": "object",
+              "required": [
+                "platform",
+                "item_id",
+                "url"
+              ],
+              "properties": {
+                "platform": {
+                  "description": "The platform, in the lower-case word catalog/1 uses for a store: shopee, tiktok_shop.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[a-z][a-z0-9_]*$"
+                },
+                "item_id": {
+                  "description": "The marketplace's id.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "url": {
+                  "description": "Its page.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^https?://\\S+$"
+                }
+              }
+            }
+          },
+          "keywords": {
+            "description": "The words shoppers there search, in their language.",
+            "type": "array",
+            "items": {
+              "description": "One word or phrase.",
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "supply": {
+            "description": "Where the goods come from.",
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "description": "own: the client's own goods; offer: a supplier's listing.",
+                "enum": [
+                  "own",
+                  "offer"
+                ]
+              },
+              "url": {
+                "description": "The supplier's page.",
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^https?://\\S+$"
+              },
+              "supplier": {
+                "description": "The company's trade name.",
+                "type": "string",
+                "minLength": 1
+              },
+              "unit_price": {
+                "description": "What one unit is bought for.",
+                "$ref": "#/$defs/money"
+              },
+              "quoted": {
+                "description": "Whether that is a quote.",
+                "type": "boolean"
+              },
+              "moq": {
+                "description": "The least one can order.",
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "price": {
+            "description": "The price to list it at.",
+            "$ref": "#/$defs/money"
+          },
+          "image_urls": {
+            "description": "Pictures of it.",
+            "type": "array",
+            "items": {
+              "description": "A picture.",
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^https?://\\S+$"
+            }
+          },
+          "gaps": {
+            "description": "What the client still has to give (photos, a size chart); empty when nothing.",
+            "type": "array",
+            "items": {
+              "description": "One thing.",
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}

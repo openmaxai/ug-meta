@@ -10,6 +10,7 @@
   "x-format": "json",
   "x-personal-data": "pseudonymous",
   "x-personal-fields": [
+    "items[].audio[].person_ref",
     "items[].clips[].person_ref",
     "items[].originals[].person_ref"
   ],
@@ -17,10 +18,10 @@
     "asset"
   ],
   "x-consumers": [
-    "amazon:planned",
+    "amazon-execute:planned",
     "catalog",
     "google:planned",
-    "image-creative:planned",
+    "image-creative",
     "image:planned",
     "meta:planned",
     "qianchuan:planned",
@@ -51,7 +52,8 @@
     "`voice`, `content_kind`, `person_ref`, `connection`, `obtained` and `rights_until` (playbook docs/design/koc-creatives.md) say whose content an original is and what it shows; all are optional and an absent one is unknown. `class` stays the client's folder word and keeps its place: `voice` is the value, and no reader reads an attribute off the class. A maker passes `voice` and `content_kind` into its creative's `attrs` (shelf.delivery/1), setting the kind itself only when its cut changes it. `person_ref` is an id and never a name; a handle is in no original.",
     "`person_ref` is a pseudonym: the producer's own id of its record of the person, `cr-` and eight hex digits drawn at random when the producer first records her, never derived from a name, a handle, an address or a platform's id. It holds within one installation (the same person, the same ref in that installation's documents) and means nothing in another; the record that ties it to a person stays on the client's host. No pack writes it yet (the playbook's kit tests, skill-pack-playbook@e8b8dd2d:kit/tests/test_contracts.py:675-698, are its only user), so the first writer makes it this way.",
     "Authorization is settled upstream, by the client, before a file reaches the shelf: every creator's and customer's file that is listed counts as authorized, this document records no grant, and no reader holds a file back, refuses a partnership ad or refuses a generated derivative for the lack of one. `rights_until` is information only: the last day of use when the file's record states one, shown to the person who decides and never a gate. What the item's `rights` says (the client stopped the use: withdrawn) is unchanged.",
-    "`clips` are an item's video originals, in the shape of an original and under the same rules (identity by sha256, class, reminder, voice). A reader that cuts stills reads `originals` and never `clips`; a reader that does not know the key ignores it."
+    "`clips` are an item's video originals, in the shape of an original and under the same rules (identity by sha256, class, reminder, voice). A reader that cuts stills reads `originals` and never `clips`; a reader that does not know the key ignores it.",
+    "`audio` is an item's finished audio, in the shape of an original and under the same rules (identity by sha256, class, reminder, voice). A maker uses it as it is and never re-voices it; one without `line` is not matched to a line of a script. A reader of photos or clips never reads `audio`; a reader that does not know the key ignores it."
   ],
   "$defs": {
     "time": {
@@ -246,9 +248,20 @@
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
         },
         "duration_s": {
-          "description": "A clip's length in seconds, as measured; absent for a photo or a clip not measured.",
+          "description": "A clip's or an audio file's length in seconds, as measured; absent for a photo or a file not measured.",
           "type": "number",
           "minimum": 0.1
+        },
+        "line": {
+          "description": "For a voiceover in `audio`: the words it says, as the client wrote them, so a maker can match it to a line of a script; absent when nobody has said, and then a maker does not use it for a line.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "line_language": {
+          "description": "The language of `line`, a BCP 47 tag (for example zh-CN); absent when `line` is.",
+          "type": "string",
+          "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
         },
         "locator": {
           "description": "Where the bytes can be fetched from. The document never holds the bytes.",
@@ -385,6 +398,14 @@
           },
           "clips": {
             "description": "The item's video originals a maker may cut, in the shape of `originals` (`position` is a clip's place among the item's clips); absent when the item has none or the producer lists none. A key of its own, so a reader of photos never fetches a video by mistake.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/original"
+            }
+          },
+          "audio": {
+            "description": "The item's finished audio a maker may use as it is (the client's own voiceover of a line, a music track), in the shape of `originals` (`position` is a file's place among the item's audio files); absent when the item has none or the producer lists none. A key of its own, so a reader of photos or clips never fetches a sound by mistake. A maker never re-voices it: using it means using these bytes, named by sha256.",
             "type": "array",
             "minItems": 1,
             "items": {

@@ -13,12 +13,12 @@
     "choices[].by"
   ],
   "x-producer": [
-    "inbound:planned",
-    "leads:planned"
+    "inbound",
+    "leads"
   ],
   "x-consumers": [
-    "inbound:planned",
-    "leads:planned"
+    "inbound",
+    "leads"
   ],
   "x-rules": [
     "One file is one hand-over, in its own directory: partitioned by `batch`. A reader reads every batch and keeps each (`choice_id`, `by`) once; a row is never deleted or changed.",

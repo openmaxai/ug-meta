@@ -18,7 +18,7 @@
   ],
   "x-consumers": [
     "adcopy",
-    "amazon:planned",
+    "amazon-execute:planned",
     "creative-strategist",
     "google:planned",
     "meta:planned",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in v0.5.25 (ug/roles/organic/seo#36): role to role. Names and first fields only: the two repos settle the fields together when the code is written. v0.5.63: ai_disclosure_on added and required, edited in place, draft with no code writing or reading it. v0.6.9: a change names its page, and a page that is live is changed with `kind: change`, never made again. v0.8.9: the website role takes the tasks in instead of seo, and seo hands them in too; `approved_sha256`, `redirect_to` and the kinds `remove` and `redirect` added, the copy's keys required only for `new` and `change`. Edited in place: draft, and what geo writes today still fits. v0.9.13: kind `batch` with `edits` added, many small changes of a store approved once as one table; edited in place, draft, every earlier document still fits.",
+  "$comment": "New in v0.5.25 (ug/roles/organic/seo#36): role to role. Names and first fields only: the two repos settle the fields together when the code is written. v0.5.63: ai_disclosure_on added and required, edited in place, draft with no code writing or reading it. v0.6.9: a change names its page, and a page that is live is changed with `kind: change`, never made again. v0.8.9: the website role takes the tasks in instead of seo, and seo hands them in too; `approved_sha256`, `redirect_to` and the kinds `remove` and `redirect` added, the copy's keys required only for `new` and `change`. Edited in place: draft, and what geo writes today still fits. v0.9.13: kind `batch` with `edits` added, many small changes of a store approved once as one table; edited in place, draft, every earlier document still fits. v0.9.30 (#294): `page_type`, `images` and `specs` added, all optional; edited in place, draft, every earlier document still fits.",
   "$id": "site.page_task-1.schema.json",
   "title": "site.page_task/1",
   "description": "A page another role asks the website role to make, change, take down or redirect on the client's site, with the copy for it, or one table of changes to a store's pages. Without the approved version it asks for a preview only.",
@@ -24,7 +24,12 @@
     "One task per file, so the newest file is not the whole queue: a reader reads every file of the contract and keeps one record per `task`, the one with the latest `produced_at`.",
     "A task may be handed in again under the same `task` with a later `produced_at`, after `returned`, after `partial`, and also after `live` (a page to change again), and after `preview` with the approval; answers decided at or before that moment belong to the earlier hand-in and no longer count, a `live` included.",
     "After `live` the task is handed in again as `kind: change` with `page` set to the `url` of that answer, never as `new`, which would put a second copy of the page on the client's site.",
-    "A different `task` is a different task: nothing links it to an older one, and the older one stays with the website role until it answers it. To have the same job done again, hand it in again under the same `task`."
+    "A different `task` is a different task: nothing links it to an older one, and the older one stays with the website role until it answers it. To have the same job done again, hand it in again under the same `task`.",
+    "`page_type`, `images` and `specs` belong to `new` and `change`. The preview shows them, so its `version_sha256` covers them: another picture or another figure is another version.",
+    "`page_type` says against which kind of page the website role checks what is there; absent, it sorts the page itself. Certificates are part of the company page: a task for them is `company`, a `change` of that page once the site has one, never a page of their own. Questions and answers are an `article`.",
+    "The pictures lie beside the document, each under the name `file` gives, put there before it, at every hand-in again. The reader checks each against the sha256 in its name and returns the task when one is missing or differs.",
+    "A picture the copy wants at a place is named there in `body` by its `file` (`![alt](file)`); the others stand where the page's layout puts them, in the order of `images`, the main one first.",
+    "`specs` go on the page as written; the website role adds none and works none out. On a `change`, `images` or `specs` that is absent leaves what the page has; one that is there is the whole new list."
   ],
   "type": "object",
   "required": [
@@ -123,6 +128,78 @@
           "description": "The sha256 of the whole file.",
           "type": "string",
           "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "page_type": {
+      "description": "The kind of page, as site.status/1 names it.",
+      "type": "string",
+      "minLength": 1,
+      "x-vocabulary": [
+        "product",
+        "application",
+        "case",
+        "company",
+        "article",
+        "inquiry",
+        "collection",
+        "brand_story",
+        "returns_shipping",
+        "size_care"
+      ]
+    },
+    "images": {
+      "description": "The page's pictures.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "One picture.",
+        "required": [
+          "file",
+          "alt"
+        ],
+        "properties": {
+          "file": {
+            "description": "Its name beside the document: its SHA-256 and its extension.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}\\.(png|jpg|jpeg|webp|avif|gif)$"
+          },
+          "alt": {
+            "description": "What it shows, in the language of the copy.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "specs": {
+      "description": "The page's specifications, as offering/1 writes them.",
+      "type": "array",
+      "items": {
+        "description": "One specification.",
+        "type": "object",
+        "required": [
+          "name",
+          "value"
+        ],
+        "properties": {
+          "name": {
+            "description": "What the spec is, in the client's words.",
+            "type": "string",
+            "minLength": 1
+          },
+          "value": {
+            "description": "The value, a number or the text as written.",
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "unit": {
+            "description": "The unit of a number, as written; absent when the value has none.",
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     }

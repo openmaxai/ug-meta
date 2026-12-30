@@ -177,7 +177,7 @@ def _list(node: object, key: str) -> list:
 def _originals(r: Rules, doc: dict) -> list[str]:
     out = []
     for i, item in enumerate(_list(doc, "items")):
-        for key in ("originals", "clips"):
+        for key in ("originals", "clips", "audio"):
             for j, o in enumerate(_list(item, key)):
                 at = f"items[{i}].{key}[{j}]"
                 out += r.scene(o.get("scene"), f"{at}.scene")
@@ -350,6 +350,24 @@ def _briefs(r: Rules, doc: dict) -> list[str]:
         if says in ("opinion", "quote", "figure") and not isinstance(b.get("words"), dict):
             out.append(f"brief {b.get('brief_id')}: look.packaging {look['packaging']} states {'an opinion' if says == 'opinion' else 'a quote' if says == 'quote' else 'a figure'}, "
                        "so the brief carries `words`, the client's confirmed ones; without them the picture has none to show")
+        idea = _dict(b, "client_idea")
+        if idea and not idea.get("words") and not idea.get("pictures"):
+            out.append(f"brief {b.get('brief_id')}: client_idea has neither the client's words nor a picture, so the maker learns nothing from it")
+        out += [f"brief {b.get('brief_id')}: words.parts{x}" for x in _word_parts(_list(_dict(b, "words"), "parts"))]
+    return out
+
+
+def _word_parts(parts: list[dict]) -> list[str]:
+    kinds, out = [p.get("kind") for p in parts], []
+    for i, p in enumerate(parts):
+        for key, kind, asks in (("whose", "number", "says whose figure it is"), ("product", "item", "says which product it stands on")):
+            if p.get("kind") == kind and key not in p:
+                out.append(f"[{i}]: {'an' if kind == 'item' else 'a'} {kind} {asks} (`{key}`)")
+            elif p.get("kind") != kind and key in p:
+                out.append(f"[{i}]: {key} goes with kind {kind}, and only with it")
+    out += [f": one {k} at most on a picture" for k in ("number", "tag") if kinds.count(k) > 1]
+    if any(p.get("whose") == "third_party" for p in parts) and "source" not in kinds:
+        out.append(": a number that is a third party's needs a part of kind source")
     return out
 
 
@@ -734,9 +752,16 @@ def _wb_forms(doc: dict) -> list[str]:
 
 
 def _site_changes(doc: dict) -> list[str]:
-    """An id and a file once in the plan; a change that leaves its file as it is is no change."""
-    rows = _list(doc, "changes")
-    out = [f"changes: {key} {x} twice" for key in ("id", "file") for x in _twice([c.get(key) for c in rows])]
+    """An id and a file once in the plan, the layout's files included; a change that leaves its file as it is is no change."""
+    rows, layout = _words_of(doc, "changes", "id", "file"), _dict(doc, "layout")
+    registry = _dict(layout, "registry")
+    own = [x["file"] for x in [*_list(layout, "files"), registry] if isinstance(x.get("file"), str)]
+    out = [f"changes: id {x} twice" for x in _twice([c.get("id") for c in rows])]
+    out += [f"changes: file {x} twice" for x in _twice([c.get("file") for c in rows] + own)]
+    if registry and registry.get("before") == registry.get("after"):
+        out.append("layout.registry: it stays as it is")
+    if layout.get("action") == "add" and not any(isinstance(c.get("after"), str) for c in rows):
+        out.append("layout: a layout is added with the page it is for")
     for i, c in enumerate(rows):
         after = c.get("after")
         new = hashlib.sha256(after.encode("utf-8")).hexdigest() if isinstance(after, str) else c.get("after_sha256")
@@ -820,9 +845,16 @@ def _site_edits(doc: dict) -> list[str]:
 
 
 def _page_task(doc: dict) -> list[str]:
-    """The version of a batch is its site.edits/1."""
-    ok = doc.get("kind") != "batch" or "approved_sha256" not in doc or doc["approved_sha256"] == _dict(doc, "edits").get("sha256")
-    return [] if ok else ["approved_sha256: a batch is approved as the file it names (edits.sha256)"]
+    """The version of a batch is its site.edits/1; a kind of page, pictures and specs come with a copy, each picture once."""
+    out = []
+    if doc.get("kind") == "batch" and "approved_sha256" in doc and doc["approved_sha256"] != _dict(doc, "edits").get("sha256"):
+        out.append("approved_sha256: a batch is approved as the file it names (edits.sha256)")
+    if doc.get("kind") not in ("new", "change"):
+        out += [f"{k}: only with a copy (new, change)" for k in ("page_type", "images", "specs") if k in doc]
+    files = [x.get("file") for x in _words_of(doc, "images", "file")]
+    out += [f"images: {x} twice" for x in _twice(files)]
+    named = set(re.findall(r"\b[0-9a-f]{64}\.[a-z]+\b", doc["body"])) if isinstance(doc.get("body"), str) else set()
+    return out + [f"body: it names {x}, which is not in images" for x in sorted(named - set(files))]
 
 
 def _page_result(doc: dict) -> list[str]:
@@ -1074,7 +1106,8 @@ def _media_rates(doc: dict) -> list[str]:
     """A search id once, a medium once in its catalogue, and only by searches that are listed."""
     rows, ids = _list(doc, "media"), [x.get("id") for x in _list(doc, "searches")]
     out = [f"searches: id {x} twice" for x in _twice(ids)]
-    out += [f"media: {k} {m} twice" for k, m in _twice([(x.get("media_kind"), x.get("media_id")) for x in rows])]
+    out += [f"media: {k} {m} twice" for k, m in _twice([(x.get("media_kind"), x.get("media_id") or (x.get("name"), x.get("platform"), x.get("example_url")))
+                                                         for x in rows])]
     return out + [f"media[{i}]: found by {s}, which is no search" for i, x in enumerate(rows) for s in _strings(x, "search") if s not in ids]
 
 

@@ -2,7 +2,8 @@
 
 A line or an exclusion a person confirmed (client.facts/1) carries `confirmed`. One the agent only read in the knowledge base (`record`)
 has none: it is a finding. A confirmed answer stays in force over a newer draft. Codes and words the agent read, kept beside a confirmed
-line whose answer gave none, carry `derived: true` and their source. The document is checked whole, by the schema and by `rule_problems`,
+line whose answer gave none, carry `derived: true` and their source. A design reason has no such mark, so one found after the line was
+confirmed stays out until the line is confirmed again. What the brand stands for has no key in client.facts/1: it leaves as a finding. The document is checked whole, by the schema and by `rule_problems`,
 before a byte is written.
 
 From asset-skill-pack@3c0559c2:scripts/_lib/offering_core.py, asset-skill-pack@3c0559c2:scripts/export_offering.py and
@@ -19,11 +20,13 @@ from kblib import exchange, facts, store
 from kblib.core import PACK, Refusal, stamp
 
 CONTRACT = "offering/1"
-LINE_KEYS = ("names", "parent", "category", "category_label", "status", "terms", "applications", "buyers", "specs", "proofs")
+LINE_KEYS = ("names", "parent", "category", "category_label", "status", "terms", "applications", "buyers", "specs", "proofs", "design_reasons")
 EXCLUSION_KEYS = ("name", "terms", "reason")
-KINDS = ("line", "exclusion")
+KINDS = ("line", "exclusion", "brand")
+WHOLE_COMPANY = "company"
 SLUG = re.compile(r"[a-z][a-z0-9]*(-[a-z0-9]+)*")
 CODE_LENGTHS = {"hs": (2, 4, 6, 8, 10), "unspsc": (2, 4, 6, 8), "naics": (2, 3, 4, 5, 6), "google_product_taxonomy": None}
+ADDRESS = re.compile(r"[^\s@/<]+@[^\s@/]+\.[^\s@/]+")
 PEER = re.compile(r"peer|competitor|rival", re.I)
 
 
@@ -137,7 +140,7 @@ def build_line(line_id: str, answer: dict, source: str, guess: dict | None = Non
     if not category:
         raise ValueError("no category code: a line needs at least one of a public taxonomy")
     line = {"id": line_id, "source": source, "category": category}
-    for key in ("names", "status", "parent", "category_label", "applications", "buyers", "specs"):
+    for key in ("names", "status", "parent", "category_label", "applications", "buyers", "specs", "design_reasons"):
         if answer.get(key):
             line[key] = answer[key]
     if terms:
@@ -165,6 +168,14 @@ def build_exclusion(answer: dict) -> dict:
     return out
 
 
+def build_brand(answer: dict, source: str) -> dict:
+    if not isinstance(answer, dict) or set(answer) != {"purpose"} or not isinstance(answer["purpose"], str) or not answer["purpose"].strip():
+        raise ValueError("what the brand stands for is an object with a purpose")
+    if ADDRESS.search(source):
+        raise ValueError("the source is a file, a page, or the role or handle of who said it, never an address")
+    return {"purpose": answer["purpose"].strip(), "source": source}
+
+
 def _confirmed(entry: dict) -> dict:
     """{by, at, via}: who confirmed (never an address), when, and which role handed it back."""
     return {"by": entry["confirmed_by"]["name"].split("@")[0] or "a person", "at": entry["confirmed_at"],
@@ -174,7 +185,7 @@ def _confirmed(entry: dict) -> dict:
 # ---- record: what the agent read --------------------------------------------------------------------------------------------------
 
 def record(kind: str, entity: str, text: str, source: str) -> None:
-    """Keep what the agent read in the knowledge base about one line or one thing not sold. It leaves as a finding; `null` takes it back."""
+    """Keep what the agent read in the knowledge base about one line, one thing not sold or the brand. It leaves as a finding; `null` takes it back."""
     if not source or not source.strip():
         raise Refusal("record_invalid", "a draft needs --source: the file of the knowledge base or the page it was read from")
     try:
@@ -185,6 +196,10 @@ def record(kind: str, entity: str, text: str, source: str) -> None:
             if not isinstance(value, dict) or set(value) - set(LINE_KEYS):
                 raise ValueError(f"an answer is an object with some of {', '.join(LINE_KEYS)}")
             build_line(entity, value, source.strip())
+        elif kind == "brand":
+            if entity != WHOLE_COMPANY:
+                raise ValueError(f"a client has one brand entry: its id is {WHOLE_COMPANY}")
+            build_brand(value, source.strip())
         else:
             if not SLUG.fullmatch(entity):
                 raise ValueError("an exclusion's id is lower-case words joined by hyphens")
@@ -249,6 +264,9 @@ def body() -> tuple[dict, dict]:
             continue
         if confirmed:
             line["confirmed"] = confirmed
+            if draft and set(draft["value"].get("design_reasons") or []) - set(line.get("design_reasons") or []):
+                gaps.append(_gap("design_reasons_unconfirmed", f"a design reason read for the line {ident} waits: the person who confirmed the line has not seen it",
+                                 entity=ident))
         else:
             gaps.append(_gap("line_unconfirmed", f"the line {ident} is a finding: no person has confirmed it", entity=ident))
         lines[ident] = line
@@ -269,15 +287,17 @@ def body() -> tuple[dict, dict]:
             entry["confirmed"] = confirmed
         excluded.append(entry)
 
-    whole = confirmed_of(facts.WHOLE).get("company")
+    whole = confirmed_of(facts.WHOLE).get(WHOLE_COMPANY)
     if whole is None or set(lines) - set(whole["value"]["lines"]):
         gaps.append(_gap("lines_not_whole", "no person has said the list of lines is whole"))
-    if not any(x.get("confirmed") for x in excluded) and "company" not in confirmed_of(facts.NONE_LEFT_OUT):
+    if not any(x.get("confirmed") for x in excluded) and WHOLE_COMPANY not in confirmed_of(facts.NONE_LEFT_OUT):
         gaps.append(_gap("excluded_unasked", "no person has said what the client does not sell, or that there is nothing"))
 
     doc = {"producer": PACK, "produced_at": stamp(), "lines": list(lines.values())}
     if excluded:
         doc["excluded"] = excluded
+    if brand := drafts["brand"].get(WHOLE_COMPANY):
+        doc["brand"] = build_brand(brand["value"], brand["source"])
     confirmed = sum("confirmed" in x for x in doc["lines"])
     return doc, {"lines": len(lines), "confirmed": confirmed, "findings": len(lines) - confirmed, "excluded": len(excluded), "gaps": gaps}
 

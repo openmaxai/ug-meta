@@ -41,6 +41,7 @@ v0.8.55: a process that starts on a timer or a condition has something in host.j
 dependency on a capability is marked on no process step (P32).
 v0.9.0: <ug:core tool> on a step names the core tool it hands its decision to; the format is checked (P33), the name is left to review.
 v0.9.14: an `id` stands once in a .bpmn file (P34).
+v0.9.34: P35 warns when a role handoff has no [contracts.without] entry.
 v0.6.0 keeps these two series only (R1–R7, P1–P14). The dependency-direction warnings W1–W4, and the checks this tool used to run
 alongside on a pack (step_check P15/P16, debt_check L1–L10, facts_check L11–L13, server_check S1–S5) and P18, P20, P21 are removed
 (CHANGELOG 0.6.0). A parameter whose default is in server/data/params.defaults.json is not required (P7, 12.22).
@@ -173,7 +174,7 @@ INTERNAL_X = {"x-rules"}  # the cross-field rules the keywords cannot say; no x-
 class Findings:
     def __init__(self) -> None:
         self.items: list[tuple[str, str, str]] = []
-        self.warnings: list[tuple[str, str, str]] = []   # registry_check's WARN lines (R8–R10): printed, never counted in the exit code
+        self.warnings: list[tuple[str, str, str]] = []   # WARN lines are printed and do not affect the exit code
 
     def add(self, code: str, where: str, why: str) -> None:
         self.items.append((code, where, why))
@@ -934,6 +935,45 @@ def edges(contracts: pathlib.Path = CONTRACTS) -> list[tuple[str, str, str, bool
     return out
 
 
+# These shared records do not identify a handoff between two specific roles (protocol 12.3).
+NON_ROLE_HANDOFFS = {"client.facts/1", "spend.grant/1"}
+
+# Requests that can obtain a specific result directly from its producing capability (protocol 12.3).
+REQUEST_RESULTS = {"company.lookup/1": {"company.profile/1"}}
+
+
+def running_role(entry: dict, cid: str) -> str | None:
+    runs = entry.get("runs")
+    return runs.get(cid) if isinstance(runs, dict) else None
+
+
+def role_producers(cid: str, schema: dict, packs: dict) -> dict[str, bool]:
+    """Roles handing off this contract, directly or through a capability's runs, and their planned flags."""
+    roles: dict[str, bool] = {}
+    if cid in NON_ROLE_HANDOFFS or schema.get("x-status") == RETIRED:
+        return roles
+    for producer, planned in pack_refs(schema.get("x-producer")):
+        entry = packs.get(producer, {})
+        role = producer if entry.get("kind") == "role" else None
+        if entry.get("kind") == "capability":
+            role = running_role(entry, cid)
+        if not isinstance(role, str) or packs.get(role, {}).get("kind") != "role":
+            continue
+        roles[role] = roles.get(role, True) and planned
+    return roles
+
+
+def role_edges(schemas: dict, packs: dict) -> list[tuple[str, str, str, bool, bool]]:
+    """Role handoffs in the same shape as edges(), including producers registered through runs."""
+    return [
+        (cid, producer, consumer, producer_planned, consumer_planned)
+        for cid, schema in sorted(schemas.items())
+        for producer, producer_planned in sorted(role_producers(cid, schema, packs).items())
+        for consumer, consumer_planned in pack_refs(schema.get("x-consumers"))
+        if producer != consumer and packs.get(consumer, {}).get("kind") == "role"
+    ]
+
+
 def _fmt_refs(value: object) -> str:
     return ", ".join(f"`{v}`" for v in (value or []))
 
@@ -972,10 +1012,12 @@ def render_index(contracts: pathlib.Path = CONTRACTS) -> str:
     def tag(cid: str, planned: bool) -> str:
         return f"`{cid}`" + ("（planned）" if planned else "")
 
-    lines += ["", "## 按岗位：从哪个能力收什么、交给哪个能力什么", "",
-              "只列岗位 ↔ 能力的边（D7）；岗位 ↔ 岗位、能力 ↔ 能力的边见上表。", ""]
+    handoffs = role_edges({cid: schema for cid, (_, schema, _) in schemas.items() if schema}, packs)
+    lines += ["", "## 按岗位：与能力和其他岗位的交接", "",
+              "岗位之间的交接含 `runs` 登记的交出方。同一方向超过 3 个对方岗位时只写数量。", ""]
     roles = sorted({c for _, p, c, _, _ in es if kind.get(c) == "role" and kind.get(p) == "capability"} |
-                   {p for _, p, c, _, _ in es if kind.get(p) == "role" and kind.get(c) == "capability"})
+                   {p for _, p, c, _, _ in es if kind.get(p) == "role" and kind.get(c) == "capability"} |
+                   {endpoint for _, p, c, _, _ in handoffs for endpoint in (p, c)})
     for role in roles:
         lines += [f"### {role}（{packs[role].get('note', '')}）", "", "| 能力 | 岗位收入（能力交出） | 岗位交出（能力收入） |", "| --- | --- | --- |"]
         caps = sorted({p for _, p, c, _, _ in es if c == role and kind.get(p) == "capability"} |
@@ -984,6 +1026,24 @@ def render_index(contracts: pathlib.Path = CONTRACTS) -> str:
             got = sorted({tag(cid, pp or cp) for cid, p, c, pp, cp in es if p == cap and c == role})
             gave = sorted({tag(cid, pp or cp) for cid, p, c, pp, cp in es if p == role and c == cap})
             lines.append(f"| {cap} | {'、'.join(got) or '—'} | {'、'.join(gave) or '—'} |")
+        links: dict[tuple[str, str, bool], dict[str, bool]] = {}
+        for cid, producer, consumer, pp, cp in handoffs:
+            if role == producer:
+                links.setdefault((cid, "→", pp), {})[consumer] = cp
+            elif role == consumer:
+                links.setdefault((cid, "←", cp), {})[producer] = pp
+        if links:
+            lines += ["", "| 岗位 ↔ 岗位 |", "| --- |"]
+            for (cid, arrow, local_planned), peers in sorted(links.items()):
+                if len(peers) > 3:
+                    planned = sum(peers.values())
+                    names = f"{len(peers)} 个岗位"
+                    if planned:
+                        names += f"（{planned} 个规划中）"
+                else:
+                    names = "、".join(peer + ("（规划中）" if planned else "") for peer, planned in sorted(peers.items()))
+                contract = f"`{cid}`" + ("（规划中）" if local_planned else "")
+                lines.append(f"| {contract} {arrow} {names} |")
         lines.append("")
     lines += ["## 按能力：收/交清单（D7：第二个岗位用它之前，这一行必须写好）", "",
               "| 能力 | 交出 | 收入 | 用它的岗位 |", "| --- | --- | --- | --- |"]
@@ -1037,6 +1097,40 @@ def check_card(pack: pathlib.Path, kind: object, f: Findings) -> None:
     schema = json.loads((HERE / "schemas" / CARD_SCHEMA).read_text(encoding="utf-8"))
     for e in validate(host["card"], schema, schema, "card"):
         f.add("P30", "host.json card", e)
+
+
+def check_without(short: str, section: dict, lists: dict[str, list[str]], packs: dict, schemas: dict, f: Findings) -> None:
+    """P35 (protocol 12.3): warn when a role does not say how it works without a role handoff."""
+    uses = section.get("uses", [])
+    uses = uses if isinstance(uses, list) else []
+    without = section.get("without")
+    without = without if isinstance(without, dict) else {}
+    requested: dict[str, set[str]] = {}
+    for request in lists["provides"]:
+        if request not in REQUEST_RESULTS:
+            continue
+        request_schema = schemas.get(request, {})
+        if (short, False) not in pack_refs(request_schema.get("x-producer")):
+            continue
+        for capability, planned in pack_refs(request_schema.get("x-consumers")):
+            if not planned:
+                for result in REQUEST_RESULTS[request]:
+                    requested.setdefault(result, set()).add(capability)
+    for cid in sorted(set(lists["accepts"])):
+        schema = schemas.get(cid, {})
+        if not (role_producers(cid, schema, packs).keys() - {short}):
+            continue
+        capabilities = [
+            producer for producer, planned in pack_refs(schema.get("x-producer"))
+            if not planned and packs.get(producer, {}).get("kind") == "capability"
+            and packs[producer].get("status") == "active"
+        ]
+        if any(producer in requested.get(cid, ()) or (producer in uses and running_role(packs[producer], cid) in (None, short))
+               for producer in capabilities):
+            continue
+        fallback = without.get(cid)
+        if not isinstance(fallback, str) or not fallback.strip():
+            f.warn("P35", f"[contracts] accepts {cid}", f'add a non-empty "{cid}" under [contracts.without] (protocol 12.3)')
 
 
 def check_pack(pack: pathlib.Path, contracts: pathlib.Path = CONTRACTS) -> Findings:
@@ -1113,7 +1207,10 @@ def check_pack(pack: pathlib.Path, contracts: pathlib.Path = CONTRACTS) -> Findi
         check_core_marks(pack, f)
         check_bpmn_ids(pack, f)
     if short in packs:
-        check_flows(pack, short, packs, {**shared, **local}, lists.get("accepts", []), kind, f, sec.get("uses"))
+        schemas = {**shared, **local}
+        check_flows(pack, short, packs, schemas, lists["accepts"], kind, f, sec.get("uses"))
+        if kind == "role":
+            check_without(short, sec, lists, packs, schemas, f)
     check_verbs(sec.get("verbs", []), f)
     check_card(pack, kind, f)
     check_deps(pack, short, packs, conf.get("deps"), f)
@@ -1121,9 +1218,18 @@ def check_pack(pack: pathlib.Path, contracts: pathlib.Path = CONTRACTS) -> Findi
     return f
 
 
+def node_only(manifest: str | None) -> bool:
+    """Whether host.json declares Node as the pack's only runtime."""
+    try:
+        host = json.loads(manifest) if manifest is not None else None
+    except ValueError:
+        return False
+    runtime = host.get("runtime") if isinstance(host, dict) else None
+    return isinstance(runtime, dict) and runtime.get("has") == ["node"]
+
+
 def vendored_dirs(pack: pathlib.Path) -> list[str]:
-    """The directories of the pack (relative, posix) that hold a VENDORED file; hidden folders are skipped, and the search does
-    not go into a copy (what is inside it is the other pack's, unchanged)."""
+    """List VENDORED directories, skipping hidden folders, installed Node dependencies and the contents of known copies."""
     found: list[str] = []
 
     def walk(d: pathlib.Path) -> None:
@@ -1131,7 +1237,7 @@ def vendored_dirs(pack: pathlib.Path) -> list[str]:
             found.append(d.relative_to(pack).as_posix())
             return
         for sub in sorted(d.iterdir()):
-            if sub.is_dir() and not sub.is_symlink() and not sub.name.startswith("."):
+            if sub.name != "node_modules" and not sub.name.startswith(".") and sub.is_dir() and not sub.is_symlink():
                 walk(sub)
 
     walk(pack)

@@ -16,7 +16,7 @@
     "adcopy:planned",
     "image-creative:planned",
     "meta:planned",
-    "video-creative"
+    "video-creative:planned"
   ],
   "x-rules": [
     "Partitioned by the order's request (protocol 3.5): exchange/kb.receipts/1/<producer>.<key>/<day>.json, the key as kb.writes/1 makes it. Two roles sharing one exchange folder may use the same request id, and their receipts then land in the same partition (kb.r1, kb.r1-r02); so a reader first keeps the files whose `writer` is itself, then takes the newest of those (v0.8.8). The first line of the file is `# kb.receipts/1`.",

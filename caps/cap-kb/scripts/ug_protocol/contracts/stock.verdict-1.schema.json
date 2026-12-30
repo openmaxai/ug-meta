@@ -14,7 +14,6 @@
     "shopify"
   ],
   "x-consumers": [
-    "amazon:planned",
     "google:planned",
     "meta:planned"
   ],

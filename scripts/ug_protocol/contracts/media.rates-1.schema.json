@@ -10,19 +10,21 @@
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
-    "meijiehezi:planned"
+    "media-placement:planned"
   ],
   "x-consumers": [
     "geo:planned"
   ],
   "x-rules": [
     "Everything is what the site showed at `read_at`; the capability judges none of it. A price can change the next minute, so it is read again right before an order is submitted.",
-    "`media_kind` and `media_id` together are the only thing an order is matched by: two media can have almost the same name.",
+    "A document is one site; the same medium on two sites is two rows in two documents, and their ids have nothing to do with each other.",
+    "An order is matched by `media_kind` and `media_id`: two media can have almost the same name. A site that shows no id (`meijiehangye`) gives none: there `name`, `platform` (an account) and `example_url` together are matched, and a medium they do not tell from another is not listed.",
     "`price` is this account's price for one article. A medium whose price could not be read is not listed.",
     "A field the site did not show, or that was not read, is absent; the reader says so and fills in nothing. `remark_cut` is true when the site showed only the beginning of the remark.",
     "`searches` lists every search asked for, with how many media matched, so an empty result is told from one never asked. `complete` is false when more matched than were read. A medium's `search` lists the searches that found it.",
     "The values of a search's `filters` are the site's own words. The site keeps the words searched for: a client's name is never one.",
     "`answers_for` is the site's own mark of the AI assistants a medium is suited to; it is a lead and no promise.",
+    "One document is one site, partitioned by it (protocol 3.5): exchange/media.rates/1/<producer>.<site>/<day>.json, so one site never replaces another. A reader takes the newest of each site.",
     "The first line of the file is `# media.rates/1`."
   ],
   "type": "object",
@@ -49,10 +51,11 @@
       "format": "date-time"
     },
     "site": {
-      "description": "The placement site read, in the capability's words (`meijiehezi`).",
-      "type": "string",
-      "minLength": 1,
-      "pattern": "^[a-z][a-z0-9_-]*$"
+      "description": "The placement site read: `meijiehezi` is 媒介盒子, `meijiehangye` is 媒介行业.",
+      "enum": [
+        "meijiehangye",
+        "meijiehezi"
+      ]
     },
     "currency": {
       "description": "The currency of every price, ISO 4217.",
@@ -157,7 +160,6 @@
         "type": "object",
         "required": [
           "media_kind",
-          "media_id",
           "name",
           "price",
           "search"
@@ -171,7 +173,7 @@
             ]
           },
           "media_id": {
-            "description": "The site's id of the medium, within its catalogue.",
+            "description": "The site's id of the medium, within its catalogue; absent when the site shows none.",
             "type": "string",
             "minLength": 1,
             "pattern": "^[0-9]+$"
@@ -255,6 +257,51 @@
               "type": "string",
               "minLength": 1
             }
+          }
+        }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "site": {
+        "description": "媒介盒子, which shows an id.",
+        "const": "meijiehezi"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "media": {
+        "description": "On 媒介盒子 every medium has its id.",
+        "items": {
+          "required": [
+            "media_id"
+          ]
+        }
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "media": {
+        "description": "On a site that shows no id every medium has its example address, and an account its platform.",
+        "items": {
+          "required": [
+            "example_url"
+          ],
+          "if": {
+            "properties": {
+              "media_kind": {
+                "description": "An account.",
+                "const": "account"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "platform"
+            ]
           }
         }
       }

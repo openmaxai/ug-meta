@@ -20,6 +20,8 @@ from .common import Finding, mainline, read
 OWN_GROUPS = ("/ug/", "/agent-flow/")   # the base and the packs: known by the path of the git URL, not by its host
 RELEASE = re.compile(r"v\d+\.\d+\.\d+")
 KIT, KIT_DEV, ENGINE = "agent-flow-kit", "agent-flow-kit-dev", "agent-flow-engine"
+NODE_ENGINE = "@agent-flow/engine"
+NODE_VERSION = re.compile(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}")
 
 
 def own(url: str) -> bool:
@@ -73,7 +75,138 @@ def git_source(pkg: dict) -> tuple[str, dict[str, str], str] | None:
     return urllib.parse.urlunsplit(parts._replace(query="")), q, sha
 
 
+def _url_has_credentials(value: object) -> bool:
+    if not isinstance(value, str):
+        return False
+    try:
+        return "@" in urllib.parse.urlsplit(value).netloc
+    except ValueError:
+        return True
+
+
+def _lock_command(filename: str) -> str:
+    project = Path(filename).parent
+    return "uv lock" if project == Path(".") else f"uv lock --project {project}"
+
+
+def _git_dependencies(py: dict, filename: str) -> list[Finding]:
+    f: list[Finding] = []
+    main = mainline()
+    command = _lock_command(filename)
+    for name, src in py.get("tool", {}).get("uv", {}).get("sources", {}).items():
+        if not isinstance(src, dict) or not own(str(src.get("git", ""))):
+            continue
+        if "@" in urllib.parse.urlsplit(src["git"]).netloc:
+            f.append(Finding(filename, f"{name}：依赖 URL 带凭据：删掉 URL 里的凭据，改用 Git 凭据助手或 .netrc"))
+        if "tag" in src:
+            if not RELEASE.fullmatch(src["tag"]):
+                f.append(Finding(filename, f"{name}：tag {src['tag']!r} 不是 vX.Y.Z：换成已发布的 vX.Y.Z tag，再跑 {command}"))
+        elif main:
+            f.append(Finding(filename, f"{name}：主线上内部依赖没钉发布 tag：改用 tag = \"vX.Y.Z\" 并运行 {command}"))
+    groups = [py.get("project", {}).get("dependencies", [])] + list(py.get("dependency-groups", {}).values())
+    for spec in (s for g in groups for s in g if isinstance(s, str)):
+        m = re.search(r"git\+(\S+?)(?:#|\s|$)", spec)
+        if not m or not own(m.group(1)):
+            continue
+        url, ref = m.group(1), ""
+        head, at, tail = url.rpartition("@")
+        if at and "/" not in tail:
+            url, ref = head, tail
+        if "@" in urllib.parse.urlsplit(url).netloc:
+            f.append(Finding(filename, f"{spec.split()[0]}：依赖 URL 带凭据，删掉凭据并改用 Git 凭据助手或 .netrc"))
+        if not RELEASE.fullmatch(ref) and main:
+            f.append(Finding(filename, f"{spec.split()[0]}：主线上内部依赖的 URL 没钉发布 tag，改用 @vX.Y.Z 并运行 {command}"))
+    return f
+
+
+def _locked_release_tags(pkgs: dict[str, dict], filename: str) -> list[Finding]:
+    f: list[Finding] = []
+    project = Path(filename).parent
+    manifest = project / "pyproject.toml"
+    command = _lock_command(filename)
+    if os.environ.get("CI_COMMIT_TAG"):
+        for name, pkg in sorted(pkgs.items()):
+            g = git_source(pkg)
+            if g and own(g[0]) and not RELEASE.fullmatch(g[1].get("tag") or g[1].get("rev") or ""):
+                f.append(Finding(filename, f"tag 流水线：{name} 没锁在发过版的 tag 上：在 {manifest} 钉发布 tag，再运行 {command}"))
+    return f
+
+
+def _node_deps(root: Path, host: str) -> list[Finding]:
+    findings = [
+        Finding(name, f"Node 包的根目录不能有 {name}。协议检查工具的 pyproject.toml 和 uv.lock 放在 tools/checks/。")
+        for name in ("pyproject.toml", "uv.lock", ".python-version") if os.path.lexists(root / name)
+    ]
+    tools = root / "tools/checks"
+    py = read(tools, "pyproject.toml")
+    if py is not None:
+        findings += _git_dependencies(tomllib.loads(py), "tools/checks/pyproject.toml")
+    if os.environ.get("CI_COMMIT_TAG"):
+        findings += _locked_release_tags(lock_packages(tools), "tools/checks/uv.lock")
+    manifest = read(root, "package.json")
+    try:
+        package = json.loads(manifest) if manifest is not None else None
+    except ValueError:
+        package = None
+    declared = package.get("dependencies") if isinstance(package, dict) else None
+    version = declared.get(NODE_ENGINE) if isinstance(declared, dict) else None
+    exact = isinstance(version, str) and NODE_VERSION.fullmatch(version)
+    if not exact:
+        findings.append(Finding("package.json", f"在 dependencies 中把 {NODE_ENGINE} 钉到精确的 X.Y.Z 版本。"))
+
+    if isinstance(package, dict):
+        for key in ("dependencies", "devDependencies", "optionalDependencies"):
+            group = package.get(key)
+            if isinstance(group, dict) and any(_url_has_credentials(value) for value in group.values()):
+                findings.append(Finding("package.json", f"{key} 的依赖 URL 带凭据：请移除用户名和密码。"))
+
+    npmrc = read(root, ".npmrc") or ""
+    for number, line in enumerate(npmrc.splitlines(), 1):
+        key, separator, value = line.strip().partition("=")
+        if not separator or key.lstrip().startswith(("#", ";")):
+            continue
+        key = key.strip().rsplit(":", 1)[-1]
+        if key in ("_authToken", "_auth", "_password") and not re.fullmatch(r"\$\{[A-Za-z_][A-Za-z0-9_]*\}", value.strip()):
+            findings.append(Finding(".npmrc", f"第 {number} 行的认证设置必须只引用一个环境变量。"))
+
+    filename = "package-lock.json"
+    lock_text = read(root, filename)
+    if lock_text is None:
+        return findings + [Finding(filename, "缺少或无法读取 package-lock.json。运行 npm install 后提交锁文件。")]
+    try:
+        lock = json.loads(lock_text)
+    except ValueError:
+        lock = None
+    packages = lock.get("packages") if isinstance(lock, dict) else None
+    if not isinstance(packages, dict) or lock.get("lockfileVersion") not in (2, 3):
+        return findings + [Finding(filename, "package-lock.json 缺少有效的版本或 packages。运行 npm install 后提交锁文件。")]
+
+    if any(isinstance(entry, dict) and _url_has_credentials(entry.get("resolved")) for entry in packages.values()):
+        findings.append(Finding(filename, "resolved 的依赖 URL 带凭据：请移除用户名和密码，再运行 npm install。"))
+
+    locked_root = packages.get("")
+    locked_deps = locked_root.get("dependencies") if isinstance(locked_root, dict) else None
+    engine = packages.get(f"node_modules/{NODE_ENGINE}")
+    locked_version = engine.get("version") if isinstance(engine, dict) else None
+    locked_pin = locked_deps.get(NODE_ENGINE) if isinstance(locked_deps, dict) else None
+    if exact and (locked_pin != version or locked_version != version):
+        findings.append(Finding(filename, f"{NODE_ENGINE} 的锁定版本必须与 package.json 的 {version} 一致。运行 npm install。"))
+    need = json.loads(host).get("engine")
+    if (isinstance(need, str) and NODE_VERSION.fullmatch(need)
+            and isinstance(locked_version, str) and NODE_VERSION.fullmatch(locked_version)
+            and _ver(need) > _ver(locked_version)):
+        findings.append(Finding("host.json", f"engine {need} 比 package-lock.json 锁的引擎 {locked_version} 新："
+                                f"升引擎依赖，或把 engine 改成 {locked_version}"))
+    return findings
+
+
 def deps(root: Path) -> list[Finding]:
+    if (root / "package.json").is_file():
+        from .. import contract_check
+
+        host_manifest = read(root, "host.json")
+        if host_manifest is not None and contract_check.node_only(host_manifest):
+            return _node_deps(root, host_manifest)
     f: list[Finding] = []
     pv = (read(root, ".python-version") or "").strip()
     if pv != "3.12":
@@ -86,30 +219,7 @@ def deps(root: Path) -> list[Finding]:
         f.append(Finding("pyproject.toml", '[project] requires-python 缺失或不符合要求：写成 requires-python = ">=3.12"'))
     if read(root, "uv.lock") is None:
         f.append(Finding("uv.lock", "没有 uv.lock：`uv lock` 后提交"))
-    main = mainline()
-    for name, src in py.get("tool", {}).get("uv", {}).get("sources", {}).items():
-        if not isinstance(src, dict) or not own(str(src.get("git", ""))):
-            continue
-        if "@" in urllib.parse.urlsplit(src["git"]).netloc:
-            f.append(Finding("pyproject.toml", f"{name}：依赖 URL 带凭据：删掉 URL 里的凭据，改用 Git 凭据助手或 .netrc"))
-        if "tag" in src:
-            if not RELEASE.fullmatch(src["tag"]):
-                f.append(Finding("pyproject.toml", f"{name}：tag {src['tag']!r} 不是 vX.Y.Z：换成已发布的 vX.Y.Z tag，再跑 uv lock"))
-        elif main:
-            f.append(Finding("pyproject.toml", f"{name}：主线上内部依赖没钉发布 tag：改用 tag = \"vX.Y.Z\" 并运行 uv lock"))
-    groups = [py.get("project", {}).get("dependencies", [])] + list(py.get("dependency-groups", {}).values())
-    for spec in (s for g in groups for s in g if isinstance(s, str)):
-        m = re.search(r"git\+(\S+?)(?:#|\s|$)", spec)
-        if not m or not own(m.group(1)):
-            continue
-        url, ref = m.group(1), ""
-        head, at, tail = url.rpartition("@")
-        if at and "/" not in tail:
-            url, ref = head, tail
-        if "@" in urllib.parse.urlsplit(url).netloc:
-            f.append(Finding("pyproject.toml", f"{spec.split()[0]}：依赖 URL 带凭据，删掉凭据并改用 Git 凭据助手或 .netrc"))
-        if not RELEASE.fullmatch(ref) and main:
-            f.append(Finding("pyproject.toml", f"{spec.split()[0]}：主线上内部依赖的 URL 没钉发布 tag，改用 @vX.Y.Z 并运行 uv lock"))
+    f += _git_dependencies(py, "pyproject.toml")
     pkgs = lock_packages(root)
     kit, dev = (git_source(pkgs[n]) if n in pkgs else None for n in (KIT, KIT_DEV))
     if kit and dev and kit[2] != dev[2]:
@@ -135,11 +245,7 @@ def deps(root: Path) -> list[Finding]:
         native_registry.append(name)
     if native_registry:
         f += _r5_compiled(root, py, pkgs, closure, native_registry)
-    if os.environ.get("CI_COMMIT_TAG"):
-        for name, pkg in sorted(pkgs.items()):
-            g = git_source(pkg)
-            if g and own(g[0]) and not RELEASE.fullmatch(g[1].get("tag") or g[1].get("rev") or ""):
-                f.append(Finding("uv.lock", f"tag 流水线：{name} 没锁在发过版的 tag 上：在 pyproject.toml 钉发布 tag，再运行 uv lock"))
+    f += _locked_release_tags(pkgs, "uv.lock")
     host = read(root, "host.json")
     eng = pkgs.get(ENGINE, {}).get("version")
     if host is not None and eng:

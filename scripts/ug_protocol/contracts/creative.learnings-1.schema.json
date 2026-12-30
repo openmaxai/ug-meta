@@ -1,26 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "The role records learnings from a creative and its results, using the shared attribute vocabulary so the next brief can use the same dimensions. verdict and outcome are the role’s decisions; the capabilities that read them (image, video) keep them as given and do not judge them again.",
+  "$comment": "Retired in protocol v0.9.34 at ug/base/protocol@f50f6c89fd431a70086a6fbf5aed0ed65801aecb (issue #315, note 641589). Creative work follows creative.brief/1. The schema and example remain as a record. The role records learnings from a creative and its results, using the shared attribute vocabulary so the next brief can use the same dimensions. verdict and outcome are the role’s decisions; the capabilities that read them (image, video) keep them as given and do not judge them again.",
   "$id": "creative.learnings-1.schema.json",
   "title": "creative.learnings/1",
   "description": "What an operator learned about each creative it ran: where it ran (market, side), how it did against its ad set's baseline and its target on a stated window, a coded outcome judged against noise (won, lost, or not enough data, never on small counts), the coded reasons that point to the operator's own reads (funnel step, audience, placement), and the operator's action word (keep, retire or iterate), as the brief input of the makers.",
   "x-contract": "creative.learnings/1",
   "x-label": "创意投放结论",
-  "x-status": "draft",
+  "x-status": "retired",
   "x-format": "json",
   "x-personal-data": "none",
-  "x-producer": [
-    "amazon:planned",
-    "google:planned",
-    "meta:planned",
-    "qianchuan:planned",
-    "tencent:planned"
-  ],
-  "x-consumers": [
-    "image",
-    "video",
-    "video-creative"
-  ],
+  "x-producer": [],
+  "x-consumers": [],
   "x-evidence": [
     "meta-ads-skill-pack:scripts/_lib/learnings.py:85 builds each creatives[] entry: creative_code, label, origin, running, result{spend,purchases,roas,life_spend,life_roas,currency}, days_alive, target{roas,basis,side,vs_target}, tags, signals, verdict, verdict_reason, evidence, where{market,side}, outcome, units, reasons, baseline, judged_window",
     "meta-ads-skill-pack:scripts/export_learnings.py:192 builds producer, market, produced_at, as_of, window{days,to}, creatives, target, attrs, warnings",

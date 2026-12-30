@@ -17,7 +17,6 @@
     "shopify"
   ],
   "x-consumers": [
-    "amazon",
     "amazon-consult",
     "google:planned",
     "measurement:planned",

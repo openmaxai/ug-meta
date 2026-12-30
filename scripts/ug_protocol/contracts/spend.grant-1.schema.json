@@ -12,14 +12,15 @@
   "x-producer": [
     "competitive-analyst:planned",
     "meta:planned",
-    "metaleads:planned",
+    "metaleads",
     "seo",
     "video-creative"
   ],
   "x-consumers": [
     "competitor-research",
     "image",
-    "image-creative:planned",
+    "image-creative",
+    "search-market:planned",
     "video",
     "video-creative",
     "voice:planned"

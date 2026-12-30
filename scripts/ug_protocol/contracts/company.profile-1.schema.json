@@ -22,7 +22,8 @@
   "x-consumers": [
     "inbound",
     "leads:planned",
-    "outbound"
+    "outbound",
+    "userinsight:planned"
   ],
   "x-rules": [
     "One file is one hand-over, in its own directory: partitioned by `batch`. A question is (`batch`, `request`): the file that answers a company.lookup/1 carries that file's `batch`, and the same `request` in another batch is another question. A reader reads every batch and keeps each question once, the one looked up later winning. A profile was looked up at its `researched_at`, or without one at its file's `produced_at`; the lead store writes `researched_at` on every profile it hands back, so that a copy never counts as new research.",

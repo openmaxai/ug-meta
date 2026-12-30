@@ -1,20 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New in v0.5.25. Names and first fields only: the two repos settle the fields together when the code is written. v0.8.37: the capability prospecting is renamed company-research.",
+  "$comment": "Retired after protocol v0.9.34 at ug/base/protocol@b3559c3c371764b66a35460d800f7383a424a7a7 (issue #327). The client picks the countries; no process of outbound uses import figures. The schema and example remain as a record. New in v0.5.25. Names and first fields only: the two repos settle the fields together when the code is written. v0.8.37: the capability prospecting is renamed company-research.",
   "$id": "trade.imports-1.schema.json",
   "title": "trade.imports/1",
   "description": "Public import figures per country for a product code, with the duty where known, to shortlist markets.",
   "x-contract": "trade.imports/1",
   "x-label": "各国进口数据",
-  "x-status": "draft",
+  "x-status": "retired",
   "x-format": "json",
   "x-personal-data": "none",
-  "x-producer": [
-    "company-research:planned"
-  ],
-  "x-consumers": [
-    "outbound:planned"
-  ],
+  "x-producer": [],
+  "x-consumers": [],
   "x-rules": [
     "A figure is the source's; the file holds no ranking and no choice of market."
   ],

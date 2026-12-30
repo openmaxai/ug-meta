@@ -2,6 +2,30 @@
 
 能力包 asset 的版本记录。版本号在 `VERSION`；每一版写一节，新的在上，带一行 `Host action:`（升级时主机要做什么）。
 
+## [0.6.0] - 2026-12-28
+
+Host action: 照常升级，升级时库从版本 3 迁到 4（只加一张表，先备份）。每小时的任务多交一份 `handoff.ideas/1`；没有点子时交一份空清单。
+
+### Added
+
+- 交出 `handoff.ideas/1`：素材架上「点子」（或 `ideas/`）文件夹里客户自己的点子，一个子文件夹一个，带客户原话和参考图；客户在知识库里写的页面也读。文件夹拿掉就标 `withdrawn`。
+
+### Changed
+
+- 「点子」和 `ideas/` 里的图不再报「说不清哪个商品」，也不进 `handoff.batch/1` 的 `findings`。
+
+## [0.5.9] - 2026-12-25
+
+Host action: 升级后看一次 `pull shelf` 的 `warnings`，有 `shelf_product_name` 的照提示改文件夹名。
+
+### Added
+
+- `pull shelf` 遇到做图方不认的商品文件夹名（中文、空格、大写）时给出 `shelf_product_name`，说明怎么改。以前清单照样标可用，做图时却说缺照片。
+
+### Fixed
+
+- `items.json` 里有一项没写 `item_id`，或整体写法不对，回 `items_invalid` 并说明是第几项。以前直接报错退出。
+
 ## [0.5.8] - 2026-12-24
 
 Host action: 主机先升引擎到 0.10.0（认识 `host.json` 的 `card` 字段），再升本包，库版本没变（3）。升级后每小时的任务改在第 20 分跑；重新 `pull shelf` 再交一次 `handoff.batch/1`；文件名里尺寸不在末尾的散放成品，创意号会变（例如 `a_feed_4x5` 变成 `a_feed`）。

@@ -34,7 +34,9 @@
     "No rule moves money on the line: a role shows it as a target reference beside its own cost of a new customer.",
     "The file is `exchange/customer.value/1/<producer>/<as_of>.json` (protocol 3.5), `<producer>` the packs.yaml short name `measurement`; during the transition a reader also accepts the system-1 folder `meas` (its CLI word). The newest document by (file name, folder name) wins, a same-day `-rNN` folder after its base folder (protocol 3.5); no customer and no id is in it.",
     "`markets[].break_even` (optional) is made from one order's unit economics only (V, tax, goods, returns, shipping, fees) with no repurchase, so it needs no history: a new market may be `market` with an empty `payback_line` and `break_even`, and borrows no other market's repurchase.",
-    "When an input of `break_even` is missing, or an order leaves nothing, the key is absent; a reader does not guess it. The steps' labels are value, net_of_tax, goods, price_less_goods, after_returns, shipping, fee, left; ROAS is V / M with M = (1 - return rate) x (net price - goods) - shipping - (fee share x V + fixed fee), net price V / (1 + tax) when the tax is in V."
+    "When an input of `break_even` is missing, or an order leaves nothing, the key is absent; a reader does not guess it. The steps' labels are value, net_of_tax, goods, price_less_goods, after_returns, shipping, fee, left; ROAS is V / M with M = (1 - return rate) x (net price - goods) - shipping - (fee share x V + fixed fee), net price V / (1 + tax) when the tax is in V.",
+    "`markets[].products` (optional) is the same sum for one order of one unit of the product: V is its own price, goods its own cost (shop.costs/1), and tax, return rate, shipping and fees the market's `break_even` inputs. A `group` has at most one row in a market. A product with no stated cost has no row; a reader says how many it left out and never uses the market's figure in its place.",
+    "What an ad earned is its sales value x left / V - its spend, with the row of the product it sells. It is an estimate (a buyer may buy something else, or more than one unit) and a reader calls it one. `left` can be read back into a unit cost: like shop.costs/1, only the client and the people running the account see it."
   ],
   "$defs": {
     "date": {
@@ -372,6 +374,39 @@
                     "ok",
                     "none_no_spread"
                   ]
+                }
+              }
+            }
+          },
+          "products": {
+            "type": "array",
+            "description": "What one unit of a product leaves before ads in this market, one row per product; absent when the break-even inputs of the market are missing.",
+            "items": {
+              "type": "object",
+              "required": [
+                "group",
+                "value",
+                "left"
+              ],
+              "properties": {
+                "group": {
+                  "type": "string",
+                  "description": "The product: the listing key, the same string as `group` in catalog/1 and shop.costs/1.",
+                  "minLength": 1
+                },
+                "value": {
+                  "type": "number",
+                  "description": "What one unit sells for, in the shop's currency: the average of its variants that state a cost, weighted by units sold, a plain average when none sold.",
+                  "exclusiveMinimum": 0
+                },
+                "left": {
+                  "type": "number",
+                  "description": "What is left of one order of one unit after tax, goods, returns, shipping and fees, in the shop's currency; 0 or less when the product loses money before any ad."
+                },
+                "roas": {
+                  "type": "number",
+                  "description": "The break-even return: value divided by left. Absent when left is 0 or less.",
+                  "exclusiveMinimum": 0
                 }
               }
             }

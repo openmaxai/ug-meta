@@ -3,20 +3,15 @@
   "$id": "social.comment_digest-1.schema.json",
   "title": "social.comment_digest/1",
   "description": "Who says what under one post, counted by people: the fixed intents of the producer's comment vocabulary (`groups`), the open topics of this post (`topics`), worries and aspirations that point to the groups they come from, and the coverage of the comments read.",
-  "$comment": "A platform-neutral summary of comments counting people, with fixed and open topic vocabulary. The listed consumers are planned.",
+  "$comment": "Retired after protocol v0.9.34 at ug/base/protocol@b3559c3c371764b66a35460d800f7383a424a7a7 (issue #327). social.post_comments/1 hands over the comments; the reading role sums them up itself. The schema and example remain as a record. A platform-neutral summary of comments counting people, with fixed and open topic vocabulary. The listed consumers are planned.",
   "type": "object",
   "x-contract": "social.comment_digest/1",
   "x-label": "帖子评论归类",
-  "x-status": "draft",
+  "x-status": "retired",
   "x-format": "json",
   "x-personal-data": "none",
-  "x-producer": [
-    "competitor-research:planned"
-  ],
-  "x-consumers": [
-    "meta:planned",
-    "video:planned"
-  ],
+  "x-producer": [],
+  "x-consumers": [],
   "x-evidence": [
     "competitor-research:scripts/_lib/comment_digest.py:318 _count() writes schema, post, coverage (total, fetched, coverage, order, span, source, unread_ages, periods, ready, noise, labels), comments, people, state, unassigned, signals, groups, topics, worries, aspirations",
     "competitor-research:scripts/_lib/comment_digest.py:300 a group row writes group, intent, label_en, label_zh, comments, people, share, periods, quotes, weighted_share, kinds; :653 with_baseline() writes baseline and usual_share, times_usual, against_usual",

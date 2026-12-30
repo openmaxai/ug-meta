@@ -10,10 +10,10 @@
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
-    "amazon:planned",
+    "amazon-execute:planned",
     "google:planned",
-    "meta:planned",
-    "metaleads:planned",
+    "meta",
+    "metaleads",
     "qianchuan",
     "tencent"
   ],
@@ -22,6 +22,7 @@
     "creative-strategist",
     "image",
     "image-creative",
+    "userinsight:planned",
     "video-creative"
   ],
   "$defs": {

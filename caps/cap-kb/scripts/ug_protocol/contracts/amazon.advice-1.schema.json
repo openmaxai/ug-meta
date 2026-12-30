@@ -1,0 +1,418 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New with the split of the amazon role into amazon-consult, which advises, and amazon-execute (named amazon until 2026-12-24), which writes (R41), before the code of either side. `change` has the shape of a change of amazon.changes/1; tests/test_contract_content.py holds the two together.",
+  "$id": "amazon.advice-1.schema.json",
+  "title": "amazon.advice/1",
+  "description": "The advice on one marketplace's Amazon ads told to the client on one day, line by line with the numbers the client answers by, for the role that carries it out.",
+  "x-contract": "amazon.advice/1",
+  "x-label": "亚马逊广告建议单",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "amazon-consult:planned"
+  ],
+  "x-consumers": [
+    "amazon-execute"
+  ],
+  "x-rules": [
+    "The file is what the client was told, not more: `said` is the line as it was sent, and a line that was not sent is not in it.",
+    "A number stands for one line of that marketplace and day for good. More advice told later that day comes in a later revision of the day's file (3.5), which keeps every earlier line as it was and adds to them.",
+    "`before` is what the account showed when the advice was made. The reader looks at the account again before anything is written.",
+    "A line without `change` is for a person in the console (a placement's extra bid, a new campaign, one keyword paused): the reader never writes it. A `pause_target` is of a product target, never of a keyword.",
+    "`reason` is `other` unless one of its words fits. over_cap, stock_short, not_buyable, loses_money and no_orders stand only on a change that can only spend less.",
+    "Lines with the same `group` are one move (a budget shifted between campaigns): all of them are done or none.",
+    "Reading the file allows nothing: what may be written is for the reader's own rules and the client's own words (12.9).",
+    "The first line of the file is `# amazon.advice/1`."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "market",
+    "currency",
+    "date",
+    "lines"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "produced_at": {
+      "description": "When the document was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "market": {
+      "description": "The marketplace, an ISO 3166-1 alpha-2 country.",
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "currency": {
+      "description": "ISO 4217 code of every amount in the document.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "date": {
+      "description": "The day of the list, as the client reads it on the list.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "lines": {
+      "description": "The lines told that day, by number.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "description": "One line.",
+        "type": "object",
+        "required": [
+          "number",
+          "said",
+          "reason"
+        ],
+        "properties": {
+          "number": {
+            "description": "The number the client answers by.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "said": {
+            "description": "The line as the client was told it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "description": "over_cap: the month would pass the client's limit; stock_short: the listing is running out; stock_back: it is there again; not_buyable: nobody can buy it now; loses_money: it costs more than its sales leave; no_orders: clicks and no order; other: anything else, `said` tells it.",
+            "type": "string",
+            "enum": [
+              "over_cap",
+              "stock_short",
+              "stock_back",
+              "not_buyable",
+              "loses_money",
+              "no_orders",
+              "other"
+            ]
+          },
+          "group": {
+            "description": "The same word on lines that are one move.",
+            "type": "string",
+            "minLength": 1
+          },
+          "change": {
+            "type": "object",
+            "description": "The change as the advertising console would take it, in the words of amazon.changes/1; absent when a person has to do it by hand.",
+            "required": [
+              "kind",
+              "campaign_id",
+              "before",
+              "after"
+            ],
+            "properties": {
+              "kind": {
+                "description": "set_bid: a target's bid; set_budget: a campaign's daily budget; pause_campaign: a whole campaign; enable_campaign: switch a paused campaign on again; pause_target: one target of an ad group; add_negative: shut a word out of an ad group; add_keyword: bid on a word, exact; add_target: bid on one product.",
+                "type": "string",
+                "enum": [
+                  "set_bid",
+                  "set_budget",
+                  "pause_campaign",
+                  "enable_campaign",
+                  "pause_target",
+                  "add_negative",
+                  "add_keyword",
+                  "add_target"
+                ]
+              },
+              "campaign_id": {
+                "description": "The campaign.",
+                "type": "string",
+                "minLength": 1
+              },
+              "ad_group_id": {
+                "description": "The ad group; absent when the change is to the campaign itself.",
+                "type": "string",
+                "minLength": 1
+              },
+              "target_id": {
+                "description": "The keyword or target changed; absent when a campaign is changed or something is added.",
+                "type": "string",
+                "minLength": 1
+              },
+              "target_kind": {
+                "description": "What target_id names: a keyword, or a product or automatic target.",
+                "type": "string",
+                "enum": [
+                  "keyword",
+                  "target"
+                ]
+              },
+              "match": {
+                "description": "How a negative shuts out.",
+                "type": "string",
+                "enum": [
+                  "exact",
+                  "phrase"
+                ]
+              },
+              "text": {
+                "description": "The word added.",
+                "type": "string",
+                "minLength": 1
+              },
+              "asin": {
+                "description": "The product added.",
+                "type": "string",
+                "pattern": "^[A-Z0-9]{10}$"
+              },
+              "before": {
+                "description": "What it is now: the amount for set_bid and set_budget, `enabled` for pause_campaign and pause_target, `paused` for enable_campaign, null for what is added.",
+                "type": [
+                  "number",
+                  "string",
+                  "null"
+                ]
+              },
+              "after": {
+                "description": "What it shall be: the amount for set_bid and set_budget, the bid for add_keyword and add_target, `paused` for pause_campaign and pause_target, `enabled` for enable_campaign and add_negative.",
+                "type": [
+                  "number",
+                  "string"
+                ]
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "set_bid"
+                      ],
+                      "description": "These kinds."
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "ad_group_id",
+                    "target_id",
+                    "target_kind"
+                  ],
+                  "properties": {
+                    "before": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "description": "An amount above 0."
+                    },
+                    "after": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "description": "An amount above 0."
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "set_budget"
+                      ],
+                      "description": "These kinds."
+                    }
+                  }
+                },
+                "then": {
+                  "required": [],
+                  "properties": {
+                    "before": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "description": "An amount above 0."
+                    },
+                    "after": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "description": "An amount above 0."
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "pause_campaign"
+                      ],
+                      "description": "These kinds."
+                    }
+                  }
+                },
+                "then": {
+                  "required": [],
+                  "properties": {
+                    "before": {
+                      "const": "enabled",
+                      "description": "Running now."
+                    },
+                    "after": {
+                      "const": "paused",
+                      "description": "Paused."
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "enable_campaign"
+                      ],
+                      "description": "These kinds."
+                    }
+                  }
+                },
+                "then": {
+                  "required": [],
+                  "properties": {
+                    "before": {
+                      "const": "paused",
+                      "description": "Paused now."
+                    },
+                    "after": {
+                      "const": "enabled",
+                      "description": "Running again."
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "pause_target"
+                      ],
+                      "description": "These kinds."
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "ad_group_id",
+                    "target_id",
+                    "target_kind"
+                  ],
+                  "properties": {
+                    "before": {
+                      "const": "enabled",
+                      "description": "Running now."
+                    },
+                    "after": {
+                      "const": "paused",
+                      "description": "Paused."
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "add_negative"
+                      ],
+                      "description": "These kinds."
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "ad_group_id",
+                    "match",
+                    "text"
+                  ],
+                  "properties": {
+                    "before": {
+                      "type": "null",
+                      "description": "Not there yet."
+                    },
+                    "after": {
+                      "const": "enabled",
+                      "description": "In force."
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "add_keyword"
+                      ],
+                      "description": "These kinds."
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "ad_group_id",
+                    "text"
+                  ],
+                  "properties": {
+                    "before": {
+                      "type": "null",
+                      "description": "Not there yet."
+                    },
+                    "after": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "description": "An amount above 0."
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "add_target"
+                      ],
+                      "description": "These kinds."
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "ad_group_id",
+                    "asin"
+                  ],
+                  "properties": {
+                    "before": {
+                      "type": "null",
+                      "description": "Not there yet."
+                    },
+                    "after": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "description": "An amount above 0."
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

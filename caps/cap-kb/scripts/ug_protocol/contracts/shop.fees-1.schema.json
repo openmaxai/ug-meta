@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "shop.fees-1.schema.json",
+  "title": "shop.fees/1",
+  "description": "What a marketplace really kept of a shop's sales, reckoned from its settled orders, for the whole shop and for each product with enough of them.",
+  "x-contract": "shop.fees/1",
+  "x-label": "平台实际扣了多少",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "shopee-store:planned"
+  ],
+  "x-consumers": [
+    "product-selection:planned"
+  ],
+  "x-rules": [
+    "1 − platform_fee_ratio − voucher_ratio − affiliate_ratio − refund_ratio + shipping_net_ratio + other_ratio = settle_ratio, to rounding.",
+    "A product without a row is reckoned with the shop's shares; a shop with status none has no shares, and a reader takes the platform's published fees instead and says so.",
+    "Refunds and vouchers are inside settle_ratio already: a reader does not take them off again.",
+    "No buyer and no single order is in the document.",
+    "The partition key is `shop_id` in lower case (protocol 3.5), so one shop never replaces another: exchange/shop.fees/1/shopee-store.<shop_id>/<day>.json."
+  ],
+  "x-evidence": [
+    "ecommerce-onboarding@76ba8ad:scripts/profit.py:1235-1295 the shares and their base, :1388-1408 the window"
+  ],
+  "$defs": {
+    "time": {
+      "description": "A moment: RFC 3339 with its offset.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "day": {
+      "description": "A calendar day, YYYY-MM-DD.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "rates": {
+      "description": "Shares of sales, as fractions.",
+      "type": "object",
+      "required": [
+        "orders",
+        "sales",
+        "settle_ratio",
+        "cost_share"
+      ],
+      "properties": {
+        "orders": {
+          "description": "Settled orders the shares are reckoned from.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "sales": {
+          "description": "What shoppers paid in them, the base of every share.",
+          "type": "number",
+          "minimum": 0
+        },
+        "settle_ratio": {
+          "description": "What the platform pays out over sales, after everything below.",
+          "type": "number"
+        },
+        "cost_share": {
+          "description": "Units that left for good over units ordered: a unit cancelled before shipping costs no goods.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "platform_fee_ratio": {
+          "description": "Commission, transaction, service and tax kept by the platform.",
+          "type": "number"
+        },
+        "voucher_ratio": {
+          "description": "Vouchers the seller paid.",
+          "type": "number"
+        },
+        "affiliate_ratio": {
+          "description": "Commission paid to affiliates.",
+          "type": "number"
+        },
+        "refund_ratio": {
+          "description": "Refunds.",
+          "type": "number"
+        },
+        "shipping_net_ratio": {
+          "description": "Shipping paid in less shipping paid out; positive is income.",
+          "type": "number"
+        },
+        "other_ratio": {
+          "description": "Adjustments; positive is income.",
+          "type": "number"
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "platform",
+    "country",
+    "shop_id",
+    "currency",
+    "from",
+    "to",
+    "status",
+    "items"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "produced_at": {
+      "description": "When the document was written.",
+      "$ref": "#/$defs/time"
+    },
+    "platform": {
+      "description": "The platform, in the lower-case word catalog/1 uses for a store: shopee, tiktok_shop.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "country": {
+      "description": "The shop's country, ISO 3166-1 alpha-2.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Z]{2}$"
+    },
+    "shop_id": {
+      "description": "The platform's id of the shop.",
+      "type": "string",
+      "minLength": 1
+    },
+    "currency": {
+      "description": "ISO 4217 currency of every amount.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Z]{3}$"
+    },
+    "from": {
+      "description": "The first shop day whose orders count.",
+      "$ref": "#/$defs/day"
+    },
+    "to": {
+      "description": "The last one.",
+      "$ref": "#/$defs/day"
+    },
+    "excluded_days": {
+      "description": "Days inside it left out at the caller's wish (big sales).",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/day",
+        "description": "A day."
+      },
+      "minItems": 1
+    },
+    "status": {
+      "description": "read; none (no order was settled yet); failed (the platform did not answer).",
+      "enum": [
+        "read",
+        "none",
+        "failed"
+      ]
+    },
+    "shop": {
+      "description": "The whole shop; absent unless status is read.",
+      "$ref": "#/$defs/rates"
+    },
+    "items": {
+      "description": "The products with at least `min_orders` settled orders; empty when none has.",
+      "type": "array",
+      "items": {
+        "description": "One product.",
+        "type": "object",
+        "required": [
+          "item_id",
+          "rates"
+        ],
+        "properties": {
+          "item_id": {
+            "description": "The platform's id of the product.",
+            "type": "string",
+            "minLength": 1
+          },
+          "rates": {
+            "description": "Its own shares.",
+            "$ref": "#/$defs/rates"
+          }
+        }
+      }
+    },
+    "min_orders": {
+      "description": "How many settled orders a product needs to have a row of its own.",
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

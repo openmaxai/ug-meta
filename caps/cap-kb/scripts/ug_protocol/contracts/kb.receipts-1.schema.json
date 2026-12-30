@@ -13,6 +13,7 @@
     "kb:planned"
   ],
   "x-consumers": [
+    "adcopy:planned",
     "image-creative:planned",
     "meta:planned",
     "video-creative"

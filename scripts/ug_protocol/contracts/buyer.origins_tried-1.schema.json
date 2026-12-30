@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New: for the role userinsight, before any code; draft (#307).",
+  "$id": "buyer.origins_tried-1.schema.json",
+  "title": "buyer.origins_tried/1",
+  "description": "For one market and one kind of goods: what came of approaching companies of each origin, guesses included, and which the client struck off.",
+  "x-contract": "buyer.origins_tried/1",
+  "x-label": "来路试出来的结果",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "outbound:planned"
+  ],
+  "x-consumers": [
+    "userinsight:planned"
+  ],
+  "x-rules": [
+    "One document is one market and one line, partitioned by both (protocol 3.5): exchange/buyer.origins_tried/1/<producer>.<key>/<day>.json. <key> is `market` and `line` joined by `_`, in lower case, every run of other characters than a-z and 0-9 written `_`.",
+    "A row counts everything since the first try, so the newest file replaces the older one.",
+    "`origin` is the id in buyer.origins/1; a guess of outbound's own has none and is known by `trade`.",
+    "No company is named here."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "market",
+    "line",
+    "origins"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's packs.yaml short name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "market": {
+      "description": "The market, by the code ads.demand/1 uses; `ALL` when the client names none.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_]+$"
+    },
+    "line": {
+      "description": "The kind of goods: the id of a line of offering/1.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "origins": {
+      "description": "One row per origin tried or struck off.",
+      "type": "array",
+      "items": {
+        "description": "One origin.",
+        "type": "object",
+        "required": [
+          "trade",
+          "basis",
+          "companies",
+          "qualified",
+          "replied"
+        ],
+        "properties": {
+          "origin": {
+            "description": "Its id in buyer.origins/1.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "trade": {
+            "description": "What they did before, in plain words.",
+            "type": "string",
+            "minLength": 1
+          },
+          "basis": {
+            "description": "From the list, or outbound's own guess.",
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "list",
+              "guess"
+            ]
+          },
+          "companies": {
+            "description": "Companies of this origin approached or judged.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "qualified": {
+            "description": "Of them, the ones that qualified.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "replied": {
+            "description": "Of them, the ones that replied.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "dropped": {
+            "description": "The client struck it off; absent when not.",
+            "type": "object",
+            "required": [
+              "reason"
+            ],
+            "properties": {
+              "reason": {
+                "description": "Why, in the client's words, naming no person.",
+                "type": "string",
+                "minLength": 1
+              },
+              "again_after": {
+                "description": "When it may be brought up again; absent: never unasked.",
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "format": "date"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -43,6 +43,6 @@ the environment: that is its job. A connection's value is the person's, kept in 
 the pack's command only. Stdlib only.
 """
 
-__version__ = "0.12.0"
-ENGINE = "0.13.0"    # the engine release this host layer came with: what a pack with no engines/flow is checked against
+__version__ = "0.13.0"
+ENGINE = "0.14.0"    # the engine release this host layer came with: what a pack with no engines/flow is checked against
                      # (host.json `engine`); the release commit sets it to the tag

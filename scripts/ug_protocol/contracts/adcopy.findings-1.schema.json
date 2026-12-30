@@ -13,7 +13,7 @@
     "adcopy"
   ],
   "x-consumers": [
-    "creative-strategist:planned",
+    "creative-strategist",
     "geo",
     "metaleads"
   ],

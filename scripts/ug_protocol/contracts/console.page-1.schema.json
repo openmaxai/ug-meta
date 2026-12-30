@@ -12,7 +12,8 @@
   "x-producer": [
     "inbound:planned",
     "meta:planned",
-    "metaleads:planned"
+    "metaleads:planned",
+    "product-selection:planned"
   ],
   "x-consumers": [
     "kb:planned",

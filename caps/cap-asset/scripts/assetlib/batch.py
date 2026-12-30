@@ -277,6 +277,10 @@ def pull_shelf(directory: str) -> tuple[list[dict], list[dict]]:
            for r in rows if before.get(r["path"], r["sha256"]) != r["sha256"] and (shelf.place(r["path"]) or {}).get("what") == "creative"]
     out += [{"code": "shelf_file_skipped", "params": {"path": r["path"], "why": where["why"]}}
             for r in rows if (where := shelf.place(r["path"])) and where["what"] == "unclear"]
+    products = sorted({"/".join(r["path"].split("/")[:2]) for r in rows
+                       if (w := shelf.place(r["path"])) and w["what"] == "original" and not shelf.PRODUCT.fullmatch(w["product"])})
+    out += [{"code": "shelf_product_name", "params": {"folder": p, "message": "a maker takes no photos from this folder: rename it to lower-case letters, digits "
+             "and single hyphens (robot-t7), and write the product's own name as `title` in items.json"}} for p in products]
     for family, held in twice_of(creatives).items():
         paths, differ = _folders(held)
         out.append({"code": "shelf_creative_twice", "params": {"family": family, "folders": paths, "content_differs": differ}})

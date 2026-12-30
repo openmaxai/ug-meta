@@ -36,7 +36,7 @@ declared in [deps] with its source commit (P11); (v0.5.0, protocol 12.1) every f
 the pack's internal file formats, in the keywords of 12.2 with a description on every property (P12). evals/ is not checked.
 packs.yaml `runs` names a contract that capability provides and a role (R1); (v0.5.5) neither the capability nor the role is retired (R1).
 Whether packs.yaml matches GitLab (a project, archived or empty, its skill-pack.toml) is not checked here, offline: the protocol repo's
-tools/registry_check.py does it (R8, R9), and is not vendored.
+tools/registry_check.py does it (R8–R10), and is not vendored.
 v0.8.55: a process that starts on a timer or a condition has something in host.json that opens it (P31); a warning when a library
 dependency on a capability is marked on no process step (P32).
 v0.9.0: <ug:core tool> on a step names the core tool it hands its decision to; the format is checked (P33), the name is left to review.
@@ -173,7 +173,7 @@ INTERNAL_X = {"x-rules"}  # the cross-field rules the keywords cannot say; no x-
 class Findings:
     def __init__(self) -> None:
         self.items: list[tuple[str, str, str]] = []
-        self.warnings: list[tuple[str, str, str]] = []   # registry_check's WARN lines (R8, R9): printed, never counted in the exit code
+        self.warnings: list[tuple[str, str, str]] = []   # registry_check's WARN lines (R8–R10): printed, never counted in the exit code
 
     def add(self, code: str, where: str, why: str) -> None:
         self.items.append((code, where, why))

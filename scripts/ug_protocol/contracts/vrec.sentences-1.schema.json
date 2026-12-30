@@ -1,20 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "The sentence library used by the video-creative role.",
+  "$comment": "Retired after protocol v0.9.34 at ug/base/protocol@b3559c3c371764b66a35460d800f7383a424a7a7 (issue #327). The process that used it was removed from video-creative (its ruling R58). The schema and example remain as a record. The sentence library used by the video-creative role.",
   "$id": "vrec.sentences-1.schema.json",
   "title": "vrec.sentences/1",
   "description": "The sentences of one video in which the client's own people talk to camera: the speech written down, cut into sentences, each marked usable or not, so a creative role can build new videos from sentences the client really said.",
   "x-contract": "vrec.sentences/1",
   "x-label": "视频里的口播句子",
-  "x-status": "draft",
+  "x-status": "retired",
   "x-format": "json",
   "x-personal-data": "none",
-  "x-producer": [
-    "video:planned"
-  ],
-  "x-consumers": [
-    "video-creative:planned"
-  ],
+  "x-producer": [],
+  "x-consumers": [],
   "x-rules": [
     "One document is one video, named by the sha256 of its file (the clips of handoff.originals/1 name the same bytes).",
     "The exchange copy is partitioned by the video (protocol 3.5), the key that sha256: exchange/vrec.sentences/1/<producer>.<sha256>/<day>.json. The first line of the file is '# vrec.sentences/1'.",

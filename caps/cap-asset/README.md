@@ -16,6 +16,7 @@
 | --- | --- | --- | --- | --- |
 | `handoff.batch/1` | 交出 | agreed | `adcopy`、`amazon`（planned）、`creative-strategist`、`google`（planned）、`meta`（planned）、`metaleads`（planned）、`qianchuan`（planned）、`tencent`（planned） | `export handoff.batch/1` |
 | `handoff.coverage/1` | 交出 | agreed | `catalog`、`meta`（planned）、`outbound`（planned）、`seo`、`website`（planned） | `export handoff.coverage/1` |
+| `handoff.ideas/1` | 交出 | draft | `image`（planned） | `export handoff.ideas/1` |
 | `handoff.inputs/1` | 交出 | draft | `adcopy`（planned）、`image-creative`（planned）、`image`（planned）、`meta`（planned）、`video-creative`（planned）、`video`（planned） | `export handoff.inputs/1` |
 | `handoff.originals/1` | 交出 | agreed | `amazon`（planned）、`catalog`、`google`（planned）、`image-creative`（planned）、`image`（planned）、`meta`（planned）、`qianchuan`（planned）、`shopify`（planned）、`tencent`（planned）、`video-creative`（planned）、`video`（planned） | `export handoff.originals/1` |
 | `ads.demand/1` | 收入 | agreed | `amazon`（planned）、`google`（planned）、`meta`（planned）、`metaleads`（planned）、`qianchuan`、`tencent` | `import ads.demand/1` |
@@ -49,6 +50,7 @@ uv run python3 scripts/asset.py --help
 | `products/<商品>/finished/image/<创意>/…`、`finished/video/<创意>/…` | 成品，规矩同上一行：带 `sources.json` 的按做图方算，不带的是人工做的 |
 | `products/<商品>/finished/image/<文件>`、`finished/video/<文件>`（人直接放，没建文件夹） | 人工做的成品：文件名去掉尺寸（`_4x5`、`_9x16`、`_1x1`、`_1.91x1`、`_16x9` 写在哪里都认，末尾的像素数也去掉）就是创意，`a-1_4x5.jpg` 和 `a-1_9x16.jpg` 是同一个创意；只有 9:16 的那个，并给名字只差 `feed`、`story`、`reels` 或像素数的另一个（`a_feed_4x5` 和 `a_story_9x16` 是 `a_feed`）；只有尺寸的名字、图和视频放反了的，说不清 |
 | `inbox/`、`products/_shared/`、别处的图和视频 | 说不清：列进 `handoff.batch/1` 的 `findings`，不归到任何商品 |
+| `点子/<点子>/…`（或 `ideas/`） | 客户自己的点子，见下面「客户的点子」；不归商品，也不是成品 |
 | `archive/`、`brand/`、`campaigns/`、`competitors/`、`data/` | 不读 |
 
 交付单里的话照做：新的一条写 `replaces`，旧的那条不再往下交（`show files` 里写 `replaced`；内部样片的 `replaces` 不算）；`verbatim_of`（和 `request_id` 一起）原样带到 `handoff.batch/1`；`no_shelf_source: true` 代替 `sources`（两样都写的不算声明）。`stop` 由投放方自己读交付单做，本包不处理。
@@ -59,9 +61,20 @@ uv run python3 scripts/asset.py --help
 
 岗位从两份合约读结果：`handoff.batch/1` 里 `status: ready` 的是「可直接投」，`handoff.originals/1` 里列出的是「待做创意」；`show files` 给 Agent 逐个文件看同样的结论。
 
+## 客户的点子
+
+`pull shelf` 读完素材架，把「点子」文件夹记成 `handoff.ideas/1`（写法在 `scripts/assetlib/ideas.py` 开头）：
+
+- 一个子文件夹是一个点子，文件夹名就是它的名字。`.md`、`.txt` 是客户原话，一字不改；JPEG、PNG 是参考图，只交 `sha256` 和位置。别的文件不收，`warnings` 报 `idea_file_skipped`。
+- 直接放在「点子」下的一个文字文件，是一个只有话的点子。直接放的图没有名字，报 `idea_file_skipped`（`no_idea_folder`）。
+- 客户在知识库里写的页面同样算：kb 把正文放在 `.pages/点子/…`，正文的 `sha256` 和 `.pages/.index.json` 对得上才用。对不上的点子保持上次读到的样子，报 `idea_not_ready`。
+- 原话里单独一行 `items: a, b` 说明给哪几个商品（`handoff.originals/1` 的 `item`），不算原话；没写就是所有商品。
+- 文件夹或页面拿掉，状态变 `withdrawn`；放回来又是 `new`。说不准是不是真拿掉的，点子保持上次的样子，也报 `idea_not_ready`：整个素材架一个文件都没有时，放过文件的点子；`.pages/.index.json` 没有或读不出时，写过页面的点子。
+- 读过而没有点子，交一份空清单；素材架是空的也一样。
+
 ## 定时
 
-`host.json` 登记一个任务 `shelf-hourly`：每小时第 20 分跑 `pull shelf --export handoff.batch/1 --export handoff.originals/1`，用默认参数，排在 kb 第 7 分的同步之后、投放岗位第 35 分那一轮之前。
+`host.json` 登记一个任务 `shelf-hourly`：每小时第 20 分跑 `pull shelf --export handoff.batch/1 --export handoff.originals/1 --export handoff.ideas/1`，用默认参数，排在 kb 第 7 分的同步之后、投放岗位第 35 分那一轮之前。
 kb 的同步是一个文件一个文件换上去的（每个文件完整），拖过第 20 分时这一次读到的是同步到一半的文件夹，下一小时补齐。
 要设 `ASSET_SHELF_DIR`，没设就不登记。没有新东西不写文件，结果说原因；读不到目录、交不出合约时告诉装包的人。
 

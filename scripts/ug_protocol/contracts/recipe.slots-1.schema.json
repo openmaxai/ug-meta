@@ -1,20 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Each beat of a recipe records its route and the material slots required to make it. One document holds the rows for the recipe.",
+  "$comment": "Retired after protocol v0.9.34 at ug/base/protocol@b3559c3c371764b66a35460d800f7383a424a7a7 (issue #327). video-creative works out the slots itself and keeps them in its own store. The schema and example remain as a record. Each beat of a recipe records its route and the material slots required to make it. One document holds the rows for the recipe.",
   "$id": "recipe.slots-1.schema.json",
   "title": "recipe.slots/1",
   "description": "What each recipe asks to be filled, beat by beat: how the beat is made (its route) and the material it needs, which the creative role fills slot by slot from what the client gave before anything is generated.",
   "x-contract": "recipe.slots/1",
   "x-label": "配方每段要填的素材",
-  "x-status": "draft",
+  "x-status": "retired",
   "x-format": "json",
   "x-personal-data": "none",
-  "x-producer": [
-    "video:planned"
-  ],
-  "x-consumers": [
-    "video-creative:planned"
-  ],
+  "x-producer": [],
+  "x-consumers": [],
   "x-vocabulary": {
     "route": [
       "real_shoot",

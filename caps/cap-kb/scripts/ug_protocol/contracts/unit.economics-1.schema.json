@@ -1,0 +1,204 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "unit.economics-1.schema.json",
+  "title": "unit.economics/1",
+  "description": "What one unit earns at a price, reckoned from unit.inputs/1: cost, break-even price, profit, profit in a bad case, the room for ads, and the first order's cash.",
+  "x-contract": "unit.economics/1",
+  "x-label": "单件赚多少",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "measurement:planned"
+  ],
+  "x-consumers": [
+    "product-selection:planned"
+  ],
+  "x-rules": [
+    "profit = price × settle_ratio (a capped fee taken at its cap) − fees.per_unit − unit_cost × cost_share − last_mile − voucher − return_loss − other − price × extra_ratio.",
+    "A profit is given only with status computed; a figure that cannot be reckoned is absent, never 0.",
+    "breakeven_price put back into the formula gives 0 to a thousandth of the price; when it does not, the row is invalid.",
+    "`profit` is before ads: a reader that shows it says so.",
+    "creator_profit = profit + price × fees.affiliate_ratio (only with fees settled: the orders already paid it) − price × creator.commission_ratio − creator.sample_per_unit.",
+    "stress_profit is the same formula with the price, the purchase price and every freight line, last_mile among them, moved by their stress percent."
+  ],
+  "x-evidence": [
+    "product-selection@92efd73 (ug/parked/ada_parked) scripts/selection_tool.py:280-430; ecommerce-onboarding@76ba8ad:scripts/profit.py:1317-1361 the formula"
+  ],
+  "$defs": {
+    "time": {
+      "description": "A moment: RFC 3339 with its offset.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "money": {
+      "description": "An amount with its currency.",
+      "type": "object",
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "properties": {
+        "amount": {
+          "description": "The amount.",
+          "type": "number"
+        },
+        "currency": {
+          "description": "ISO 4217.",
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "request",
+    "currency",
+    "items"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "produced_at": {
+      "description": "When the document was written.",
+      "$ref": "#/$defs/time"
+    },
+    "request": {
+      "description": "The request's id, as in unit.inputs/1.",
+      "type": "string",
+      "minLength": 1
+    },
+    "currency": {
+      "description": "ISO 4217 currency of every amount that names none.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Z]{3}$"
+    },
+    "items": {
+      "description": "One row per product asked for, in its order.",
+      "type": "array",
+      "items": {
+        "description": "One product.",
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "missing"
+        ],
+        "properties": {
+          "id": {
+            "description": "The caller's id.",
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "description": "computed (a profit is given); capped (the purchase price is all that is missing, purchase_cap says how much it may be); incomplete (see missing); invalid (see problem).",
+            "enum": [
+              "computed",
+              "capped",
+              "incomplete",
+              "invalid"
+            ]
+          },
+          "missing": {
+            "description": "What is not known: price, fees, or a kind in unit.inputs/1 expects; empty when nothing.",
+            "type": "array",
+            "items": {
+              "description": "What.",
+              "enum": [
+                "price",
+                "fees",
+                "purchase",
+                "domestic_freight",
+                "freight",
+                "import_tax",
+                "packaging",
+                "last_mile",
+                "voucher",
+                "return_loss",
+                "stock_used",
+                "other"
+              ]
+            }
+          },
+          "problem": {
+            "description": "invalid: a short code.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "quoted": {
+            "description": "Whether the purchase price is a quote; absent when there is none.",
+            "type": "boolean"
+          },
+          "fee_basis": {
+            "description": "Where the platform's shares come from, as in unit.inputs/1.",
+            "enum": [
+              "settled",
+              "published"
+            ]
+          },
+          "unit_cost": {
+            "description": "Goods landed: purchase, freights, tax, packaging, stock used, the sample fee spread.",
+            "type": "number",
+            "minimum": 0
+          },
+          "platform_keeps": {
+            "description": "What the platform keeps of the price.",
+            "type": "number"
+          },
+          "profit": {
+            "description": "Earned per unit, before ads.",
+            "type": "number"
+          },
+          "margin_ratio": {
+            "description": "profit over the price.",
+            "type": "number"
+          },
+          "breakeven_price": {
+            "description": "The price at which profit is 0.",
+            "type": "number",
+            "minimum": 0
+          },
+          "floor_price": {
+            "description": "The price at which profit is min_profit; absent without one.",
+            "type": "number",
+            "minimum": 0
+          },
+          "stress_profit": {
+            "description": "profit in the bad case; absent without stress.",
+            "type": "number"
+          },
+          "ad_room": {
+            "description": "profit less min_profit: the most ads may cost per unit sold.",
+            "type": "number"
+          },
+          "first_order_cash": {
+            "description": "Cash for the least one can order, stock already there left out; absent without moq.",
+            "type": "number",
+            "minimum": 0
+          },
+          "creator_profit": {
+            "description": "profit when sold through creators; absent when not asked.",
+            "type": "number"
+          },
+          "cost_room": {
+            "description": "incomplete, capped: what is left for the missing costs after everything known and min_profit.",
+            "type": "number"
+          },
+          "purchase_cap": {
+            "description": "capped: the most one unit may be bought for.",
+            "$ref": "#/$defs/money"
+          }
+        }
+      }
+    }
+  }
+}

@@ -47,8 +47,13 @@ def item_map(note: str | None) -> tuple[dict[str, dict], list[str]]:
         doc = json.loads(note or "{}")
     except ValueError as e:
         raise Refusal("items_invalid", f"items.json is not JSON: {e}") from e
+    items = doc.get("items", []) if isinstance(doc, dict) else None
+    if not isinstance(items, list):
+        raise Refusal("items_invalid", 'items.json is not {"items": [{"item_id": ...}]}')
     out, warnings = {}, []
-    for item in doc.get("items", []):
+    for n, item in enumerate(items, 1):
+        if not (isinstance(item, dict) and isinstance(item.get("item_id"), str) and item["item_id"].strip()):
+            raise Refusal("items_invalid", f"items.json: item {n} has no item_id")
         refs = []
         for r in item.get("refs", []):
             if r.get("kind") == "gtin" and not gtin_ok(str(r.get("value", ""))):

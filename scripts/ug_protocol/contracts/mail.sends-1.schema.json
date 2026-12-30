@@ -13,7 +13,7 @@
     "changes[].subject_id"
   ],
   "x-producer": [
-    "inbound:planned",
+    "inbound",
     "outbound:planned"
   ],
   "x-consumers": [

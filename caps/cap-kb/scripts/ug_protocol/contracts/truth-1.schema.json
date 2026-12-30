@@ -13,7 +13,7 @@
     "measurement:planned"
   ],
   "x-consumers": [
-    "amazon:planned",
+    "amazon-execute:planned",
     "google:planned",
     "meta:planned",
     "qianchuan:planned",

@@ -1,0 +1,456 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New: for the role userinsight, before any code; draft (#307).",
+  "$id": "buyer.insight-1.schema.json",
+  "title": "buyer.insight/1",
+  "description": "For one market and one kind of goods: what buyers care about, fear and use it for, in their own words, with how many people said it, where, and whether sales bear it out.",
+  "x-contract": "buyer.insight/1",
+  "x-label": "买家洞察表",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "userinsight:planned"
+  ],
+  "x-consumers": [
+    "creative-strategist",
+    "geo",
+    "seo:planned"
+  ],
+  "x-rules": [
+    "One document is one market and one line, partitioned by both (protocol 3.5): exchange/buyer.insight/1/<producer>.<key>/<day>.json. <key> is `market` and `line` joined by `_`, in lower case, every run of other characters than a-z and 0-9 written `_`.",
+    "No person's name, handle, email address or telephone number is in this file, in a quote either: the writer cuts it out of the words or leaves the words out.",
+    "A reader takes the newest file of its market and line, and falls back to none: without a file it goes on by itself and marks what it collects as unproven.",
+    "One statement is one thing said. `people` counts people, not messages; a commenter is known only within one post, so the same person under two posts counts twice and `people` is the most it can be.",
+    "`sources` counts sources that have nothing to do with each other: every post of one rival together is one, every review on one platform is one.",
+    "`grade` is reached by the numbers in `bar`: `anecdote` below `testable_people`; `testable` from there; `usable` from `usable_people` and `usable_sources` together, or when `grade_by` is `sales`: a buyer in its `who` has the outcome `bought`.",
+    "What each grade is for: `usable` may be used directly; `testable` may be tried in one creative that says it is a test; `anecdote` is a quote to read, never a ground for a creative, a topic or a form.",
+    "Statements that contradict each other are both kept and name each other in `against`.",
+    "An id of `statements` or `buyers` stays the same from one file to the next and is never reused, so a reader can cite it.",
+    "A table with no statement is still written: `looked` then says why. The file holds no selling point and no copy.",
+    "`url` is the page of a post or a product, never of one comment or one person.",
+    "`ref` names a file or a batch, never a lead, an inquiry, a conversation or a person: with the words themselves that is enough to find the source, and nothing in this file leads back to one person."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "market",
+    "line",
+    "language",
+    "bar",
+    "looked",
+    "people",
+    "buyers",
+    "statements",
+    "unsorted"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's packs.yaml short name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "market": {
+      "description": "The market, by the code ads.demand/1 uses; `ALL` when the client names none.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_]+$"
+    },
+    "line": {
+      "description": "The kind of goods: the id of a line of offering/1.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "language": {
+      "description": "The language of the labels and of `says`, a BCP 47 tag.",
+      "type": "string",
+      "minLength": 1
+    },
+    "bar": {
+      "description": "The numbers the grades were given by.",
+      "type": "object",
+      "required": [
+        "testable_people",
+        "usable_people",
+        "usable_sources"
+      ],
+      "properties": {
+        "testable_people": {
+          "description": "People needed for `testable`.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "usable_people": {
+          "description": "People needed for `usable`.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "usable_sources": {
+          "description": "Sources needed for `usable`.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "looked": {
+      "description": "Every kind of source this table should draw on, received or not.",
+      "type": "array",
+      "items": {
+        "description": "One source.",
+        "type": "object",
+        "required": [
+          "source",
+          "outcome"
+        ],
+        "properties": {
+          "source": {
+            "description": "The kind of source.",
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "review",
+              "support_chat",
+              "meeting_note",
+              "lead_form",
+              "sales_feedback",
+              "own_comment",
+              "rival_comment"
+            ]
+          },
+          "platform": {
+            "description": "The platform, for comments and reviews.",
+            "type": "string",
+            "minLength": 1
+          },
+          "outcome": {
+            "description": "`read`: it was read; `empty`: it was read and no buyer says anything in it; `not_received`: nobody gave it; `failed`: it could not be read. Only `read` and `empty` say what buyers did not say.",
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "read",
+              "empty",
+              "not_received",
+              "failed"
+            ]
+          },
+          "reason": {
+            "description": "Why it was not received or not read, in plain words; present with `not_received` and `failed`.",
+            "type": "string",
+            "minLength": 1
+          },
+          "people": {
+            "description": "How many people were heard in it, at most.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "from": {
+            "description": "The earliest day of the words read.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "format": "date"
+          },
+          "to": {
+            "description": "The latest day.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "format": "date"
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "people": {
+      "description": "How many people were heard in all, at most: 3 of 24 is not 3 of 185.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "buyers": {
+      "description": "The types of buyer met or supposed; [] when none could be told.",
+      "type": "array",
+      "items": {
+        "description": "One type.",
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "properties": {
+          "id": {
+            "description": "Its id.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "label": {
+            "description": "Who they are, in plain words.",
+            "type": "string",
+            "minLength": 1
+          },
+          "origin": {
+            "description": "For a client that sells to companies: the id of the origin in buyer.origins/1 it stands for.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "sales": {
+            "description": "What sales say about this type; absent when nobody has looked.",
+            "type": "object",
+            "required": [
+              "outcome",
+              "basis",
+              "from",
+              "to"
+            ],
+            "properties": {
+              "outcome": {
+                "description": "`bought`: more sales than the others for the same spend, beyond chance; `not_won`: enough spend and no such lead; `not_enough`: too little to tell.",
+                "type": "string",
+                "minLength": 1,
+                "enum": [
+                  "bought",
+                  "not_won",
+                  "not_enough"
+                ]
+              },
+              "basis": {
+                "description": "Counted in orders, or in leads sales accepted.",
+                "type": "string",
+                "minLength": 1,
+                "enum": [
+                  "orders",
+                  "accepted_leads"
+                ]
+              },
+              "from": {
+                "description": "First day compared.",
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "format": "date"
+              },
+              "to": {
+                "description": "Last day compared.",
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "format": "date"
+              }
+            }
+          }
+        }
+      }
+    },
+    "statements": {
+      "description": "What was said; [] when nothing was.",
+      "type": "array",
+      "items": {
+        "description": "One thing said.",
+        "type": "object",
+        "required": [
+          "id",
+          "about",
+          "says",
+          "people",
+          "sources",
+          "grade",
+          "quotes"
+        ],
+        "properties": {
+          "id": {
+            "description": "Its id.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "about": {
+            "description": "What it is: something they care about, something they fear, or an occasion of use.",
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "cares",
+              "fears",
+              "occasion"
+            ]
+          },
+          "says": {
+            "description": "The thing in one short sentence, in plain words.",
+            "type": "string",
+            "minLength": 1
+          },
+          "who": {
+            "description": "Which types said it; people whose type cannot be told are left out, so the sum may be below `people`.",
+            "type": "array",
+            "items": {
+              "description": "One type of buyer.",
+              "type": "object",
+              "required": [
+                "buyer",
+                "people"
+              ],
+              "properties": {
+                "buyer": {
+                  "description": "An id of `buyers`.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[a-z0-9_]+$"
+                },
+                "people": {
+                  "description": "How many of the people are of this type, at most.",
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "people": {
+            "description": "How many people said it, at most.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "sources": {
+            "description": "From how many separate sources.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "grade": {
+            "description": "How far it may be relied on.",
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "anecdote",
+              "testable",
+              "usable"
+            ]
+          },
+          "grade_by": {
+            "description": "What made it `usable`; present only then.",
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "people",
+              "sales"
+            ]
+          },
+          "against": {
+            "description": "Ids of the statements that say the opposite.",
+            "type": "array",
+            "items": {
+              "description": "An id of `statements`.",
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[a-z0-9_]+$"
+            }
+          },
+          "first_day": {
+            "description": "The earliest day it was said, when known.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "format": "date"
+          },
+          "last_day": {
+            "description": "The latest day, when known.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "format": "date"
+          },
+          "quotes": {
+            "description": "Their own words, one or more.",
+            "type": "array",
+            "items": {
+              "description": "One quote.",
+              "type": "object",
+              "required": [
+                "words",
+                "language",
+                "source",
+                "told_by"
+              ],
+              "properties": {
+                "words": {
+                  "description": "The words as written, never rewritten.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "language": {
+                  "description": "Their language, a BCP 47 tag.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "translation": {
+                  "description": "The same in the table's `language`; absent when it is the same language.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "source": {
+                  "description": "The kind of source.",
+                  "type": "string",
+                  "minLength": 1,
+                  "enum": [
+                    "review",
+                    "support_chat",
+                    "meeting_note",
+                    "lead_form",
+                    "sales_feedback",
+                    "own_comment",
+                    "rival_comment"
+                  ]
+                },
+                "told_by": {
+                  "description": "The buyer wrote it, or sales or the client passed it on.",
+                  "type": "string",
+                  "minLength": 1,
+                  "enum": [
+                    "buyer",
+                    "sales",
+                    "client"
+                  ]
+                },
+                "day": {
+                  "description": "When it was said, when known.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "format": "date"
+                },
+                "url": {
+                  "description": "The public page.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^https?://"
+                },
+                "ref": {
+                  "description": "Without a public page: the file or the batch it came from (a file the client sent, the `batch` of lead.words/1), never the record of one person or one conversation.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "product": {
+                  "description": "The sku of catalog/1 it is about, only when known.",
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "minItems": 1
+          }
+        }
+      }
+    },
+    "unsorted": {
+      "description": "How many people's words fitted nowhere or were sorted differently by the two readers.",
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

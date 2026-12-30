@@ -11,6 +11,7 @@
   "x-personal-data": "none",
   "x-producer": [
     "amazon-store",
+    "shopee-store",
     "shopify"
   ],
   "x-consumers": [
@@ -18,7 +19,9 @@
     "asset:planned",
     "google:planned",
     "image:planned",
+    "measurement:planned",
     "meta",
+    "product-selection",
     "qianchuan:planned",
     "seo:planned",
     "support",

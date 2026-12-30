@@ -15,7 +15,7 @@
     "voice:planned"
   ],
   "x-consumers": [
-    "image-creative:planned",
+    "image-creative",
     "video-creative"
   ],
   "x-rules": [

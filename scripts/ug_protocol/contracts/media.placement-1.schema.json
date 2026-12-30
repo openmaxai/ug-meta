@@ -13,17 +13,19 @@
     "geo:planned"
   ],
   "x-consumers": [
-    "meijiehezi:planned"
+    "media-placement:planned"
   ],
   "x-rules": [
     "`apply` rules of protocol 12.9 hold. The approval is the client's: the sha256 passed is the one on the card where the client agreed to this article, medium and price.",
     "One file is one article in one medium. `plan_id` makes one order at most; a second press is allowed only in the `unverified` case below.",
     "`before` is the price the client agreed to. The price is read again on the order form: one that is higher, or cannot be read, is `stale`; a lower one is fine.",
     "`article` is the absolute path of a file on this install, outside the exchange folder: one UTF-8 JSON object with `title` and `html`, and optionally `note` (a note to the medium). `article_sha256` is that file's; one that no longer matches is `stale`.",
-    "The money check: the account's balance is read before the submit button is pressed. When it does not cover the price nothing is submitted and the result says how much is missing. The capability never recharges.",
+    "The money check: the account's balance is read before the submit button is pressed. When it does not cover the price nothing is submitted and the result says how much is missing. The capability never recharges and never takes credit the site offers.",
     "Signing in and any verification are a person's. The work stops there with nothing answered, and goes on when the person is done.",
     "When the site objects (the same title before, a sensitive word, similar content, a medium that changed its address) the capability does not press on: the change is `failed` with the site's words.",
     "`applied` means the order was read back from the order list; `after` is the site's order number. A press of the submit button with no clear answer is `unverified`: it is submitted again only after a later, complete order list shows no order with this title and medium.",
+    "`target` is the `site` of the media.rates/1 the medium was chosen from; the same article is not ordered on two sites for one medium.",
+    "The medium is matched by `media_id` and `media_name`. When the site shows no id, `example_url` is there instead, with `platform` for an account, and exactly one row must have all of them: none or more than one is `stale`.",
     "No name of the client is written on the site's form.",
     "The first line of the file is `# media.placement/1`."
   ],
@@ -56,9 +58,11 @@
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"
     },
     "target": {
-      "description": "Where `apply` writes.",
-      "type": "string",
-      "const": "meijiehezi"
+      "description": "The placement site `apply` writes to: `meijiehezi` is 媒介盒子, `meijiehangye` is 媒介行业.",
+      "enum": [
+        "meijiehangye",
+        "meijiehezi"
+      ]
     },
     "currency": {
       "description": "The currency of every price, ISO 4217.",
@@ -76,7 +80,6 @@
         "required": [
           "id",
           "media_kind",
-          "media_id",
           "media_name",
           "before",
           "article",
@@ -97,15 +100,26 @@
             ]
           },
           "media_id": {
-            "description": "The site's id of the medium, within its catalogue.",
+            "description": "The site's id of the medium, within its catalogue; absent when the site shows none.",
             "type": "string",
             "minLength": 1,
             "pattern": "^[0-9]+$"
           },
           "media_name": {
-            "description": "Its name there; id and name must both match on the form.",
+            "description": "Its name there; it must match on the form.",
             "type": "string",
             "minLength": 1
+          },
+          "platform": {
+            "description": "An account's platform, as in media.rates/1.",
+            "type": "string",
+            "minLength": 1
+          },
+          "example_url": {
+            "description": "The medium's example article, as in media.rates/1.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^https?://"
           },
           "before": {
             "description": "The price the client agreed to.",
@@ -123,6 +137,51 @@
             "type": "string",
             "minLength": 1,
             "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "target": {
+        "description": "媒介盒子, which shows an id.",
+        "const": "meijiehezi"
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "changes": {
+        "description": "On 媒介盒子 every order's medium has its id.",
+        "items": {
+          "required": [
+            "media_id"
+          ]
+        }
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "changes": {
+        "description": "On a site that shows no id every order's medium has its example address, and an account its platform.",
+        "items": {
+          "required": [
+            "example_url"
+          ],
+          "if": {
+            "properties": {
+              "media_kind": {
+                "description": "An account.",
+                "const": "account"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "platform"
+            ]
           }
         }
       }

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Since v0.8.26, amazon-api reads and writes the advertising account. The amazon role owns the processes. Fields: what the amazon role's five processes read today (ug/roles/paid-media/amazon scripts/flow_1..flow_5) out of the old pack's account structure, reports and change history (amazon-ppc-skill-pack@3ff5131a scripts/pull_structure.py, scripts/pull_ads.py). Field shapes are settled with the first writer.",
+  "$comment": "Since v0.8.26, amazon-api reads and writes the advertising account. The role amazon (renamed amazon-execute on 2026-12-24) owns the processes. Fields: what the amazon role's five processes read today (ug/roles/paid-media/amazon scripts/flow_1..flow_5) out of the old pack's account structure, reports and change history (amazon-ppc-skill-pack@3ff5131a scripts/pull_structure.py, scripts/pull_ads.py). Field shapes are settled with the first writer.",
   "$id": "amazon.ads-1.schema.json",
   "title": "amazon.ads/1",
   "description": "One advertising profile on Amazon as the platform shows it: what is set up now, what each day brought, and what was changed. The readings a role judges bids, words, budgets and pauses from.",
@@ -13,8 +13,8 @@
     "amazon-api"
   ],
   "x-consumers": [
-    "amazon",
-    "amazon-consult"
+    "amazon-consult",
+    "amazon-execute"
   ],
   "x-rules": [
     "Facts as the platform gives them, never a judgement: no family, no target, no verdict.",

@@ -15,7 +15,8 @@
   "x-consumers": [
     "competitive-analyst:planned",
     "inbound:planned",
-    "outbound:planned"
+    "outbound:planned",
+    "userinsight:planned"
   ],
   "x-rules": [
     "One file for one product: the directory is partitioned by `product`.",

@@ -27,6 +27,9 @@ MIGRATIONS = (
     """
     CREATE TABLE shop_product (handle TEXT PRIMARY KEY, doc TEXT NOT NULL);
     """,
+    """
+    CREATE TABLE idea (idea TEXT PRIMARY KEY, received TEXT NOT NULL, status TEXT NOT NULL, doc TEXT NOT NULL);
+    """,
 )
 
 

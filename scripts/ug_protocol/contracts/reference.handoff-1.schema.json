@@ -1,20 +1,16 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "$comment": "Base version from asset-skill-pack@3c0559c2:ssot/contracts/reference.handoff-1.schema.json (docs/design/reference-videos.md), the reader's side; competitor-research@0933bc3b writes it (scripts/_lib/reference_handoff.py). Since v0.5.0, the protocol carries it as a draft because two packs exchange it. Changes: $schema; x-contract, x-status, x-format, x-producer competitor-research, x-consumers asset (`asset import references`; filing references stays with asset after the split, which names references neither kb's nor anyone else's); a description on every property; x-evidence; x-rules from the design and the reader's checks. No field, type or required list changed. The writer adds optional keys (account, role, plays, likes, score, hit_reason) the reader ignores.",
+ "$comment": "Retired after protocol v0.9.34 at ug/base/protocol@b3559c3c371764b66a35460d800f7383a424a7a7 (issue #327). ads.library/1 and posts.library/1 say where a file is. The schema and example remain as a record. Base version from asset-skill-pack@3c0559c2:ssot/contracts/reference.handoff-1.schema.json (docs/design/reference-videos.md), the reader's side; competitor-research@0933bc3b writes it (scripts/_lib/reference_handoff.py). Since v0.5.0, the protocol carries it as a draft because two packs exchange it. Changes: $schema; x-contract, x-status, x-format, x-producer competitor-research, x-consumers asset (`asset import references`; filing references stays with asset after the split, which names references neither kb's nor anyone else's); a description on every property; x-evidence; x-rules from the design and the reader's checks. No field, type or required list changed. The writer adds optional keys (account, role, plays, likes, score, hit_reason) the reader ignores.",
  "$id": "reference.handoff-1.schema.json",
  "title": "reference.handoff/1",
  "description": "Reference videos of other brands' ads that the producer found and keeps on the host's disk, for asset to file in the client's knowledge base. The bytes are never in the file: each file is named by an absolute path and its sha256. The producer says no right: asset files every reference as class reference, rights reference_only.",
  "x-contract": "reference.handoff/1",
  "x-label": "参考视频交接",
- "x-status": "draft",
+ "x-status": "retired",
  "x-format": "json",
  "x-personal-data": "none",
- "x-producer": [
-    "competitor-research:planned"
-  ],
- "x-consumers": [
-    "asset:planned"
-  ],
+ "x-producer": [],
+ "x-consumers": [],
  "x-evidence": [
   "competitor-research@0933bc3b:scripts/_lib/reference_handoff.py:22-23,71,113-114 entries() and document() (CONTRACT reference.handoff/1, PRODUCER competitor-research), problems() at :121 before writing; scripts/export_reference.py:6-11,52 writes <hub>/exchange/reference.handoff/1/competitor-research/<day>.json once a day after its own checks",
   "asset-skill-pack@3c0559c2:scripts/import_references.py:10,96-102 `asset import references` reads every day's document of the hub, oldest first; scripts/_lib/reference.py:105 handoff_problems is the reader's check"

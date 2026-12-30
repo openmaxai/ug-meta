@@ -10,7 +10,7 @@
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
-    "meijiehezi:planned"
+    "media-placement:planned"
   ],
   "x-consumers": [
     "geo:planned"
@@ -21,7 +21,8 @@
     "`status`: `waiting` not taken up yet, `publishing`, `withdrawing` a withdrawal was asked for and not decided, `published`, `refused` by the medium, `refunded`, `deleted` taken back before the medium took it up, `other` any the capability does not know. `status_text` is always the site's own word.",
     "Only `refused`, `refunded` and `deleted` end an order with nothing published. Until one of them is read, the same article is not ordered elsewhere.",
     "`url` is what the site gives: the role opens it and checks the page itself. `reason_cut` is true when only the beginning of the reason was read.",
-    "`balance` is absent when it was not read: never taken as 0.",
+    "`balance` is the money paid in and not spent; credit the site offers is not in it. It is absent when it was not read: never taken as 0.",
+    "One document is one site, partitioned by it (protocol 3.5): exchange/media.orders/1/<producer>.<site>/<day>.json, so one site never replaces another. A reader takes the newest of each site.",
     "The first line of the file is `# media.orders/1`."
   ],
   "type": "object",
@@ -49,10 +50,11 @@
       "format": "date-time"
     },
     "site": {
-      "description": "The placement site read, in the capability's words (`meijiehezi`).",
-      "type": "string",
-      "minLength": 1,
-      "pattern": "^[a-z][a-z0-9_-]*$"
+      "description": "The placement site read: `meijiehezi` is 媒介盒子, `meijiehangye` is 媒介行业.",
+      "enum": [
+        "meijiehangye",
+        "meijiehezi"
+      ]
     },
     "currency": {
       "description": "The currency of every price, ISO 4217.",

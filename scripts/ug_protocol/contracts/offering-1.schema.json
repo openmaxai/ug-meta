@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Base version from skill-pack-playbook@a7e14606:contracts/offering-1.schema.json, byte-identical to the copy vendored in asset's, competitor-research's and shopify's scripts/kit/contracts.d/ (kit 0.152.x), whose reader is the kit's kit/offering.py. Peer brand names are not here (competitor-research publishes per-peer category codes in competitors.list/1); claims became proofs (product facts only; messaging stays in messages/1); buyers are references to messages/1 segment ids; one or more category codes per line; a person confirms at the line level, a pack may derive codes and terms. The reader and the matching rule are kit/offering.py. Changes: none to the fields; pack names mapped to the new short names; producer asset -> kb (v0.5.0: the knowledge-base half of the old asset pack, offering_* with it, became the kb capability; the evidence lines below are that old pack's files, which kb takes over); the status raised from draft to agreed on the evidence in x-evidence (asset writes it through the kit reader's own check, competitor-research and shopify read it through kit/offering.py, seo through its own check of the same keys). geo and website stay planned: no code of theirs reads it yet. v0.5.53: asset:planned is a consumer: handoff.coverage/1 stays asset's computation and reads this contract (ug/capabilities/asset#4); the :planned goes when a process marks the kb -> asset hand-over.",
+  "$comment": "Base version from skill-pack-playbook@a7e14606:contracts/offering-1.schema.json, byte-identical to the copy vendored in asset's, competitor-research's and shopify's scripts/kit/contracts.d/ (kit 0.152.x), whose reader is the kit's kit/offering.py. Peer brand names are not here (competitor-research publishes per-peer category codes in competitors.list/1); claims became proofs (product facts only; messaging stays in messages/1); buyers are references to messages/1 segment ids; one or more category codes per line; a person confirms at the line level, a pack may derive codes and terms. The reader and the matching rule are kit/offering.py. Changes: none to the fields; pack names mapped to the new short names; producer asset -> kb (v0.5.0: the knowledge-base half of the old asset pack, offering_* with it, became the kb capability; the evidence lines below are that old pack's files, which kb takes over); the status raised from draft to agreed on the evidence in x-evidence (asset writes it through the kit reader's own check, competitor-research and shopify read it through kit/offering.py, seo through its own check of the same keys). geo and website stay planned: no code of theirs reads it yet. v0.5.53: asset:planned is a consumer: handoff.coverage/1 stays asset's computation and reads this contract (ug/capabilities/asset#4); the :planned goes when a process marks the kb -> asset hand-over. #306: optional brand and design_reasons, for what a creative brief or a page can say about why the product exists.",
   "$id": "offering-1.schema.json",
   "title": "offering/1",
   "description": "What the client sells, in one shared form: the lines of its offering, each with category codes from public taxonomies, the words buyers and the trade use, what it may be proved to be, and what the client does not sell. kb writes it from the client's knowledge base, a person confirms each line; seo, geo, website, competitive-analyst, competitor-research and shopify read it.",
@@ -22,6 +22,7 @@
     "outbound:planned",
     "seo",
     "shopify:planned",
+    "userinsight:planned",
     "website"
   ],
   "x-evidence": [
@@ -57,7 +58,7 @@
   },
   "x-rules": [
     "The client's knowledge base is the master and kb the only producer; the playbook defines the file. A pack that can derive lines or terms (shopify from shop collections, seo from its products fact, geo from products.tsv) hands them to kb's ask loop through onboard.reads/1; it never writes this file.",
-    "Confirmation is at the line level. A line with `confirmed` has been confirmed by a person, with its status and the excluded[] entries that carry their own `confirmed`; a line without it is a finding, not a fact (as truth/1), and a reader says so wherever it uses it.",
+    "Confirmation is at the line level. A line with `confirmed` has been confirmed by a person, with its status and the excluded[] entries that carry their own `confirmed`; a line without it is a finding, not a fact, and a reader says so wherever it uses it.",
     "A code or a term with derived true was computed by a pack: it carries `source`, is usable as a derived value and is never shown as confirmed, not even on a confirmed line, and it never carries a `confirmed` key of its own (as onboard.reads/1: never confirmed by being read). A value without derived came with the line's confirmation.",
     "A line has at least one category code. The codes name the same thing in different taxonomies; there is no crosswalk between systems, so two lines match only on a code of one system (the matching rule is kit/offering.py).",
     "Two lines, or a line and a peer's coded item, sell the same thing when they share a code in one system, or when one code is the parent of the other within one level (HS: 6 digits and the 4 above; UNSPSC: a class and its family; NAICS: one digit; google_product_taxonomy: by `path`, when both carry one). Names, brand names and terms never decide it.",
@@ -204,6 +205,29 @@
       "type": "string",
       "minLength": 1
     },
+    "brand": {
+      "description": "What the brand stands for, in the client's words; absent when nobody has said, which is unknown and not a brand without one.",
+      "type": "object",
+      "required": [
+        "purpose"
+      ],
+      "properties": {
+        "purpose": {
+          "description": "Why the brand exists and what it holds to, in one or two sentences.",
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "description": "Where it was read (a file of the knowledge base or a URL), or who said it: a role or a handle, never an address.",
+          "type": "string",
+          "minLength": 1
+        },
+        "confirmed": {
+          "description": "Present when a person confirmed it; absent means it is a finding.",
+          "$ref": "#/$defs/confirmed"
+        }
+      }
+    },
     "lines": {
       "description": "The lines of the offering, one per kind of thing the client sells; empty when nothing is known yet.",
       "type": "array",
@@ -329,6 +353,14 @@
                   "minLength": 1
                 }
               }
+            }
+          },
+          "design_reasons": {
+            "description": "Why the line is made the way it is: each a sentence naming the choice and the trouble it takes away, in the client's words. A reason is not a proof: a claim about what the product does still needs one of proofs. The confirmed of the line covers them too: a reason found after it waits for the next confirmation of the line. Absent when nobody has said.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
             }
           },
           "proofs": {
