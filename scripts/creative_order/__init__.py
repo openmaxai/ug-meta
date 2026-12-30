@@ -11,7 +11,7 @@ from decimal import Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from adrun import Refusal, Unclear, money, shelf
+from adrun import Refusal, Unclear, kinds, money, shelf
 from adrun.store import put
 
 SCENES_CLEARED = False          # AI-drawn scenes: no grant is written and no ad is made of one until what a market asks to be labelled is settled
@@ -108,7 +108,7 @@ def _order(store, hub, s, book, rest, note, now):
     book["orders"].append(order)
     _save(store, book)          # written down before it is handed over
     _publish(hub, book, now)
-    off = [k for k in s.get("excluded", {}) if k in hits[0]["names"]]
+    off = [k for k in s.get("excluded", {}) if k in hits[0]["names"]] or all(kinds.barred({**s, "excluded": {}}, land, hits[0]) for land in cc or s["countries"])
     return {**request, "name": order["name"], "grant": order["grant"] and order["grant"]["cap"],
             **({"careful": "这款现在设了不投，单子照下了"} if off else {})}
 

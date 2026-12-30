@@ -7,11 +7,13 @@ import os
 import tempfile
 import time
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from . import Refusal
 
 EMPTY = {"campaigns": {}, "made": {}, "codes": {}, "media": {}, "hashes": {}, "off": {}, "waste": {}, "refused": {}, "problems": {}, "count": {},
-         "past": {}, "catalog": {}, "goods": {}, "strangers": [], "theirs": {}, "wrote": {}, "journal": [], "rounds": [], "reported": "", "sales": {}, "pace": {}, "notes": {}, "calendar": []}
+         "past": {}, "catalog": {}, "goods": {}, "sorted": {}, "strangers": [], "theirs": {}, "wrote": {}, "journal": [], "rounds": [], "reported": "", "sales": {}, "pace": {}, "notes": {}, "calendar": [],
+         "asks": {}, "declined": {}, "answers": [], "last_no": 0, "offered": ""}
 KEEP_JOURNAL, KEEP_ROUNDS = 4000, 24 * 20
 
 
@@ -81,6 +83,10 @@ class Store:
 
     def save_settings(self, doc):
         put(self.root / "settings.json", _dump(doc))
+
+    def day(self, now):
+        """The day it is by the ad account's clock."""
+        return now.astimezone(ZoneInfo(self.settings()["zone"])).date()
 
     # --- one at a time ---
     @contextlib.contextmanager

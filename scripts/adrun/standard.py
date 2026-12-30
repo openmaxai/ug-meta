@@ -29,6 +29,14 @@ def off(state, wrong, texts):                       # what is not as SETUP asks:
     return {*wrong} - ({"texts"} if {(state["wrote"].get(t) or [None])[0] for t in texts} == {"client"} else set())
 
 
+def leads_to(creative):
+    """Every address a click on the ad may open, as Meta gives it back: the ad's own, its button's, each card's and those of the asset feed."""
+    story, feed = creative.get("object_story_spec") or {}, creative.get("asset_feed_spec") or {}
+    parts = [p for k in ("link_data", "video_data", "template_data") if (ad := story.get(k)) for p in (ad, *(ad.get("child_attachments") or ()))]
+    return {x.rstrip("/") for x in (*(p.get("link") for p in parts), *(((p.get("call_to_action") or {}).get("value") or {}).get("link") for p in parts),
+                                    *(u.get("website_url") for u in feed.get("link_urls") or ())) if x}
+
+
 def blocks(b):
     """The view of the console, for a board.Board."""
     if not (got := b.data.get("standard")):

@@ -9,7 +9,7 @@ from promotion import kept
 from ug_meta_api import creative, listing
 from ug_meta_api.graph import MetaError, Unknown
 
-from . import Refusal, ads, shelf, texts
+from . import Refusal, ads, gate, kinds, shelf, texts
 from .ads import ACTIVE, PAUSED
 
 NAMED = re.compile("catalog|目录|dpa", re.I)
@@ -49,6 +49,19 @@ def set_of(r, cc):
     return r.s["countries"][cc].get("catalog_set") or ((r.state["catalog"].get(cc) or {}).get("set") if in_catalog_campaign(r, cc) else None)
 
 
+def _there(r, cc):
+    """The catalog ads the country has, and whether an ad set named for the catalog has ads that do not say so themselves."""
+    made = {v["id"] for v in r.state["made"].values()}
+    there = [a for a in r.live[cc]["all_ads"] if a["name"].startswith(title(cc)) or          # a product's ad is never taken for it
+             (a.get("creative") or {}).get("product_set_id") and not ads.key(a["name"]) and a["id"] not in made]
+    return there, any(NAMED.search(s["name"]) and any(a["adset_id"] == s["id"] for a in r.live[cc]["all_ads"]) for s in r.live[cc]["all_sets"])
+
+
+def shows(r, cc):
+    """The products in the country's catalog ad, as Meta has them; none while there is no such ad."""
+    return listing.products_in(r.meta, sid) if any(_there(r, cc)) and (sid := set_of(r, cc)) else set()
+
+
 def keep(r, cc, wanted, products):
     """Once a day, or now when asked: bring the product set to what may be advertised, and make the country's catalog ad when it has none."""
     ids = sorted(p for p in wanted if p.isdigit())
@@ -58,21 +71,19 @@ def keep(r, cc, wanted, products):
         rec = {"campaign": camp}
     r.state["catalog"][cc] = rec
     mark = [r.day.isoformat(), r.s.get("sync_asked", 0)]     # a new day, or a word of the client since: due until it went through
-    made = {v["id"] for v in r.state["made"].values()}
-    there = [a for a in r.live[cc]["all_ads"] if a["name"].startswith(title(cc)) or          # a product's ad is never taken for it
-             (a.get("creative") or {}).get("product_set_id") and not ads.key(a["name"]) and a["id"] not in made]
-    homes = r.live[cc]["all_sets"]
-    ours = next((s for s in homes if s["name"] == title(cc)), None)
-    other = any(NAMED.search(s["name"]) and any(a["adset_id"] == s["id"] for a in r.live[cc]["all_ads"]) for s in homes)
+    there, other = _there(r, cc)
+    ours = next((s for s in r.live[cc]["all_sets"] if s["name"] == title(cc)), None)
     if there or other:
         rec["seen"] = True
         rec["opened"] = rec.get("opened", False) or any(a["status"] == ACTIVE for a in there)
     if ids and in_catalog_campaign(r, cc) and not set_of(r, cc):
         _find_set(r, cc, rec, ids)                  # the products' own ad sets need it too, whoever made the catalog ad
     if rec.get("synced") != mark and set_of(r, cc) and ids:          # an empty set is not taken by Meta
-        _refresh(r, cc, rec, ids)
-        rec["synced"] = mark                        # only once it went through: what failed is tried again within the hour
+        if _refresh(r, cc, rec, ids):
+            rec["synced"] = mark                    # only once it went through: what failed is tried again within the hour
         rec["refused"] = kept(lambda: [[x["name"], x["reasons"]] for x in listing.refused(r.meta, catalog_id(r))])          # None: not to be read
+    if not ids and any(a["status"] == ACTIVE for a in there) and (left := [shelf.label(products[p]) for p in sorted(shows(r, cc)) if p in products and kinds.barred(r.s, cc, products[p], kinds.had(r.state, p))]):
+        r.bad(cc, "set:catalog", f"{cc} 没有一款能投的了，Meta 不收空的商品组，目录广告里还有 {len(left)} 款不该投的：{'、'.join(left[:5])}。请在 Ads Manager 把「{title(cc)}」关掉")
     if rec.get("seen"):
         mine = [a for a in there if a["name"] == title(cc)]
         rec["state"] = "deleted" if not (there or other) else "waiting" if mine and mine[0]["status"] == PAUSED and not rec["opened"] else "there"
@@ -81,7 +92,7 @@ def keep(r, cc, wanted, products):
     if not ((r.make or r.sync) and ids) or cc in r.s["stopped"]:
         return
     if not (home := in_catalog_campaign(r, cc)) or not (sid := set_of(r, cc)):
-        rec["state"] = "campaign" if not home and catalog_id(r) else "no_id"       # Meta takes a catalog ad only in a campaign made for the catalog
+        rec["state"] = "none" if home and r.gate.waits("catalog_ad:" + cc) else "campaign" if not home and catalog_id(r) else "no_id"       # Meta takes a catalog ad only in a campaign made for the catalog
         return
     _make(r, cc, rec, sid, ours, products[ids[0]])
 
@@ -89,9 +100,29 @@ def keep(r, cc, wanted, products):
 def _refresh(r, cc, rec, ids):
     sid = set_of(r, cc)
     have = listing.products_in(r.meta, sid)
+    if have != set(ids) and (now := _at_once(r, have, set(ids))) != have:
+        with r.gate.own():
+            r.meta.post(sid, {"filter": creative.in_stock(sorted(now))})
+        r.did(cc, f"目录广告先换了 {len(now ^ have)} 款：您点名的，或者您说过缺货先停再报的")
+        have = now
     if have != set(ids):
-        r.meta.post(sid, {"filter": creative.in_stock(ids)})
-        r.did(cc, f"目录广告换成现在能投的 {len(ids)} 款：加了 {len(set(ids) - have)} 款，拿掉 {len(have - set(ids))} 款")
+        more, less = len(set(ids) - have), len(have - set(ids))
+        ok = r.gate.ask("catalog", cc, f"{cc} 目录广告换商品：加 {more} 款，拿掉 {less} 款", "加的是又有货或新上的，拿掉的是缺货、下架或您不投的；预算不变", free=r.sync and not r.said or r.state["campaigns"].get(cc, {}).get("first") is True, part=[*(f"+{i}" for i in sorted(set(ids) - have)), *(f"-{i}" for i in sorted(have - set(ids)))],
+                        how=f"在商务管理平台打开商品组 {sid}，只留这些商品编号：{'、'.join(ids)}")
+        if not ok:
+            return False
+        with ok:
+            r.meta.post(sid, {"filter": creative.in_stock(ids)})
+            ok.checks.append(lambda: listing.products_in(r.meta, sid) == set(ids))
+        r.did(cc, f"目录广告换成现在能投的 {len(ids)} 款：加了 {more} 款，拿掉 {less} 款")
+    return True
+
+
+def _at_once(r, have, ids):
+    """What the set may hold before the client was asked: the products they just named as they said, and without what ran out where they want it gone first."""
+    now = (have - (r.said - ids)) | (r.said & ids) if r.said else have
+    now = now & ids if r.gate.stops_first() else now
+    return now if now and r.gate.level == gate.ASK and r.gate.own() else have          # Meta takes no empty set
 
 
 def _find_set(r, cc, rec, ids):
@@ -102,12 +133,29 @@ def _find_set(r, cc, rec, ids):
     sid = listing.product_set(r.meta, top, name)
     if not (sid or r.make or r.sync):
         return
-    sid = sid or r.meta.post(f"{top}/product_sets", {"name": name, "filter": creative.in_stock(ids)})["id"]
+    if not sid:
+        if not (ok := _may(r, cc)):
+            return
+        with ok:
+            sid = r.meta.post(f"{top}/product_sets", {"name": name, "filter": creative.in_stock(ids)})["id"]
     rec["set"] = sid
     r.store.save()
 
 
+def _may(r, cc):
+    """The pass for the country's catalog ad and what it needs: one matter for the client."""
+    return r.gate.ask("catalog_ad", cc, f"{cc} 建目录广告", "自动展示店里能卖的商品；" + ("建好直接打开" if r.s.get("auto_open") else "建出来是暂停的，您打开才花钱"), free=r.first(cc) or bool(r.state["catalog"][cc].get("again")),
+                      how=f"在商务管理平台的商品目录里建商品组「OpenMax {cc} in stock」，只放现在能卖的商品；再到 Ads Manager 的「OpenMax {cc}」里建广告组和广告，名称都照抄「{title(cc)}」，广告选目录素材和这个商品组，先存成暂停")
+
+
 def _make(r, cc, rec, sid, home, product):
+    if not (ok := _may(r, cc)):
+        return
+    with ok:
+        _made(r, cc, rec, sid, home, product)
+
+
+def _made(r, cc, rec, sid, home, product):
     brand = r.s.get("brand") or "the collection"
     try:
         deck, said = texts.deck(r.words, ("catalog",), cc, brand, r.s.get("brand", ""), r.day)
@@ -124,10 +172,11 @@ def _make(r, cc, rec, sid, home, product):
     on = bool(r.store.settings().get("auto_open"))
     ad = {"name": title(cc), "adset_id": home["id"], "status": ACTIVE if on else PAUSED,
           "tracking_specs": [{"action.type": ["offsite_conversion"], "fb_pixel": [r.s["pixel_id"]]}]}
-    forms = creative.catalog_forms(title(cc), sid, body, f"https://{host}/{path}", r.who(), ads.URL_TAGS)
+    forms = creative.catalog_forms(title(cc), sid, body, link := f"https://{host}/{path}", r.who(), ads.URL_TAGS)
     got = creative.ladder(forms, 0, lambda form: r.meta.post(r.meta.account + "/ads", {**ad, "creative": form}))[0]
     r.state["wrote"][body] = said[body]
+    rec.pop("again", None)
     rec.update(seen=True, opened=on, state="there" if on else "waiting")
     r.made += 1
     r.did(cc, "建了广告「目录广告」，" + ("直接打开了（客户说过新广告自动打开）" if on else "暂停着等人打开"))
-    r.as_made(cc, "目录广告", got["id"])
+    r.as_made(cc, "目录广告", got["id"], {**ad, "link": link})

@@ -16,18 +16,21 @@ from promotion import orders as promo
 from ug_meta_api import edit
 from ug_meta_api.graph import Meta, MetaError, OutOfTime, Unknown, mute
 
-from . import Refusal, board, checkup, fit, money, orders, report, review, say, shelf, texts, tracking, week
+from . import Refusal, answer, board, checkup, fit, gate, kinds, money, orders, report, review, say, shelf, texts, tracking, week
 from .round import Round, ad_set_body
 from .store import Dry, Store, put
 
 SHORT, CLI = "meta", "openmax-meta"
 ROUND_SECONDS = 40 * 60                 # a round ends itself before the next one is due
 CONSOLE_SECONDS = 900
-ORDERS = ("start", "stop", "resume", "budget", "keep", "exclude", "include", "autoopen", "sync")
-VERBS = ("round", "report", *ORDERS, "edit", "setup", "texts", "check", "status", "doctor", "checkup", "export", "import", "pull", "creative", "promo", "demo")
+ORDERS = ("start", "stop", "resume", "budget", "keep", "exclude", "include", "autoopen", "sync", "level", "stopfirst")
+VERBS = ("round", "report", *ORDERS, "kinds", "approve", "decline", "edit", "setup", "texts", "check", "status", "doctor", "checkup", "export", "import", "pull", "creative", "promo", "demo")
 HELP = {"round": "one hourly round; --dry lists what it would change", "report": "update the console and send the morning message with its link", "start": "begin, once the client agrees",
         "stop": "CC ... | all", "resume": "CC ... | all", "budget": "CC AMOUNT a month", "keep": "CC: the daily budget somebody set by hand stays", "exclude": "PRODUCT [CC ...]", "include": "PRODUCT [CC ...]: advertise it again, also after its ad set was deleted", "autoopen": "on | off: new ads run at once, or wait for a person",
+        "level": "suggest | ask: only advice, or each change made once the client said yes to it", "stopfirst": "on | off: with `ask`, ads that waste money and products out of stock are stopped first and told after",
+        "approve": "N ...: the client said yes to these numbers of what waits for them", "decline": "N ...: they said no; not asked again for a week",
         "edit": "AD ... --set status=PAUSED|ACTIVE / pixel=N / link=URL / url_tags=TEXT / website_only=true / tall=true (the accepted 9:16) / feed=true (the accepted 4:5, for an ad of one 9:16) / texts=true (those a new ad of its product gets now) [--dry]",
+        "kinds": "nothing: the kinds of products and which may be advertised, or a first proposal; --file FILE: keep the whole list; on NAME | off NAME; put PRODUCT NAME; --dry lists which products it would stop or let in",
         "sync": "[CC ...]: bring the catalog ads up to date now, from the shop's last read",
         "setup": "--file FILE: check and keep the settings",
         "texts": "the ad texts the client keeps, as adcopy read them from the knowledge base last", "import": "nothing: the shop, the creatives and the texts are read by the round itself",
@@ -57,7 +60,7 @@ class App:
         token = (self.env.get("META_ACCESS_TOKEN") or "").strip()
         if not token:
             raise Refusal("no_token", "没有 Meta 的令牌", "在主机上把 META_ACCESS_TOKEN 接好")
-        return self.maker(token, account, deadline=time.time() + seconds if seconds else None)
+        return gate.lock(self.maker(token, account, deadline=time.time() + seconds if seconds else None))
 
     # --- the two tasks ---
     def round(self, a, **more):
@@ -72,7 +75,7 @@ class App:
             r, begun = Round(store, self.meta(s["account"], ROUND_SECONDS), s, self.now, self.hub, **more), time.time()
             whole = r.run()
             state["rounds"] += [] if more else [{"at": self.now.isoformat(), "ok": whole, "made": r.made, "seconds": int(time.time() - begun)}]
-            why = "；".join(filter(None, (say.new_problems(state) if not more or promotion.awake(r.here) else None, say.questions(state), promotion.tell(state, r.here)))) or None
+            why = "；".join(filter(None, (say.new_problems(state) if not more or promotion.awake(r.here) else None, say.questions(state), promotion.tell(state, r.here), gate.tell(s, state, r.day) if gate.level(s) != gate.AUTO and (not more or promotion.awake(r.here)) else None))) or None
             store.save()
         if why:
             raise Refusal("not_told", f"有新的问题，但没能告诉装包的人：{why}", f"{CLI} status")
@@ -86,7 +89,7 @@ class App:
         state, sent = store.open(self.now), mute(meta)
         before, r = len(state["journal"]), Round(store, meta, s, self.now, self.hub)
         whole = r.run()
-        return {"dry": "只是预演，什么都没有动", "whole": whole, "would_change": [f"{j['country']} {j['text']}" for j in state["journal"][before:]], "writes": len(sent),
+        return {"dry": "只是预演，什么都没有动", "whole": whole, "would_change": [f"{j['country']} {j['text']}" for j in state["journal"][before:]], "would_ask": [gate.line(x) for x in gate.rows(state)], "writes": len(sent),
                 "problems": [p["text"] for p in state["problems"].values()], "countries": state["count"]}
 
     def report(self, a):
@@ -126,22 +129,27 @@ class App:
                 r = Round(store, meta, s, self.now, self.hub)
                 tried("购买数没有核对", lambda: tracking.read(r))          # before the check, which it may hold
                 notes += tried("预算检查没有做完", lambda: review.check(r)) or []
+                if gate.level(s) != gate.AUTO and not a.dry:      # the step just taken changes the week's money: what waits says today's amounts
+                    tried("待拍板的没有重新算", lambda: Round(store, meta, s, self.now, self.hub, make=False, look=True).run())
             if rows is not None and not a.dry:
                 meta.deadline = meta.now() + CONSOLE_SECONDS          # without its numbers the console keeps the page it had
                 data = tried("客户控制台上的成绩没有更新", lambda: report.keep(meta, store, s, self.now, self.hub))
                 notes += [f"客户控制台更早几个月的成绩这次没读完，明早接着读：{data['stopped']}"] if data and data["stopped"] else []
+            waits, shown = gate.morning(s, state, self.now.astimezone(ZoneInfo(s["zone"])).date(), a.dry)          # first: the console and the message say the same numbers
             doc, asks, html = data and tried("控制台没有画成", draw) or (None, [], None)
             if html and not a.dry:                  # one copy of it, too, for the client's knowledge base
                 tried("控制台的最新版没有交给知识库", lambda: report.shelve(self.hub, html, self.now))
             news, told = tried("创意单的进展没有读到", lambda: creative_order.news(self)) or ("", None)
             sale, noted = tried("大促的提醒没有读到", lambda: promo.news(self, store, s)) or ("", None)
-            text = report.message(doc, asks, s.get("console_url"), "；".join(notes), self.now.astimezone(ZoneInfo(s["zone"])).date()) + news + sale
+            text = report.message(doc, asks, s.get("console_url"), "；".join(notes), self.now.astimezone(ZoneInfo(s["zone"])).date())
+            fresh, seen = kinds.news(s, state, any(x["tag"] == board.UNSURE and x["title"] in text for x in asks or ()))          # the message holds only the first few
+            text += waits + fresh + news + sale
             if a.dry:
                 return {"text": text, "console": doc}
             failed = say.tell(["client", "operator"], text)
             if not failed:
                 state["reported"] = self.now.isoformat()
-                [f() for f in (told, noted) if f]
+                [f() for f in (told, noted, shown, seen) if f]
             store.save()
         if failed:
             raise Refusal("not_told", f"消息写好了，但没有送到：{failed}", f"{CLI} report")
@@ -150,14 +158,32 @@ class App:
         return {"sent": True}
 
     # --- the client's orders ---
-    def order(self, a):
+    def kinds(self, a):
+        """Which kinds of products may be advertised (R56). Asked with nothing, it only shows."""
+        store = self.store
+        s, state, products = store.settings(), store.peek(), kinds.shop(self.hub, self.now)
+        if not a.rest and not a.file:
+            return {"kept": True, **kinds.table(s, products, state)} if s.get("kinds") else {"kept": False, **kinds.propose(products), "then": f"和客户过一遍，存成文件：{kinds.FILE}"}
+        if a.rest and a.file:
+            raise Refusal("bad_order", "--file 是换掉整份分类，不和 on、off、put 一起写", f"{CLI} kinds")
+        doc = self._file(a) if a.file else None
+        new = kinds.change(s, a.rest, doc, products)
+        would = kinds.differ(s, new, products, state)
+        if a.dry:
+            return {"dry": "只是预演，什么都没有存", **would, "kinds": kinds.table(new, products, state)["kinds"]}
+        return {**would, **self.order(a, doc)}
+
+    def order(self, a, doc=None):
         store = self.store
         s = store.settings()
         if a.verb == "start":
             texts.agreed(self.hub)                  # nothing is begun without a word to advertise with
-        lands = orders.order(store, a.verb, a.rest, self.hub, self.now)
+        lands = orders.order(store, a.verb, a.rest, self.hub, self.now, doc)
         if a.verb == "autoopen":
             return {"auto_open": a.rest == ["on"], "then": "只管以后新建的广告，现在停着的还是停着"}
+        if a.verb in ("level", "stopfirst"):
+            s = store.settings()
+            return {"level": gate.NAMES[gate.level(s)], "stop_first": bool(s.get("stop_first")), "then": "下一轮起照这个来"}
         if a.verb == "start":
             return {"started": True, "then": f"{CLI} round"}
         if not s["started"]:
@@ -166,6 +192,8 @@ class App:
             got, wrong = orders.carry_out(store, self.meta(s["account"]), a.verb, lands, self.hub, self.now, a.rest)
         except (Refusal, MetaError, Unknown, OutOfTime) as e:
             got, wrong = {}, [getattr(e, "text", None) or str(e)]
+        if gate.level(s) == gate.SUGGEST and not wrong:
+            return {"saved": True, "by_hand": got, "then": "这家店是「只给建议」，程序没有改 Meta：把步骤发给客户"}
         if a.verb == "sync":
             if wrong:
                 raise Refusal("not_synced", "没有同步成：" + "；".join(wrong), f"{CLI} status")
@@ -176,6 +204,14 @@ class App:
             again = " ".join((CLI, a.verb, *a.rest)) if a.verb == "include" else ""             # only this command brings a deleted ad set back: no round does it later
             raise Refusal("not_in_effect", "记下了，但 Meta 上还没有全部生效：" + "；".join(wrong) + (f"。过几分钟再跑一次 {again}" if again else "。每小时那一轮会接着改"), again or f"{CLI} status")
         return {"on_meta": got}
+
+    def approve(self, a):
+        """Flow 18: only what was said yes to."""
+        s = self.store.settings()
+        return {"answers": answer.approve(self.store, self.meta(s["account"], ROUND_SECONDS), a.rest, self.hub, self.now)}
+
+    def decline(self, a):
+        return {"answers": answer.decline(self.store, a.rest, self.now)}
 
     def edit(self, a):
         """Flow 4, the ads the client names (R29)."""
@@ -217,7 +253,8 @@ class App:
         store = self.store
         s, state = store.settings(), store.peek()
         done, due = report.steady(state, self.now, ZoneInfo(s["zone"]))
-        return {"started": s["started"], "stopped": s["stopped"], "excluded": s["excluded"], "auto_open": s.get("auto_open", False), "countries": {cc: state["count"].get(cc) or {} for cc in s["countries"]},
+        return {"started": s["started"], "stopped": s["stopped"], "excluded": s["excluded"], "kinds": {k["name"]: k["on"] for k in s.get("kinds", ())}, "unclear": sorted(kinds.unsure(s, state).values()), "auto_open": s.get("auto_open", False), "level": gate.NAMES[gate.level(s)], "stop_first": bool(s.get("stop_first")),
+                "waits_for_a_yes": [{k: x[k] for k in ("no", "country", "what", "why", "how")} for x in gate.rows(state)], "countries": {cc: state["count"].get(cc) or {} for cc in s["countries"]},
                 "problems": [p["text"] for p in state["problems"].values()], "last_round": state["rounds"][-1] if state["rounds"] else None,
                 "rounds_14_days": {"due": due, "done": done}, "last_report": state["reported"] or None, "changes": state["journal"][-20:],
                 "this_week": {cc: self._week(s, state["campaigns"].get(cc) or {}) for cc in s["countries"]}, "console": str(store.root / "console" / "index.html")}
@@ -318,7 +355,7 @@ def main(argv=None, app=None):
     p.add_argument("--out")
     p.add_argument("--set", action="append", help="edit: KEY=VALUE, what to change on the named ads; promo set: roas=N or cost=N, stop=yes or no")
     p.add_argument("--live", action="store_true", help="doctor: ask Meta too")
-    p.add_argument("--dry", action="store_true", help="report, round, edit: show it; nothing is sent or changed")
+    p.add_argument("--dry", action="store_true", help="report, round, edit, kinds: show it; nothing is sent or changed")
     p.add_argument("--json", action="store_true", help="print one JSON document on stdout")
     a = p.parse_intermixed_args(argv)
     app = app or App()

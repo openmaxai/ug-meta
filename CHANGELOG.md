@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.30.1] - 2026-12-31
+
+- When the creatives folder of the settings is not there, the pictures and videos of the Asset Library go through the same rules as ever: one the client or a role stopped, or that was replaced, gets no new ad, and the same file gets one ad only. Before, such an ad was made, paused, while the round said that none was. The round now says that only the library was used.
+- When the folder is there but cannot be read, no new ad is made, of the library neither, as the round says.
+- `README.md` no longer links to a page hosts cannot open. 0.30.0 was never published because of it; what it brings comes with this version.
+
+Host action: none beyond the upgrade, and what 0.29.0 and 0.30.0 say below. If the round ever said "素材文件夹读不到", look in Ads Manager for paused ads of a creative that was stopped, and tell the client which.
+
+## [0.30.0] - 2026-12-30
+
+- Which products may be advertised is chosen by kind. `openmax-meta kinds` proposes kinds from the shop's own types and tags, with what looks like wholesale, subscriptions or gifts proposed as off; the client says for each whether it is advertised. A new product of a kind that is on goes into the catalog ads by itself and the morning message says so once. One of a kind that is off never does. One that fits no kind is not advertised: the client is asked once, and the question stays on the console.
+- `openmax-meta kinds on|off NAME` switches a whole kind, `kinds put HANDLE NAME` says which kind a product is, and `--dry` lists the products it would stop or let in. `include HANDLE` also lets in one product its kind keeps out.
+- When the shop files its products under other types or tags: at `ask`, stopping or opening ads for it waits for the yes; when more than half of what may be advertised would go at once, the round waits for the next one to say the same.
+- When nothing may be advertised any more, Meta keeps the last products in the catalog ad, as it takes no empty set: the pack says which, and that the ad must be turned off in Ads Manager.
+- `openmax-meta start` refuses a new client until the kinds are kept.
+- When the shop's data does not carry types and tags, nothing that runs is changed by it: new products wait, and the round reports it.
+
+Host action: none beyond the upgrade. Running clients go on as before until their products are sorted: go through "Which products may be advertised" in `guide/setup.md` with them, and show them what `--dry` would stop before you keep it. Sorting by type or tag needs a cap-shopify that hands them over (0.9.0 or newer).
+
+## [0.29.0] - 2026-12-30
+
+- Each shop is at one of two levels. `suggest` (the default for a new client): nothing is written on Meta; what should change is listed with a number, and a yes brings the steps to click. `ask`: each change is made once the client said yes to it, worked out anew from the numbers of that moment, read back afterwards, and answered with what it was before. `openmax-meta level suggest|ask` changes it from the next round on.
+- `openmax-meta approve N ...` and `openmax-meta decline N ...` carry out the client's answer. A yes holds only for what the client was shown: when the change would cost more or touch more than that, it waits again under a new number. What was declined is not asked again for seven days, unless much more was spent for nothing. What has no answer by the next morning gets a new number.
+- What waits for a yes comes first on the console and in the morning message. Stopping an ad that wastes money, or a product out of stock, is told at once by day. `openmax-meta stopfirst on` lets these two be stopped first and told after; it is off until the client asks for it.
+- Not asked again at `ask`: the client's own orders, the month's amount they named, a week's daily budgets they said yes to, and a sale they agreed to. When the month's money is used up, Meta stops the country at its limit, and the client is told.
+- `openmax-meta round --dry` also lists what would be put before the client (`would_ask`), and `openmax-meta status` shows the level and what waits.
+- A client whose ads already ran before this version goes on as before, until they say they want one of the two levels.
+
+Host action: none beyond the upgrade. Running clients keep the automatic way; ask them whether they want `level ask` or `level suggest`.
+
 ## [0.28.0] - 2026-12-30
 
 - `openmax-meta demo [--out FOLDER]`: a demonstration without a Meta account or a shop. It invents a shop and an account, draws the console and writes the morning message into a folder of its own; nothing is read from or written to Meta or the shop.

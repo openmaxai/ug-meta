@@ -4,7 +4,7 @@ each day, and it takes that away again by itself. Every morning the core forecas
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from adrun import Refusal, ads, money, week
+from adrun import Refusal, ads, gate, money, week
 from ug_meta_api import insights, schedule
 from ug_meta_api.graph import MetaError
 
@@ -19,15 +19,20 @@ def usual(rec, d, now):
 
 
 def arrange(r, cc):
-    """Only on the sale's own run: what the days left get, and what of it is laid down at Meta."""
-    if not r.pacing:
+    """Only on the sale's own run: what the days left get, and what of it is laid down at Meta. A client on `suggest` gets the steps instead, looked at in every round, so that they go once it is done."""
+    ok, hand = r.gate.own(), r.gate.level == gate.SUGGEST
+    if not (r.pacing and ok or hand):
         return
     now, c = r.day.isoformat(), r.live[cc]["campaign"]
     for sale in [x for x in r.s.get("sales", []) if x["country"] == cc and x["id"] in r.state["sales"]]:
         b, (start, _stop) = book(r.state, sale), span(r.s, sale)
         if over(sale, r.day):
-            for d in list(b["laid"]):
-                _lift(r, c["id"], b, d)
+            if hand:
+                _undo(r, cc, sale, b)
+                continue
+            with ok:
+                for d in list(b["laid"]):
+                    _lift(r, c["id"], b, d)
             continue
         if r.here < start - timedelta(days=1) or c["status"] != ads.ACTIVE or cc in r.s["stopped"]:
             continue
@@ -35,10 +40,13 @@ def arrange(r, cc):
             b.update(plan=dict(sale["days"]), used=False, judged="", amounts={**{d: n for d, n in b["amounts"].items() if d < now}, **{d: n for d, n in sale["days"].items() if d >= now}},
                      laid={d: x for d, x in b["laid"].items() if not x.get("theirs")})
             r.store.save()
-        if on(sale, r.day) and sale["start"] < now and b["judged"] != now and (new or r.here.hour >= MORNING):
+        if r.pacing and on(sale, r.day) and sale["start"] < now and b["judged"] != now and (new or r.here.hour >= MORNING):
             forecast(r, cc, sale, b)
-        if b["way"] != "daily":
-            _lay(r, cc, sale, b)
+        if hand:
+            _steps(r, cc, sale, b)
+        elif b["way"] != "daily":
+            with ok:
+                _lay(r, cc, sale, b)
 
 
 # --- the forecast ---
@@ -120,6 +128,45 @@ def _lift(r, camp, b, d):
     r.store.save()
 
 
+def _clock(r, t):
+    return f"{datetime.fromtimestamp(t, ZoneInfo(r.s['zone'])):%m-%d %H:%M}"
+
+
+def _undo(r, cc, sale, b):
+    """On `suggest`, a sale that is over: what was laid down before and still stands is the client's to take away; the rest goes by itself."""
+    left = [x for x in b["laid"].values() if x["end"] > r.now.timestamp() and not x.get("theirs")]
+    there = {(t["start"], t["end"], t["add"]) for t in schedule.listed(r.meta, r.live[cc]["campaign"]["id"])} if left else set()
+    if left := [x for x in left if (x["start"], x["end"], x["add"]) in there]:
+        r.gate.ask("sale", cc, f"撤掉大促「{sale['name']}」还排着的加钱", "大促已经结束，留着的话到点还会多花", key=sale["id"] + ":lift", free=True,
+                   how=f"在 Ads Manager 打开广告系列「{r.live[cc]['campaign']['name']}」，在预算下面的定时增加预算里删掉：" + "、".join(f"{_clock(r, x['start'])} 到 {_clock(r, x['end'])}" for x in left))
+    else:
+        b["laid"] = {}
+
+
+def _steps(r, cc, sale, b):
+    """On `suggest`: one ask with every day's stretch that is not at Meta yet."""
+    c, begun = r.live[cc]["campaign"], r.here >= span(r.s, sale)[0]
+    there, spends, rows, more = schedule.listed(r.meta, c["id"]), usable(r, cc, sale, begun), [], 0
+    for d in sorted(d for d in b["amounts"] if d >= r.day.isoformat() and d in sale["days"]):
+        a, z, whole, add = _stretch(r, cc, sale, b, d, spends)
+        if add and z - a >= schedule.SHORTEST and not any(t["add"] is not None and t["end"] == z and t["start"] <= a and abs(t["add"] - add) <= NEAR * whole for t in there):
+            rows.append(f"{_clock(r, a)} 到 {_clock(r, z)} 加 {money.shown(add, r.cur)}")
+            more += add
+    if rows:
+        r.gate.ask("sale", cc, f"给大促「{sale['name']}」排好每天多加的预算，一共 {money.shown(more, r.cur)}", "这是您定的大促总数分到每天的，到点由 Meta 自己加、自己退回", key=sale["id"] + ":days", free=True, cost=more,
+                   how=f"在 Ads Manager 打开广告系列「{c['name']}」，在预算下面加定时增加预算（{r.s['zone']} 时间）：" + "；".join(rows))
+
+
+def _stretch(r, cc, sale, b, d, spends):
+    """(from, to, the whole day's money, what is to be added to the ordinary budget) for one day of the sale."""
+    rec, now, zone, (start, stop) = r.state["campaigns"][cc], int(r.now.timestamp()), ZoneInfo(r.s["zone"]), span(r.s, sale)
+    whole = b["amounts"].get(d, 0) if d in sale["days"] else 0
+    first, after = (int(datetime.combine(date.fromisoformat(d) + timedelta(days=i), time(), zone).timestamp()) for i in (0, 1))
+    a, z = schedule.quarter(max(first, int(start.timestamp()), now + 60)), min(after, int(stop.timestamp())) // schedule.QUARTER * schedule.QUARTER
+    add = max(whole - usual(rec, d, r.day.isoformat()), 0) if spends else 0
+    return a, z, whole, add if add >= NEAR * whole else 0
+
+
 def _find(there, x):
     return next((t["id"] for t in there if (t["start"], t["end"], t["add"]) == (x["start"], x["end"], x["add"])), None)
 
@@ -127,7 +174,7 @@ def _find(there, x):
 def _lay(r, cc, sale, b):
     """Bring what is laid down at Meta to what the days are to get. One a person took away stays away until the client says something new."""
     camp, rec, now, today = r.live[cc]["campaign"]["id"], r.state["campaigns"][cc], int(r.now.timestamp()), r.day.isoformat()
-    there, (start, stop) = schedule.listed(r.meta, camp), span(r.s, sale)
+    there = schedule.listed(r.meta, camp)
     for d, x in list(b["laid"].items()):
         if x["end"] <= now:
             continue
@@ -138,15 +185,12 @@ def _lay(r, cc, sale, b):
             _lift(r, camp, b, d)
         elif x["id"] not in {t["id"] for t in there}:
             x["theirs"] = True
-    spends, zone = usable(r, cc, sale, r.here >= start), ZoneInfo(r.s["zone"])
+    spends = usable(r, cc, sale, r.here >= span(r.s, sale)[0])
     for d in sorted({*b["laid"], *(d for d in b["amounts"] if d >= today and d in sale["days"])}):
-        x, whole = b["laid"].get(d), b["amounts"].get(d, 0) if d in sale["days"] else 0
+        x = b["laid"].get(d)
         if x and (x["end"] <= now or x.get("theirs")) or d == today and rec.get("hand"):
             continue
-        first, after = (int(datetime.combine(date.fromisoformat(d) + timedelta(days=i), time(), zone).timestamp()) for i in (0, 1))
-        a, z = schedule.quarter(max(first, int(start.timestamp()), now + 60)), min(after, int(stop.timestamp())) // schedule.QUARTER * schedule.QUARTER
-        add = max(whole - usual(rec, d, today), 0) if spends else 0
-        add = add if add >= NEAR * whole else 0
+        a, z, whole, add = _stretch(r, cc, sale, b, d, spends)
         if x and add and x["end"] == z and (x["start"] == a or x["start"] <= now) and abs(x["add"] - add) <= NEAR * whole:
             continue
         if x and add and z - a < schedule.SHORTEST:

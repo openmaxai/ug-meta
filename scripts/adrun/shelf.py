@@ -18,6 +18,7 @@ SIZE = re.compile(r"(?:^|[ _-])(4x5|1x1|9x16)(?=$|[ _-])", re.I)         # anywh
 BESIDE = re.compile(r"[ _-](?:\d{3,4}x\d{3,4}|feed|stor(?:y|ies)|reels?)(?=$|[ _-])", re.I)       # what differs between two sizes of one picture
 SKIP = {"archive", "archived", "source", "sources", "raw", "reference", "originals"}
 MAX = {"image": 30 << 20, "video": 500 << 20}
+OPEN, LAST, SHORT = 1, 1, "不到 {} 件，到了才投"     # R50: made or opened again at `open_units` of what counts (OPEN when not said); raised, a running one stops at LAST
 
 
 def short(text, n=12):
@@ -118,7 +119,8 @@ def _add(out, r):
     handle = r.get("group") or ids.get("handle")
     if not handle or r.get("gift_card") or not r.get("url"):
         return
-    p = out.setdefault(ids.get("product_id") or handle, {"handle": handle, "title": r.get("title") or handle, "colour": set(), "url": r["url"], "names": set(), "rows": []})
+    p = out.setdefault(ids.get("product_id") or handle, {"handle": handle, "title": r.get("title") or handle, "colour": set(), "url": r["url"], "names": set(), "rows": [], "type": None, "tags": None})
+    p["type"], p["tags"] = p["type"] or r.get("product_type"), p["tags"] if r.get("tags") is None else [*(p["tags"] or ()), *(t for t in r["tags"] if t not in (p["tags"] or ()))]          # tags None: the shop pack did not read them
     p["colour"] |= {r["colour"]} if r.get("colour") else {r["option"]["value"]} if (r.get("option") or {}).get("name") == "colour" else set()
     p["names"] |= {str(x).strip().lower() for x in (handle, r.get("style"), r.get("sku"), r.get("item_id"), *ids.values()) if x}
     said = r.get("option") or {}
@@ -139,10 +141,11 @@ def unmatched(products, rules):
     return [f"{option} {value}" for option, value in keys(rules) if (_word(option), _word(value)) not in have]
 
 
-def barred(product, country, rules):
+def barred(product, country, rules, was=True):
     """Why the product is not advertised in the country; None when it is. It is in stock when any of its variants can be bought there (it is
     open, and where the shop counts stock by destination, the country has some). Where the client named variants that matter, such as
-    {"size": ["S"]}: a product that has one and holds none of it for the country is out of stock too."""
+    {"size": ["S"]}: a product that has one and holds none of it for the country is out of stock too. `was`: it could be advertised the round before.
+    Then, where the client raised `open_units`, it stops only at LAST; else it waits for `open_units`, so that one or two back do not switch it on and off."""
     rows = product["rows"]
     here = [v for v in rows if v["open"] and not (v["stock"] and v["geo"].get(country) == 0)]
     if not here:
@@ -151,7 +154,20 @@ def barred(product, country, rules):
         has = [v for v in rows if v["options"].get(_word(option)) == _word(value)]
         if has and not any(v["open"] and v["geo"].get(country, v["stock"]) != 0 for v in has):
             return f"{option} {value} 没货"
-    return None
+    n, top = counted(product, country, rules), rules.get("open_units", OPEN)
+    line = min(LAST + 1, top) if was else top
+    return None if n is None or n >= line else "本国没货" if line == 1 else f"只剩 {LAST} 件或没货" if was else SHORT.format(line)
+
+
+def counted(product, country, rules):
+    """How many the country has of what counts: of each key variant the product has, the fewest; else of the whole product. None where the
+    line does not apply: a variant the shop does not count, or, with no key variant, one sold although none is left (preorder, sold when out)."""
+    rows = [v for v in product["rows"] if v["open"]]
+    named = [x for x in ([v for v in rows if v["options"].get(_word(o)) == _word(val)] for o, val in keys(rules)) if x]
+    if any(v["stock"] is None or not named and v["stock"] <= 0 for has in named or [rows] for v in has):
+        return None
+    by_land = any(country in v["geo"] for v in product["rows"])          # a variant that does not name the country has none there
+    return min(sum(max(v["geo"].get(country, 0) if by_land else v["stock"], 0) for v in has) for has in named or [rows])
 
 
 def label(product):
@@ -212,9 +228,11 @@ class Creatives:
             self.problems["library"] = "素材库没有接好（投放设置里没写 library），放进素材库的图和视频没有建广告"
         try:
             shelves = sorted(d for d in Path(folder).expanduser().iterdir() if d.is_dir() and not d.name.startswith("."))
-        except OSError:
-            self.problems["creatives"] = "素材文件夹读不到，这一轮没有建新广告"
-            return self
+        except OSError as e:
+            if not (library and isinstance(e, FileNotFoundError)):       # it may hold a stop nobody can see now
+                self.found, self.problems["creatives"] = {}, "素材文件夹读不到，这一轮没有建新广告"
+                return self
+            shelves, self.problems["creatives"] = [], "素材文件夹不在了，只用了素材库里的素材"
         for d in shelves:
             self._product(d)
         for rows in self.found.values():            # what is stopped or replaced; sizes made of a file go with it

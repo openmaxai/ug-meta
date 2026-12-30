@@ -7,7 +7,7 @@ from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
-from adrun import Refusal, ads, money, say, shelf
+from adrun import Refusal, ads, gate, money, say, shelf
 from ug_meta_api import schedule
 from ug_meta_api.graph import MetaError, OutOfTime, Unknown
 
@@ -113,17 +113,21 @@ def least_return(r, cc):
     return plain_ if not plain_ or aim is None else str(min(Decimal(plain_), aim))
 
 
+def ours(r, cc, have):
+    """Is this an amount the round wrote for a day of a sale? Going back from it to the ordinary one is part of the plan the client agreed to."""
+    return have in {n for x in sales(r.s, cc) for n in (r.state["sales"].get(x["id"]) or {}).get("amounts", {}).values()}
+
+
 def after(r, cc):
     """The core gave no amount for today. What Meta has stays (None), but for the amount of a sale that is over: then the last ordinary one."""
     rec, have = r.state["campaigns"][cc], int(r.live.get(cc, {}).get("campaign", {}).get("daily_budget") or 0)
-    ours = {n for x in sales(r.s, cc) for n in (r.state["sales"].get(x["id"]) or {}).get("amounts", {}).values()}
-    return rec.get("usual") if have in ours and not today(r.s, cc, r.day) else None
+    return rec.get("usual") if ours(r, cc, have) and not today(r.s, cc, r.day) else None
 
 
 # --- a round ---
 def book(state, sale):
     b = state["sales"].setdefault(sale["id"], {})
-    for k, v in {"amounts": {}, "mine": [], "ads": {}, "closed": False, "plan": None, "laid": {}, "way": "ahead", "hours": {}, "judged": "", "used": False, "why": "", "changes": 0,
+    for k, v in {"amounts": {}, "mine": [], "asked": [], "ads": {}, "closed": False, "plan": None, "laid": {}, "way": "ahead", "hours": {}, "judged": "", "used": False, "why": "", "changes": 0,
                  "broken": None, "step": None, "since": None}.items():
         b.setdefault(k, v)
     return b
@@ -200,7 +204,7 @@ def open_and_close(r, cc):
                 _open(r, cc, sale, b, k, a, begun, int(stop.timestamp()))
         b["ads"] = {i: got if (got := _stage(rows)) != "running" or begun else "ready" for i, rows in mine.items()}
         if begun and cc not in r.s["stopped"] and (shut or "running" not in b["ads"].values()):
-            why = "广告系列有人暂停着，程序不会打开" if shut else "广告还在等 Meta 审核，审过了自动打开" if "review" in b["ads"].values() else "没有一条能投的大促广告"
+            why = "广告系列有人暂停着，程序不会打开" if shut else "广告还在等 Meta 审核，审过了自动打开" if "review" in b["ads"].values() else "大促广告还停着，怎么打开已经列在待您拍板里" if r.gate.level == gate.SUGGEST and "ready" in b["ads"].values() else "没有一条能投的大促广告"
             note(r.state, f"{sale['id']}:none:{why[:4]}", day, f"{cc} 的大促「{sale['name']}」已经开始，但{why}。现在没有多花钱。\n" + (
                 f"要投，请在 Meta 上打开这个系列；不做了，说「{cc} 大促不做了」。" if shut else f"要多投几条，把大促素材发来；不做了，说「{cc} 大促不做了」。"))
     r.store.save()
@@ -216,10 +220,24 @@ def _stage(rows):
     return next((x for x in ("running", "ready", "review", "refused") if x in said), "none")
 
 
+def _has(b, a, start, stop):
+    """Does Meta hold these hours for the ad already?"""
+    had = b["hours"].get(a["id"])
+    return bool(had) and had[1] == stop and (had[0] == start or start is None)
+
+
+def _on(r, cc, sale, a, start, stop):
+    """The pass to give an ad of the sale its hours and open it: the client agreed to the sale. On `suggest` they get the steps."""
+    zone = ZoneInfo(r.s["zone"])
+    first, end = (f"{datetime.fromtimestamp(t, zone):%m-%d %H:%M}" if t else "现在" for t in (start, stop))
+    return r.gate.ask("sale", cc, f"打开大促「{sale['name']}」的广告「{a['name']}」", f"大促从 {first} 投到 {end}，钱照大促的计划", key=a["id"] + ":on", free=True,
+                      how=f"在 Ads Manager 搜广告编号 {a['id']}，把排期写成 {first} 到 {end}（{r.s['zone']} 时间），再打开")
+
+
 def _timed(r, b, a, start, stop):
     """Has Meta taken these hours for the ad? Asked once: where it does not, the runs open and stop it."""
     had = b["hours"].get(a["id"])
-    if had and had[1] == stop and (had[0] == start or start is None):
+    if _has(b, a, start, stop):
         return True
     want = [start or schedule.quarter(r.now.timestamp()), stop]
     if had is False or want[0] >= stop:             # in the sale's last quarter of an hour there is nothing left to write
@@ -238,9 +256,12 @@ def _timed(r, b, a, start, stop):
 def _open(r, cc, sale, b, k, a, begun, stop):
     ours, start = a["id"] in b["mine"], None if begun else int(span(r.s, sale)[0].timestamp())
     if a["status"] == ads.ACTIVE:
-        if not ours or _timed(r, b, a, start, stop) or begun:           # else the sale got other days
+        if not ours or _has(b, a, start, stop) or begun and b["hours"].get(a["id"]) is False or not (ok := _on(r, cc, sale, a, start, stop)):
             return
-        r.meta.post(a["id"], {"status": ads.PAUSED})                    # it would run before the sale
+        with ok:
+            if _timed(r, b, a, start, stop) or begun:                   # else the sale got other days
+                return
+            r.meta.post(a["id"], {"status": ads.PAUSED})                # it would run before the sale
         a["status"] = a["effective_status"] = ads.PAUSED
         r.state["made"][k]["opened"] = False
         return
@@ -250,13 +271,20 @@ def _open(r, cc, sale, b, k, a, begun, stop):
         return note(r.state, f"{sale['id']}:refused:{a['id']}", r.day, f"{cc} 大促「{sale['name']}」的广告「{a['name']}」没过 Meta 的审核，没有打开，别的照跑。请换一份素材，或让 Agent 查是哪一条没过。")
     if state in WAITS:
         return                                      # the next run opens it
+    if not begun and b["hours"].get(a["id"]) is False:
+        return                                      # the first run of the sale opens it
+    if not (ok := _on(r, cc, sale, a, start, stop)):
+        if r.gate.level == gate.SUGGEST and a["id"] not in b["asked"]:
+            b["asked"].append(a["id"])              # they open it by our word, and are told when it is to stop
+        return
     try:
-        if not _timed(r, b, a, start, stop) and not begun:
-            return                                  # the first run of the sale opens it
-        if not ours:
-            b["mine"].append(a["id"])               # written down first: if the answer is lost, the end of the sale still stops it
-            r.store.save()
-        r.meta.post(a["id"], {"status": ads.ACTIVE})
+        with ok:
+            if not _timed(r, b, a, start, stop) and not begun:
+                return                              # the first run of the sale opens it
+            if not ours:
+                b["mine"].append(a["id"])           # written down first: if the answer is lost, the end of the sale still stops it
+                r.store.save()
+            r.meta.post(a["id"], {"status": ads.ACTIVE})
     except FAILED as e:
         if isinstance(e, MetaError) and a["id"] in b["mine"]:           # Meta said no: whoever opens it now, it was not us
             b["mine"].remove(a["id"])
@@ -266,20 +294,23 @@ def _open(r, cc, sale, b, k, a, begun, stop):
 
 
 def _close(r, cc, sale, b, there):
-    for i in list(b["mine"]):
+    for i in dict.fromkeys([*b["mine"], *b["asked"]]):
         k, a = there.get(i, (None, None))
-        if a and a["status"] == ads.ACTIVE:
+        if a and a["status"] == ads.ACTIVE and f"sale:{cc}:{i}:off" not in r.state["declined"]:        # a no: they want it to go on
+            if not (ok := r.gate.ask("sale", cc, f"停大促广告「{a['name']}」", f"大促「{sale['name']}」已经过了，它还在投", key=i + ":off", free=True, how=f"在 Ads Manager 搜广告编号 {i}，把它关掉")):
+                continue                            # stays on the list
             try:
-                r.meta.post(i, {"status": ads.PAUSED})
+                with ok:
+                    r.meta.post(i, {"status": ads.PAUSED})
             except FAILED as e:                     # stays on the list: the next run stops it
                 r._failed(cc, "sale:" + i, f"{cc}：大促「{sale['name']}」过了，广告「{a['name']}」没停成：{e}", e)
                 continue
             a["status"], a["effective_status"] = ads.PAUSED, ads.PAUSED
             r.state["made"][k]["opened"] = False    # it was us, not a person: another sale may open it again
             r.did(cc, f"大促「{sale['name']}」过了，停了广告「{a['name']}」")
-        b["mine"].remove(i)
+        b["mine"], b["asked"] = ([x for x in b[k] if x != i] for k in ("mine", "asked"))
         r.store.save()
-    b["closed"] = not b["mine"]
+    b["closed"] = not (b["mine"] or b["asked"])
 
 
 def usable(r, cc, sale, begun):
@@ -289,7 +320,7 @@ def usable(r, cc, sale, begun):
 
 
 def lacking(state, cc, sale):
-    """The products of the sale's ads that are out of stock."""
+    """The products of the sale's ads that cannot be advertised for their stock: out of it, or not yet back at enough (R50)."""
     codes = {k.split()[0] for k, v in state["made"].items() if " " in k and v.get("country") == cc and k.split()[1] in map(shelf.short, sale["creatives"])}
     return [g["name"] for g in (state["goods"].get(cc) or {}).values() if g["code"] in codes and g["why"] == "stock"]
 

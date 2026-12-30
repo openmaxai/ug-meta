@@ -1,27 +1,26 @@
 # Meta 投放专员（meta）
 
-替一家 Shopify 店在 Facebook 和 Instagram 上投广告：一个国家一个广告系列，一款商品一个广告组，一份素材一条广告；哪款商品、哪个国家、每天花多少、哪条广告该停，每小时对一遍。客户每天早上收到一页控制台，看得出哪款好卖、哪个创意好、接下来该定什么。花费不过客户给的每月上限，新广告建好都先暂停，客户点头才打开。
+替一家 Shopify 店在 Facebook 和 Instagram 上投广告：一个国家一个广告系列，一款商品一个广告组，一份素材一条广告；哪款商品、哪个国家、每天花多少、哪条广告该停，每小时对一遍；要改什么，由客户选「只给建议」还是「批了才改」。客户每天早上收到一页控制台，看得出哪款好卖、哪个创意好、接下来该定什么。花费不过客户给的每月上限，新广告建好都先暂停，客户点头才打开。
 
 ## 安装
 
-本包只发布在 GitHub `openmaxai/ug-meta`。
+在客户主机的终端里：
 
-新主机直接安装 `ug-meta`。已经装着 `meta` 的主机先别装 `ug-meta`，否则两个组件会各自运行。换装另行安排。
+    zylos add openmaxai/ug-meta --upstream-config direct --yes
 
-要用的能力都随包带，在新主机上直接用离线包装：
-
-```
-zylos add ./ug-meta-<版本>.tar.gz --upstream-config direct --yes
-```
-
-装完验一下：`openmax-meta doctor --json`，每项都过、`ok` 为 true。
-
-要配的设置：
+装完跑 `openmax-meta doctor --json`，每项都过再做上岗设置：
 
 - `META_ACCESS_TOKEN`：能读写这个广告账户的 Meta 令牌，配在主机的环境里。
 - `UG_MCP_KEY_META`：算预算的服务给这台安装的钥匙（`ugmk_live_` 开头，向给你装包的人要）。在本包的文件夹里跑 `python3 scripts/host.py connections set UG_MCP_KEY_META --stdin`。没有它，每天的预算停在原来的数，控制台写「没判」，每月上限和停广告照常。
 - 客户的投放设置（广告账户、主页、国家、每月的钱、最低回报等）：用 `openmax-meta setup --file FILE` 存，字段见 [SKILL.md](SKILL.md)。
 - 数据目录由环境变量 `META_DATA_DIR` 指定，和别的包交换文件的目录由 `UG_HUB_DIR` 指定。
+
+## 装之前看一眼
+
+- 已经装着旧组件 `meta` 的主机先别装 `ug-meta`，否则两个组件会各自运行。换装另行安排。
+- 要用的能力都随包带，只装这一个。
+- 主机读不到私有仓时，用离线包装：`zylos add ./ug-meta-<版本>.tar.gz --upstream-config direct --yes`。
+- 升级：`zylos upgrade ug-meta --upstream-config direct --yes`。
 
 ## 依赖的能力
 
@@ -83,3 +82,4 @@ zylos add ./ug-meta-<版本>.tar.gz --upstream-config direct --yes
 | 15 跟进创意单 | 每天早上，有在等的单时 | 客户知道做好几张、少几张、为什么 |
 | 16 准备大促 | 有快到的大促时 | 日期、花费、目标、素材都和客户定好，大促广告建好暂停着等 |
 | 17 大促期间盯花费 | 从开始前一天起每 3 小时 | 加的钱和起止时间提前排好，由 Meta 投放；每天早上按成绩重新预测；总数不超，结束后回到平常 |
+| 18 批了才改 | 客户批了某一条 | 照最新的数核对过再改，改没改成都有回音；没批的一条都不改 |

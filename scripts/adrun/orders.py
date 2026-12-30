@@ -8,11 +8,11 @@ from zoneinfo import ZoneInfo
 from ug_meta_api import edit
 from ug_meta_api.graph import MetaError, Unknown
 
-from . import Refusal, Unclear, ads, fit, money, shelf, texts
+from . import Refusal, Unclear, ads, fit, gate, kinds, money, shelf, texts
 from .round import Round
 
 ASK = {"account": "广告账户编号", "page_id": "Facebook 主页编号", "pixel_id": "像素编号", "creatives": "素材文件夹"}
-OPTIONAL = {"instagram_id", "brand", "excluded", "rules", "folders", "library", "stop_roas", "target_roas", "catalog_id", "console_url", "make_sizes"}
+OPTIONAL = {"instagram_id", "brand", "excluded", "rules", "folders", "library", "stop_roas", "target_roas", "catalog_id", "console_url", "make_sizes", "level", "stop_first"}
 RETIRED = ("min_stock", "no_sale")          # rules there were once: what a settings file or the kept settings still say is dropped
 SAID = {"done": "改好了", "restored": "读回不对，已还原", "stuck": "读回不对，还原不了，要人看", "unclear": "Meta 没回话，要再查"}          # what a named ad's change came to
 SIZE = {"tall": "9:16", "feed": "4:5"}          # the size that can be put on an ad that runs; the 4:5 on one of a 9:16 alone
@@ -68,13 +68,17 @@ def _merged(doc, old):
         rules = {k: v for k, v in rules.items() if k not in RETIRED}
         doc.update({"rules": rules} if "rules" in doc else {})
     if not _rules(rules):
-        bad.append('rules 要写成 {"key_variants": {"Size": ["S"]}}：哪个选项的哪个值没货就算整款缺货；客户没定就写 {}')
+        bad.append('rules 要写成 {"key_variants": {"Size": ["S"]}, "open_units": 5}：哪个选项的哪个值没货就算整款缺货，至少剩几件才新建或重新打开（1 以上的整数，不写就是 1：有货就投）；客户没定就写 {}')
     if not isinstance(names, dict) or not all(isinstance(v, str) for v in names.values()):
         bad.append('folders 要写成 {"文件夹名": "商品"}')
     if not isinstance(doc.get("library") or "", str):
         bad.append('library 要写素材库在本机的文件夹，和 asset 的 ASSET_SHELF_DIR 一样')
     if not isinstance(doc.get("make_sizes", False), bool):
         bad.append("make_sizes（缺的尺寸以后都让 Agent 补，不再逐个问）写 true 或 false")
+    if (at := doc.get("level")) is not None and at not in (gate.SUGGEST, gate.ASK):
+        bad.append('level（要不要让程序动手）写 "suggest"（只给建议）或 "ask"（批了才改）')
+    if not isinstance(doc.get("stop_first", False), bool):
+        bad.append("stop_first（停白花钱的广告、缺货停投，先停再报）写 true 或 false")
     out = doc.get("excluded") or {}
     if not isinstance(out, dict) or not all(isinstance(v, list) and v and all(isinstance(c, str) for c in v) and set(v) <= {"*", *lands} for v in out.values()):
         bad.append('excluded 要写成 {"商品": ["*"]} 或 {"商品": ["SG"]}，国家要在 countries 里')
@@ -89,7 +93,9 @@ def _merged(doc, old):
 
 
 def _rules(rules):
-    if not isinstance(rules, dict) or not set(rules) <= {"key_variants", "size"} or not isinstance(rules.get("size", ""), str):
+    if not isinstance(rules, dict) or not set(rules) <= {"key_variants", "size", "open_units"} or not isinstance(rules.get("size", ""), str):
+        return False
+    if (n := rules.get("open_units", 1)) is True or not isinstance(n, int) or n < 1:
         return False
     said = rules.get("key_variants", {})
     return isinstance(said, dict) and all(k and isinstance(v, list) and v and all(isinstance(x, str) and x.strip() for x in v) for k, v in said.items())
@@ -106,14 +112,21 @@ def _keep(store, doc, old, a, now):
     if old and old["account"] != doc["account"]:
         raise Refusal("other_account", "这里已经在管另一个广告账户，换账户要换一个数据文件夹", "openmax-meta doctor --live")
     new = {"brand": "", "instagram_id": "", **doc, "currency": cur, "zone": a["timezone_name"], "least": low,
-           "stopped": old.get("stopped", []), "started": old.get("started", False), "auto_open": old.get("auto_open", False), "sync_asked": old.get("sync_asked", 0) + 1, "sales": old.get("sales", [])}
+           "stopped": old.get("stopped", []), "started": old.get("started", False), "auto_open": old.get("auto_open", False), "sync_asked": old.get("sync_asked", 0) + 1, "sales": old.get("sales", []), **{k: old[k] for k in ("level_since", "kinds", "allowed", "placed") if k in old}}
+    if new["started"] and new.get("level") != old.get("level"):
+        _since(new, now)
     store.save_settings(new)
     day = now.astimezone(ZoneInfo(new["zone"])).date()
     high = [cc for cc, c in lands.items() if c.get("stop_loss") and money.minor(c["stop_loss"], cur) > money.daily(money.minor(c["monthly"], cur), day)]
     return {"countries": {cc: {"monthly": money.shown(money.minor(c["monthly"], cur), cur), "daily": money.shown(money.daily(money.minor(c["monthly"], cur), day), cur),
                                "stop_loss": money.shown(money.minor(c["stop_loss"], cur), cur) if c.get("stop_loss") else f"按客单价和回报 {doc['stop_roas']} 算"} for cc, c in lands.items()},
             **({"note": "停止线比每天的钱还高，几乎不会起作用：" + "、".join(high)} if high else {}),
-            "started": new["started"], "account_open": a.get("account_status") == 1}
+            "level": gate.NAMES[gate.level(new)], "started": new["started"], "account_open": a.get("account_status") == 1}
+
+
+def _since(s, now):
+    """From today on the shop is at this level: two weeks of `suggest` are counted from here."""
+    s["level_since"] = now.astimezone(ZoneInfo(s["zone"])).date().isoformat()
 
 
 def read(meta, path, fields):
@@ -130,18 +143,36 @@ def shop(hub, now, so=""):
         raise Refusal("no_shop", f"{e}{so}", "装好店铺数据包，让它先交一次商品数据") from None
 
 
-def order(store, verb, args, hub, now):
-    """Change the settings for one order. Returns the countries it touches."""
+def order(store, verb, args, hub, now, doc=None):
+    """Change the settings for one order. Returns the countries it touches. doc: the whole list of kinds, with `kinds`."""
     with store.lock(wait=10, name="settings"):
         s = store.settings()
         if verb == "start":
+            if not s["started"] and not s.get("kinds"):          # what the client did not say may be advertised is not
+                raise Refusal("no_kinds", "还没有和客户定好哪几类商品能投", "openmax-meta kinds")
+            if not s["started"]:                    # who began before there were levels stays as they are
+                s.setdefault("level", gate.SUGGEST)
+                _since(s, now)
             s["started"] = True
+        elif verb == "level":
+            if args not in ([gate.SUGGEST], [gate.ASK]):
+                raise Refusal("bad_order", "要不要让程序动手，写 suggest（只给建议）或 ask（批了才改）", "openmax-meta level ask")
+            if s.get("level") != args[0]:
+                s["level"] = args[0]
+                _since(s, now)
+            lands = []
+        elif verb == "stopfirst":
+            if args not in (["on"], ["off"]):
+                raise Refusal("bad_order", "停白花钱的广告、缺货停投要不要先停再报，写 on 或 off", "openmax-meta stopfirst on")
+            s["stop_first"], lands = args == ["on"], []
         elif verb == "autoopen":
             if args not in (["on"], ["off"]):
                 raise Refusal("bad_order", "新广告要不要自动打开，写 on 或 off", "openmax-meta autoopen on")
             s["auto_open"], lands = args == ["on"], []
         elif verb in ("exclude", "include"):
-            _product(s, verb, args, hub, now)
+            _product(s, verb, args, hub, now, store.peek())
+        elif verb == "kinds":
+            s = kinds.change(s, args, doc, kinds.shop(hub, now))
         elif verb == "sync":
             lands = args or list(s["countries"])
             if not set(lands) <= set(s["countries"]):
@@ -160,10 +191,10 @@ def order(store, verb, args, hub, now):
                 s["countries"][args[0]]["monthly"] = _asked(store, s, args[0], now)
             else:
                 s["stopped"] = sorted(set(s["stopped"]) | set(lands) if verb == "stop" else set(s["stopped"]) - set(lands))
-        if verb in ("sync", "exclude", "include"):
+        if verb in ("sync", "exclude", "include", "kinds"):
             s["sync_asked"] = s.get("sync_asked", 0) + 1      # the catalog ads follow this at once, or by the next round
         store.save_settings(s)
-        return list(s["countries"]) if verb in ("start", "exclude", "include") else lands
+        return list(s["countries"]) if verb in ("start", "exclude", "include", "kinds") else lands
 
 
 def _asked(store, s, cc, now):
@@ -174,14 +205,16 @@ def _asked(store, s, cc, now):
     return q["monthly"]
 
 
-def _product(s, verb, args, hub, now):
+def _product(s, verb, args, hub, now, state):
     if not args:
         raise Refusal("bad_order", "要写是哪一款商品", f"openmax-meta {verb} HANDLE")
     name, lands = args[0].strip().lower(), args[1:] or ["*"]
     if not set(lands) <= {"*", *s["countries"]}:
         raise Refusal("no_country", f"没有这个国家：{' '.join(lands)}", f"openmax-meta {verb} {args[0]}")
+    kept_out = verb == "include" and name != "catalog" and bool(s.get("kinds"))          # until the shop says otherwise: these words are for a product its kind keeps out
     try:
-        hits = shelf.called(shelf.catalog(hub, now), name)
+        products = shelf.catalog(hub, now)
+        hits = shelf.called(products, name)
         if not hits and not (verb == "include" and (name == "catalog" or name in s["excluded"])):
             raise Refusal("no_product", f"店铺里没有「{args[0]}」这款商品，用商品链接最后那一段", f"openmax-meta {verb} HANDLE")
         if hits and name not in hits[0]["names"]:          # said by the name people see: kept by the handle, when that is one product
@@ -191,6 +224,7 @@ def _product(s, verb, args, hub, now):
         other = sorted({k for k in s["excluded"] for p in hits if k in p["names"]} - {name})
         if verb == "include" and other and name not in s["excluded"]:
             raise Refusal("other_name", f"这款是按「{'、'.join(other)}」不投的，要用这个名字恢复（同一名字的商品会一起恢复）", f"openmax-meta include {other[0]}")
+        kept_out = kept_out and any(kinds.barred({**s, "excluded": {}}, cc, p, kinds.had(state, pid)) for pid, p in products.items() if p in hits for cc in (s["countries"] if lands == ["*"] else lands))
     except Unclear:
         pass                                        # the shop cannot be read now: keep the client's word as it is
     had = s["excluded"].get(name, [])
@@ -198,7 +232,11 @@ def _product(s, verb, args, hub, now):
         s["excluded"][name] = [] if lands == ["*"] else [c for c in (s["countries"] if "*" in had else had) if c not in lands]
         if not s["excluded"][name]:
             del s["excluded"][name]
+        if kept_out:                                # its kind is not advertised, or nobody knows its kind: this one is, by the client's word
+            s["allowed"] = {**s.get("allowed", {}), name: sorted({*s.get("allowed", {}).get(name, []), *lands})}
         return
+    if lands == ["*"]:
+        s["allowed"] = {h: v for h, v in s.get("allowed", {}).items() if h != name}
     s["excluded"][name] = sorted({*had, *lands})
 
 
@@ -207,8 +245,9 @@ def remake(store, meta, args, hub, now):
     name, wrong = args[0].strip().lower(), []
     if name == "catalog":                           # the client wants the catalog ad back that somebody deleted
         for cc in [c for c in args[1:] if c != "*"] or list(store.state["campaigns"]):
-            if (rec := store.state["catalog"].get(cc)) and rec.get("state") == "deleted":
-                del rec["seen"]
+            if (rec := store.state["catalog"].get(cc)) and rec.get("state") in ("deleted", "none"):
+                rec.pop("seen", None)
+                rec.update({"again": True} if gate.level(store.settings()) == gate.ASK else {})          # these words are the yes to make it
         store.save()
         return wrong
     try:
@@ -232,6 +271,8 @@ def remake(store, meta, args, hub, now):
             wrong.append(f"{cc}：{e}")
             continue
         store.state["made"] = {k: v for k, v in made.items() if k not in gone}
+        if gone and gate.level(store.settings()) == gate.ASK:          # the client's word is the yes to make it again
+            rec["again"] = sorted({*rec.get("again", []), code})
     store.save()
     return wrong
 
@@ -244,10 +285,13 @@ def carry_out(store, meta, verb, lands, hub, now, args=()):
         for cc in lands if verb == "resume" else ():            # the client's word: also what a person paused by hand, or took away
             revive(store, meta, cc)
         unmade = remake(store, meta, args, hub, now) if verb == "include" else []
-        r = Round(store, meta, s, now, hub, only=set(lands), make=False, sync=verb in ("sync", "exclude", "include"))
+        r = Round(store, meta, s, now, hub, only=set(lands), make=False, sync=verb in ("sync", "exclude", "include", "kinds"), agree=verb in ("budget", "keep"), said=_named(verb, args, hub, now))
         r.run()
+        if gate.level(s) == gate.SUGGEST:           # nothing was to be written: the client gets the steps
+            wrong = unmade + [t for k, t in r.found.items() if k.split(":")[1] in ("read", "account")]
+            return {cc: {"by_hand": [{"no": x["no"], "what": x["what"], "how": x["how"]} for x in gate.rows(store.state) if x["country"] == cc]} for cc in lands}, list(dict.fromkeys(wrong))
         wrong = unmade + [t for k, t in r.found.items() if k.split(":")[1] in ("read", "late", "switch", "account", "campaign", "set", "ships")
-                 and (k != "shop:read" and not k.endswith(":ships") or verb in ("sync", "exclude", "include"))]
+                 and (k != "shop:read" and not k.endswith(":ships") or verb in ("sync", "exclude", "include", "kinds"))]
         got = {}
         for cc in lands:
             rec = store.state["campaigns"].get(cc)
@@ -270,6 +314,18 @@ def carry_out(store, meta, verb, lands, hub, now, args=()):
             if verb in ("budget", "keep") and ((rec.get("plan") or [0, 0])[1] != monthly or [int(c.get("daily_budget") or 0)] != rec.get("daily")):
                 wrong.append(f"{cc}：今天的钱还没有改成")
         return got, list(dict.fromkeys(wrong))
+
+
+def _named(verb, args, hub, now):
+    """The products the client just named: for them their word is the yes."""
+    if verb not in ("exclude", "include") or not args:
+        return ()
+    try:
+        products = shelf.catalog(hub, now)
+        hits = shelf.called(products, args[0].strip().lower())
+        return [pid for pid, p in products.items() if p in hits]
+    except Unclear:
+        return ()
 
 
 def revive(store, meta, cc):
@@ -322,9 +378,11 @@ def named(store, meta, ids, want, now, dry=False, hub=None):
         raise Refusal("other_account", f"这几条广告不在客户的广告账户里：{'、'.join(other)}", "openmax-meta edit AD --set status=PAUSED --dry")
     files = beside(store, seen, hub, now, side) if (side := next((x for x in SIZE if want == {x: True}), None)) else {}
     wants, told = words(store, ids, hub, now) if want == {"texts": True} else ({}, {})
+    if by_hand := gate.level(store.settings()) == gate.SUGGEST:
+        dry = True
     if dry:
         look = wants or {i: {side: {"hash" if c["kind"] == "image" else "video_id": have.get(new["sha"], "new"), **({} if c["kind"] == "image" else {"thumbnail_url": "new"}), **({"beside": have[own]} if own in have else {})}} for i, (c, new, own) in files.items()}
-        return {"ads": [{**edit.brief(b), "to": {side: files[i][1]["path"]} if files else wants.get(i, want), **edit.plan(b, look.get(i, want))} for i, b in seen.items()]}
+        return {"ads": [{**edit.brief(b), "to": {side: files[i][1]["path"]} if files else wants.get(i, want), **edit.plan(b, look.get(i, want))} for i, b in seen.items()], **({"by_hand": "这家店是「只给建议」，程序没有改。请客户在 Ads Manager 按广告编号搜到每一条，照 to 里写的改"} if by_hand else {})}
     with store.lock(wait=CHANGE, ask=True):
         state = store.open(now)
         state["wrote"].update(told)
@@ -341,7 +399,8 @@ def named(store, meta, ids, want, now, dry=False, hub=None):
             store.save()
             return {side: {**media, "beside": state["media"].get(own, "unknown")}}
 
-        got = edit.each(meta, ids, size if files else wants.get if wants else want, lambda b: store.put(f"edited/{b['id']}.json", json.dumps(b, ensure_ascii=False)), one_first=True)
+        with r.gate.own():                          # the client named them: their word is the yes
+            got = edit.each(meta, ids, size if files else wants.get if wants else want, lambda b: store.put(f"edited/{b['id']}.json", json.dumps(b, ensure_ascii=False)), one_first=True)
         for i, code in [(a["ad"], a["code"]) for a in got["ads"]]:
             if i in was and code in ("untouched", "moved", "restored"):
                 recs[i]["size"] = was[i]            # it is not on this ad

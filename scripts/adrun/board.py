@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 import promotion
 from promotion import tired
 
-from . import Refusal, money, report, standard, tracking, week
+from . import Refusal, gate, kinds, money, report, shelf, standard, tracking, week
 from .ads import ACTIVE
 from .money import ratio
 
@@ -29,6 +29,7 @@ CREATIVE = {"good": ("已经赚钱，照着多做", "good", CARDS), "want": ("�
             "none": ("没判：判断好坏的服务这次没有答上来", "wait", CARDS)}          # {group: (title, tone, cards shown)}
 WHY = (f"怎么判，固定看近 {FIXED} 天。赚钱：单够多，每花 1 元带回不低于最低回报 {{0}}。有人想买（标蓝）：加购或结账够多，每次花的钱不高于本国平均，也不高于按最低回报付得起的数。钱花得够多还到不了最低回报：有人想买的先查商品页，没人想买的换掉。这里只给建议，不会自动停广告。目录广告由系统自动出图，在商品里看。")
 RULE = f"结论固定看近 {FIXED} 天，不随上面选的范围变；数字是所选范围的。怎么判：单够多、每花 1 元带回不低于最低回报 {{0}}，算好；钱花得够多还到不了，算不行；其余算还看不出。这条线只用来分组，不会自动停广告。"
+UNSURE = "能不能投"          # the tag of the question about products that fit no kind
 UNSAID = "这次没判好坏：判断的服务没有答上来，只列数字，明早再判。"
 DPA = {"deleted": "目录广告被人删了，没有再建；要重新投请告诉 Agent", "no_id": "目录广告没建：没有商品目录编号", "campaign": "目录广告没建：这个广告系列不是按商品目录建的", "waiting": "目录广告建好了，等人打开"}
 
@@ -150,7 +151,7 @@ class Board:
             for pid, g in goods.items():
                 qty, net = land["goods"].get(pid) or (0, 0)
                 p = get(pid, g["name"])
-                p["qty"], p["net"], p["on"], p["why"], p["files"], p["made"] = p["qty"] + qty, p["net"] + net, p["on"] or g["on"], p["why"] or g["why"], p["files"] or g["files"], p["made"] + g["ads"]
+                p["qty"], p["net"], p["on"], p["why"], p["files"], p["made"], p["low"] = p["qty"] + qty, p["net"] + net, p["on"] or g["on"], p["why"] or g["why"], p["files"] or g["files"], p["made"] + g["ads"], p.get("low") or g.get("low")
                 p["stock"] = g["stock"] if len(lands) == 1 else "、".join(filter(None, [p["stock"], None if g["stock"] is None else f"{cc} {g['stock']}"])) or None  # two countries may share one warehouse: never added
                 p["by"][cc] = {"qty": qty, "net": net, "stock": g["stock"], "on": g["on"], "why": g["why"], "ads": [0, 0, 0]}
             if goods and (gone := [v for pid, v in land["goods"].items() if pid not in goods]):
@@ -175,7 +176,9 @@ class Board:
         if group in ("bad", "old", "none"):
             return {"old": "有新的花费或销量再看", "none": "这次没判，明早再看"}.get(group) or ("建议停投" if p["on"] else "已经停着")
         if group == "gap":
-            return {"client": "您说过不投", "deleted": "广告组被人删了", "stock": "缺货，先补货"}.get(p["why"]) or ("广告建好了，等人打开" if p["made"] else "素材有了，下一轮建广告" if p["files"] else "发素材来就能投")
+            if p.get("low") and (p["why"] == "stock" or not p["why"] and not p["made"]):
+                return f"货不够，本国到 {p['low']} 件才投"
+            return {"client": "您说过不投", "kind": "这一类您定了不投", "unclear": "分不清是哪一类，等您说能不能投", "unread": "标签和类型没读到，先不投", "deleted": "广告组被人删了", "stock": "缺货，先补货"}.get(p["why"]) or ("广告建好了，等人打开" if p["made"] else "素材有了，下一轮建广告" if p["files"] else "发素材来就能投")
         return ("全账户还没有一单，先不下结论" if self.blind and p["ads"][0] else "近 28 天花得还少，先不动" if p["ads"][0] else "近 28 天卖得还少，先不急着投") if self.target else "在投" if p["on"] else "没在投"
 
     def judged(self, what, key, lands):
@@ -284,7 +287,8 @@ class Board:
 
     # --- what only the client can decide ---
     def asks(self):
-        out, lands = [], self.lands
+        lands = self.lands
+        out = [{"tag": "待拍板", "title": f"第 {x['no']} 条：{x['what']}", "why": x["why"] or "不回就不改。", "say": f"批 {x['no']}", "no": x["no"]} for x in gate.rows(self.state)] if gate.level(self.s) != gate.AUTO else []
         P, base, ruled = self.products("d28", lands), self.data["ranges"].get("d28") or [], self.ruled(self.lands)
         for key, p in P.items():
             if p["fixed"] or not (told := ruled["product"].get(key)):
@@ -293,7 +297,7 @@ class Board:
             if short and self.sold.get("d28") is not None:
                 days, cc, b = min(short, key=lambda x: x[:2])
                 out.append({"tag": "补货", "title": f"{p['name']}约 {days} 天卖完，补不补？" if days else f"{p['name']}已经没货，补不补？",
-                            "why": f"{cc + '：' if len(lands) > 1 else ''}近 28 天卖了 {b['qty']} 件，只剩 {b['stock']} 件。卖完广告会自动停，到货后自动恢复。", "do": "您去补货就行，到货后广告自动恢复"})
+                            "why": f"{cc + '：' if len(lands) > 1 else ''}近 28 天卖了 {b['qty']} 件，只剩 {b['stock']} 件。" + (f"只剩 {shelf.LAST} 件广告会自动停，补到 {n} 件后自动恢复。" if (n := (self.s.get("rules") or {}).get("open_units", shelf.OPEN)) > 1 else "卖完广告会自动停，到货后自动恢复。"), "do": f"您去补货就行，补到 {n} 件后广告自动恢复" if n > 1 else "您去补货就行，到货后广告自动恢复"})
             if told["verdict"] == "bad" and p["on"]:
                 out.append({"tag": "停投", "title": f"{p['name']}不赚钱，停掉吗？", "why": f"近 28 天花了 {self.m(p['ads'][0])}，广告只带回 {self.m(p['ads'][2])}，没到最低回报 {self.s['stop_roas']}。",
                             "say": f"不要再投 {p['name']}"})
@@ -313,9 +317,14 @@ class Board:
                 out.append({"tag": "做素材", "title": f"{self.label(best)}这条，照着再做几条？", "why": f"它带回 {self.m(a[2])}，占全部广告收入的 {100 * a[2] // total}%。只靠一条，看腻了就断档。",
                             "do": "请让做素材的同事照它再做几条，放进素材库；有了新素材，下一轮会自动做成广告。"})
         for key, p in P.items():
-            if not p["fixed"] and self.sold.get("d28") is not None and ruled["product"].get(key, {}).get("tryAds") and p["why"] != "stock" and not (p["files"] and p["why"] is None):
+            if not p["fixed"] and self.sold.get("d28") is not None and ruled["product"].get(key, {}).get("tryAds") and p["why"] not in ("stock", kinds.OFF, kinds.UNCLEAR, kinds.UNREAD) and not (p["files"] and p["why"] is None):
                 out.append({"tag": "新机会", "title": f"{p['name']}店里好卖，要投广告吗？", "why": f"近 28 天没花广告费，店里也卖了 {p['qty']} 件，库存 {p['stock']} 件。",
                             **({"say": f"把 {p['name']} 重新投"} if p["why"] in ("client", "deleted") else {"do": "发来 3 张图片或一段视频（放进素材库），就能开投"})})
+        if lost := kinds.unsure(self.s, self.state):
+            heard = {pid for pid in lost if (self.state["sorted"].get(pid) or {}).get("told")}
+            names = [lost[pid] for pid in sorted(lost, key=lambda pid: (pid in heard, lost[pid]))]          # the new ones first: the message names three
+            out.append({"tag": UNSURE, "title": f"{len(names)} 款分不清是哪一类，能投吗：" + "、".join(names[:3]) + ("……" if len(names) > 3 else ""), "why": "您说一句之前都不投。" + (f"全部是：{'、'.join(names[:30])}" + ("……" if len(names) > 30 else "") if len(names) > 3 else ""),
+                        "say": f"{names[0]} 能投", **({"asked": True} if len(heard) == len(lost) else {})})
         if waiting := {cc: n["waiting"] for cc in lands if (n := self.count(cc)).get("waiting")}:
             out.append({"tag": "打开广告", "title": f"{sum(waiting.values())} 条新广告等您打开", "why": "、".join(f"{cc} {n} 条" for cc, n in waiting.items()) + "，都检查过能投。不打开就不花钱。",
                         "do": "请在 Meta 的广告管理工具里看过再打开", **({} if self.s.get("auto_open") else {"say": "新广告以后自动打开"})})
@@ -352,7 +361,7 @@ class Board:
         P = [p for p in self.products("d28", self.lands).values() if not p["fixed"] and (p["net"] or p["ads"][2])]
         top = sorted(P, key=lambda p: (-(p["net"] or p["ads"][2]), p["name"]))[:3]
         cards = sorted(((a, best, x["verdict"], x.get("wanted")) for c, a, best in report.top(self.creatives("d28", self.lands)[0], "all", lambda x: x["creative"]) if (x := self.judged("creative", c, self.lands))["verdict"] in ("good", "want")), key=lambda c: (c[2] != "good", -Fraction(c[0][2], c[0][0])))[:3]
-        return [{"type": "lead", "text": lead + (f" {UNSAID}" if self.unjudged else "" if asks else " 现在没有要您定的事。")}, {"type": "asks", "items": asks},
+        return [{"type": "lead", "text": lead + (f" {UNSAID}" if self.unjudged else "" if asks else " 现在没有要您定的事。")}, {"type": "asks", "items": [{k: v for k, v in a.items() if k not in ("no", "asked")} for a in asks]},
                 {"type": "lists", "lists": [{"title": "卖得最好的商品", "items": [{"name": p["name"], "text": f"店里卖 {self.sale(p['net'])}" if p["net"] else f"广告带回 {self.m(p['ads'][2])}"} for p in top]},
                                             {"title": "最好的创意", "items": [{"name": self.label(b), "text": f"每花 1 元带回 {ratio(a[2], a[0])}" if g == "good" else f"{self.cheaper(w)}，才 {a[1]} 单", **({"picture": b["ad"]} if b["ad"] in self.pictures else {})}
                                                                           for a, b, g, w in cards]}]}]
@@ -431,10 +440,11 @@ class Board:
             n = self.count(cc)
             if "total" in n:
                 steps = [(n.get("total", 0), "店里上架"), (n["sells"], "现在能投"), (n.get("with_files", 0), "有素材"), (n.get("with_ads", 0), "有广告"), (n.get("running", 0), "开着在跑")]
-                why = [*(n.get("left_out") or {}).items(), *([("您说不投的", n["excluded"])] if n.get("excluded") else []), *([("有人暂停着，程序不会打开", len(n["held"]))] if n.get("held") else []),
+                why = [*(n.get("left_out") or {}).items(), *([("您说不投的", n["excluded"])] if n.get("excluded") else []), *([("这一类您定了不投", n["by_kind"])] if n.get("by_kind") else []), *([("分不清是哪一类，等您说一句", n["unclear"])] if n.get("unclear") else []), *([("标签和类型没读到，先不投", n["unread"])] if n.get("unread") else []), *([("有人暂停着，程序不会打开", len(n["held"]))] if n.get("held") else []),
                        *([("广告组被人删了，要投请告诉 Agent", len(n["deleted"]))] if n.get("deleted") else [])]
                 out.append({"type": "counts", "title": f"{cc} 商品走到广告哪一步了", "items": [{"value": str(x), "label": t, "hot": i == 4} for i, (x, t) in enumerate(steps)]})
                 out += [{"type": "table", "head": ["没有在投的原因", "商品数"], "rows": [[k, str(v)] for k, v in sorted(why, key=lambda x: -x[1])]}] if why else []
+                out += [{"type": "note", "text": f"{cc} 一款要剩 {top} 件才新建或重新打开广告，在投的只剩 {shelf.LAST} 件或没货才停（您定的）"}] if (top := (self.s.get("rules") or {}).get("open_units", shelf.OPEN)) > 1 else []
                 out += [{"type": "note", "text": f"{cc} {what}：" + "、".join(sorted(set(n[k]))[:None if k == "no_texts" else 30]) + ("……" if k == "no_files" and len(set(n[k])) > 30 else "")} for k, what in (("no_files", "还没有素材的商品"), ("no_texts", "有素材、没有广告文案的商品")) if n.get(k)]
             out += [{"type": "note", "text": f"{cc} {DPA[n['catalog']]}"}] if n.get("catalog") in DPA else []
             if (no := (self.state.get("catalog", {}).get(cc) or {}).get("refused", [])) != []:

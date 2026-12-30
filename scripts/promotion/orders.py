@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
-from adrun import Refusal, ads, money, orders, shelf, week
+from adrun import Refusal, ads, gate, money, orders, shelf, week
 from ug_meta_api import insights
 
 from . import book, extra, kept, lacking, last, on, over, past, plain, sales, span
@@ -195,13 +195,18 @@ def _now(app, a, s, sale):
     """What touches today is done at once, not at the next run."""
     day = _day(app, s)
     had = app.store.peek()["sales"].get(sale["id"]) or {}
-    if not s.get("started") or sale["start"] > (day + timedelta(days=1)).isoformat() and not (had.get("laid") or had.get("mine")):
+    if not s.get("started") or sale["start"] > (day + timedelta(days=1)).isoformat() and not (had.get("laid") or had.get("mine") or had.get("asked")):
         return {"then": "开始前一天排好加的钱和大促广告的起止时间，到点 Meta 自己投、自己停；开始后每 3 小时看一次"}
     try:
         app.round(a, only={sale["country"]}, make=False, pacing=True)
     except Refusal as e:
         raise Refusal("not_in_effect", f"记下了，但还没有全部生效：{e.text}。下一次自动检查会接着做", f"{ASK} status") from None
-    return {"in_effect": True}
+    return _hand(app, s, sale) or {"in_effect": True}
+
+
+def _hand(app, s, sale):
+    """On `suggest` nothing was written: the steps for the client."""
+    return {"by_hand": [{"no": x["no"], "what": x["what"], "how": x["how"]} for x in gate.rows(app.store.peek()) if x["country"] == sale["country"]]} if gate.level(s) == gate.SUGGEST else None
 
 
 def add(app, a, rest):
@@ -228,7 +233,7 @@ def end(app, a, rest):
         sale.update({"ended": day.isoformat()} if on(sale, day) else {"state": "no"})
         app.store.save_settings(s)
     b = app.store.peek()["sales"].get(sale["id"]) or {}
-    return {"sale": _line(s, app.store.peek(), sale), **(_now(app, a, s, sale) if sale.get("ended") or b.get("laid") or b.get("mine") else {"then": "取消了，为它做的广告停着，要投请人打开"})}
+    return {"sale": _line(s, app.store.peek(), sale), **(_now(app, a, s, sale) if sale.get("ended") or b.get("laid") or b.get("mine") or b.get("asked") else {"then": "取消了，为它做的广告停着，要投请人打开"})}
 
 
 def fixed(app, a, rest):
@@ -269,7 +274,7 @@ def _line(s, state, x):
     b = state["sales"].get(x["id"]) or {}
     return {"id": x["id"], "country": x["country"], "name": x["name"], "days": [x["start"], last(x)], "state": {"no": "取消", "past": "以前的"}.get(x["state"]) or ("提前结束" if x.get("ended") else "定好了"),
             "total": money.shown(sum(x["days"].values()), s["currency"]), "money": "在每月上限外另加" if x["extra"] else "算在每月上限里", "creatives_due": x["due"],
-            "creatives": {i: STAGE[b.get("ads", {}).get(i, "none")] if shelf.short(i) in state["codes"] else "素材还没有放进来" for i in x["creatives"]}, "still_to_stop": len(b.get("mine", [])) if x.get("ended") else 0,
+            "creatives": {i: STAGE[b.get("ads", {}).get(i, "none")] if shelf.short(i) in state["codes"] else "素材还没有放进来" for i in x["creatives"]}, "still_to_stop": len({*b.get("mine", []), *b.get("asked", [])}) if x.get("ended") else 0,
             "daily": {d: money.shown(n, s["currency"]) for d, n in {**x["days"], **b.get("amounts", {})}.items()}, "begins_and_ends": [f"{t:%Y-%m-%d %H:%M %z}" for t in span(s, x)],
             "target": f"每花 1 元至少带回 {t['roas']} 元" if (t := x.get("target") or {}).get("roas") else f"一单最多花 {money.shown(t['cost'], s['currency'])}" if t.get("cost") else "客户没有给",
             "may_pause_when_broken": bool(x.get("stop")), "laid_ahead": {d: money.shown(y["add"], s["currency"]) for d, y in b.get("laid", {}).items() if not y.get("theirs")},
@@ -291,7 +296,7 @@ def check(app, a, _rest):
     def open_(x):
         """It begins tomorrow at the latest and is not over; or something of it is still at Meta."""
         b = had.get(x["id"]) or {}
-        return x["state"] == "set" and not over(x, day) and x["start"] <= (day + timedelta(days=1)).isoformat() or bool(b.get("mine") or b.get("laid")) or x["state"] == "set" and over(x, day) and bool(b) and not b.get("closed")
+        return x["state"] == "set" and not over(x, day) and x["start"] <= (day + timedelta(days=1)).isoformat() or bool(b.get("mine") or b.get("asked") or b.get("laid")) or x["state"] == "set" and over(x, day) and bool(b) and not b.get("closed")
     lands = {x["country"] for x in s.get("sales", []) if x["state"] in ("set", "no") and x["country"] in s["countries"] and open_(x)}
     return app.round(a, only=lands, make=False, pacing=True) if lands else {"idle": "现在没有大促"}
 
@@ -347,7 +352,7 @@ def _ready(app, s, state, x, eve):
         lacks.append("还没有一份大促素材")
     lacks += [f"{n} 份素材{k}" for k, n in said.items() if k not in (STAGE["ready"], STAGE["running"])]
     if out := lacking(state, cc, x):
-        lacks.append(f"{'、'.join(out[:3])} 缺货，它的广告不会跑")
+        lacks.append(f"{'、'.join(out[:3])} 缺货或货不够，它的广告不会跑")
     try:
         app._account(s)
     except Refusal as e:

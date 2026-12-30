@@ -12,7 +12,7 @@ from ug_meta_api import insights, listing
 from ug_meta_api.insights import month_start
 from ug_meta_api.results import document
 
-from . import Refusal, ads, catalog, money, say, shelf, standard
+from . import Refusal, ads, catalog, gate, money, say, shelf, standard
 from .store import put
 
 WINDOW = 30                        # days in the file
@@ -39,6 +39,8 @@ def results(meta, store, settings, hub, now, out=None, write=True):
     """Read the last days and write the contract file. The rows, for the report."""
     today = now.astimezone(ZoneInfo(settings["zone"])).date()
     campaigns = _campaigns(store)
+    if not campaigns and gate.level(settings) == gate.SUGGEST:          # the client has not made the first one yet: nothing was spent
+        return [], set(), None
     if not campaigns:
         raise Refusal("no_campaigns", "这里还没有广告系列的记录，要等下一轮从 Meta 认回来", "openmax-meta round")
     rows = insights.ads(meta, campaigns, today - timedelta(days=WINDOW), today - timedelta(days=1))
@@ -197,10 +199,12 @@ def message(data, asks, link, why, today):
     """The morning's one message to the client: where the console is, what only they can decide (short), and what could not be read.
     `data` None: the numbers were not read, and the console stays as it was.
     `asks` None: nothing was judged, so nobody can say there is nothing to decide."""
+    asks, waiting = asks and [a for a in asks if "no" not in a], bool(asks) and any("no" in a for a in asks)          # what waits for a yes is listed below them, with its numbers
+    old, asks = sum(bool(a.get("asked")) for a in asks or ()), asks and [a for a in asks if not a.get("asked")]          # asked on an earlier morning: it stays on the console and is not sent again
     head = "控制台已更新" if data else "控制台这次没有更新，还是上一次的"
     out = [f"{head}（{today:%m-%d}）：{link}" if link else f"{head}（{today:%m-%d}）。控制台的地址还没有设置，请装包的人设一下。"]
     if data and asks:
         out += ["", f"要您定的事（{len(asks)} 件，详情和回话的话在控制台第一栏）"] + say.lines((a["title"] for a in asks), 6)
-    elif data and asks is not None:
-        out += ["", "现在没有要您定的事。"]
+    elif data and asks is not None and not waiting:
+        out += ["", f"没有新的要您定的事，以前问过的还有 {old} 件在控制台第一栏。" if old else "现在没有要您定的事。"]
     return "\n".join(out + (["", f"没读到的：{why}"] if why else []))
