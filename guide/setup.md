@@ -3,7 +3,7 @@
 ## A new client
 
 1. Find the numbers of the ad account, the Facebook page, the Instagram account and the pixel (ask the client for the names if there are several), and the brand as people see it, and the number of the shop's catalog in Commerce Manager (`catalog_id`, for the catalog ads).
-2. Ask the client, one question at a time: which countries; from which of the shop's locations goods are sent to each ("Where goods are sent from"); how much a month in each; how many times the ad money the sales must bring back at the least (`stop_roas`: ads below it are stopped); which products not to advertise; when a product counts as out of stock ("When a product is out of stock"); and where they put their own pictures and videos, if they have any.
+2. Ask the client, one question at a time: which countries; from which of the shop's locations goods are sent to each ("Where goods are sent from"); how much a month in each; how many times the ad money the sales must bring back at the least (`stop_roas`: ads below it are stopped); which products not to advertise; when a product counts as out of stock ("When a product is out of stock"); who pays for the ads and who benefits from them in each country ("The verified advertiser"); and where they put their own pictures and videos, if they have any.
 3. Write the answers to a file and run `openmax-meta setup --file FILE --json`:
 
 ```json
@@ -17,6 +17,7 @@
    `console_url` is optional: the address of the client's console page, only `https://` (see `guide/console.md`). `stop_roas` is written `"2"` or `"1.75"`. `target_roas` is optional and never below `stop_roas`: the return each country's daily money goes up and down by (2 when not given, or `stop_roas` when that is higher). From it and from what an order brings in this account the pack works out when to stop an ad: in one day, once it has spent what an order may cost (never more than half a day's money of the country) with nothing added to cart; and over the last 14 days, once it has spent three orders' worth and one order more would still leave it below. A country may have its own amount for the one day, `"stop_loss": "…"`, which goes before.
    To change a setting later, run `setup` again with only what is new: the rest stays. It only adds products to leave out, and never takes a country away: for those use `include` and `stop`.
 4. `openmax-meta doctor --live --json`. Each line with `ok: false` is something the client still has to connect or click, or the texts you write next; tell them which, in their words, and run it again.
+   Once it is all ok, `openmax-meta checkup --json`: what is wrong with the account now, the worst first, each finding with its words in `text`. Tell the client in those words and go on with the next step whatever it finds: it holds nothing back, and fixing is theirs to decide. With nothing spent lately it says it could not look at the ads; that is not a clean bill.
 5. Agree the sizes of every picture and video they already have ("The sizes, agreed first" in `guide/pictures.md`), and the ad texts (`guide/texts.md`): ask whether the client has texts of their own and put those on the pages first; then write a general set under the item `default`, and a set for each product that deserves its own.
 6. Show the client the settings as `setup` gave them back, and the texts. **Only after they say yes** run `openmax-meta start --json`, then `openmax-meta round --json`.
 7. Give the client their console (`guide/console.md`) and put its address into the settings.
@@ -26,6 +27,18 @@
 ## What the next round would do
 
 `openmax-meta round --dry --json` says what the next round would change (`would_change`), with nothing changed. Use it whenever somebody asks what the next round would do.
+
+## The verified advertiser
+
+Some countries only let an ad set run when it names who benefits from the ad and who pays for it, both as identities verified in Meta (Business settings, verified identities). Without it Meta refuses, and `doctor --live` says which country, once that country has a campaign.
+
+Ask once: who benefits from the ads and who pays for them (often the same company), and whether that company is verified in Meta. Look at what is already kept first: an account taken over carries it in the `extra` of the countries whose ad sets had it. Never put a name the client did not give. Keep it in the country's `extra`, and do not ask again:
+
+```json
+"countries": {"SG": {"extra": {"regional_regulated_categories": ["SINGAPORE_UNIVERSAL"], "regional_regulation_identities": {"singapore_universal_beneficiary": "ID", "singapore_universal_payer": "ID"}}}}
+```
+
+Singapore is `SINGAPORE_UNIVERSAL` with `singapore_universal_beneficiary` and `singapore_universal_payer`; Taiwan is `TAIWAN_UNIVERSAL` with `taiwan_universal_beneficiary` and `taiwan_universal_payer`. Both always ask for it. Australia (`AUSTRALIA_UNIVERSAL`), Thailand (`THAILAND_UNIVERSAL`), Malaysia (`MALAYSIA_UNIVERSAL`) and Brazil (`BRAZIL_REGULATION`) take `universal_beneficiary` and `universal_payer`, and only when `doctor` says so. `ID` is the identity's number in Meta, the same for both when one company is both. `setup` replaces a country's `extra` whole, so write in it what is there already too (`settings.json` in the data folder). Then run `setup` with the file and `doctor --live` again. An ad set that already exists is not changed by this: say so to whoever looks after the ads.
 
 ## The Asset Library is not connected
 

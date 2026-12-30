@@ -16,7 +16,7 @@ from ug_meta_api import creative, edit, insights, listing, structure, upload
 from ug_meta_api.graph import MetaError, OutOfTime, Unknown
 from ug_meta_api.media import film
 
-from . import Refusal, Unclear, ads, catalog, fit, money, shelf, standard, texts, week
+from . import Refusal, Unclear, ads, catalog, fit, money, shelf, standard, texts, tracking, week
 from .ads import ACTIVE, PAUSED
 
 MAX_ADS, IN_A_ROW, PERSON_DAYS = 50, 5, 7       # ads Meta takes in one ad set; refusals before a country waits; days a person's yes holds
@@ -27,6 +27,13 @@ STAGE = {**dict.fromkeys(("switch", "set", "full"), "goods"), **dict.fromkeys(("
 
 def said(e):
     return str(e) if isinstance(e, (MetaError, Refusal, Unknown)) else f"没料到的情况（{type(e).__name__}：{e}）"
+
+
+def ad_set_body(s, cc, title, campaign, sid):
+    """What a new ad set of this country is made of; doctor asks Meta about the same."""
+    extra = dict(s["countries"][cc].get("extra") or {})
+    counted = {**({"product_set_id": sid} if sid else {"pixel_id": s["pixel_id"]}), "custom_event_type": "PURCHASE"}
+    return structure.ad_set(title, campaign, "OFFSITE_CONVERSIONS", [cc], counted, destination="WEBSITE", click_days=1, targeting=extra.pop("targeting", None), status=ACTIVE, extra=extra)
 
 
 class Round:
@@ -327,7 +334,7 @@ class Round:
         carts = None
         if f"{cc}:tracking" in self.state["problems"] and (carts := insights.happened(self.meta, self.day, "cart")):
             self.clean.add(cc + ":tracking")        # it is over only when a cart is seen again
-        if c["status"] != ACTIVE:
+        if c["status"] != ACTIVE or tracking.broken(self.state, self.day):
             return
         limit, by_id = self.most(cc)[0], {a["id"]: a for a in rows.values()}
         for r in insights.ads(self.meta, {c["id"]}, self.day, self.day):
@@ -351,7 +358,7 @@ class Round:
     def poor(self, cc, c, rows):
         """Once a day: stop an ad that brought too little for its money in the last whole days, even were there one order more."""
         rec, one, today = self.state["campaigns"][cc], self.most(cc)[1], self.day.isoformat()
-        if c["status"] != ACTIVE or not one or rec.get("judged") == today:
+        if c["status"] != ACTIVE or not one or rec.get("judged") == today or tracking.broken(self.state, self.day):
             return
         got, by_id = {}, {a["id"]: a for a in rows.values()}
         for r in insights.ads(self.meta, {c["id"]}, self.day - timedelta(days=JUDGED), self.day - timedelta(days=1)):
@@ -484,7 +491,7 @@ class Round:
             code = ads.code(cc, pid)
             mine = [a for k, a in self.live[cc]["ads"].items() if k.split()[0] == code]
             why = "stock" if why_not.get(pid) else "deleted" if pid in deleted else None if pid in allowed else "client"
-            out[pid] = {"name": shelf.label(p), "code": code, "stock": shelf.units(p, cc), "why": why, "short": why_not.get(pid), "ads": len(mine), "files": bool(creatives.get(pid)), "price": money.minor(shelf.price(p, cc, self.cur) or 0, self.cur),
+            out[pid] = {"name": shelf.label(p), "code": code, "stock": shelf.units(p, cc), "key": shelf.key_units(p, cc, self.s.get("rules") or {}), "why": why, "short": why_not.get(pid), "ads": len(mine), "files": bool(creatives.get(pid)), "price": money.minor(shelf.price(p, cc, self.cur) or 0, self.cur),
                         "on": (home := sets.get(code) or {}).get("status") == ACTIVE and home["id"] in running}
         self.state["goods"][cc] = out
         self.state["count"][cc]["running"] = sum(g["on"] for g in out.values())      # the one reading, so that no two pages of the console differ
@@ -551,8 +558,7 @@ class Round:
         return any(a.get("adset_id") == sid and a["id"] not in ours for a in self.live[cc]["all_ads"])
 
     def already(self, cc, sid, c, media):
-        """An ad of this set that the pack did not make and that shows this file; None when there is none. A picture is told by the name
-        Meta gives its bytes, the same at every upload; a video has no such name, so by its length and size."""
+        """An ad of this set that the pack did not make and that shows this file; None when there is none. A picture is told by the name Meta gives its bytes, the same at every upload; a video has no such name, so by its length and size."""
         if not self.others(cc, sid):
             return None                             # nothing of anybody else's there: nothing to ask Meta
         films = [x for x in (film(f["path"]) for f in (c, c.get("tall")) if f) if x] if c["kind"] == "video" else []
@@ -615,9 +621,7 @@ class Round:
         return {"page_id": self.s["page_id"], **({"instagram_user_id": self.s["instagram_id"]} if self.s.get("instagram_id") else {})}
 
     def ad_set(self, cc, title, sid):
-        extra = dict(self.s["countries"][cc].get("extra") or {})
-        counted = {**({"product_set_id": sid} if sid else {"pixel_id": self.s["pixel_id"]}), "custom_event_type": "PURCHASE"}
-        return self.meta.post(self.meta.account + "/adsets", structure.ad_set(title, self.live[cc]["campaign"]["id"], "OFFSITE_CONVERSIONS", [cc], counted, destination="WEBSITE", click_days=1, targeting=extra.pop("targeting", None), status=ACTIVE, extra=extra))["id"]
+        return self.meta.post(self.meta.account + "/adsets", ad_set_body(self.s, cc, title, self.live[cc]["campaign"]["id"], sid))["id"]
 
     def link(self, cc, product):
         path = (self.s["countries"][cc].get("path") or "").strip("/")

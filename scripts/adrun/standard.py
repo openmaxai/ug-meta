@@ -1,5 +1,4 @@
-"""Two things the console shows of the ads that run (R32): whether each is set up the one way we make them, and what each formula of the texts
-brought. Read in the morning with the other numbers; nothing here stops or changes an ad."""
+"""Two things the console shows of the ads that run (R32): whether each is set up the one way we make them, and what each formula of the texts brought. Read in the morning with the other numbers; nothing here stops or changes an ad."""
 
 from datetime import timedelta
 

@@ -15,3 +15,8 @@
 .k1{background:#7FB9E6} .k2{background:#F0B43C} .k3{background:#8FD0B5} .k4{background:#E79BB8} .k5{background:#BBA9E8} .k6{background:#F0957F}
 .sht{min-width:620px;font-size:14px} .sht td:nth-child(-n+2){white-space:nowrap;padding-right:14px}
 .bx{border:1px solid var(--rule);border-radius:12px;padding:12px 14px;display:grid;gap:6px;align-content:start} .bx h4{margin:0} .bx p{font-size:14px} .yes{border-left:4px solid var(--p-f)} .no{border-left:4px solid var(--d-f)} .eg{border-style:dashed}
+.ex.wide{grid-column:1/-1} .wide .sts{flex-wrap:wrap} .wide .sts figure{flex:1 1 110px;max-width:170px} .ex.low{border-style:dashed} .ex h4{margin:0} .ex ul{font-size:14px}
+.gap{border-left:4px solid var(--p-f);background:var(--t-f);border-radius:0 10px 10px 0;padding:10px 14px;font-size:15px}
+.rec[open]{display:grid;gap:8px} .rd{display:grid;gap:10px;scroll-margin-top:56px;min-width:0} .rd .go{justify-self:start;font-size:13px;color:var(--accent)} .rd .sht{min-width:820px} .rd .sht td:nth-child(3){min-width:240px}
+.rd dl{margin:0;display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 12px;font-size:14px} .rd dt{color:var(--muted)} .rd dd{margin:0}
+.th{display:block;width:84px;aspect-ratio:3/4;border-radius:6px;background:var(--soft) center/cover}

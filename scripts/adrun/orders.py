@@ -203,8 +203,7 @@ def _product(s, verb, args, hub, now):
 
 
 def remake(store, meta, args, hub, now):
-    """`include` is also the client's word for an ad set somebody deleted in Ads Manager: where no ad set of the product is left, forget
-    what was made of it, so that the next round makes it anew. What did not work, in words."""
+    """`include` is also the client's word for an ad set somebody deleted in Ads Manager: where no ad set of the product is left, forget what was made of it, so that the next round makes it anew. What did not work, in words."""
     name, wrong = args[0].strip().lower(), []
     if name == "catalog":                           # the client wants the catalog ad back that somebody deleted
         for cc in [c for c in args[1:] if c != "*"] or list(store.state["campaigns"]):
@@ -317,8 +316,7 @@ def words(store, ids, hub, now):
 
 
 def named(store, meta, ids, want, now, dry=False, hub=None):
-    """Flow 4, the ads of the client's account that the client names (R29). Dry (D9): each as it is and what is asked. Else (D11): each is kept
-    as it is first, and the first goes alone: the others only when it reads back right and Meta has nothing against it. No round turns an ad on."""
+    """Flow 4, the ads of the client's account that the client names (R29). Dry (D9): each as it is and what is asked. Else (D11): each is kept as it is first, and the first goes alone: the others only when it reads back right and Meta has nothing against it. No round turns an ad on."""
     seen, have = {i: edit.read(meta, i) for i in ids}, store.peek()["media"]
     if other := [i for i, b in seen.items() if f"act_{b.get('account_id')}" != meta.account]:
         raise Refusal("other_account", f"这几条广告不在客户的广告账户里：{'、'.join(other)}", "openmax-meta edit AD --set status=PAUSED --dry")

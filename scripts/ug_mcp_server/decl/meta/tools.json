@@ -14107,6 +14107,339 @@
         ]
       },
       "entry": "select_tired_ads"
+    },
+    {
+      "name": "meta_review_account",
+      "title": "Review an ad account",
+      "description": "Lists what is wrong with an ad account, most severe first: ads the platform limits or refuses that spent, a large share of spend on ads with no purchase, on old ads or on a few ads, and live budgets that are not spent or spent past. Give what the account's ads spent over a recent window. It changes nothing; a check with nothing to read is listed as not checked.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ads",
+          "asOfDate",
+          "windowDays"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/$defs/RequestId"
+          },
+          "ads": {
+            "type": "array",
+            "maxItems": 10000,
+            "description": "One item per ad that ran in the window, only from ad sets judged by purchases. Leave out the ads of the others, such as traffic or leads: every check counts what is given.",
+            "items": {
+              "type": "object",
+              "description": "One ad.",
+              "additionalProperties": false,
+              "required": [
+                "adId",
+                "spend",
+                "purchases",
+                "delivery",
+                "firstSpendDate"
+              ],
+              "properties": {
+                "adId": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "description": "The ad."
+                },
+                "spend": {
+                  "$ref": "#/$defs/Money",
+                  "description": "What the ad spent in the window. Every ad in one currency."
+                },
+                "purchases": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000000000,
+                  "description": "Purchases the platform counts for the ad in the window."
+                },
+                "delivery": {
+                  "enum": [
+                    "running",
+                    "limited",
+                    "disapproved",
+                    "other"
+                  ],
+                  "description": "limited: the platform runs it with issues. disapproved: the platform refused it."
+                },
+                "firstSpendDate": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "The first day the ad spent, as far back as was read."
+                }
+              }
+            }
+          },
+          "liveBudgets": {
+            "type": "array",
+            "maxItems": 1000,
+            "description": "The live campaigns or ad sets that hold a daily budget. Leave it out when none was read.",
+            "items": {
+              "type": "object",
+              "description": "One budget.",
+              "additionalProperties": false,
+              "required": [
+                "dailyBudget",
+                "spend"
+              ],
+              "properties": {
+                "dailyBudget": {
+                  "$ref": "#/$defs/Money",
+                  "description": "The daily budget it is set to."
+                },
+                "spend": {
+                  "$ref": "#/$defs/Money",
+                  "description": "What it spent in the window, in the budget's currency."
+                }
+              }
+            }
+          },
+          "windowDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90,
+            "description": "How many days the window has."
+          },
+          "asOfDate": {
+            "type": "string",
+            "format": "date",
+            "description": "The account's calendar day today."
+          }
+        },
+        "$defs": {
+          "RequestId": {
+            "type": "string",
+            "format": "uuid",
+            "maxLength": 36,
+            "description": "Idempotency key of this one call (a UUID the caller makes). Not an order's `scope.request_id`; that is `orderRequestId`."
+          },
+          "Money": {
+            "type": "object",
+            "description": "An amount of money: a decimal number in the currency's major unit and its ISO 4217 code.",
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 999999999999999,
+                "description": "The amount in the currency's major unit, with no more decimal places than the currency has."
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$",
+                "maxLength": 3,
+                "description": "The ISO 4217 currency code, for example CNY."
+              }
+            }
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "findings",
+          "checked",
+          "notChecked",
+          "ruleSet",
+          "paramsSha256",
+          "paramsSource"
+        ],
+        "properties": {
+          "findings": {
+            "type": "array",
+            "maxItems": 10,
+            "description": "What is wrong, most severe first; empty when nothing is.",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "severity"
+              ],
+              "properties": {
+                "code": {
+                  "enum": [
+                    "LIMITED_ADS",
+                    "SPEND_WITHOUT_PURCHASE",
+                    "OLD_ADS",
+                    "SPEND_CONCENTRATED",
+                    "BUDGET_UNSPENT",
+                    "BUDGET_OVERSPENT"
+                  ],
+                  "description": "What is wrong."
+                },
+                "severity": {
+                  "enum": [
+                    "high",
+                    "medium"
+                  ],
+                  "description": "high: fix it first."
+                },
+                "adCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000,
+                  "description": "How many ads it is about."
+                },
+                "exampleAdIds": {
+                  "type": "array",
+                  "maxItems": 3,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "description": "An ad."
+                  },
+                  "description": "The ads among them that spent most."
+                },
+                "spend": {
+                  "$ref": "#/$defs/Money",
+                  "description": "What those ads spent in the window."
+                },
+                "budgetCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000,
+                  "description": "How many live budgets it is about."
+                },
+                "dailyBudget": {
+                  "$ref": "#/$defs/Money",
+                  "description": "Their daily budgets together."
+                },
+                "spendPerDay": {
+                  "$ref": "#/$defs/Money",
+                  "description": "What they spent a day on average."
+                }
+              }
+            }
+          },
+          "checked": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "enum": [
+                "LIMITED_ADS",
+                "SPEND_WITHOUT_PURCHASE",
+                "OLD_ADS",
+                "SPEND_CONCENTRATED",
+                "BUDGET"
+              ],
+              "description": "A check."
+            },
+            "description": "The checks that had something to read."
+          },
+          "notChecked": {
+            "type": "array",
+            "maxItems": 5,
+            "description": "The checks that had nothing to read.",
+            "items": {
+              "type": "object",
+              "required": [
+                "check",
+                "reason"
+              ],
+              "properties": {
+                "check": {
+                  "enum": [
+                    "LIMITED_ADS",
+                    "SPEND_WITHOUT_PURCHASE",
+                    "OLD_ADS",
+                    "SPEND_CONCENTRATED",
+                    "BUDGET"
+                  ],
+                  "description": "The check."
+                },
+                "reason": {
+                  "enum": [
+                    "NO_SPEND",
+                    "NO_BUDGET"
+                  ],
+                  "description": "NO_SPEND: no ad spent. NO_BUDGET: no live daily budget was given."
+                }
+              }
+            }
+          },
+          "ruleSet": {
+            "type": "string",
+            "description": "The rule-set version that produced this result."
+          },
+          "paramsSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 of the role parameters this call used (RFC 8785 canonical JSON)."
+          },
+          "paramsSource": {
+            "type": "object",
+            "description": "The role parameters this tool used that a role set: each name with its value and the role that set it.",
+            "additionalProperties": {
+              "type": "object",
+              "description": "One parameter's value and the role that set it.",
+              "required": [
+                "value",
+                "source"
+              ],
+              "properties": {
+                "value": {
+                  "description": "The value the role gave."
+                },
+                "source": {
+                  "type": "string",
+                  "description": "The role that gave the value."
+                }
+              }
+            }
+          }
+        },
+        "$defs": {
+          "Money": {
+            "type": "object",
+            "description": "An amount of money: a decimal number in the currency's major unit and its ISO 4217 code.",
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 999999999999999,
+                "description": "The amount in the currency's major unit, with no more decimal places than the currency has."
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$",
+                "maxLength": 3,
+                "description": "The ISO 4217 currency code, for example CNY."
+              }
+            }
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ug/category": "algorithm",
+        "ug/cost": "none",
+        "ug/creditGate": "fresh",
+        "ug/spendEffect": "none",
+        "ug/paramsUsed": [
+          "audit_waste_share",
+          "audit_old_days",
+          "audit_old_share",
+          "audit_concentration_top",
+          "audit_concentration_share",
+          "audit_budget_use_low",
+          "audit_budget_use_high"
+        ]
+      },
+      "entry": "review_account"
     }
   ]
 }

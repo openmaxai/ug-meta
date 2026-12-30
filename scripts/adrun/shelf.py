@@ -57,8 +57,7 @@ def _fresh(text, now, what):
 
 
 def orders(hub):
-    """(first day, last day, [order]) of the shop's newest file of orders (shop.orders/1, written every night); None when there is none or it
-    cannot be read. Only the console counts them: no ad is stopped or made by them."""
+    """(first day, last day, [order]) of the shop's newest file of orders (shop.orders/1, written every night); None when there is none or it cannot be read. Only the console counts them: no ad is stopped or made by them."""
     try:
         doc = newest(hub, "shop.orders")
         return doc and (doc["meta"]["from"], doc["meta"]["to"], list(doc["orders"]))
@@ -73,6 +72,13 @@ def units(product, country):
         return sum(v["geo"].get(country) or 0 for v in rows)
     counted = [v["stock"] for v in rows if v["stock"] is not None]
     return sum(counted) if counted else None
+
+
+def key_units(product, country, rules):
+    """How many of the variants the client named (such as size S) the country has; None when none was named, the product has none or it is not counted."""
+    named = keys(rules)
+    has = [v for v in product["rows"] if any(v["options"].get(_word(option)) == _word(value) for option, value in named)]   # a variant once, however many rules name it
+    return sum(n for v in has if (n := v["geo"].get(country, v["stock"])) is not None) if has and any(v["geo"].get(country, v["stock"]) is not None for v in has) else None
 
 
 def price(product, country, currency):

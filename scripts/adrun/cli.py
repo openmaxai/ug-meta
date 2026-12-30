@@ -9,21 +9,22 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import creative_order
+import demo
 import promotion
 import ug_console
 from promotion import orders as promo
 from ug_meta_api import edit
 from ug_meta_api.graph import Meta, MetaError, OutOfTime, Unknown, mute
 
-from . import Refusal, board, fit, money, orders, report, review, say, shelf, texts, week
-from .round import Round
+from . import Refusal, board, checkup, fit, money, orders, report, review, say, shelf, texts, tracking, week
+from .round import Round, ad_set_body
 from .store import Dry, Store, put
 
 SHORT, CLI = "meta", "openmax-meta"
 ROUND_SECONDS = 40 * 60                 # a round ends itself before the next one is due
 CONSOLE_SECONDS = 900
 ORDERS = ("start", "stop", "resume", "budget", "keep", "exclude", "include", "autoopen", "sync")
-VERBS = ("round", "report", *ORDERS, "edit", "setup", "texts", "check", "status", "doctor", "export", "import", "pull", "creative", "promo")
+VERBS = ("round", "report", *ORDERS, "edit", "setup", "texts", "check", "status", "doctor", "checkup", "export", "import", "pull", "creative", "promo", "demo")
 HELP = {"round": "one hourly round; --dry lists what it would change", "report": "update the console and send the morning message with its link", "start": "begin, once the client agrees",
         "stop": "CC ... | all", "resume": "CC ... | all", "budget": "CC AMOUNT a month", "keep": "CC: the daily budget somebody set by hand stays", "exclude": "PRODUCT [CC ...]", "include": "PRODUCT [CC ...]: advertise it again, also after its ad set was deleted", "autoopen": "on | off: new ads run at once, or wait for a person",
         "edit": "AD ... --set status=PAUSED|ACTIVE / pixel=N / link=URL / url_tags=TEXT / website_only=true / tall=true (the accepted 9:16) / feed=true (the accepted 4:5, for an ad of one 9:16) / texts=true (those a new ad of its product gets now) [--dry]",
@@ -31,7 +32,7 @@ HELP = {"round": "one hourly round; --dry lists what it would change", "report":
         "setup": "--file FILE: check and keep the settings",
         "texts": "the ad texts the client keeps, as adcopy read them from the knowledge base last", "import": "nothing: the shop, the creatives and the texts are read by the round itself",
         "check": "FILE ...: whether a picture or video can be advertised, and where it will not show", "status": "what runs, what waits, what is wrong", "creative": "on [AMOUNT CURRENCY] | off | order PRODUCT COUNT DATE [CC] [--note TEXT] | cancel ID | status: pictures from the image role", "promo": "plan CC START END [TOTAL] | set CC START END TOTAL within|extra [CREATIVE ...] --note NAME --set roas=N or cost=N --set stop=yes|no | fixed CC | add ID CREATIVE ... | no ID | end ID | past CC START END --note NAME | check | status: a sale the client agreed to",
-        "doctor": "self-check; --live asks Meta too", "export": "ads.results/2 [--out FILE], or channels/1 for adcopy"}
+        "doctor": "self-check; --live asks Meta too", "checkup": "before taking an account on: what is wrong with it, worst first (reads Meta, writes nothing)", "demo": "[--out FOLDER]: an invented shop and account, the console and the message; nothing is read or written elsewhere", "export": "ads.results/2 [--out FILE], or channels/1 for adcopy"}
 
 
 class App:
@@ -89,8 +90,7 @@ class App:
                 "problems": [p["text"] for p in state["problems"].values()], "countries": state["count"]}
 
     def report(self, a):
-        """Every morning: read yesterday's numbers, draw the console, and send one short message with its link. Numbers that could not be read leave
-        the console as it was, and the message says so."""
+        """Every morning: read yesterday's numbers, draw the console, and send one short message with its link. Numbers that could not be read leave the console as it was, and the message says so."""
         store = self.store
         s = orders.kept(store)
         if not s.get("started"):
@@ -123,7 +123,9 @@ class App:
             data = report.console(store) if rows is not None and a.dry else None          # a look at the report shows today's page over the numbers kept
             if rows is not None:
                 meta.deadline = meta.now() + CONSOLE_SECONDS          # neither the check nor the console's numbers may hold the message back
-                notes += tried("预算检查没有做完", lambda: review.check(Round(store, meta, s, self.now, self.hub))) or []
+                r = Round(store, meta, s, self.now, self.hub)
+                tried("购买数没有核对", lambda: tracking.read(r))          # before the check, which it may hold
+                notes += tried("预算检查没有做完", lambda: review.check(r)) or []
             if rows is not None and not a.dry:
                 meta.deadline = meta.now() + CONSOLE_SECONDS          # without its numbers the console keeps the page it had
                 data = tried("客户控制台上的成绩没有更新", lambda: report.keep(meta, store, s, self.now, self.hub))
@@ -227,6 +229,10 @@ class App:
         return {"why": rec.get("why"), "step": rec.get("step", 0), "why_step": rec.get("said"), "changed_by_hand": show(rec.get("hand")),
                 "days": [{"date": r["date"].isoformat(), "budget": show(r["plan"]), "spent": show(r["spent"])} for r in week.table(rec, day)]}
 
+    def checkup(self, _a):
+        s = self.store.settings()
+        return checkup.run(self.meta(s["account"]), self.now.astimezone(ZoneInfo(s["zone"])).date(), s["currency"])
+
     def doctor(self, a):
         """Never fails for what is not set up yet: it says so, line by line."""
         checks = []
@@ -252,6 +258,8 @@ class App:
             m = self.meta(s["account"])
             check("page", lambda: m.get(s["page_id"], fields="name").get("name"))
             check("pixel", lambda: self._pixel(m, s))
+            for cc, c in ((cc, c) for cc, c in self.store.peek()["campaigns"].items() if cc in s["countries"]):
+                check(f"identity {cc}", lambda: self._identity(m, s, cc, c["id"]))
         return {"checks": checks, "ready": bool(s) and all(c["ok"] for c in checks)}
 
     def _library(self, top):
@@ -271,6 +279,15 @@ class App:
     def _pixel(self, m, s):
         last = m.get(s["pixel_id"], fields="name,last_fired_time").get("last_fired_time")
         return f"最近一次收到数据：{last}" if last else _no("pixel_silent", "像素从来没有收到过数据", "检查店铺里的像素有没有装好")
+
+    def _identity(self, m, s, cc, campaign):
+        """Some countries want the verified advertiser on every ad set, and only Meta knows which: asked, nothing made."""
+        try:
+            m.post(s["account"] + "/adsets", {**ad_set_body(s, cc, "check", campaign, None), "execution_options": ["validate_only"]})
+        except MetaError as e:
+            if e.subcode not in (3858634, 3858636):
+                raise
+            _no("no_identity", f"Meta 要求 {cc} 的广告组带已验证的广告主身份，投放设置里没写对", "问清受益人和付款人，写进这个国家的 extra（guide/setup.md）")
 
     def export(self, a):
         if a.verb == "export" and a.rest == ["channels/1"]:
@@ -305,7 +322,7 @@ def main(argv=None, app=None):
     p.add_argument("--json", action="store_true", help="print one JSON document on stdout")
     a = p.parse_intermixed_args(argv)
     app = app or App()
-    do = app.order if a.verb in ORDERS else {"import": app.export, "pull": app.export, "creative": lambda a: creative_order.run(app, a), "promo": lambda a: promo.run(app, a)}.get(a.verb) or getattr(app, a.verb)
+    do = app.order if a.verb in ORDERS else {"import": app.export, "pull": app.export, "creative": lambda a: creative_order.run(app, a), "promo": lambda a: promo.run(app, a), "demo": lambda a: demo.show(app.now, demo.folder(app.folder("META_DATA_DIR", "no_data_folder"), app.env.get("UG_HUB_DIR"), a.out))}.get(a.verb) or getattr(app, a.verb)
     out, code = {"ok": True, "verb": a.verb, "pack": SHORT}, 0
     try:
         out.update(do(a))

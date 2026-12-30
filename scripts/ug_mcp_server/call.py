@@ -560,7 +560,15 @@ class RemoteTransport:
             headers["Mcp-Name"] = params["name"]
         if self._authorization:
             headers["Authorization"] = self._authorization
-        data = json.dumps(message).encode("utf-8")
+        # UTF-8 and no padding, as the arguments were measured (JCS UTF-8 bytes, chapter 9): a CJK character is its 3 bytes, not a
+        # 6-byte `\uXXXX`, and no `", "` after each element, either of which made arguments under maxArgumentsBytes a body over
+        # max_request_bytes (#36). Not the JCS text itself: it writes a float from 2^53 up to 10^21 as an integer, which the server reads
+        # as one beyond I-JSON's range and refuses, where local mode took the float. A float stays Python's text, up to 5 bytes longer
+        # than its JCS form (`1.0` for 1, `1e-07` for 1e-7, `2.3307437841435344e+16` for 23307437841435344).
+        try:
+            data = json.dumps(message, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+        except ValueError as e:  # the arguments are I-JSON already (_wire): what is left is the role, the pack's own setting
+            raise CoreError("config", f"{params.get('name', method)}: the request is not UTF-8 text (is the role?): {e}") from None
         for attempt in range(RETRIES + 1):
             last = attempt == RETRIES or not retry
             req = urllib.request.Request(self.endpoint, data=data, headers=headers, method="POST")

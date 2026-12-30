@@ -3,7 +3,7 @@ dependencies: ["agent-flow", "cap-adcopy", "cap-asset", "cap-image", "cap-image-
 description: "Meta (Facebook, Instagram) ads for one Shopify shop: one campaign per country, one ad set per product, every finished picture or video as an ad; spend kept under the client's monthly cap, and each country's daily money moved up or down a step by its results; a console page for the client, updated every morning, with one short message and its link. Use when a client wants to start, stop, resume or re-budget Meta ads, leave a product out, or asks what their ads spent. The command is openmax-meta."
 # made by engines/host from host.json (python3 scripts/host.py generate): do not edit
 name: "ug-meta"
-version: "0.27.0"
+version: "0.28.0"
 bin: {"openmax-meta": "bin/openmax-meta"}
 lifecycle: {"hooks": {"configure": "hooks/configure.js", "post-install": "hooks/post-install.js", "post-upgrade": "hooks/post-upgrade.js", "pre-upgrade": "hooks/pre-upgrade.js", "pre-uninstall": "hooks/pre-uninstall.js"}}
 config: {"required": [{"name": "META_ACCESS_TOKEN", "description": "能读写这个广告账户的 Meta 令牌", "sensitive": true}, {"name": "TO_OPERATOR", "description": "where operator (装这个包的人：出错时告诉他) is told on this host: CHANNEL ENDPOINT, e.g. lark oc_xxx"}, {"name": "TO_CLIENT", "description": "where client (客户：每天早上收一条短消息和控制台链接；花费反常时白天当场收一条；大促时从点击到购买断了，夜里也收) is told on this host: CHANNEL ENDPOINT, e.g. lark oc_xxx"}], "optional": [{"name": "UG_MCP_KEY_META", "description": "算预算的服务给这台安装的钥匙：ugmk_test_ 连 int、ugmk_live_ 连 prod；每天的预算和加减要它；没有它，每天的预算停在原来的数，控制台写「没判」，每月上限和停广告照常。存法：在本包的文件夹里跑 python3 scripts/host.py connections set UG_MCP_KEY_META --stdin。向给你装包的人要，不要从别的机器拷", "sensitive": true}]}
@@ -19,7 +19,9 @@ The host runs the round (every hour from 9 to 21 by its own clock, none at night
 `openmax-meta --help` lists every verb. Each takes `--json` and prints one document. Which one answers which thing the client says is in the table under "When the client says something".
 
 - `setup --file FILE`: checks and keeps the client's settings; run again with only what is new.
+- `demo [--out FOLDER]`: for somebody with no ad account or shop yet (a reviewer, a merchant who wants to look first): an invented shop and account, the console (`index.html`) and the morning message, in a folder of their own, marked as a demonstration. It reads and writes nothing on Meta or the shop; show them the page.
 - `doctor --live`: checks that the pack works and what the client still has to connect. `core` not ok means the service that works out the budgets has no key here, or refuses it: the daily budgets then stay as they are (caps and pauses go on), and the console says 没判 instead of good or bad. Ask whoever installed the pack for the key, never copy one from another host, and set it in the pack's folder: `python3 scripts/host.py connections set UG_MCP_KEY_META --stdin`. `verdicts` not ok while `core` is ok: only the console goes without good and bad; tell whoever installed the pack.
+- `checkup`: before a client is set up, what is wrong with their ad account, the worst first; it reads Meta and changes nothing (`guide/setup.md`).
 - `start`: begins, after the client's yes.
 - `round` (`--dry` lists what it would change): the hourly round; the host runs it, run it yourself when it cannot wait.
 - `report` (`--dry` shows what the morning would draw and say): the morning console and message; the host runs it.

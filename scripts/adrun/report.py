@@ -74,8 +74,7 @@ def first_day(key, last):
 
 
 def keep(meta, store, settings, now, hub):
-    """Read what the client's console shows of the past, and keep it: for each range what every ad of the account brought, the whole account by
-    country and day, and small pictures of the ads the page names. The near days are asked anew; older months once, into console-past.json."""
+    """Read what the client's console shows of the past, and keep it: for each range what every ad of the account brought, the whole account by country and day, and small pictures of the ads the page names. The near days are asked anew; older months once, into console-past.json."""
     today, cur = now.astimezone(ZoneInfo(settings["zone"])).date(), settings["currency"]
     last, land = today - timedelta(days=1), _campaigns(store)
     known = {v["id"]: k for k, v in store.state["made"].items()}          # an ad set taken over keeps its name: only its number says whose
@@ -102,8 +101,7 @@ def keep(meta, store, settings, now, hub):
 
 
 def _line(state, r, ours, known):
-    """One ad over a range, as the page reads it. A creative of ours is its file, in however many ads; anyone else's ads are each their own,
-    for two of the same name need not show the same thing."""
+    """One ad over a range, as the page reads it. A creative of ours is its file, in however many ads; anyone else's ads are each their own, for two of the same name need not show the same thing."""
     code = state["codes"].get((ads.key(r["ad_name"]) or " ").split(" ")[-1])
     mine = (known.get(r["adset"]) or known.get(r["ad"]) or ads.key(r["set_name"])) if ours else None
     return {"country": r["country"], "ad": r["ad"], "name": r["ad_name"], "campaign": r["campaign_name"], "campaign_id": r["campaign"],
@@ -114,8 +112,7 @@ def _line(state, r, ours, known):
 
 
 def _sold(read, last):
-    """What the shop itself sold, for each range its orders reach back far enough for: {range: {country: {"orders": n, "net": money,
-    "goods": {product id: [units, money]}}}}. No order and no person is kept, only these sums."""
+    """What the shop itself sold, for each range its orders reach back far enough for: {range: {country: {"orders": n, "net": money, "goods": {product id: [units, money]}}}}. No order and no person is kept, only these sums."""
     if not read:
         return None
     start, end, rows = read
@@ -152,8 +149,7 @@ def top(rows, market, key):
 
 
 def _pictures(meta, ranges, markets, had):
-    """({ad: a small picture as a data address}, why some are missing) for the creatives the page names. The numbers come first, so no failure
-    here stops them, and three downloads in a row that fail end the asking."""
+    """({ad: a small picture as a data address}, why some are missing) for the creatives the page names. The numbers come first, so no failure here stops them, and three downloads in a row that fail end the asking."""
     wanted = [best["ad"] for rows in ranges.values() for m in ("all", *markets) for _k, _s, best in top(rows, m, lambda r: r["creative"])[:MOST]]
     for rows in ranges.values():                       # then those under the products: the near ranges first, in each the most spent
         under = []
@@ -186,8 +182,7 @@ def unlisted(meta, store, rows, settings, now):
 
 
 def steady(state, now, zone):
-    """(done, due): the rounds of the last 14 days. One is due in each of HOURS, counted by the account's clock (the host runs on its own,
-    the same for every client so far)."""
+    """(done, due): the rounds of the last 14 days. One is due in each of HOURS, counted by the account's clock (the host runs on its own, the same for every client so far)."""
     if not state["rounds"]:
         return 0, 0
     start = max(now - timedelta(days=AIM), datetime.fromisoformat(state["rounds"][0]["at"]))

@@ -52,8 +52,7 @@ def spread(rec, day, monthly, least, cur):
 
 
 def table(rec, day):
-    """This week as it stands: [{date, name, today, plan, spent}]. `plan` is what Meta had on a day gone by (a day
-    without a round kept the amount before it) and has today (a person's amount too: it holds for that day only), then, and before the day's first round, what is planned."""
+    """This week as it stands: [{date, name, today, plan, spent}]. `plan` is what Meta had on a day gone by (a day without a round kept the amount before it) and has today (a person's amount too: it holds for that day only), then, and before the day's first round, what is planned."""
     out, real = [], rec.get("real", {})
     had = real.get((begin(day) - timedelta(days=1)).isoformat())
     for i in range(7):

@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.28.0] - 2026-12-30
+
+- `openmax-meta demo [--out FOLDER]`: a demonstration without a Meta account or a shop. It invents a shop and an account, draws the console and writes the morning message into a folder of its own; nothing is read from or written to Meta or the shop.
+- Countries where Meta wants to know who pays for the ads and who they are for (the advertiser identity) are asked about at setup and kept in the settings. `openmax-meta doctor --live` names the countries where it is still missing, before an ad there is refused for it.
+- Every morning the pack checks whether the purchases Meta counts can be trusted (match quality, coverage and deduplication of the purchase event, whether the pixel received events lately, checkouts and purchases per campaign). When they are broken, the console says how to fix them, and until they are fixed no ad is stopped and no budget is moved by Meta's numbers; caps and the stop of out-of-stock products go on. A broken judgement holds for two days even when the next day cannot be read.
+- `openmax-meta checkup`: before a client is set up, the pack reads the last four weeks of their ad account and says what is wrong with it, the worst first (for example money spent in ad sets that judge by purchases without one order). It only reads and never stops the setup; ad sets that drive traffic, leads or awareness are not blamed for having no orders. The budget it counts leaves out ad sets under a stopped campaign.
+- The console's "products" part ends with a list of all products, one per country: stock of the key size, total stock, about how many days it lasts, whether it runs and why not. The list is folded until opened. A variant that matches several of the client's rules is counted once.
+
+Host action: none beyond the upgrade.
+
 ## [0.27.0] - 2026-12-29
 
 - `openmax-meta adopt` is gone: the pack no longer takes over a running account of the old pack ads-launch, which is parked. Onboarding goes from where the ads run and what they may spend straight to the ad texts, and no round or client command checks any more whether ads-launch is stopped. A host that took over from ads-launch before keeps its `adopted.json`: it is still read, never written, so that after a lost state file the ads that were there are known again and not made twice.

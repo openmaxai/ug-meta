@@ -1,0 +1,566 @@
+[
+ {
+  "answer": {
+   "accountReminders": [],
+   "creatives": [
+    {
+     "creativeId": "7",
+     "makeMore": false,
+     "verdict": "good",
+     "wanted": [
+      {
+       "cheaperPercent": 29,
+       "step": "checkout"
+      },
+      {
+       "cheaperPercent": 23,
+       "step": "cart"
+      }
+     ]
+    },
+    {
+     "creativeId": "8",
+     "makeMore": false,
+     "verdict": "good",
+     "wanted": [
+      {
+       "cheaperPercent": 29,
+       "step": "checkout"
+      },
+      {
+       "cheaperPercent": 23,
+       "step": "cart"
+      }
+     ]
+    },
+    {
+     "creativeId": "9",
+     "makeMore": false,
+     "verdict": "bad",
+     "wanted": []
+    },
+    {
+     "creativeId": "10",
+     "makeMore": false,
+     "verdict": "bad",
+     "wanted": []
+    },
+    {
+     "creativeId": "11",
+     "makeMore": false,
+     "verdict": "good",
+     "wanted": []
+    },
+    {
+     "creativeId": "12",
+     "makeMore": false,
+     "verdict": "wait",
+     "wanted": []
+    },
+    {
+     "creativeId": "13",
+     "makeMore": false,
+     "verdict": "bad",
+     "wanted": []
+    },
+    {
+     "creativeId": "14",
+     "makeMore": false,
+     "verdict": "wait",
+     "wanted": []
+    }
+   ],
+   "dailyBudgets": [],
+   "products": [
+    {
+     "productId": "0",
+     "runningOut": [],
+     "tryAds": false,
+     "verdict": "good"
+    },
+    {
+     "productId": "1",
+     "runningOut": [],
+     "tryAds": false,
+     "verdict": "bad"
+    },
+    {
+     "productId": "2",
+     "runningOut": [],
+     "tryAds": false,
+     "verdict": "good"
+    },
+    {
+     "productId": "3",
+     "runningOut": [],
+     "tryAds": false,
+     "verdict": "bad"
+    },
+    {
+     "productId": "4",
+     "runningOut": [],
+     "tryAds": false,
+     "verdict": "wait"
+    },
+    {
+     "productId": "5",
+     "runningOut": [],
+     "tryAds": false,
+     "verdict": "wait"
+    },
+    {
+     "productId": "6",
+     "runningOut": [],
+     "tryAds": false,
+     "verdict": "wait"
+    }
+   ],
+   "ruleSet": "meta-1",
+   "textGroups": []
+  },
+  "ask": "95ec5157a717574df3e83d998cb0b7763fd7196d8a57354f889bf447e0774852",
+  "tool": "meta_judge_console_items"
+ },
+ {
+  "answer": {
+   "accountReminders": [],
+   "creatives": [
+    {
+     "creativeId": "7",
+     "makeMore": false,
+     "verdict": "good",
+     "wanted": [
+      {
+       "cheaperPercent": 29,
+       "step": "checkout"
+      },
+      {
+       "cheaperPercent": 23,
+       "step": "cart"
+      }
+     ]
+    },
+    {
+     "creativeId": "8",
+     "makeMore": false,
+     "verdict": "good",
+     "wanted": [
+      {
+       "cheaperPercent": 29,
+       "step": "checkout"
+      },
+      {
+       "cheaperPercent": 23,
+       "step": "cart"
+      }
+     ]
+    },
+    {
+     "creativeId": "9",
+     "makeMore": false,
+     "verdict": "bad",
+     "wanted": []
+    },
+    {
+     "creativeId": "10",
+     "makeMore": false,
+     "verdict": "bad",
+     "wanted": []
+    },
+    {
+     "creativeId": "11",
+     "makeMore": false,
+     "verdict": "good",
+     "wanted": []
+    },
+    {
+     "creativeId": "12",
+     "makeMore": false,
+     "verdict": "good",
+     "wanted": []
+    },
+    {
+     "creativeId": "13",
+     "makeMore": false,
+     "verdict": "bad",
+     "wanted": []
+    },
+    {
+     "creativeId": "14",
+     "makeMore": false,
+     "verdict": "bad",
+     "wanted": []
+    }
+   ],
+   "dailyBudgets": [],
+   "products": [
+    {
+     "productId": "0",
+     "runningOut": [],
+     "tryAds": false,
+     "verdict": "good"
+    },
+    {
+     "productId": "1",
+     "runningOut": [],
+     "tryAds": false,
+     "verdict": "bad"
+    },
+    {
+     "productId": "2",
+     "runningOut": [],
+     "tryAds": false,
+     "verdict": "good"
+    },
+    {
+     "productId": "3",
+     "runningOut": [],
+     "tryAds": false,
+     "verdict": "bad"
+    },
+    {
+     "productId": "4",
+     "runningOut": [],
+     "tryAds": false,
+     "verdict": "wait"
+    },
+    {
+     "productId": "5",
+     "runningOut": [],
+     "tryAds": false,
+     "verdict": "wait"
+    },
+    {
+     "productId": "6",
+     "runningOut": [],
+     "tryAds": false,
+     "verdict": "wait"
+    }
+   ],
+   "ruleSet": "meta-1",
+   "textGroups": []
+  },
+  "ask": "c9ace7a676547ca00a597be7bd055e01761af846cdfd1c2be2c0e41891b653c6",
+  "tool": "meta_judge_console_items"
+ },
+ {
+  "answer": {
+   "accountReminders": [],
+   "creatives": [
+    {
+     "creativeId": "7",
+     "makeMore": false,
+     "verdict": "good",
+     "wanted": [
+      {
+       "cheaperPercent": 29,
+       "step": "checkout"
+      },
+      {
+       "cheaperPercent": 23,
+       "step": "cart"
+      }
+     ]
+    },
+    {
+     "creativeId": "8",
+     "makeMore": false,
+     "verdict": "good",
+     "wanted": [
+      {
+       "cheaperPercent": 29,
+       "step": "checkout"
+      },
+      {
+       "cheaperPercent": 23,
+       "step": "cart"
+      }
+     ]
+    },
+    {
+     "creativeId": "9",
+     "makeMore": false,
+     "verdict": "bad",
+     "wanted": []
+    },
+    {
+     "creativeId": "10",
+     "makeMore": false,
+     "verdict": "bad",
+     "wanted": []
+    },
+    {
+     "creativeId": "11",
+     "makeMore": false,
+     "verdict": "good",
+     "wanted": []
+    },
+    {
+     "creativeId": "12",
+     "makeMore": false,
+     "verdict": "good",
+     "wanted": []
+    },
+    {
+     "creativeId": "13",
+     "makeMore": false,
+     "verdict": "bad",
+     "wanted": []
+    },
+    {
+     "creativeId": "14",
+     "makeMore": false,
+     "verdict": "bad",
+     "wanted": []
+    },
+    {
+     "creativeId": "15",
+     "makeMore": false,
+     "verdict": "good",
+     "wanted": [
+      {
+       "cheaperPercent": 29,
+       "step": "checkout"
+      },
+      {
+       "cheaperPercent": 23,
+       "step": "cart"
+      }
+     ]
+    },
+    {
+     "creativeId": "16",
+     "makeMore": false,
+     "verdict": "good",
+     "wanted": [
+      {
+       "cheaperPercent": 29,
+       "step": "checkout"
+      },
+      {
+       "cheaperPercent": 23,
+       "step": "cart"
+      }
+     ]
+    },
+    {
+     "creativeId": "17",
+     "makeMore": false,
+     "verdict": "bad",
+     "wanted": []
+    },
+    {
+     "creativeId": "18",
+     "makeMore": false,
+     "verdict": "bad",
+     "wanted": []
+    },
+    {
+     "creativeId": "19",
+     "makeMore": false,
+     "verdict": "good",
+     "wanted": []
+    },
+    {
+     "creativeId": "20",
+     "makeMore": false,
+     "verdict": "wait",
+     "wanted": []
+    },
+    {
+     "creativeId": "21",
+     "makeMore": false,
+     "verdict": "bad",
+     "wanted": []
+    },
+    {
+     "creativeId": "22",
+     "makeMore": false,
+     "verdict": "wait",
+     "wanted": []
+    },
+    {
+     "creativeId": "23",
+     "makeMore": false,
+     "verdict": "good",
+     "wanted": [
+      {
+       "cheaperPercent": 29,
+       "step": "checkout"
+      },
+      {
+       "cheaperPercent": 23,
+       "step": "cart"
+      }
+     ]
+    },
+    {
+     "creativeId": "24",
+     "makeMore": false,
+     "verdict": "good",
+     "wanted": [
+      {
+       "cheaperPercent": 29,
+       "step": "checkout"
+      },
+      {
+       "cheaperPercent": 23,
+       "step": "cart"
+      }
+     ]
+    },
+    {
+     "creativeId": "25",
+     "makeMore": false,
+     "verdict": "bad",
+     "wanted": []
+    },
+    {
+     "creativeId": "26",
+     "makeMore": false,
+     "verdict": "bad",
+     "wanted": []
+    },
+    {
+     "creativeId": "27",
+     "makeMore": false,
+     "verdict": "good",
+     "wanted": []
+    },
+    {
+     "creativeId": "28",
+     "makeMore": false,
+     "verdict": "good",
+     "wanted": []
+    },
+    {
+     "creativeId": "29",
+     "makeMore": false,
+     "verdict": "bad",
+     "wanted": []
+    },
+    {
+     "creativeId": "30",
+     "makeMore": false,
+     "verdict": "bad",
+     "wanted": []
+    },
+    {
+     "creativeId": "31",
+     "makeMore": false,
+     "verdict": "good",
+     "wanted": [
+      {
+       "cheaperPercent": 29,
+       "step": "checkout"
+      },
+      {
+       "cheaperPercent": 23,
+       "step": "cart"
+      }
+     ]
+    },
+    {
+     "creativeId": "32",
+     "makeMore": false,
+     "verdict": "good",
+     "wanted": [
+      {
+       "cheaperPercent": 29,
+       "step": "checkout"
+      },
+      {
+       "cheaperPercent": 23,
+       "step": "cart"
+      }
+     ]
+    },
+    {
+     "creativeId": "33",
+     "makeMore": false,
+     "verdict": "bad",
+     "wanted": []
+    },
+    {
+     "creativeId": "34",
+     "makeMore": false,
+     "verdict": "bad",
+     "wanted": []
+    },
+    {
+     "creativeId": "35",
+     "makeMore": false,
+     "verdict": "good",
+     "wanted": []
+    },
+    {
+     "creativeId": "36",
+     "makeMore": false,
+     "verdict": "wait",
+     "wanted": []
+    },
+    {
+     "creativeId": "37",
+     "makeMore": false,
+     "verdict": "bad",
+     "wanted": []
+    },
+    {
+     "creativeId": "38",
+     "makeMore": false,
+     "verdict": "wait",
+     "wanted": []
+    }
+   ],
+   "dailyBudgets": [],
+   "products": [
+    {
+     "productId": "0",
+     "runningOut": [],
+     "tryAds": false,
+     "verdict": "good"
+    },
+    {
+     "productId": "1",
+     "runningOut": [],
+     "tryAds": false,
+     "verdict": "bad"
+    },
+    {
+     "productId": "2",
+     "runningOut": [],
+     "tryAds": false,
+     "verdict": "good"
+    },
+    {
+     "productId": "3",
+     "runningOut": [],
+     "tryAds": false,
+     "verdict": "bad"
+    },
+    {
+     "productId": "4",
+     "runningOut": [],
+     "tryAds": false,
+     "verdict": "wait"
+    },
+    {
+     "productId": "5",
+     "runningOut": [],
+     "tryAds": false,
+     "verdict": "wait"
+    },
+    {
+     "productId": "6",
+     "runningOut": [],
+     "tryAds": false,
+     "verdict": "wait"
+    }
+   ],
+   "ruleSet": "meta-1",
+   "textGroups": []
+  },
+  "ask": "f7e03f959fd6f94f4c745ae74cab57889c0398f60093c53a11b7a148ee946a98",
+  "tool": "meta_judge_console_items"
+ }
+]

@@ -1,12 +1,11 @@
-"""Every morning, country by country: one step up, down or none, by what the last days brought (flow 8, R30). The core decides, and says when
-to ask the client about the month's money (R35); here are the readings and the words. The next round writes the day's amount to Meta."""
+"""Every morning, country by country: one step up, down or none, by what the last days brought (flow 8, R30). The core decides, and says when to ask the client about the month's money (R35); here are the readings and the words. The next round writes the day's amount to Meta."""
 
 from datetime import date, timedelta
 
 import promotion
 from ug_meta_api import insights
 
-from . import ads, money, week
+from . import ads, money, tracking, week
 
 LONG = 14                                           # days read: what the core is given, and what a question to the client tells
 TOLD = {"YESTERDAY_BRAKE": "但昨天突然变差，今天不加", "MONEY_NOT_LIMITING": "但昨天的预算没花到九成，加了也花不掉", "RETURN_NEAR_LINE": "离目标不到一成，不动",
@@ -34,8 +33,8 @@ def _country(r, cc, rec, monthly):
     """What the console says, the step and the question to the client. Everything is read before the step is taken."""
     today = r.day.isoformat()
     sale, live = promotion.quiet(r.s, cc, r.day), r.meta.get(rec["id"], fields="status")["status"] == ads.ACTIVE
-    if sale or not live or rec.get("amount", [None])[0] != monthly:
-        rec["said"] = "大促期间不加不减" if sale else "每月的钱刚改过，先照新的数花" if live else "广告系列没有开着，没有看"
+    if (held := tracking.broken(r.state, r.day)) or sale or not live or rec.get("amount", [None])[0] != monthly:
+        rec["said"] = "Meta 记的购买数现在不可信，不加不减" if held else "大促期间不加不减" if sale else "每月的钱刚改过，先照新的数花" if live else "广告系列没有开着，没有看"
         return
     days = {d: x for d, x in insights.by_day(r.meta, rec["id"], r.day - timedelta(days=LONG), r.day - timedelta(days=1), r.cur).items() if d not in promotion.dates(r.state, r.s, cc, r.day)}
     asked = _facts(r, cc, rec, monthly, days)

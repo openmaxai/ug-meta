@@ -10,8 +10,7 @@ TABLE = Path(__file__).with_name("placements.json")
 
 
 def judge(c):
-    """What media.judge says of one creative, its file and the 9:16 beside it, and lacks: the sizes with neither a file nor a verdict. One whose
-    files cannot be read is Meta's to judge. full: a 9:16 file alone, for Stories and Reels only, so where it would be cut it is off."""
+    """What media.judge says of one creative, its file and the 9:16 beside it, and lacks: the sizes with neither a file nor a verdict. One whose files cannot be read is Meta's to judge. full: a 9:16 file alone, for Stories and Reels only, so where it would be cut it is off."""
     got = media.judge([f["path"] for f in (c, c.get("tall")) if f], json.loads(TABLE.read_text("utf-8")), SIZES)
     got["full"] = got["absent"] == ["4:5"] and not c.get("tall")
     got["lacks"] = [s for s in SIZES if c["sizes"].get(s) != "none" and (s in got["absent"] or c["fitted"] and s not in c["sizes"])]

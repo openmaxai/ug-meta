@@ -5,7 +5,7 @@
   "migrations": {"replaces": ["meta"]},
   "short": "meta",
   "kind": "role",
-  "version": "0.27.0",
+  "version": "0.28.0",
   "cli": {"bin": "openmax-meta", "entry": "scripts/meta.py", "doctor": ["doctor", "--json"]},
   "data": {"env": "META_DATA_DIR", "exchange": "UG_HUB_DIR"},
   "verbs": [
@@ -25,6 +25,8 @@
     {"name": "check", "means": "尺寸单：看图片、视频文件或整个文件夹能投哪些版位、缺什么尺寸、补了能多投哪里", "writes": false},
     {"name": "status", "means": "现在跑着什么、等着什么、坏着什么", "writes": false},
     {"name": "doctor", "means": "自检；--live 连 Meta 一起查", "writes": false},
+    {"name": "demo", "means": "演示：编出来的商店和账户，画控制台、写早上的短消息，放进单独的文件夹；不读不写 Meta 和店铺（--out）", "writes": false},
+    {"name": "checkup", "means": "上岗前体检账户：近 4 周哪里不对，最要紧的排前面；只读，不挡上岗", "writes": false},
     {"name": "creative", "means": "新图下单：客户开了才用；开关、点名下单、撤单、看单子；只写单子和花费授权，不动广告", "writes": false, "contracts": ["ads.demand/1", "spend.grant/1"]},
     {"name": "promo", "means": "大促：plan 估钱，set 记下客户定的日期、总数、目标、素材和要不要授权自动暂停，fixed 是客户说断了的地方修好了，add 加素材，no、end 取消或提前结束，past 记以前办过的，status 看准备和成绩；check 是每 3 小时定时跑的那一步：排好加的钱和大促广告的起止时间、早上重新预测、反常的告诉客户", "writes": true, "contracts": ["promo.calendar/1"]},
     {"name": "export", "means": "交出一份成绩文件，或 Meta 各字段的字数上限", "writes": false, "contracts": ["ads.results/2", "channels/1"]}

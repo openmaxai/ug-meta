@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 import promotion
 from promotion import tired
 
-from . import Refusal, money, report, standard, week
+from . import Refusal, money, report, standard, tracking, week
 from .ads import ACTIVE
 from .money import ratio
 
@@ -90,7 +90,7 @@ class Board:
             return self.answers[at]
         base, whole, cash = self.data["ranges"].get("d28") or [], lands == self.lands, lambda n: week.cash(n, self.cur)
         mine = {"product": {k: p for k, p in self.products("d28", lands).items() if p["ads"][0] or p["qty"]}, "creative": self.creatives("d28", lands)[1],
-                "any": {c: [x for x in base if x["creative"] == c] for c in {x["creative"] for x in base} - {None}} if whole else {},
+                "any": {c: [x for x in base if x["creative"] == c] for c in dict.fromkeys(x["creative"] for x in base) if c is not None} if whole else {},
                 "mix": {(pid, k): xs for pid, pair in self.mixes(lands).items() for k, xs in pair.items()}, "text": standard.groups(self) if whole else {}}
         keys = [(what, k) for what, had in mine.items() for k in had]          # the core gets their numbers in this list, no names
         got = self.answers[at] = {"account": [], "budget": {}, **{what: {k: {"verdict": "none"} for k in had} for what, had in mine.items()}}
@@ -209,13 +209,30 @@ class Board:
         period = [(self.data.get("shop") or {}).get(k) or "—" for k in ("from", "to")]
         notes = [*([] if shown else ["这段时间没有花广告费，店里也没有卖出商品。"]), *([f"另有 {len(P) - len(live)} 款这段时间没花广告钱，店里也没卖，不用处理。"] if len(P) > len(live) else []),
                  *([] if known else ["店里的订单读的是 {} 至 {}，这段时间不全，不显示“店里卖了”。".format(*period)]), RULE.format(self.s["stop_roas"]) if self.target else "没有设最低回报，不分好坏。"]
-        return [{"type": "lead", "text": lead}, *([{"type": "groups", "groups": shown}] if shown else []), *({"type": "note", "text": x} for x in notes)]
+        return [{"type": "lead", "text": lead}, *([{"type": "groups", "groups": shown}] if shown else []), *({"type": "note", "text": x} for x in notes), *self.every_product(lands)]
+
+    def every_product(self, lands):
+        """Every product of the shop, one table a country, never added up: stock of the named variant and of all, the days it lasts, why not advertised."""
+        out, sold = [], self.sold.get("d28") or {}
+        for cc in [cc for cc in lands if self.state["goods"].get(cc)]:
+            goods, got = self.state["goods"][cc], (sold.get(cc) or {}).get("goods") or {}
+            rows = sorted(goods.items(), key=lambda kv: (not kv[1]["on"], -(got.get(kv[0]) or (0,))[0], kv[1]["name"]))
+            on = sum(g["on"] for g in goods.values())
+            out.append({"type": "table", "title": f"{cc} 全部商品 {len(goods)} 款：在投 {on}，没投 {len(goods) - on}", "align": "lrrrll", "fold": True,
+                        "head": ["商品", "主规格库存", "总库存", "约够卖几天", "在投吗", "没投的原因 / 下一步"], "rows": [self.stock_row(g, (got.get(pid) or (0,))[0]) for pid, g in rows]})
+        return out
+
+    def stock_row(self, g, sold):
+        left = g.get("key") if g.get("key") is not None else g["stock"]          # the named variant runs out first
+        why = self.next({**g, "made": g["ads"], "fixed": None}, "gap", ()) + (f"（{g['short']}）" if g["why"] == "stock" and g.get("short") else "")
+        return [g["name"], *("—" if g.get(k) is None else str(g[k]) for k in ("key", "stock")), str(left * 28 // sold) if sold > 0 and left is not None else "—",
+                "在投" if g["on"] else "没投", "—" if g["on"] else why]
 
     # --- creatives ---
     def creatives(self, r, lands):
         """(the rows of these countries' creatives, {creative: its rows}). A catalog ad is nobody's creative: it is with the products."""
         rows = [x for x in self.data["ranges"].get(r) or [] if x["country"] in lands and not x["catalog"]]
-        return rows, {c: [x for x in rows if x["creative"] == c] for c in {x["creative"] for x in rows}}
+        return rows, {c: [x for x in rows if x["creative"] == c] for c in dict.fromkeys(x["creative"] for x in rows)}
 
     def cheaper(self, wants):
         return STEP[wants[0]["step"]] + (f"便宜 {cut}%" if (cut := wants[0]["cheaperPercent"]) else "和平均一样")
@@ -284,6 +301,11 @@ class Board:
         if "CHECK_ORDER_TRACKING" in ruled["account"]:
             out.append({"tag": "先查下单", "title": "广告花了钱，一单都没有，先下一个测试单？", "why": f"近 28 天花了 {self.m(spend)}，加购 {cart} 次，结账 {checkout} 次，下单 0 次。可能是订单没有记到广告上，也可能是商品页、价格或运费留不住人。查清之前不判哪条广告不好。",
                         "do": "请在店里下一个测试单，再告诉 Agent 去查有没有记到；记到了，再看商品页、价格和运费"})
+        if tracking.broken(self.state, self.day):
+            dark = "NO_EVENTS_WHILE_SPENDING" in self.state["tracking"]["reasons"]
+            out.append({"tag": "查追踪", "title": "Meta 记的购买数现在不可信，先查一下？", "why": ("最近几天广告在花钱，像素却一个事件都没收到。" if dark else "最近几天购买事件的质量一直不够：认不出是谁买的、漏记，或者重复算单、金额币种不对。")
+                        + "修好之前，自动停广告和加减预算都先不动，只报。", "do": "请检查店铺的 Meta 渠道里像素还连没连着" if dark else
+                        "请在店铺的 Meta 渠道里把数据共享设成最大；装了两个往 Meta 回传订单的应用的，只留一个，免得重复算单"})
         out += self.raises()
         total = sum(x["sales"] for x in base)
         for c, a, best in report.top(base, "all", lambda x: x["creative"]):
