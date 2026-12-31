@@ -3,7 +3,7 @@
 import hashlib
 import json
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -22,7 +22,7 @@ HOURS = range(9, 21)            # the hours a round runs in (host.json's cron)
 READ = ("d28", "d1", "d7", "month")          # the console's ranges asked of Meta every morning, each ending yesterday
 SIZES = (3, 6, 9, 12)                        # and the longer ones, in months, put together from the months kept
 SPANS = (*READ, *(f"m{n}" for n in SIZES))
-MOST, EACH, PICTURES = 10, 6, 150          # rows a table of the console shows, creatives under one product, pictures on the page
+MOST, EACH, PICTURES, PAGES = 10, 6, 150, 8          # rows a table of the console shows, creatives under one product, pictures on the page, countries of the account with a page of their own before the start
 
 
 def _campaigns(store):
@@ -40,7 +40,7 @@ def results(meta, store, settings, hub, now, out=None, write=True):
     """Read the last days and write the contract file. The rows, for the report."""
     today = now.astimezone(ZoneInfo(settings["zone"])).date()
     campaigns = _campaigns(store)
-    if not campaigns and gate.level(settings) == gate.SUGGEST:          # the client has not made the first one yet: nothing was spent
+    if not campaigns and (not settings["started"] or gate.level(settings) == gate.SUGGEST):          # none of ours yet: nothing was spent by it
         return [], set(), None
     if not campaigns:
         raise Refusal("no_campaigns", tr("这里还没有广告系列的记录，要等下一轮从 Meta 认回来"), "openmax-meta round")
@@ -76,6 +76,24 @@ def first_day(key, last):
     return last - timedelta(days=int(key[1:]) - 1) if key[0] == "d" else month_start(last, 0 if key == "month" else int(key[1:]) - 1)
 
 
+def lands(settings, ranges):
+    """The countries the page is about: the client's, and before the start also every one the account's ads spent in, the most spent first."""
+    if settings.get("started", True):          # the demonstration has no such word
+        return sorted(settings["countries"])
+    spent = {key: Counter() for key in ranges}
+    for key, rows in ranges.items():
+        for r in rows:
+            if re.fullmatch("[A-Z]{2}", r["country"] or ""):
+                spent[key][r["country"]] += r["spend"]
+    whole = max(spent.values(), key=Counter.total, default=Counter())          # countries are compared over one range, the one that holds the most
+    return [*sorted(settings["countries"]), *(cc for cc in sorted(set().union(*spent.values()), key=lambda cc: (-whole[cc], cc)) if cc not in settings["countries"])]
+
+
+def shown(settings, ranges):
+    """Of `lands`, those with a page of their own: the client's, and the PAGES most spent in."""
+    return lands(settings, ranges)[:len(settings["countries"]) + PAGES]
+
+
 def keep(meta, store, settings, now, hub):
     """Read what the client's console shows of the past, and keep it: for each range what every ad of the account brought, the whole account by country and day, and small pictures of the ads the page names. The near days are asked anew; older months once, into console-past.json."""
     today, cur = now.astimezone(ZoneInfo(settings["zone"])).date(), settings["currency"]
@@ -97,7 +115,7 @@ def keep(meta, store, settings, now, hub):
         for cc, days in days_of.items():
             account.setdefault(cc, {}).update(days)
     ranges = {key: [_line(store.state, r, r["campaign"] in land, known) for r in rows] for key, rows in read.items()}
-    pictures, why = _pictures(meta, ranges, settings["countries"], old.get("pictures") or {})
+    pictures, why = _pictures(meta, ranges, shown(settings, ranges), old.get("pictures") or {})
     doc = {"day": last.isoformat(), "account": account, "ranges": ranges, "pictures": pictures, "no_pictures": why, "stopped": stopped,
            "shop": _sold(shelf.orders(hub), last), "standard": kept(standard.read, meta, read["d28"], last, cur), "tired": kept(tired.read, meta, store.state, settings, today)}
     store.put("console-data.json", json.dumps(doc, ensure_ascii=False))

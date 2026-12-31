@@ -2,10 +2,11 @@
 the last days, and what each campaign spent and counted; the core judges (meta_judge_tracking). While it says broken, the round stops no
 ad for its results and the morning check moves no country's money; the console asks the client to look. Nothing is written to Meta."""
 
+from collections import Counter
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from ug_meta_api import insights
+from ug_meta_api import insights, listing
 from ug_meta_api.graph import MetaError
 
 from . import week
@@ -20,26 +21,26 @@ def read(r):
     if t.get("day") == today:
         return
     last, args = (r.day - timedelta(days=1)).isoformat(), {"asOfDate": today, "days": []}
-    got = None
+    got, pixel_id = None, r.s.get("pixel_id") or _used(r)
     try:
-        got = _quality(r.meta.get("dataset_quality", dataset_id=r.s["pixel_id"], fields=FIELDS))
+        got = _quality(r.meta.get("dataset_quality", dataset_id=pixel_id, fields=FIELDS)) if pixel_id else None
         t["quality"] = {d: q for d, q in {**t["quality"], **({last: got} if got else {})}.items() if d >= (r.day - timedelta(days=KEPT)).isoformat()}
     except MetaError:                               # a token that may not read it: not read, never good
         pass
     judged = bool(got)                              # yesterday's quality was read; older readings alone never make it trusted
     if t["quality"]:
         args["quality"] = [{"date": d, **q} for d, q in sorted(t["quality"].items())]
-    if pixel := _pixel(r):
+    if pixel := pixel_id and _pixel(r, pixel_id):
         args["pixelDays"] = [{"date": d, "events": n} for d, n in sorted(pixel.items())]
     unread = []                                     # a campaign Meta would not give is missing, not zero: it gives no day
-    for rec in r.state["campaigns"].values():
+    for whose in [rec["id"] for rec in r.state["campaigns"].values()] if r.s["started"] else [r.meta.account]:          # before the start: the client's own ads, the account as one
         try:
-            got = insights.by_day(r.meta, rec["id"], r.day - timedelta(days=READ), r.day - timedelta(days=1), r.cur)
+            got = insights.by_day(r.meta, whose, r.day - timedelta(days=READ), r.day - timedelta(days=1), r.cur)
         except MetaError:
-            unread.append(rec["id"])
+            unread.append(whose)
             continue
         for d, x in got.items():
-            args["days"].append({"date": d, "campaignId": rec["id"], "spend": week.cash(x["spend"], r.cur), "checkouts": x["checkout"], "purchases": x["orders"]})
+            args["days"].append({"date": d, "campaignId": whose, "spend": week.cash(x["spend"], r.cur), "checkouts": x["checkout"], "purchases": x["orders"]})
     v, held = week.core("meta_judge_tracking", args), broken(r.state, r.day)
     reasons = [x["code"] for x in v["reasons"]]
     state = "doubtful" if v["state"] == "trusted" and (unread or not judged) else v["state"]     # evidence not read (R47)
@@ -53,6 +54,16 @@ def broken(state, day):
     """Does a broken verdict of the last HELD days hold? Only a trusted one, or its days running out, ends it."""
     t = state.get("tracking") or {}
     return t.get("state") == "broken" and (day - date.fromisoformat(t.get("since", t["day"]))).days < HELD
+
+
+def _used(r):
+    """The pixel most of the account's running ad sets count by, for a client who has not named one yet. None: none does, or Meta would not say."""
+    try:
+        rows = listing.ad_sets(r.meta, fields="id,status,promoted_object")
+    except MetaError:
+        return None
+    seen = Counter(p for x in rows if x.get("status") == "ACTIVE" and (p := (x.get("promoted_object") or {}).get("pixel_id")))
+    return min(seen, key=lambda p: (-seen[p], p)) if seen else None
 
 
 def _number(v):
@@ -74,12 +85,12 @@ def _quality(got):
     return {k: v for k, v in out.items() if v is not None}
 
 
-def _pixel(r):
+def _pixel(r, pixel_id):
     """{day of the account: web events the pixel got} for the last few days; None when Meta would not say."""
     zone, since = ZoneInfo(r.s["zone"]), datetime.combine(r.day - timedelta(days=4), datetime.min.time())
     start, end = since.replace(tzinfo=zone), datetime.combine(r.day, datetime.min.time()).replace(tzinfo=zone)
     try:
-        rows = r.meta.all(f"{r.s['pixel_id']}/stats", aggregation="event", start_time=int(start.timestamp()), end_time=int(end.timestamp()))
+        rows = r.meta.all(f"{pixel_id}/stats", aggregation="event", start_time=int(start.timestamp()), end_time=int(end.timestamp()))
     except MetaError:
         return None
     out = {(start.date() + timedelta(days=i)).isoformat(): 0 for i in range((end - start).days)}

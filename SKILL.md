@@ -3,7 +3,7 @@ dependencies: ["agent-flow", "cap-adcopy", "cap-asset", "cap-image", "cap-image-
 description: "Meta (Facebook, Instagram) ads for one Shopify shop: one campaign per country, one ad set per product, every finished picture or video as an ad; spend kept under the client's monthly cap, and each country's daily money moved up or down a step by its results; a console page for the client, updated every morning, with one short message and its link. Use when a client wants to start, stop, resume or re-budget Meta ads, leave a product out, answers what waits for their yes, or asks what their ads spent. The command is openmax-meta."
 # made by engines/host from host.json (python3 scripts/host.py generate): do not edit
 name: "ug-meta"
-version: "0.33.0"
+version: "0.34.0"
 bin: {"openmax-meta": "bin/openmax-meta"}
 lifecycle: {"hooks": {"configure": "hooks/configure.js", "post-install": "hooks/post-install.js", "post-upgrade": "hooks/post-upgrade.js", "pre-upgrade": "hooks/pre-upgrade.js", "pre-uninstall": "hooks/pre-uninstall.js"}}
 config: {"required": [{"name": "META_ACCESS_TOKEN", "description": "能读写这个广告账户的 Meta 令牌", "sensitive": true}, {"name": "TO_OPERATOR", "description": "where operator (装这个包的人：出错时告诉他) is told on this host: CHANNEL ENDPOINT, e.g. lark oc_xxx"}, {"name": "TO_CLIENT", "description": "where client (客户：每天早上收一条短消息和控制台链接；花费反常时白天当场收一条；大促时从点击到购买断了，夜里也收) is told on this host: CHANNEL ENDPOINT, e.g. lark oc_xxx"}], "optional": [{"name": "UG_MCP_KEY_META", "description": "算预算的服务给这台安装的钥匙：ugmk_test_ 连 int、ugmk_live_ 连 prod；每天的预算和加减要它；没有它，每天的预算停在原来的数，控制台写「没判」，每月上限和停广告照常。存法：在本包的文件夹里跑 python3 scripts/host.py connections set UG_MCP_KEY_META --stdin。向给你装包的人要，不要从别的机器拷", "sensitive": true}]}
@@ -18,8 +18,8 @@ The host runs the round (every hour from 9 to 21 by its own clock, none at night
 
 `openmax-meta --help` lists every verb. Each takes `--json` and prints one document.
 
-- `setup --file FILE`: checks and keeps the client's settings; run again with only what is new.
-- `demo [--out FOLDER]`: for somebody with no account or shop yet: an invented shop, its console (`index.html`) and morning message, in a folder of their own, marked as a demonstration. Show them the page.
+- `setup --file FILE`: checks and keeps the client's settings (the ad account alone is enough for the morning console); run again with only what is new.
+- `demo [--out FOLDER]`: for somebody with no account or shop yet: an invented shop's console (`index.html`) and message. Show them the page.
 - `doctor --live`: checks that the pack works and what the client still has to connect. When `core` or `verdicts` is not ok: "A new client", step 4, in `guide/setup.md`.
 - `checkup`: before a client is set up, what is wrong with their ad account, the worst first; it reads Meta and changes nothing (`guide/setup.md`).
 - `start`: begins, after the client's yes.

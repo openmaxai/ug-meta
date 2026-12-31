@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.34.0] - 2026-12-31
+
+- The morning console and its message come as soon as the settings name the ad account; no country, amount or yes is needed. They cover every ad of the account, also those the client made, by the countries the money went to; the eight most spent in have a page of their own. Whether Meta's count of purchases can be believed is judged for the account as a whole, by the pixel most of the ad sets that run count by. Nothing is written to Meta and the hourly round stays idle until the client has started.
+- `setup` takes the ad account alone; `before_start` in its answer names what is still to be said. `start`, and `round --dry` before the start, refuse and name all of it at once: page, pixel, the folder of the creatives, countries. A shop that has started cannot take these back.
+- `doctor` says of what is needed only before the start that it can wait, and does not count it as missing. Once everything else is said, missing ad texts count as missing, as before.
+- `stop`, `resume`, `budget` and `keep` say so when no country is named yet.
+
+Host action: none beyond the upgrade. A host that was set up and has not started gets the morning console and message from the next morning on; one that has started sees no change.
+
 ## [0.33.0] - 2026-12-31
 
 - The level `ask` is now called "Ask before acting" (花钱先问) and has three classes. Made first and told after: stop an ad that wastes money, the ads of a product out of stock and of a sale, lower a day's budget, change the products of the catalog ads, make new ads (paused). Asked first, and the client may say "always": raise the daily budget, turn new ads on for the first time, turn ads on again when goods are back. The ads of a sale are turned on by the plan the client said yes to. Asked every time: a higher month's amount, a new country, the content of an ad that runs. A stop that takes half of the shop's spending of the day or more is asked first (F27).

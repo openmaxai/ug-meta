@@ -99,6 +99,7 @@ class App:
 
     def _rehearse(self, s):
         """The next round with every write left out: what it would change, and what it would report."""
+        orders.whole(s)
         store, meta = Dry(self.store.root), self.meta(s["account"], ROUND_SECONDS)
         state, sent, meta.dry = store.open(self.now), mute(meta), True          # nothing is sent, so there is nothing to read back
         before, r = len(state["journal"]), Round(store, meta, s, self.now, self.hub)
@@ -110,8 +111,8 @@ class App:
         """Every morning: read yesterday's numbers, draw the console, and send one short message with its link. Numbers that could not be read leave the console as it was, and the message says so."""
         store = self.store
         s = orders.kept(store)
-        if not s.get("started"):
-            return {"idle": tr("客户还没有点头，没有更新控制台")}
+        if not s:                                   # who is set up and has not started gets it too: nothing is written to Meta (p1_A19)
+            return {"idle": tr("还没有投放设置，没有更新控制台")}
         with store.lock(wait=ROUND_SECONDS, ask=True):
             state, notes = store.open(self.now), []
 
@@ -143,7 +144,7 @@ class App:
                 r = Round(store, meta, s, self.now, self.hub)
                 tried(tr("购买数没有核对"), lambda: tracking.read(r))          # before the check, which it may hold
                 notes += tried(tr("预算检查没有做完"), lambda: review.check(r)) or []
-                if gate.level(s) != gate.AUTO and not a.dry:      # the step just taken changes the week's money: what waits says today's amounts
+                if s["started"] and gate.level(s) != gate.AUTO and not a.dry:      # the step just taken changes the week's money: what waits says today's amounts
                     tried(tr("待拍板的没有重新算"), lambda: Round(store, meta, s, self.now, self.hub, make=False, look=True).run())
             if rows is not None and not a.dry:
                 meta.deadline = meta.now() + CONSOLE_SECONDS          # without its numbers the console keeps the page it had
@@ -191,6 +192,7 @@ class App:
         store = self.store
         s = store.settings()
         if a.verb == "start":
+            orders.whole(s)
             texts.agreed(self.hub)                  # nothing is begun without a word to advertise with
         lands = orders.order(store, a.verb, a.rest, self.hub, self.now, doc, a.admin)
         if a.verb == "autoopen":
@@ -304,21 +306,31 @@ class App:
 
         s = {}
         check("settings", lambda: s.update(self.store.settings()))
-        check("texts", lambda: tr("{n} 条", n=len(texts.agreed(self.hub)['proposals'])))
+        early = bool(s) and not s["started"] and bool(orders.lacks(s))          # only the daily check so far
+        check("texts", lambda: self._texts(early))
         check("shop", lambda: tr("{n} 款商品", n=len(orders.shop(self.hub, self.now))))
         check("core", lambda: week.core(None, None) if not a.live else week.spread({"spent": 0, "went": {}, "weights": week.EVEN}, self.now.date(), 310000, 100, "USD") and None)
         if a.live:              # a service older than this pack answers the one and not the other
             check("verdicts", lambda: week.core("meta_judge_console_items", {"windowDays": 28, "account": {"purchases": 0, **dict.fromkeys(("spend", "purchaseValue"), week.cash(0, "USD"))}, "countries": []}) and None)
         if s:
-            check("creatives", lambda: None if Path(s["creatives"]).expanduser().is_dir() else _no("no_creatives", tr("素材文件夹不存在"), f"{CLI} setup --file FILE"))
-            check("library", lambda: self._library(s.get("library")))
+            later = set() if s["started"] else {k for k in ("creatives", "library", "page_id", "pixel_id") if not s.get(k)}
+            check("creatives", lambda: tr("还没写，开始投之前才要") if "creatives" in later else None if Path(s["creatives"]).expanduser().is_dir() else _no("no_creatives", tr("素材文件夹不存在"), f"{CLI} setup --file FILE"))
+            check("library", lambda: tr("还没写，开始投之前才要") if "library" in later else self._library(s.get("library")))
         if a.live and s and check("token", lambda: self._account(s)):
             m = self.meta(s["account"])
-            check("page", lambda: m.get(s["page_id"], fields="name").get("name"))
-            check("pixel", lambda: self._pixel(m, s))
+            check("page", lambda: tr("还没写，开始投之前才要") if "page_id" in later else m.get(s["page_id"], fields="name").get("name"))
+            check("pixel", lambda: tr("还没写，开始投之前才要") if "pixel_id" in later else self._pixel(m, s))
             for cc, c in ((cc, c) for cc, c in self.store.peek()["campaigns"].items() if cc in s["countries"]):
                 check(f"identity {cc}", lambda: self._identity(m, s, cc, c["id"]))
         return {"checks": checks, "ready": bool(s) and all(c["ok"] for c in checks)}
+
+    def _texts(self, early):
+        try:
+            return tr("{n} 条", n=len(texts.agreed(self.hub)['proposals']))
+        except Refusal as e:
+            if early and e.code == "no_texts":
+                return tr("还没写，开始投之前才要")
+            raise
 
     def _library(self, top):
         if not top or not Path(top).expanduser().is_dir():

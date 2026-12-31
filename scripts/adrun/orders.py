@@ -13,7 +13,8 @@ from . import words as speech
 from .round import Round
 from .words import theirs, tr
 
-ASK = {"account": "广告账户编号", "page_id": "Facebook 主页编号", "pixel_id": "像素编号", "creatives": "素材文件夹"}
+ASK = {"account": "广告账户编号"}          # enough for the daily check and advice (p1_A19)
+BEGIN = {"page_id": "Facebook 主页编号", "pixel_id": "像素编号", "creatives": "素材文件夹"}
 OPTIONAL = {"instagram_id", "brand", "excluded", "rules", "folders", "library", "stop_roas", "target_roas", "catalog_id", "console_url", "make_sizes", "level", "language"}
 ONCE = ("stop_first",)                       # a switch there was before the changes had classes (R59)
 NAMED = {"stop": "waste", "stock": "stock", "less": "down", "catalog": "catalog", "build": "ad", "raise": "week", "open": "open", "back": "back"}          # what `always` is said of
@@ -49,16 +50,14 @@ def _merged(doc, old):
     if not old:                                     # who was set up before there was a choice goes on in Chinese
         doc = {"language": speech.NEW, **doc}
     doc = {k: v for k, v in doc.items() if k not in ONCE}
-    unknown, had = sorted(set(doc) - set(ASK) - OPTIONAL - {"countries"}), old.get("countries", {})
-    doc = {**{k: old[k] for k in (*ASK, *OPTIONAL) if k in old}, **doc,
+    unknown, had = sorted(set(doc) - {*ASK, *BEGIN} - OPTIONAL - {"countries"}), old.get("countries", {})
+    doc = {**{k: old[k] for k in (*ASK, *BEGIN, *OPTIONAL) if k in old}, **doc,
            "countries": {**had, **{cc: {**had.get(cc, {}), **c} if isinstance(c, dict) else c for cc, c in doc.get("countries", {}).items()}}}
     if doc.get("language") in speech.LANGUAGES:
         speech.use(doc["language"])                  # what is wrong with the file is said in it too
-    bad = [tr("缺 {k}（{why}）", k=k, why=tr(why)) for k, why in ASK.items() if not doc.get(k)]
+    bad = [tr("缺 {k}（{why}）", k=k, why=tr(why)) for k, why in {**ASK, **(BEGIN if old.get("started") else {})}.items() if not doc.get(k)]
     bad += [tr("不认识 {k}", k=k) for k in unknown]
     lands = doc["countries"]
-    if not lands:
-        bad.append(tr("缺 countries（投哪些国家、每国每月多少钱）"))
     for cc, c in lands.items():
         if not re.fullmatch("[A-Z]{2}", cc) or not isinstance(c, dict):
             bad.append(tr("国家「{cc}」要写两个大写字母的代码", cc=cc))
@@ -101,6 +100,17 @@ def _merged(doc, old):
     return doc
 
 
+def lacks(s):
+    """What has to be said before ads are made and money is planned, each in words. For the daily check nothing of it is needed."""
+    return [tr("缺 {k}（{why}）", k=k, why=tr(why)) for k, why in BEGIN.items() if not s.get(k)] + ([] if s["countries"] else [tr("缺 countries（投哪些国家、每国每月多少钱）")])
+
+
+def whole(s):
+    """Refused while something of `lacks` is not said."""
+    if no := lacks(s):
+        raise Refusal("not_all_said", tr("开始投之前还要说清：{list}", list=tr("；").join(no)), "openmax-meta setup --file FILE")
+
+
 def _rules(rules):
     if not isinstance(rules, dict) or not set(rules) <= {"key_variants", "size", "open_units"} or not isinstance(rules.get("size", ""), str):
         return False
@@ -133,7 +143,7 @@ def _keep(store, doc, old, a, now, admin):
     return {"countries": {cc: {"monthly": money.shown(money.minor(c["monthly"], cur), cur), "daily": money.shown(money.daily(money.minor(c["monthly"], cur), day), cur),
                                "stop_loss": money.shown(money.minor(c["stop_loss"], cur), cur) if c.get("stop_loss") else tr("按客单价和回报 {stop_roas} 算", stop_roas=doc['stop_roas'])} for cc, c in lands.items()},
             **({"note": tr("停止线比每天的钱还高，几乎不会起作用：") + tr("、").join(high)} if high else {}),
-            "language": new.get("language", "zh"), "level": tr(gate.NAMES[gate.level(new)]), "started": new["started"], "account_open": a.get("account_status") == 1}
+            "language": new.get("language", "zh"), "level": tr(gate.NAMES[gate.level(new)]), "started": new["started"], **({} if new["started"] or not (no := lacks(new)) else {"before_start": no}), "account_open": a.get("account_status") == 1}
 
 
 def _since(s, now):
@@ -240,6 +250,8 @@ def order(store, verb, args, hub, now, doc=None, admin=False):
             lands = args or list(s["countries"])
             if not set(lands) <= set(s["countries"]):
                 raise Refusal("no_country", tr("没有这个国家：{list}。在投的有 {list2}", list=' '.join(lands), list2=' '.join(s['countries'])), "openmax-meta sync")
+        elif not s["countries"]:
+            raise Refusal("no_country", tr("还没说投哪些国家、每国每月多少钱"), "openmax-meta setup --file FILE")
         else:
             lands = list(s["countries"]) if args == ["all"] else args[:1] if verb in ("budget", "keep") else args
             if not lands or not set(lands) <= set(s["countries"]):
@@ -413,6 +425,8 @@ def revive(store, meta, cc):
 def beside(store, seen, hub, now, side):
     """{ad number: (the newest creative with the accepted size made for the file that ad shows, the file to add, the file it shows)} (R37, R38). An ad without one is refused before any write."""
     s, state, got, size = store.settings(), store.peek(), {}, SIZE[side]
+    if not s.get("creatives"):
+        raise Refusal("not_all_said", tr("还没说素材放在哪个文件夹，没有动"), "openmax-meta setup --file FILE")
     shelves = shelf.Creatives(now, dict(state["hashes"]), shop(hub, now, tr("。没有动")), s.get("folders")).read(s["creatives"], hub, s.get("library"))
     for c in sorted((c for rows in shelves.found.values() for c in rows if c["upright"]), key=lambda c: (not c["unseen"], c["at"]), reverse=True):
         got = {**{i: (c, c["upright"] if side == "tall" else c, own) for i, own in shelf.showing(state["made"], c).items() if i in seen and (own == c["upright"]["sha"]) == (side == "feed")}, **got}

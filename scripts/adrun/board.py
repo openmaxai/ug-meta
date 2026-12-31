@@ -54,7 +54,7 @@ class Board:
     def __init__(self, state, settings, now, data, notes=()):
         self.now, self.state, self.s, self.cur, self.data, self.notes = now, state, settings, settings["currency"], data, list(notes)
         self.zone = ZoneInfo(settings["zone"])
-        self.day, self.lands = now.astimezone(self.zone).date(), sorted(settings["countries"])
+        self.day, self.lands, self.alone = now.astimezone(self.zone).date(), report.lands(settings, data["ranges"]), report.shown(settings, data["ranges"])
         self.last = date.fromisoformat(data["day"])
         self.pictures = {ad: u for ad, u in data["pictures"].items() if ad.isdigit() and PICTURE.fullmatch(str(u))}
         self.ranges = [(k, tr(name, n=k[1:])) for k, name in RANGES if k in data["ranges"]]
@@ -309,14 +309,14 @@ class Board:
         if tracking.broken(self.state, self.day):
             dark = "NO_EVENTS_WHILE_SPENDING" in self.state["tracking"]["reasons"]
             out.append({"tag": tr("查追踪"), "title": tr("Meta 记的购买数现在不可信，先查一下？"), "why": (tr("最近几天广告在花钱，像素却一个事件都没收到。") if dark else tr("最近几天购买事件的质量一直不够：认不出是谁买的、漏记，或者重复算单、金额币种不对。"))
-                        + tr("修好之前，自动停广告和加减预算都先不动，只报。"), "do": tr("请检查店铺的 Meta 渠道里像素还连没连着") if dark else
+                        + (tr("修好之前，自动停广告和加减预算都先不动，只报。") if self.s.get("started", True) else tr("修好之前，哪条广告好、哪条不好都不能全信。")), "do": tr("请检查店铺的 Meta 渠道里像素还连没连着") if dark else
                         tr("请在店铺的 Meta 渠道里把数据共享设成最大；装了两个往 Meta 回传订单的应用的，只留一个，免得重复算单")})
         out += self.raises()
         total = sum(x["sales"] for x in base)
         for c, a, best in report.top(base, "all", lambda x: x["creative"]):
             if ruled["any"].get(c, {}).get("makeMore"):
                 out.append({"tag": tr("做素材"), "title": tr("{label}这条，照着再做几条？", label=self.label(best)), "why": tr("它带回 {money}，占全部广告收入的 {x}%。只靠一条，看腻了就断档。", money=self.m(a[2]), x=100 * a[2] // total),
-                            "do": tr("请让做素材的同事照它再做几条，放进素材库；有了新素材，下一轮会自动做成广告。")})
+                            "do": tr("请让做素材的同事照它再做几条，放进素材库；有了新素材，下一轮会自动做成广告。") if self.s.get("started", True) else tr("请让做素材的同事照它再做几条。")})
         for key, p in P.items():
             if not p["fixed"] and self.sold.get("d28") is not None and ruled["product"].get(key, {}).get("tryAds") and p["why"] not in ("stock", kinds.OFF, kinds.UNCLEAR, kinds.UNREAD) and not (p["files"] and p["why"] is None):
                 out.append({"tag": tr("新机会"), "title": tr("{name}店里好卖，要投广告吗？", name=p['name']), "why": tr("近 28 天没花广告费，店里也卖了 {qty} 件，库存 {stock} 件。", qty=p['qty'], stock=p['stock']),
@@ -370,6 +370,8 @@ class Board:
     # --- countries and their money ---
     def land_money(self, lands):
         """Each country: today's money and why, the step it is on, the week, the month."""
+        if not self.s.get("started", True):
+            return [{"type": "note", "text": tr("还没有开始投，这里先不排每天的预算：定好投哪些国家、每国每月花多少，开始以后才排。")}]
         out = [{"type": "note", "text": tr("每天早上每个国家各看一次，国家之间不挪钱：回报明显高于目标就加一步，明显低于就减一步，动一次后先看几天。每月的钱只有您能改。")}]
         for cc in lands:
             rec = self.rec(cc)
@@ -469,7 +471,7 @@ class Board:
                 self.by_range(self.detail_tables), self.by_market(self.country_records)]
 
     def choices(self):
-        return [("all", self.lands), *((cc, [cc]) for cc in self.lands)]
+        return [("all", self.lands), *((cc, [cc]) for cc in self.alone)]
 
     def by_range(self, fn):
         return {"type": "pick", "by": {r: {m: fn(r, lands) for m, lands in self.choices()} for r, _n in self.ranges}}
