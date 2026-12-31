@@ -1,0 +1,222 @@
+# meta.changes/1
+{
+  "producer": "meta-sales",
+  "produced_at": "2026-12-30T03:00:00Z",
+  "plan_id": "aa-2026-12-30",
+  "target": "meta_ads",
+  "account": "act_1000000000000001",
+  "currency": "XTS",
+  "countries": [
+    "AA"
+  ],
+  "limit": {
+    "month": "2026-12",
+    "amount": 3000,
+    "campaigns": [
+      "2001",
+      "2002"
+    ]
+  },
+  "changes": [
+    {
+      "id": "c1",
+      "kind": "pause",
+      "object": {
+        "level": "ad",
+        "id": "4001",
+        "name": "AA demo lamp a1"
+      },
+      "before": "active",
+      "after": "paused",
+      "why": "Spent 120 in 14 days with no order; the lamp needs an order for every 45.",
+      "undo": {
+        "can": "yes"
+      }
+    },
+    {
+      "id": "c2",
+      "kind": "set_spend_cap",
+      "object": {
+        "level": "campaign",
+        "id": "2001"
+      },
+      "before": 5200,
+      "after": 5600,
+      "why": "The month has 400 left of the 3000 you gave.",
+      "undo": {
+        "can": "yes"
+      }
+    },
+    {
+      "id": "c3",
+      "kind": "set_daily_budget",
+      "object": {
+        "level": "campaign",
+        "id": "2001"
+      },
+      "before": 60,
+      "after": 72,
+      "why": "Seven days at 3.1 back for every 1 spent, above the 2.2 you break even at.",
+      "undo": {
+        "can": "yes"
+      }
+    },
+    {
+      "id": "c4",
+      "kind": "create_product_set",
+      "parent": {
+        "id": "7001"
+      },
+      "before": null,
+      "after": {
+        "name": "AA in stock",
+        "products": [
+          "sku-1",
+          "sku-2"
+        ]
+      },
+      "why": "The catalog ad shall show only what is in stock.",
+      "undo": {
+        "can": "yes"
+      }
+    },
+    {
+      "id": "c5",
+      "kind": "create_campaign",
+      "before": null,
+      "after": {
+        "name": "AA new campaign",
+        "objective": "OUTCOME_SALES",
+        "special_ad_categories": [],
+        "daily_budget": 20,
+        "spend_cap": 300,
+        "status": "paused"
+      },
+      "why": "The small demo lamp sells in the shop and has no ad.",
+      "undo": {
+        "can": "yes"
+      }
+    },
+    {
+      "id": "c6",
+      "kind": "create_ad_set",
+      "parent": {
+        "change": "c5"
+      },
+      "before": null,
+      "after": {
+        "name": "AA small demo lamp",
+        "countries": [
+          "AA"
+        ],
+        "goal": "OFFSITE_CONVERSIONS",
+        "counted_on": {
+          "pixel_id": "5001",
+          "event": "PURCHASE",
+          "product_set": {
+            "change": "c4"
+          }
+        },
+        "click_days": 7,
+        "status": "active"
+      },
+      "why": "One ad set for one product, so its money is seen by itself.",
+      "undo": {
+        "can": "yes"
+      }
+    },
+    {
+      "id": "c7",
+      "kind": "create_ad",
+      "parent": {
+        "change": "c6"
+      },
+      "before": null,
+      "after": {
+        "name": "AA small demo lamp a1",
+        "page_id": "6001",
+        "link": "https://shop.example.com/products/small-demo-lamp",
+        "url_tags": "utm_source=meta&utm_content=a1",
+        "button": "SHOP_NOW",
+        "texts": {
+          "bodies": [
+            "A small lamp for a small desk."
+          ],
+          "titles": [
+            "Small demo lamp"
+          ]
+        },
+        "feed": {
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "ext": "jpg",
+          "kind": "image"
+        },
+        "tall": {
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "ext": "jpg",
+          "kind": "image"
+        },
+        "pixel_id": "5001",
+        "status": "paused"
+      },
+      "why": "The picture you put on the shelf on 28 December.",
+      "undo": {
+        "can": "yes"
+      }
+    },
+    {
+      "id": "c8",
+      "kind": "edit_ad",
+      "object": {
+        "level": "ad",
+        "id": "4002"
+      },
+      "before": "9001",
+      "after": {
+        "tall": {
+          "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "ext": "jpg",
+          "kind": "image"
+        }
+      },
+      "why": "It has no 9:16 picture, so stories show it cut.",
+      "undo": {
+        "can": "partly",
+        "lost": "The likes and comments the new post gets until then."
+      }
+    },
+    {
+      "id": "c9",
+      "kind": "set_products",
+      "object": {
+        "level": "product_set",
+        "id": "8001"
+      },
+      "before": [
+        "sku-1",
+        "sku-3"
+      ],
+      "after": [
+        "sku-1"
+      ],
+      "why": "sku-3 is sold out.",
+      "undo": {
+        "can": "yes"
+      }
+    },
+    {
+      "id": "c10",
+      "kind": "enable",
+      "object": {
+        "level": "ad_set",
+        "id": "3003"
+      },
+      "before": "paused",
+      "after": "active",
+      "why": "The demo lamp is back in stock.",
+      "undo": {
+        "can": "yes"
+      }
+    }
+  ]
+}

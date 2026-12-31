@@ -1,0 +1,373 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New after 0.9.35 (ug/roles/paid-media/meta#102, owner 2026-12-29). measurement reads the newest tracking.events/1 and has the core module `measurement` (ug/base/mcp-server, tool `measurement_judge_tracking`) give each market's levels; the thresholds are measurement's business parameters with their defaults in the core (protocol 12.5, 12.22), so the document echoes only where each value came from. The role shows the document on its console only: no question to the owner, no message to the client. Draft: neither side has code yet.",
+  "$id": "tracking.findings-1.schema.json",
+  "title": "tracking.findings/1",
+  "description": "Per market, whether the shop's tracking records every step of the funnel: the last 7 days against the 7 before, red, amber, green or unknown per check, with a sentence that says what is wrong, what it affects and where to fix it.",
+  "x-contract": "tracking.findings/1",
+  "x-label": "埋点检测结论",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "measurement:planned"
+  ],
+  "x-consumers": [
+    "meta-sales:planned"
+  ],
+  "x-rules": [
+    "The first line is `# tracking.findings/1` and `contract` says the same.",
+    "`last` is the 7 days ending on `as_of` and `prev` the 7 days before them; `prev` is absent when the events file did not reach back that far, and then every `prev` count and `prev_ratio` is null.",
+    "A market is in `markets` or in `skipped`, never both, and in each at most once; `markets` is in order of `spend_last`, the largest first.",
+    "A market's `level` is the worst of its checks' levels, red before amber before unknown before green; a market with no check is unknown.",
+    "A check of an event the platform did not report (a null count) is `unknown` with the key `tracking_event_not_reported`, never judged as if the count were 0; its `ratio` is null.",
+    "`ratio` is `value` / `base` when both are known and `base` is above 0, else null; `prev_ratio` the same for the previous 7 days. All of them agree with the counts in `steps`.",
+    "Every check that is not green has a `key` and a `text`; `text` is the whole sentence measurement made from the key's template, which a role shows as it is.",
+    "`params` echoes each business parameter the levels were made with (protocol 12.5): `{\"source\": \"default\"}` without a value when the core default was used, `{\"value\": …, \"source\": <role>}` when a role overrode it; no default value is in the document.",
+    "No person, customer or order id is in the document."
+  ],
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    },
+    "level": {
+      "type": "string",
+      "enum": [
+        "red",
+        "amber",
+        "green",
+        "unknown"
+      ]
+    },
+    "span": {
+      "type": "object",
+      "required": [
+        "from",
+        "to"
+      ],
+      "properties": {
+        "from": {
+          "description": "The first day, YYYY-MM-DD.",
+          "$ref": "#/$defs/date"
+        },
+        "to": {
+          "description": "The last day, YYYY-MM-DD.",
+          "$ref": "#/$defs/date"
+        }
+      }
+    },
+    "pair": {
+      "type": "object",
+      "required": [
+        "last",
+        "prev"
+      ],
+      "properties": {
+        "last": {
+          "description": "The count of the last 7 days; null when the platform did not report the event.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "prev": {
+          "description": "The count of the 7 days before; null when not reported or not in the file.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "as_of",
+    "platform",
+    "window",
+    "currency",
+    "minor_unit",
+    "last",
+    "markets",
+    "skipped",
+    "params"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract id, `tracking.findings/1`.",
+      "const": "tracking.findings/1"
+    },
+    "producer": {
+      "description": "The pack that wrote the document (its packs.yaml short name).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written: ISO 8601 with its zone.",
+      "$ref": "#/$defs/time"
+    },
+    "as_of": {
+      "description": "The last day the checks cover, the `to` of the events file read.",
+      "$ref": "#/$defs/date"
+    },
+    "platform": {
+      "description": "The ad platform of the events file read.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "window": {
+      "description": "The attribution window of the events file read, in the platform's own words.",
+      "type": "string",
+      "minLength": 1
+    },
+    "currency": {
+      "description": "The currency of `spend_last` and `spend_prev`, ISO 4217.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "minor_unit": {
+      "description": "How many digits of `currency` come after the point; the spends are counted in that unit.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4
+    },
+    "last": {
+      "description": "The last 7 days.",
+      "$ref": "#/$defs/span"
+    },
+    "prev": {
+      "description": "The 7 days before `last`; absent when the events file did not reach back that far.",
+      "$ref": "#/$defs/span"
+    },
+    "markets": {
+      "description": "The markets checked, the largest spend first.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "market",
+          "level",
+          "spend_last",
+          "steps",
+          "checks"
+        ],
+        "properties": {
+          "market": {
+            "description": "The market, as in the events file.",
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "level": {
+            "description": "The worst level of the market's checks.",
+            "$ref": "#/$defs/level"
+          },
+          "spend_last": {
+            "description": "The market's spend of the last 7 days, an integer in the minor unit.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "spend_prev": {
+            "description": "The market's spend of the 7 days before, an integer in the minor unit; absent without `prev`.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "steps": {
+            "description": "The five event counts of both weeks.",
+            "type": "object",
+            "required": [
+              "view_content",
+              "add_to_cart",
+              "initiate_checkout",
+              "add_payment_info",
+              "purchase"
+            ],
+            "properties": {
+              "view_content": {
+                "description": "The view_content counts of both weeks.",
+                "$ref": "#/$defs/pair"
+              },
+              "add_to_cart": {
+                "description": "The add_to_cart counts of both weeks.",
+                "$ref": "#/$defs/pair"
+              },
+              "initiate_checkout": {
+                "description": "The initiate_checkout counts of both weeks.",
+                "$ref": "#/$defs/pair"
+              },
+              "add_payment_info": {
+                "description": "The add_payment_info counts of both weeks.",
+                "$ref": "#/$defs/pair"
+              },
+              "purchase": {
+                "description": "The purchase counts of both weeks.",
+                "$ref": "#/$defs/pair"
+              }
+            }
+          },
+          "checks": {
+            "description": "What was checked and what came out, in a fixed order: the two steps against purchases, the three step rates, the change against the week before.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "level",
+                "value",
+                "base",
+                "ratio"
+              ],
+              "properties": {
+                "id": {
+                  "description": "The check: `inverted.<event>` (the event against purchases), `step.<event>` (the event against the step before it) or `moved.<event>` (the event against purchases, this week against the week before).",
+                  "type": "string",
+                  "pattern": "^(inverted\\.(initiate_checkout|add_payment_info)|step\\.(add_to_cart|initiate_checkout|add_payment_info)|moved\\.(initiate_checkout|add_payment_info))$"
+                },
+                "level": {
+                  "description": "What the check came to.",
+                  "$ref": "#/$defs/level"
+                },
+                "value": {
+                  "description": "The count checked, of the last 7 days; null when not reported.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "base": {
+                  "description": "The count it is compared with (purchases, or the step before), of the last 7 days; null when not reported.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "ratio": {
+                  "description": "`value` / `base`, rounded to 4 places; null when either is unknown or `base` is 0.",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "prev_ratio": {
+                  "description": "The same ratio of the 7 days before; null when it cannot be made.",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "first_red_day": {
+                  "description": "For an `inverted.*` check, the first day whose 7 days ending that day were red, counted day by day over the events file; null when none was.",
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/date"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "red_days": {
+                  "description": "For an `inverted.*` check, how many of the days counted day by day were red.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "red_from_window_start": {
+                  "description": "True when the first day that could be counted was already red, so the check may have been red before the file starts.",
+                  "type": "boolean"
+                },
+                "key": {
+                  "description": "The key of the sentence's template, present on every check that is not green.",
+                  "type": "string",
+                  "enum": [
+                    "tracking_inverted",
+                    "tracking_none_recorded",
+                    "tracking_step_low",
+                    "tracking_ratio_moved",
+                    "tracking_few_purchases",
+                    "tracking_event_not_reported"
+                  ]
+                },
+                "text": {
+                  "description": "The whole sentence measurement made: what is wrong, what it affects, where to fix it.",
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "skipped": {
+      "description": "Markets in the events file that were not checked, and why.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "market",
+          "reason"
+        ],
+        "properties": {
+          "market": {
+            "description": "The market, as in the events file.",
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "reason": {
+            "description": "`spend_below_floor` when its spend of the last 7 days is below the floor, `over_max_markets` when more markets spent enough than are checked.",
+            "type": "string",
+            "enum": [
+              "spend_below_floor",
+              "over_max_markets"
+            ]
+          }
+        }
+      }
+    },
+    "params": {
+      "description": "Each business parameter the levels were made with, by name, and where its value came from.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "source"
+        ],
+        "properties": {
+          "source": {
+            "description": "`default` for the core default, else the short name of the role that overrode it.",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "value": {
+            "description": "The value used, only when a role overrode the default.",
+            "type": [
+              "number",
+              "integer"
+            ]
+          }
+        }
+      }
+    },
+    "note_codes": {
+      "description": "Codes of notes about the whole document (`prev_missing` when the events file did not reach back 14 days); a reader shows a code it does not know as it is.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      }
+    }
+  }
+}

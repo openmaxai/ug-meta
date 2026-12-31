@@ -1,4 +1,6 @@
 {
+"Meta 的改动记录里金额读不懂（{}），下一轮再读": "an amount in Meta's record of changes could not be read ({}); the next round reads it again",
+"Meta 给同一段时间的成绩不止一行，下一轮再读": "Meta gave more than one row of results for the same days; the next round reads them again",
 "Meta 给的时间读不懂（{}），下一轮再读": "The time Meta gave cannot be read ({}); it is read again next round",
 "Meta 给的时间段缺起止时间，下一轮再读": "The period Meta gave has no start or end; it is read again next round",
 "Meta 上的状态是 {}": "its status on Meta is {}",

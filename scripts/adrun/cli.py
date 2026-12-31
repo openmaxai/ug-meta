@@ -15,6 +15,7 @@ import ug_console
 from promotion import orders as promo
 from ug_meta_api import edit
 from ug_meta_api.graph import Meta, MetaError, OutOfTime, Unknown, mute
+from weekly import reads
 
 from . import Refusal, answer, board, checkup, fit, gate, kinds, money, orders, report, review, say, shelf, texts, tracking, week, words
 from .round import Round, ad_set_body
@@ -25,12 +26,13 @@ SHORT, CLI = "meta", "openmax-meta"
 ROUND_SECONDS = 40 * 60                 # a round ends itself before the next one is due
 CONSOLE_SECONDS = 900
 ORDERS = ("start", "stop", "resume", "budget", "keep", "exclude", "include", "autoopen", "sync", "level", "stopfirst")
+NAMED = {"status", "pixel", "link", "url_tags"}   # what `edit` takes together; where a click goes is not asked of the client (R29)
 VERBS = ("round", "report", *ORDERS, "kinds", "approve", "decline", "edit", "setup", "texts", "check", "status", "doctor", "checkup", "export", "import", "pull", "creative", "promo", "demo")
 HELP = {"round": "one hourly round; --dry lists what it would change", "report": "update the console and send the morning message with its link", "start": "begin, once the client agrees",
         "stop": "CC ... | all", "resume": "CC ... | all", "budget": "CC AMOUNT a month", "keep": "CC: the daily budget somebody set by hand stays", "exclude": "PRODUCT [CC ...]", "include": "PRODUCT [CC ...]: advertise it again, also after its ad set was deleted", "autoopen": "on | off: new ads run at once, or wait for a person",
         "level": "suggest | ask: only advice, or each change made once the client said yes to it", "stopfirst": "on | off: with `ask`, ads that waste money and products out of stock are stopped first and told after",
         "approve": "N ...: the client said yes to these numbers of what waits for them", "decline": "N ...: they said no; not asked again for a week",
-        "edit": "AD ... --set status=PAUSED|ACTIVE / pixel=N / link=URL / url_tags=TEXT / website_only=true / tall=true (the accepted 9:16) / feed=true (the accepted 4:5, for an ad of one 9:16) / texts=true (those a new ad of its product gets now) [--dry]",
+        "edit": "AD ... --set status=PAUSED|ACTIVE / pixel=N / link=URL / url_tags=TEXT / tall=true (the accepted 9:16) / feed=true (the accepted 4:5, for an ad of one 9:16) / texts=true (those a new ad of its product gets now) [--dry]",
         "kinds": "nothing: the kinds of products and which may be advertised, or a first proposal; --file FILE: keep the whole list; on NAME | off NAME; put PRODUCT NAME; --dry lists which products it would stop or let in",
         "sync": "[CC ...]: bring the catalog ads up to date now, from the shop's last read",
         "setup": "--file FILE: check and keep the settings",
@@ -228,8 +230,10 @@ class App:
         """Flow 4, the ads the client names (R29)."""
         if not a.rest or not all(x.isdigit() for x in a.rest) or not a.set:
             raise Refusal("bad_order", tr("写广告编号，再用 --set 写改什么"), f"{CLI} edit 120000000000 --set status=PAUSED --dry")
+        if (plain := a.set not in (["tall=true"], ["feed=true"], ["texts=true"])) and {x.partition("=")[0] for x in a.set} - NAMED:
+            raise Refusal("bad_order", tr("--set 只收 status、pixel、link、url_tags；补尺寸（tall=true、feed=true）和换文案（texts=true）一次只写一样，不和别的一起写"), f"{CLI} edit AD --set status=PAUSED --dry")
         try:
-            want = {a.set[0][:-5]: True} if a.set in (["tall=true"], ["feed=true"], ["texts=true"]) else edit.wants(a.set)
+            want = edit.wants(a.set) if plain else {a.set[0][:-5]: True}
         except ValueError as e:
             raise Refusal("bad_order", str(e), f"{CLI} edit AD --set status=PAUSED --dry") from None
         return orders.named(self.store, self.meta(self.store.settings()["account"]), a.rest, want, self.now, a.dry, self.hub)
@@ -342,8 +346,15 @@ class App:
             to = Path(a.out).expanduser() if a.out else self.hub / "exchange" / "channels" / "1" / "meta" / f"{self.now.astimezone():%Y-%m-%d}.json"
             put(to, "# channels/1\n" + json.dumps({**texts.CHANNELS, "produced_at": f"{self.now:%Y-%m-%dT%H:%M:%SZ}"}, ensure_ascii=False) + "\n")
             return {"path": str(to)}
+        if a.verb == "export" and a.rest == [reads.CONTRACT]:
+            store = self.store
+            s = store.settings()
+            to = Path(a.out).expanduser() if a.out else self.hub / "exchange" / "ads.week_reads" / "1" / SHORT / f"{self.now.astimezone():%Y-%m-%d}.json"
+            if not a.out and to.exists():          # a file handed over is never changed
+                return {"path": str(to), "kept": tr("今天已经交过，没有重写")}
+            return reads.hand_over(reads.read(self.meta(s["account"]), s, store.peek(), self.hub, self.now), to)
         if a.verb != "export" or a.rest != ["ads.results/2"]:
-            raise Refusal("no_contract", tr("只交 ads.results/2 和 channels/1；店铺、素材和文案的数据每小时那一轮自己读，不用收"), f"{CLI} export ads.results/2")
+            raise Refusal("no_contract", tr("只交 ads.results/2、ads.week_reads/1 和 channels/1；店铺、素材和文案的数据每小时那一轮自己读，不用收"), f"{CLI} export ads.results/2")
         store = self.store
         s = store.settings()
         with store.lock(wait=orders.CHANGE, ask=True):

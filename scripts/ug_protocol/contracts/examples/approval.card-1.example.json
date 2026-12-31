@@ -1,0 +1,31 @@
+# approval.card/1
+{
+  "producer": "meta-sales",
+  "produced_at": "2026-12-30T08:31:00+01:00",
+  "id": "0b7c2f2e-6d1a-4c57-9a3e-2f1d5c8e7a10",
+  "module": "meta_ads",
+  "shop": {
+    "platform": "shopify",
+    "id": "demo-lamps.myshopify.com"
+  },
+  "topic": "pause:campaign:2001",
+  "language": "en",
+  "what": "Pause the campaign \"AA lamps\"",
+  "why": "It spent 120.00 in 14 days with no order; one lamp sold earns 45.00.",
+  "cost": {
+    "kind": "per_day",
+    "amount": -857,
+    "currency": "XTS",
+    "text": "About 8.57 less a day, by the last 7 days."
+  },
+  "undo": {
+    "can": "yes"
+  },
+  "urgency": "today",
+  "plan": {
+    "contract": "meta.changes/1",
+    "plan_id": "aa-2026-12-30",
+    "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+  },
+  "link": "https://workbench.example.com/meta-ads/2001"
+}

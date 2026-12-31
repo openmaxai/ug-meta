@@ -12,7 +12,7 @@ db_file = "meta.db"
 [contracts]
 kind = "role"
 short = "meta"
-provides = ["ads.demand/1", "ads.results/2", "channels/1", "kb.writes/1", "spend.grant/1"]
+provides = ["ads.demand/1", "ads.results/2", "ads.week_reads/1", "channels/1", "kb.writes/1", "spend.grant/1"]
 accepts = ["adcopy.proposals/1", "catalog/1", "handoff.batch/1", "promo.calendar/1", "shelf.delivery/1", "stock.verdict/1"]
 # 流程里标了的能力（P13）。要装的只有 adcopy（写文案）、asset、shopify 和 kb（存控制台最新版）：image-edit（图）、video（视频）给缺尺寸的素材出 4:5 和 9:16 的结论（R26、R33），image、video 做的成品也能交停用回执；没装也照常跑，只是缺的尺寸要向客户要到了才建。
 uses = ["adcopy", "asset", "image", "image-edit", "kb", "shared", "shopify", "video"]

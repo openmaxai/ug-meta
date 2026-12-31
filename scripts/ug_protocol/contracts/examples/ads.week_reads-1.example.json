@@ -1,0 +1,514 @@
+# ads.week_reads/1
+{
+  "contract": "ads.week_reads/1",
+  "producer": "meta",
+  "produced_at": "2026-12-30T06:10:00+01:00",
+  "platform": "meta",
+  "currency": "EUR",
+  "minor_unit": 2,
+  "zone": "Europe/Berlin",
+  "window": "1d_click",
+  "last": {
+    "from": "2026-12-21",
+    "to": "2026-12-27"
+  },
+  "prev": {
+    "from": "2026-12-14",
+    "to": "2026-12-20"
+  },
+  "before": {
+    "from": "2026-11-23",
+    "to": "2026-12-20"
+  },
+  "since": {
+    "from": "2026-12-28",
+    "to": "2026-12-29"
+  },
+  "read_at": "2026-12-30T06:05:00+01:00",
+  "link_tags": [
+    {
+      "tag": "utm_source",
+      "values": [
+        "facebook",
+        "instagram"
+      ]
+    }
+  ],
+  "account": {
+    "last": {
+      "spend": 106500,
+      "impressions": 59300,
+      "reach": 26100,
+      "clicks": 1773,
+      "add_to_cart": 185,
+      "initiate_checkout": 87,
+      "orders": 42,
+      "sales": 431500
+    },
+    "prev": {
+      "spend": 62100,
+      "impressions": 34100,
+      "reach": 15900,
+      "clicks": 997,
+      "add_to_cart": 130,
+      "initiate_checkout": 63,
+      "orders": 27,
+      "sales": 284100
+    },
+    "before": {
+      "spend": 196000,
+      "impressions": 109000,
+      "reach": 41000,
+      "clicks": 3130,
+      "add_to_cart": 498,
+      "initiate_checkout": 236,
+      "orders": 83,
+      "sales": 896400
+    },
+    "since": {
+      "spend": 18200,
+      "impressions": 10200,
+      "reach": 5900,
+      "clicks": 304,
+      "add_to_cart": 41,
+      "initiate_checkout": 19,
+      "orders": 8,
+      "sales": 68200
+    }
+  },
+  "takeover": null,
+  "markets": [
+    {
+      "market": "DE",
+      "last": {
+        "spend": 87300,
+        "impressions": 48000,
+        "reach": 20700,
+        "clicks": 1468,
+        "add_to_cart": 149,
+        "initiate_checkout": 74,
+        "orders": 36,
+        "sales": 369600
+      },
+      "prev": {
+        "spend": 50000,
+        "impressions": 27200,
+        "reach": 12500,
+        "clicks": 805,
+        "add_to_cart": 107,
+        "initiate_checkout": 53,
+        "orders": 22,
+        "sales": 233400
+      }
+    },
+    {
+      "market": "FR",
+      "last": {
+        "spend": 19200,
+        "impressions": 11300,
+        "reach": 5400,
+        "clicks": 305,
+        "add_to_cart": 36,
+        "initiate_checkout": 13,
+        "orders": 6,
+        "sales": 61900
+      },
+      "prev": {
+        "spend": 12100,
+        "impressions": 6900,
+        "reach": 3400,
+        "clicks": 192,
+        "add_to_cart": 23,
+        "initiate_checkout": 10,
+        "orders": 5,
+        "sales": 50700
+      }
+    }
+  ],
+  "audiences": [
+    {
+      "segment": "new",
+      "last": {
+        "spend": 86200,
+        "impressions": 47900,
+        "reach": 22100,
+        "clicks": 1430,
+        "add_to_cart": 141,
+        "initiate_checkout": 67,
+        "orders": 33,
+        "sales": 338700
+      },
+      "prev": null
+    },
+    {
+      "segment": "engaged",
+      "last": {
+        "spend": 17000,
+        "impressions": 9300,
+        "reach": 3400,
+        "clicks": 290,
+        "add_to_cart": 36,
+        "initiate_checkout": 16,
+        "orders": 7,
+        "sales": 74800
+      },
+      "prev": null
+    },
+    {
+      "segment": "existing",
+      "last": {
+        "spend": 3300,
+        "impressions": 2100,
+        "reach": 600,
+        "clicks": 53,
+        "add_to_cart": 8,
+        "initiate_checkout": 4,
+        "orders": 2,
+        "sales": 18000
+      },
+      "prev": null
+    }
+  ],
+  "campaigns": [
+    {
+      "campaign_id": "800000000001",
+      "name": "Sales Germany",
+      "market": "DE",
+      "status": "running",
+      "daily_budget": 12000,
+      "cap": 400000,
+      "cap_spent": 291500
+    },
+    {
+      "campaign_id": "800000000002",
+      "name": "Sales France",
+      "market": "FR",
+      "status": "running",
+      "daily_budget": 3500,
+      "cap": 90000,
+      "cap_spent": 65000
+    }
+  ],
+  "adsets": [
+    {
+      "adset_id": "700000000001",
+      "name": "Germany broad",
+      "status": "running",
+      "campaign_id": "800000000001",
+      "market": "DE",
+      "learning": "learned"
+    },
+    {
+      "adset_id": "700000000002",
+      "name": "France broad",
+      "status": "running",
+      "campaign_id": "800000000002",
+      "market": "FR",
+      "learning": "limited"
+    }
+  ],
+  "ads": [
+    {
+      "ad_id": "900000000001",
+      "name": "DE Trousers navy studio",
+      "adset_id": "700000000001",
+      "campaign_id": "800000000001",
+      "market": "DE",
+      "status": "off",
+      "made_on": "2026-11-30",
+      "picture": {
+        "kind": "image",
+        "key": "navy-studio",
+        "thumb": "https://pictures.example/navy-studio.jpg"
+      },
+      "group": "trousers-navy",
+      "last": {
+        "spend": 62000,
+        "impressions": 34000,
+        "reach": 15400,
+        "clicks": 1020,
+        "add_to_cart": 88,
+        "initiate_checkout": 45,
+        "orders": 24,
+        "sales": 268800
+      },
+      "prev": {
+        "spend": 38000,
+        "impressions": 20500,
+        "reach": 9800,
+        "clicks": 590,
+        "add_to_cart": 76,
+        "initiate_checkout": 38,
+        "orders": 17,
+        "sales": 190400
+      },
+      "since": {
+        "spend": 0,
+        "impressions": 0,
+        "reach": 0,
+        "clicks": 0,
+        "add_to_cart": 0,
+        "initiate_checkout": 0,
+        "orders": 0,
+        "sales": 0
+      }
+    },
+    {
+      "ad_id": "900000000002",
+      "name": "FR Trousers navy studio",
+      "adset_id": "700000000002",
+      "campaign_id": "800000000002",
+      "market": "FR",
+      "status": "running",
+      "made_on": "2026-12-07",
+      "picture": {
+        "kind": "image",
+        "key": "navy-studio",
+        "thumb": "https://pictures.example/navy-studio.jpg"
+      },
+      "group": "trousers-navy",
+      "last": {
+        "spend": 14000,
+        "impressions": 8200,
+        "reach": 4100,
+        "clicks": 225,
+        "add_to_cart": 30,
+        "initiate_checkout": 11,
+        "orders": 5,
+        "sales": 56000
+      },
+      "prev": {
+        "spend": 9000,
+        "impressions": 5000,
+        "reach": 2600,
+        "clicks": 140,
+        "add_to_cart": 19,
+        "initiate_checkout": 8,
+        "orders": 4,
+        "sales": 44800
+      },
+      "since": {
+        "spend": 4200,
+        "impressions": 2400,
+        "reach": 1500,
+        "clicks": 66,
+        "add_to_cart": 9,
+        "initiate_checkout": 3,
+        "orders": 1,
+        "sales": 11200
+      }
+    },
+    {
+      "ad_id": "900000000003",
+      "name": "DE Catalog",
+      "adset_id": "700000000001",
+      "campaign_id": "800000000001",
+      "market": "DE",
+      "status": "running",
+      "made_on": "2026-11-30",
+      "picture": {
+        "kind": "catalog"
+      },
+      "last": {
+        "spend": 18000,
+        "impressions": 9900,
+        "reach": 5200,
+        "clicks": 330,
+        "add_to_cart": 44,
+        "initiate_checkout": 21,
+        "orders": 9,
+        "sales": 77400
+      },
+      "prev": {
+        "spend": 12000,
+        "impressions": 6700,
+        "reach": 3500,
+        "clicks": 215,
+        "add_to_cart": 31,
+        "initiate_checkout": 15,
+        "orders": 5,
+        "sales": 43000
+      },
+      "since": {
+        "spend": 5600,
+        "impressions": 3100,
+        "reach": 1900,
+        "clicks": 104,
+        "add_to_cart": 14,
+        "initiate_checkout": 7,
+        "orders": 3,
+        "sales": 25800
+      }
+    },
+    {
+      "ad_id": "900000000004",
+      "name": "DE Dress green video",
+      "adset_id": "700000000001",
+      "campaign_id": "800000000001",
+      "market": "DE",
+      "status": "running",
+      "made_on": "2026-12-23",
+      "picture": {
+        "kind": "video",
+        "key": "green-video",
+        "thumb": "https://pictures.example/green-video.jpg"
+      },
+      "group": "dress-green",
+      "last": {
+        "spend": 7300,
+        "impressions": 4100,
+        "reach": 2300,
+        "clicks": 118,
+        "add_to_cart": 17,
+        "initiate_checkout": 8,
+        "orders": 3,
+        "sales": 23400
+      },
+      "prev": null,
+      "since": {
+        "spend": 6900,
+        "impressions": 3800,
+        "reach": 2200,
+        "clicks": 109,
+        "add_to_cart": 16,
+        "initiate_checkout": 8,
+        "orders": 4,
+        "sales": 31200
+      }
+    },
+    {
+      "ad_id": "900000000005",
+      "name": "FR Dress green video",
+      "adset_id": "700000000002",
+      "campaign_id": "800000000002",
+      "market": "FR",
+      "status": "off",
+      "made_on": "2026-12-23",
+      "picture": {
+        "kind": "video",
+        "key": "green-video",
+        "thumb": "https://pictures.example/green-video.jpg"
+      },
+      "group": "dress-green",
+      "last": {
+        "spend": 0,
+        "impressions": 0,
+        "reach": 0,
+        "clicks": 0,
+        "add_to_cart": 0,
+        "initiate_checkout": 0,
+        "orders": 0,
+        "sales": 0
+      },
+      "prev": null,
+      "since": null
+    },
+    {
+      "ad_id": "900000000006",
+      "name": "FR Shirt white",
+      "adset_id": "700000000002",
+      "campaign_id": "800000000002",
+      "market": "FR",
+      "status": "running",
+      "made_on": "2026-12-16",
+      "picture": {
+        "kind": "image",
+        "key": "white-shirt",
+        "thumb": "https://pictures.example/white-shirt.jpg"
+      },
+      "group": "shirt-white",
+      "last": {
+        "spend": 5200,
+        "impressions": 3100,
+        "reach": 1700,
+        "clicks": 80,
+        "add_to_cart": 6,
+        "initiate_checkout": 2,
+        "orders": 1,
+        "sales": 5900
+      },
+      "prev": {
+        "spend": 3100,
+        "impressions": 1900,
+        "reach": 1100,
+        "clicks": 52,
+        "add_to_cart": 4,
+        "initiate_checkout": 2,
+        "orders": 1,
+        "sales": 5900
+      },
+      "since": {
+        "spend": 1500,
+        "impressions": 900,
+        "reach": 600,
+        "clicks": 25,
+        "add_to_cart": 2,
+        "initiate_checkout": 1,
+        "orders": 0,
+        "sales": 0
+      }
+    }
+  ],
+  "changes": [
+    {
+      "at": "2026-12-21T06:00:00+01:00",
+      "actor": "program",
+      "object_kind": "campaign",
+      "object_id": "800000000001",
+      "action": "daily_budget",
+      "from": 9000,
+      "to": 12500
+    },
+    {
+      "at": "2026-12-22T06:00:00+01:00",
+      "actor": "program",
+      "object_kind": "campaign",
+      "object_id": "800000000001",
+      "action": "daily_budget",
+      "from": 12500,
+      "to": 12000
+    },
+    {
+      "at": "2026-12-23T06:01:00+01:00",
+      "actor": "program",
+      "object_kind": "ad",
+      "object_id": "900000000004",
+      "action": "made"
+    },
+    {
+      "at": "2026-12-23T06:01:20+01:00",
+      "actor": "program",
+      "object_kind": "ad",
+      "object_id": "900000000005",
+      "action": "made"
+    },
+    {
+      "at": "2026-12-23T15:20:00+01:00",
+      "actor": "person",
+      "object_kind": "ad",
+      "object_id": "900000000004",
+      "action": "on"
+    },
+    {
+      "at": "2026-12-26T06:02:00+01:00",
+      "actor": "program",
+      "object_kind": "ad",
+      "object_id": "900000000006",
+      "action": "off"
+    },
+    {
+      "at": "2026-12-27T10:40:00+01:00",
+      "actor": "person",
+      "object_kind": "ad",
+      "object_id": "900000000006",
+      "action": "on"
+    },
+    {
+      "at": "2026-12-28T09:15:00+01:00",
+      "actor": "person",
+      "object_kind": "ad",
+      "object_id": "900000000001",
+      "action": "off"
+    }
+  ]
+}

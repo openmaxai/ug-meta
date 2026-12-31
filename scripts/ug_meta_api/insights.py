@@ -231,6 +231,128 @@ def history(meta, since, until, currency, window=CLICK):
     return out
 
 
+# One event under the names of one family: a set of reads takes all its steps from one, so that no step counts what another leaves out
+# (Meta's `omni_add_to_cart` also counts carts inside its own apps, `add_to_cart` does not). The first a purchase is told in wins.
+STEPS = ("cart", "checkout", "orders")
+FAMILIES = (("add_to_cart", "initiate_checkout", "purchase"), ("omni_add_to_cart", "omni_initiated_checkout", "omni_purchase"),
+            ("offsite_conversion.fb_pixel_add_to_cart", "offsite_conversion.fb_pixel_initiate_checkout", "offsite_conversion.fb_pixel_purchase"))
+SPLIT = {"account": {}, "country": {"breakdowns": "country"}, "segment": {"breakdowns": "user_segment_key"}}
+
+
+def _told(rows):
+    """The names of every event these rows report."""
+    return {a.get("action_type") for r in rows for a in r.get("actions") or ()}
+
+
+def _family(told):
+    return next((f for f in FAMILIES if f[-1] in told), next((f for f in FAMILIES if told & set(f)), FAMILIES[0]))
+
+
+def spans(meta, asks, currency, window=CLICK, *, may_fail=()):
+    """{name: [row]} of `asks`, {name: (split, since, until)}: each span asked for as one, so `reach` counts a person once in it. `split` is
+    "account", "country", "segment" (how well people know the brand, in Meta's words) or "ad" (every ad, the archived and deleted too).
+
+    A row is {"key", "spend", "impressions", "reach", "clicks", "cart", "checkout", "orders", "sales"}: `key` is the country, the segment or
+    the ad's number, "" for the account; `clicks` are those on the link. All reads of one call take their events from one family of names. An
+    event that no row of the call has is None everywhere: not reported, which is not 0. `sales` is None too where orders came without a value.
+    The answer of a name in `may_fail` is None when Meta will not split it so (error 100)."""
+    got = {}
+    for name, (split, since, until) in asks.items():
+        how = SPLIT[split] if split != "ad" else {"filtering": [{"field": "ad.effective_status", "operator": "IN", "value": [*LISTED, "DELETED"]}]}
+        try:
+            got[name] = _rows(meta, meta.account, since, until, window, level="ad" if split == "ad" else "account", limit=500, **how,
+                              fields=("ad_id," if split == "ad" else "") + "spend,impressions,reach,inline_link_clicks,actions,action_values")
+        except MetaError as e:
+            if name not in may_fail or e.fatal or e.throttled or e.code != 100:
+                raise
+            got[name] = None
+        key = {"ad": "ad_id", "account": "", **{k: v["breakdowns"] for k, v in SPLIT.items() if v}}[split]
+        if len({str(r.get(key)) for r in got[name] or ()}) != len(got[name] or ()):
+            raise Unknown("Meta 给同一段时间的成绩不止一行，下一轮再读")
+        got[name] = got[name] and [(str(r.get(key) or ""), r) for r in got[name]]
+    told = _told(r for rows in got.values() for _, r in rows or ())
+    names = _family(told)
+
+    def row(key, r):
+        acts, values = ({a.get("action_type"): a.get(window) for a in r.get(k) or ()} for k in ("actions", "action_values"))
+        n = {step: int(_number(acts.get(name))) if name in told else None for step, name in zip(STEPS, names)}
+        sales = None if n["orders"] is None or (n["orders"] and values.get(names[-1]) is None) else minor(values.get(names[-1]) or 0, currency)
+        return {"key": key, "spend": minor(r.get("spend") or 0, currency), "impressions": int(_number(r.get("impressions"))),
+                "reach": None if r.get("reach") in (None, "") else int(_number(r["reach"])), "clicks": int(_number(r.get("inline_link_clicks"))), **n, "sales": sales}
+    return {name: rows if rows is None else [row(*x) for x in rows] for name, rows in got.items()}
+
+
+OWN = "own"             # the window each ad set is set to in Meta: what Ads Manager shows
+LEVEL = {"account": (), "campaign": ("campaign",), "set": ("campaign", "adset"), "ad": ("campaign", "adset", "ad")}
+EVERY = {"campaign": ["ACTIVE", "PAUSED", "ARCHIVED", "DELETED", "IN_PROCESS", "WITH_ISSUES"],
+         "adset": ["ACTIVE", "PAUSED", "CAMPAIGN_PAUSED", "ARCHIVED", "DELETED", "IN_PROCESS", "WITH_ISSUES"], "ad": [*LISTED, "DELETED"]}
+CUT = {"country": ("country",), "segment": ("user_segment_key",), "age": ("age",), "place": ("publisher_platform", "platform_position")}
+EACH = {"day": 1, "week": 7, "month": "monthly"}
+
+
+def counted(meta, level, since, until, currency, windows, *, each=None, cut=None, family=None):
+    """What the account's things did in these days, with the results counted by several windows side by side: one row per thing of `level`
+    ("account", "campaign", "set" or "ad", the archived and deleted too), per `each` ("day", "week" from `since`, "month", or None for the
+    days together) and per `cut` ("country", "segment", "age", "place", or None). What spent and showed nothing has no row.
+
+    A row is {"start", "until", "campaign", "set", "ad" (as far as `level` goes, each with its "_name"), "cut", "spend", "impressions", "reach",
+    "clicks", "family", "by": {window: {"landing", "cart", "checkout", "orders", "sales"}}}. `clicks` are those on the link. `reach` counts a
+    person once in the row, so rows cannot be added up; a week or month cut short by `since` or `until` is there, and its days tell.
+    `windows` are Meta's words ("7d_click", "1d_click") or OWN, the window each ad set is set to: change that setting and the months
+    before and after cannot be compared.
+    The events before an order take their names from one family, as in `spans`: the one this read has, or `family`, which a caller that sets
+    several reads side by side takes from the first of them. An event no row has under its name is None in all of them: not reported, which is
+    not 0. `sales` is None too where orders came without a value. Ask for a month or so of ads or ad sets at a time: more rows than that Meta
+    refuses (100/1487534). With a `cut`, Meta gives no reach for days more than 13 months back: None."""
+    if not windows or level not in LEVEL or each not in (None, *EACH) or cut not in (None, *CUT) or family not in (None, *(f[-1] for f in FAMILIES)):
+        raise ValueError(f"level={level!r} each={each!r} cut={cut!r} windows={windows!r} family={family!r}")
+    things, more = LEVEL[level], {}
+    if things:
+        more["filtering"] = [{"field": things[-1] + ".effective_status", "operator": "IN", "value": EVERY[things[-1]]}]
+    if each:
+        more["time_increment"] = EACH[each]
+    if cut:
+        more["breakdowns"] = ",".join(CUT[cut])
+    if told := [w for w in windows if w != OWN]:
+        more["action_attribution_windows"] = told
+    rows = meta.all(meta.account + "/insights", time_range={"since": since.isoformat(), "until": until.isoformat()}, limit=500,
+                    level="adset" if level == "set" else level, **more,
+                    fields=",".join([*(f"{t}_{x}" for t in things for x in ("id", "name")),
+                                     "spend,impressions,reach,inline_link_clicks,actions,action_values"]))
+    told = _told(rows)
+    names = next((f for f in FAMILIES if f[-1] == family), None) or _family(told)
+    names_of = {**{e: (n,) for e, n in zip(STEPS, names)}, "landing": EVENTS["landing"]}        # a page view goes by either name, and rows of one read may differ
+    out, seen = [], set()
+    for r in rows:
+        acts, values = ({a.get("action_type"): a for a in r.get(k) or ()} for k in ("actions", "action_values"))
+        steps, by = {e: next((n for n in ns if n in acts), None) for e, ns in names_of.items()}, {}
+        for w in windows:
+            key = "value" if w == OWN else w
+            n = {e: int(_number(acts.get(steps[e], {}).get(key))) if told & set(names_of[e]) else None for e in ("landing", *STEPS)}
+            sold = values.get(names[-1], {}).get(key)
+            by[w] = {**n, "sales": None if n["orders"] is None or (n["orders"] and sold is None) else minor(sold or 0, currency)}
+        row = {"start": r["date_start"], "until": r["date_stop"]}
+        for t in things:
+            name = "set" if t == "adset" else t
+            row[name], row[name + "_name"] = str(r[t + "_id"]), r.get(t + "_name") or ""
+        if cut:
+            row["cut"] = " ".join(str(r.get(k) or "?") for k in CUT[cut])
+        if (one := (row["start"], row.get(level), row.get("cut"))) in seen:
+            raise Unknown("Meta 给同一段时间的成绩不止一行，下一轮再读")
+        seen.add(one)
+        out.append({**row, "spend": minor(r.get("spend") or 0, currency), "impressions": int(_number(r.get("impressions"))),
+                    "reach": None if r.get("reach") in (None, "") else int(_number(r["reach"])),
+                    "clicks": int(_number(r.get("inline_link_clicks"))), "family": names[-1], "by": by})
+    return out
+
+
+def cap_spent(meta, campaigns, currency, window=CLICK):
+    """{campaign: what it spent since it began}, to hold against its spending cap; one that never spent is 0. Meta answers for 37 months back."""
+    rows = meta.all(meta.account + "/insights", level="campaign", date_preset="maximum", fields="campaign_id,spend", action_attribution_windows=[window],
+                    filtering=[{"field": "campaign.id", "operator": "IN", "value": sorted(campaigns)}]) if campaigns else []
+    return {**dict.fromkeys(campaigns, 0), **{str(r["campaign_id"]): minor(r.get("spend") or 0, currency) for r in rows}}
+
+
 def month_start(last, back=0):
     """The first day of the month `back` months before that of `last`."""
     years, month = divmod(last.year * 12 + last.month - 1 - back, 12)

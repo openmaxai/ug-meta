@@ -914,6 +914,110 @@ def _amazon_changes(doc: dict) -> list[str]:
     return out
 
 
+META_MAKES = {"create_campaign": "campaign", "create_ad_set": "ad_set", "create_ad": "ad", "create_product_set": "product_set"}
+META_IN = {"create_ad_set": "campaign", "create_ad": "ad_set"}
+META_PART = {"set_daily_budget": "budget", "set_spend_cap": "cap", "pause": "switch", "enable": "switch", "edit_ad": "creative", "set_products": "products"}
+
+
+def _spends_more(c: dict) -> bool:
+    """A change of meta.changes/1 after which more money may be spent than before."""
+    kind, old, new = c.get("kind"), c.get("before"), c.get("after")
+    if kind in ("set_daily_budget", "set_spend_cap"):
+        return isinstance(old, (int, float)) and isinstance(new, (int, float)) and new > old
+    return kind == "enable" or isinstance(new, dict) and new.get("status") == "active"
+
+
+META_WHOLE = {"CLP", "COP", "CRC", "HUF", "ISK", "IDR", "JPY", "KRW", "PYG", "TWD", "VND"}   # Meta counts these in whole units, whatever ISO 4217 says
+
+
+def _meta_amounts(c: dict) -> list:
+    new = c.get("after")
+    got = [c.get("before"), new] if c.get("kind") in ("set_daily_budget", "set_spend_cap") else [new.get("daily_budget"), new.get("spend_cap")] if isinstance(new, dict) else []
+    return [x for x in got if isinstance(x, (int, float)) and not isinstance(x, bool)]
+
+
+def _meta_changes(doc: dict) -> list[str]:
+    """An id and one thing of an object once in the plan; what is made in the plan is named after it is made; a new ad set is
+    shown only in the plan's countries; more money has the client's limit."""
+    rows = _list(doc, "changes")
+    out = [f"changes: id {x} twice" for x in _twice([c.get("id") for c in rows])]
+    places = 0 if doc.get("currency") in META_WHOLE else 2
+    finer = lambda where, xs: [f"{where}: {x} has more decimals than Meta takes in {doc.get('currency')} ({places})" for x in xs if round(x, places) != x]  # noqa: E731
+    most = doc["limit"].get("amount") if isinstance(doc.get("limit"), dict) else None
+    out += finer("limit.amount", [most] if isinstance(most, (int, float)) and not isinstance(most, bool) else [])
+    made, seen = {}, set()
+    for i, c in enumerate(rows):
+        where, kind, new = f"changes[{i}]", c.get("kind"), c.get("after")
+        o = c.get("object") if isinstance(c.get("object"), dict) else {}
+        if kind in META_PART:
+            key = (META_PART[kind], o.get("level"), o.get("id"))
+            if key in seen:
+                out.append(f"{where}: its object is changed twice")
+            seen.add(key)
+            if "parent" in c:
+                out.append(f"{where}: a parent, but nothing is made")
+        elif "object" in c:
+            out.append(f"{where}: an object, but the thing is only made here")
+        old = c.get("before")
+        if old == new or kind == "set_products" and isinstance(old, list) and isinstance(new, list) and sorted(map(str, old)) == sorted(map(str, new)):
+            out.append(f"{where}: it stays as it is")
+        new = new if isinstance(new, dict) else {}
+        counted = new.get("counted_on") if isinstance(new.get("counted_on"), dict) else {}
+        for ref, level in ((c.get("parent"), META_IN.get(kind)), (new.get("product_set"), "product_set"), (counted.get("product_set"), "product_set")):
+            if isinstance(ref, dict) and "change" in ref and made.get(ref["change"]) != (level or "nothing"):
+                out.append(f"{where}: change {ref['change']} makes no {level or 'catalog'} before it")
+        if kind == "create_ad" and ("product_set" in new) == ("feed" in new or "tall" in new):
+            out.append(f"{where}: an ad has files or a product set, one of the two")
+        if kind == "edit_ad" and "creative_id" in new and (len(new) > 1 or new["creative_id"] == old):
+            out.append(f"{where}: back to an earlier creative, and nothing else with it")
+        if kind == "create_campaign" and bool(new.get("special_ad_categories")) != bool(new.get("category_countries")):
+            out.append(f"{where}: a special ad category goes with the countries it is declared for")
+        if kind == "create_ad_set":
+            if beyond := sorted({str(x) for x in new.get("countries") or []} - {str(x) for x in doc.get("countries") or []}):
+                out.append(f"{where}: shown in {', '.join(beyond)}, which the plan does not name in countries")
+        out += finer(where, _meta_amounts(c))
+        undo = c.get("undo") if isinstance(c.get("undo"), dict) else {}
+        if (undo.get("can") == "yes") == ("lost" in undo):
+            out.append(f"{where}: " + ("it can be taken back whole, but something is lost" if "lost" in undo else "it does not say what stays lost"))
+        if kind in META_MAKES:
+            made[c.get("id")] = META_MAKES[kind]
+        if _spends_more(c) and "limit" not in doc:
+            out.append(f"{where}: it may spend more, but the plan has no limit")
+    return out
+
+
+def _approval_card(doc: dict) -> list[str]:
+    """What is lost and what it costs agree with the words beside them."""
+    undo, cost = (doc.get(k) if isinstance(doc.get(k), dict) else {} for k in ("undo", "cost"))
+    out = []
+    if undo.get("can") == "yes" and "lost" in undo:
+        out.append("undo: it can be taken back whole, but something is lost")
+    if cost.get("kind") in ("per_day", "at_most") and cost.get("amount") == 0:
+        out.append(f"cost: {cost['kind']} of nothing; that is none")
+    return out
+
+
+APPROVAL_ONLY = {"steps": ("steps_sent",), "changes": ("done", "partly_done", "not_done", "check_needed"), "by": ("superseded",)}
+
+
+def _approval_result(doc: dict) -> list[str]:
+    """The status is the one its changes come to, and nothing stands beside a status it does not belong to."""
+    status, rows = doc.get("status"), _list(doc, "changes")
+    out = [f"{key}: does not go with {status}" for key, of in APPROVAL_ONLY.items() if key in doc and status not in of]
+    out += [f"changes: id {x} twice" for x in _twice([c.get("id") for c in rows])]
+    out += [f"changes[{i}]: applied, but nothing was read back; that is unverified" for i, c in enumerate(rows)
+            if c.get("status") == "applied" and c.get("after") is None]
+    if status in APPROVAL_ONLY["changes"] and rows:
+        got = {c.get("status") for c in rows}
+        is_ = "check_needed" if "unverified" in got else "done" if got == {"applied"} else "partly_done" if "applied" in got else "not_done"
+        if status != is_:
+            out.append(f"status: {status}, but its changes come to {is_}")
+    by = doc.get("by") if isinstance(doc.get("by"), dict) else {}
+    if by and by.get("digest") == doc.get("digest"):
+        out.append("by: a card does not take its own place")
+    return out
+
+
 def _amazon_advice(doc: dict) -> list[str]:
     """A number once in the list; a reason to spend less never stands on a change that may spend more."""
     rows = _list(doc, "lines")
@@ -1210,6 +1314,373 @@ def _scoring_trial(doc: dict) -> list[str]:
     return ["approved_on: a `trial` file is not approved"] if doc.get("trial") and "approved_on" in doc else []
 
 
+def _day(text: object) -> datetime.date | None:
+    try:
+        return datetime.date.fromisoformat(text) if isinstance(text, str) else None
+    except ValueError:
+        return None
+
+
+def _no_such_day(node: object, where: str = "") -> list[str]:
+    """Every text written as a day (YYYY-MM-DD) that the calendar does not have."""
+    if isinstance(node, dict):
+        return [p for k, v in node.items() for p in _no_such_day(v, f"{where}.{k}".lstrip("."))]
+    if isinstance(node, list):
+        return [p for i, v in enumerate(node) for p in _no_such_day(v, f"{where}[{i}]")]
+    return [f"{where}: {node} is no day of the calendar"] if isinstance(node, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", node) and _day(node) is None else []
+
+
+def _tracking_events(doc: dict) -> list[str]:
+    """tracking.events/1: every day is one of the calendar, the window holds at least 14 days, every row is inside it, a day and market once."""
+    out = _no_such_day(doc)
+    start, end = _day(doc.get("from")), _day(doc.get("to"))
+    if start is None or end is None:
+        return out
+    out += [] if (end - start).days + 1 >= 14 else [f"from {start} to {end}: fewer than 14 days"]
+    rows = _list(doc, "days")
+    out += [f"days: day and market {x} twice" for x in _twice([(r.get("day"), r.get("market")) for r in rows])]
+    for i, r in enumerate(rows):
+        d = _day(r.get("day"))
+        if d is not None and not start <= d <= end:
+            out.append(f"days[{i}]: day {d} is outside from {start} to {end}")
+    return out
+
+
+def _echoed(doc: dict) -> list[str]:
+    """`params`: a default is echoed without its value, a role's override with it (protocol 12.5)."""
+    return [f"params.{name}: " + ("a default is echoed without its value" if "value" in p else "a role's value is missing")
+            for name, p in sorted((doc.get("params") or {}).items())
+            if isinstance(p, dict) and (p.get("source") == "default") == ("value" in p)]
+
+
+TRACKING_WORST = ("red", "amber", "unknown", "green")
+TRACKING_BEFORE = {"add_to_cart": "view_content", "initiate_checkout": "add_to_cart", "add_payment_info": "initiate_checkout"}
+
+
+def _ratio(value: object, base: object) -> float | None:
+    return round(value / base, 4) if isinstance(value, int) and isinstance(base, int) and base > 0 else None
+
+
+def _same(said: object, expect: float | None) -> bool:
+    return expect is None if said is None else expect is not None and abs(said - expect) <= 0.00005
+
+
+def _tracking_findings(doc: dict) -> list[str]:
+    """tracking.findings/1: the two weeks, a market once, its level the worst of its checks, values and ratios of both weeks from
+    the counts in `steps`, a key and a sentence on what is not green, params echoed without default values."""
+    out = _no_such_day(doc)
+    as_of, last, prev = _day(doc.get("as_of")), doc.get("last") or {}, doc.get("prev")
+    lf, lt = _day(last.get("from")), _day(last.get("to"))
+    if as_of and lf and lt and (lt != as_of or (lt - lf).days != 6):
+        out.append(f"last: {lf} to {lt} is not the 7 days ending as_of {as_of}")
+    if isinstance(prev, dict) and lf:
+        pf, pt = _day(prev.get("from")), _day(prev.get("to"))
+        if pf and pt and (pt != lf - datetime.timedelta(days=1) or (pt - pf).days != 6):
+            out.append(f"prev: {pf} to {pt} is not the 7 days before last")
+    markets, skipped = _list(doc, "markets"), _list(doc, "skipped")
+    names = [m.get("market") for m in markets]
+    out += [f"markets: {x} twice" for x in _twice(names)]
+    out += [f"skipped: {x} twice" for x in _twice([s.get("market") for s in skipped])]
+    out += [f"{s.get('market')}: both checked and skipped" for s in skipped if s.get("market") in names]
+    spends = [m.get("spend_last", 0) for m in markets]
+    if spends != sorted(spends, reverse=True):
+        out.append("markets: not in order of spend_last, the largest first")
+    for i, m in enumerate(markets):
+        where = f"markets[{i}]"
+        if not isinstance(prev, dict):
+            if "spend_prev" in m or any(isinstance(s, dict) and s.get("prev") is not None for s in (m.get("steps") or {}).values()):
+                out.append(f"{where}: a previous week's figure without prev")
+        checks = _list(m, "checks")
+        levels = {c.get("level") for c in checks}
+        want = next((w for w in TRACKING_WORST if w in levels), "unknown")
+        if m.get("level") != want:
+            out.append(f"{where}: level {m.get('level')}, its checks say {want}")
+        for j, c in enumerate(checks):
+            at = f"{where}.checks[{j}]"
+            for part, what in (("key", "a key"), ("text", "its sentence")):
+                if c.get("level") != "green" and part not in c:
+                    out.append(f"{at}: {c.get('level')} without {what}")
+            v, b, r = c.get("value"), c.get("base"), c.get("ratio")
+            if not _same(r, expect := _ratio(v, b)):
+                out.append(f"{at}: ratio {r}, value / base gives {expect}")
+            kind, _, event = str(c.get("id")).partition(".")
+            of = TRACKING_BEFORE.get(event) if kind == "step" else "purchase"
+            top, under = ((m.get("steps") or {}).get(x) or {} for x in (event, of))
+            if (v, b) != (top.get("last"), under.get("last")):
+                out.append(f"{at}: value {v} and base {b}, steps say {top.get('last')} and {under.get('last')}")
+            if not _same(c.get("prev_ratio"), expect := _ratio(top.get("prev"), under.get("prev"))):
+                out.append(f"{at}: prev_ratio {c.get('prev_ratio')}, the previous counts in steps give {expect}")
+            if c.get("key") == "tracking_event_not_reported" and c.get("level") != "unknown":
+                out.append(f"{at}: an event not reported is unknown, not {c.get('level')}")
+    return out + _echoed(doc)
+
+
+def _when(text: object) -> datetime.datetime | None:
+    """An instant with its zone; None when the text is not one (the schema says so)."""
+    try:
+        t = datetime.datetime.fromisoformat(text.replace("Z", "+00:00")) if isinstance(text, str) else None
+    except ValueError:
+        return None
+    return t if t is not None and t.tzinfo is not None else None
+
+
+def _list_of(node: dict, key: str) -> list:
+    """The list under `key`, whatever is in it; empty when it is no list."""
+    return node[key] if isinstance(node.get(key), list) else []
+
+
+def _spans(doc: dict) -> tuple[list[str], dict]:
+    """The week, the one before, the 28 days before and the days after: their lengths and places. The spans with both days, by name."""
+    span, out = {}, []
+    for k in ("last", "prev", "before", "since"):
+        v = doc.get(k)
+        a, b = (_day(v.get("from")), _day(v.get("to"))) if isinstance(v, dict) else (None, None)
+        if a and b:
+            span[k] = (a, b)
+        elif k in doc:
+            out.append(f"{k}: its days are not days of the calendar")
+    if "last" not in span:
+        return out, span
+    first, end = span["last"]
+    day = datetime.timedelta(days=1)
+    for k, a, b in (("last", first, first + 6 * day), ("prev", first - 7 * day, first - day), ("before", first - 28 * day, first - day)):
+        if k in span and span[k] != (a, b):
+            out.append(f"{k}: {span[k][0]} to {span[k][1]}, expected {a} to {b}")
+    if "since" in span and (span["since"][0] != end + day or span["since"][1] < span["since"][0]):
+        out.append(f"since: {span['since'][0]} to {span['since'][1]} does not start the day after last")
+    return out, span
+
+
+def _without_span(doc: dict, where: str, row: object) -> list[str]:
+    """A figure of `before` or `since` in a document that does not say which days those are."""
+    return [f"{where}: {k} without the document's {k}" for k in ("before", "since") if isinstance(row, dict) and row.get(k) is not None and k not in doc]
+
+
+def _week_reads(doc: dict) -> list[str]:
+    """ads.week_reads/1: the spans, ids once, the ads' spend against the account's, a picture's key, amounts only on budget changes, no change to a thing not listed."""
+    out, _ = _spans(doc)
+    out += _without_span(doc, "account", doc.get("account"))
+    for name, key in (("markets", "market"), ("audiences", "segment"), ("campaigns", "campaign_id"), ("adsets", "adset_id"), ("ads", "ad_id")):
+        out += [f"{name}: {x} twice" for x in _twice([r.get(key) for r in _list(doc, name)])]
+    ads = _list(doc, "ads")
+    for i, a in enumerate(ads):
+        out += _without_span(doc, f"ads[{i}]", a)
+        pic = a.get("picture")
+        if isinstance(pic, dict) and pic.get("kind") == "catalog" and "thumb" in pic:
+            out.append(f"ads[{i}].picture: a catalog has no thumb")
+        if isinstance(pic, dict) and (pic.get("kind") == "catalog") == ("key" in pic):
+            out.append(f"ads[{i}].picture: " + ("a catalog has no key" if "key" in pic else f"{pic.get('kind')} without its key"))
+    for i, c in enumerate(_list(doc, "campaigns")):
+        if (c.get("cap") is None) != (c.get("cap_spent") is None):
+            out.append(f"campaigns[{i}]: cap and cap_spent are given together or not at all")
+    whole = ((doc.get("account") or {}).get("last") or {}).get("spend")
+    parts = sum((a.get("last") or {}).get("spend", 0) for a in ads)
+    if isinstance(whole, int) and abs(whole - parts) > len(ads):
+        out.append(f"ads: their last.spend adds up to {parts}, the account's is {whole}")
+    rows = _list(doc, "changes")
+    known = {kind: {r.get(f"{kind}_id") for r in _list(doc, f"{kind}s")} for kind in ("campaign", "adset", "ad")}
+    for i, c in enumerate(rows):
+        if c.get("object_kind") in known and c.get("object_id") not in known[c["object_kind"]]:
+            out.append(f"changes[{i}]: {c['object_kind']} {c.get('object_id')} is not in {c['object_kind']}s")
+        if (c.get("action") in ("daily_budget", "cap")) != ("from" in c and "to" in c) or ("from" in c) != ("to" in c):
+            out.append(f"changes[{i}]: from and to belong to daily_budget and cap, both of them")
+    times = [_when(c.get("at")) for c in rows]
+    if None not in times and times != sorted(times):
+        out.append("changes: not the oldest first")
+    return out
+
+
+UNSAID = object()  # a goods share the document does not carry, unlike None: one that could not be made
+
+
+def _sum_problems(where: str, r: object, share: object) -> list[str]:
+    """One `sum` of ads.weekly/1: the figures made from the others say what the others give."""
+    if not isinstance(r, dict):
+        return []
+    out = []
+    sp, o, sa, g, left = (r.get(k) for k in ("spend", "orders", "sales", "goods", "left"))
+    want = sp / o if isinstance(sp, int) and o else None
+    if (r.get("cost_per_order") is None) != (want is None) or (want is not None and abs(r["cost_per_order"] - want) > 0.51):
+        out.append(f"{where}: cost_per_order {r.get('cost_per_order')}, spend / orders gives {want}")
+    want = sa / sp if isinstance(sa, int) and sp else None
+    if (r.get("sales_per_spend") is None) != (want is None) or (want is not None and abs(r["sales_per_spend"] - want) > 0.0051):
+        out.append(f"{where}: sales_per_spend {r.get('sales_per_spend')}, sales / spend gives {want}")
+    if (left is None) != (g is None) or (left is not None and None not in (sa, sp) and left != sa - g - sp):
+        out.append(f"{where}: left {left} is not sales - goods - spend")
+    if g is not None and sa is None:
+        out.append(f"{where}: goods without sales")
+    if share is None and g is not None:
+        out.append(f"{where}: goods without the span's goods_share")
+    if isinstance(share, (int, float)) and sa is not None and g is None:
+        out.append(f"{where}: goods null, the span's goods_share is {share}")
+    # the share is rounded to 4 places, so the goods may be off by half a unit of its last place
+    if isinstance(share, (int, float)) and g is not None and sa is not None and abs(g - sa * share) > 0.51 + sa * 0.00005:
+        out.append(f"{where}: goods {g}, sales x goods_share gives {round(sa * share)}")
+    return out
+
+
+def _raised(row: dict) -> int:
+    """1 when a change of an amount ends higher than it began, -1 when lower, 0 when neither or unknown."""
+    a, b = row.get("before"), row.get("after")
+    return (b > a) - (b < a) if isinstance(a, int) and isinstance(b, int) else 0
+
+
+def _against(a: dict, b: dict) -> bool:
+    """Whether two changes to the same thing go against each other."""
+    starts, stops = ("on", "made"), ("off", "deleted")
+    x, y = a.get("action"), b.get("action")
+    if x in ("daily_budget", "cap"):
+        return x == y and _raised(a) * _raised(b) == -1
+    return (x in starts and y in stops) or (x in stops and y in starts)
+
+
+def _later(b: dict, a: dict) -> bool:
+    """Whether all of row b came after all of row a; true when either time cannot be read (the schema says so).
+    A row that began before the other had ended may hold a raise from before the stop only, so it shows nothing."""
+    start, end = _when(b.get("first_at")), _when(a.get("last_at"))
+    return start is None or end is None or start > end
+
+
+def _clash_problems(where: str, c: dict, rows: list[dict]) -> list[str]:
+    """One clash of ads.weekly/1: the rows it points at are about its `objects` and do what its `kind` says."""
+    ids = lambda r: {x for x in _list_of(r, "objects") if isinstance(x, str)}  # noqa: E731
+    mine, kind, out = ids(c), c.get("kind"), []
+    person, program = ([r for r in rows if r.get("actor") == who] for who in ("person", "program"))
+    about = rows
+    if kind == "undone":
+        met = set().union(*(ids(a) & ids(b) for a in person for b in program if a.get("object_kind") == b.get("object_kind") and _against(a, b)))
+        out += [f"{where}: {x} was not done by one hand and undone by the other" for x in sorted(mine - met)]
+    elif kind == "budget_after_stop":
+        about = [r for r in rows if r.get("action") != "off"]
+        if not any(a.get("action") == "off" and b.get("action") == "daily_budget" and _raised(b) == 1 and mine <= ids(b) and _later(b, a)
+                   for a, b in [(a, b) for a in person for b in program] + [(b, a) for a in person for b in program]):
+            out.append(f"{where}: no budget of its objects raised by one hand after the other's stop")
+    elif kind == "left_off":
+        made, on = (set().union(*(ids(r) for r in side if r.get("action") == what)) for side, what in ((program, "made"), (person, "on")))
+        if not mine <= made:
+            out.append(f"{where}: {sorted(mine - made)} not made by the program")
+        if not mine & on or mine <= on:
+            out.append(f"{where}: a person started none of its objects, or all of them")
+    if any(not ids(r) & mine for r in about):
+        out.append(f"{where}: points at a change to something else")
+    return out
+
+
+def _ads_weekly(doc: dict) -> list[str]:
+    """ads.weekly/1: the spans; every sum's own arithmetic with the span's one goods share; pictures and markets add up to the total;
+    rates agree with `fell`; caps, stock, changes and clashes; params echoed without default values."""
+    out, _ = _spans(doc)
+    totals, shop = doc.get("totals") or {}, doc.get("shop") or {}
+    share = {k: (shop.get(k) or {}).get("goods_share") for k in ("last", "prev", "since")}
+    out += _without_span(doc, "totals", totals) + _without_span(doc, "shop", shop)
+    for k in ("last", "prev", "before", "since", "takeover"):
+        out += _sum_problems(f"totals.{k}", totals.get(k), share.get(k, UNSAID))
+    if (shop.get("last") is None) != ("orders_missing" in _list_of(doc, "notes")):
+        out.append("shop.last: null and the note orders_missing go together")
+    if shop.get("last") is None:
+        # nothing made from the orders is there when they could not be read, whatever the span; the rows' goods follow the shares
+        out += [f"shop.{k}: the orders could not be read" for k in ("prev", "since") if shop.get(k) is not None]
+        if (totals.get("before") or {}).get("goods") is not None:
+            out.append("totals.before: goods, and the orders could not be read")
+        if _list_of(doc.get("goods") or {}, "uncosted"):
+            out.append("goods.uncosted: listings sold, and the orders could not be read")
+    if (totals.get("takeover") or {}).get("goods") is not None:
+        out.append("totals.takeover: its goods are not known")
+    pics, markets, rest = _list(doc, "pictures"), _list(doc, "markets"), doc.get("rest")
+    unplaced = doc.get("unplaced")
+    rows = [(f"{n}[{i}]", r) for n in ("pictures", "markets", "changes") for i, r in enumerate(_list(doc, n))] + [("rest", rest or {}), ("unplaced", unplaced or {})]
+    for where, r in rows:
+        for k in ("last", "prev", "since"):
+            out += _sum_problems(f"{where}.{k}", r.get(k), share[k])
+        out += _without_span(doc, where, r)
+    for span, count in (("last", "ads"), ("prev", "ads_prev")):
+        slack = sum(len(_list_of(p, "ads")) for p in pics) + ((rest or {}).get(count) or 0) + 1
+        for name, parts in (("pictures and rest", [*pics, rest]), ("markets and unplaced", [*markets, unplaced])):
+            for k, by in (("spend", slack), ("orders", 0)):
+                whole, got = (totals.get(span) or {}).get(k), [p[span].get(k) for p in parts if isinstance(p, dict) and isinstance(p.get(span), dict)]
+                if isinstance(whole, int) and None not in got and abs(sum(got) - whole) > by:
+                    out.append(f"{name}: their {k} adds up to {sum(got)}, totals.{span} says {whole}")
+    for name, rs in (("pictures", pics), ("markets", markets)):
+        spends = [(r.get("last") or {}).get("spend", 0) for r in rs]
+        if spends != sorted(spends, reverse=True):
+            out.append(f"{name}: not in order of last.spend, the largest first")
+    out += [f"markets: {x} twice" for x in _twice([m.get("market") for m in markets])]
+    out += [f"pictures: ad {x} twice" for x in _twice([a for p in pics for a in _list_of(p, "ads")])]
+    for i, p in enumerate(pics):
+        if (p.get("kind") == "catalog") == ("key" in p):
+            out.append(f"pictures[{i}]: " + ("a catalog has no key" if "key" in p else f"{p.get('kind')} without its key"))
+        if p.get("kind") == "catalog" and "thumb" in p:
+            out.append(f"pictures[{i}]: a catalog has no thumb")
+        if (p.get("running") or 0) > len(_list_of(p, "ads")):
+            out.append(f"pictures[{i}]: more running than its ads")
+        at = _list(p, "markets")
+        out += [f"pictures[{i}].markets: {x} twice" for x in _twice([m.get("market") for m in at])]
+        if any((m.get("running") or 0) > (m.get("ads") or 0) for m in at):
+            out.append(f"pictures[{i}].markets: more running than ads in a country")
+        for k, whole in (("ads", len(_list_of(p, "ads"))), ("running", p.get("running") or 0)):
+            if sum(m.get(k) or 0 for m in at) > whole:
+                out.append(f"pictures[{i}].markets: more {k} than the picture has")
+    funnel = _list(doc, "funnel")
+    if funnel and funnel[0].get("market") is not None:
+        out.append("funnel: the first row is the whole account's, market null")
+    out += [f"funnel: {x} twice" for x in _twice([f.get("market") for f in funnel])]
+    # which rates an event that is not trusted spoils
+    bad = {step for event, steps in (("add_to_cart", ("cart", "buy")), ("orders", ("buy",))) if event in _list_of(doc, "untrusted") for step in steps}
+    out += [f"funnel[{i}].{k}: {step} is made from an event that is untrusted" for i, f in enumerate(funnel) for k in ("last", "prev")
+            for step in sorted(bad) if (f.get(k) or {}).get(step) is not None]
+    fell = doc.get("fell")
+    if isinstance(fell, dict):
+        row = next((f for f in funnel if f.get("market") == fell.get("market")), None)
+        for k in ("last", "prev"):
+            if row is None or (row.get(k) or {}).get(fell.get("step")) != fell.get(k):
+                out.append(f"fell.{k}: not the {fell.get('step')} rate of {fell.get('market')} in funnel")
+        if not (fell.get("last") or 0) < (fell.get("prev") or 0):
+            out.append("fell: the rate did not fall")
+    for i, c in enumerate(_list(doc, "caps")):
+        left, daily = max(0, (c.get("cap") or 0) - (c.get("spent") or 0)), c.get("daily_budget")
+        if c.get("left") != left:
+            out.append(f"caps[{i}]: left {c.get('left')}, cap - spent gives {left}")
+        if c.get("days_left") != (left // daily if daily else None):
+            out.append(f"caps[{i}]: days_left {c.get('days_left')}, left / daily_budget gives {left // daily if daily else None}")
+    floor = ((doc.get("params") or {}).get("weekly_low_stock_days") or {}).get("value")
+    for i, v in enumerate(_list(doc, "stock")):
+        if "units_since" in v and "since" not in doc:
+            out.append(f"stock[{i}]: units_since without the document's since")
+        out += [f"stock[{i}]: {k}, and the orders could not be read" for k in ("units", "units_since") if shop.get("last") is None and v.get(k) is not None]
+        if v.get("level") == "low" and (v.get("days_left") is None or (floor is not None and v["days_left"] >= floor)):
+            out.append(f"stock[{i}]: low with days_left {v.get('days_left')}, the floor is {floor if floor is not None else 'the default'}")
+        stock, units = v.get("stock") or 0, v.get("units")
+        want = 0 if stock <= 0 else stock * 7 // units if units else None
+        if v.get("days_left") != want:
+            out.append(f"stock[{i}]: days_left {v.get('days_left')}, stock / units a day gives {want}")
+        if (v.get("level") == "out") != (stock <= 0):
+            out.append(f"stock[{i}]: level {v.get('level')} with {stock} on hand")
+    changes = _list(doc, "changes")
+    for i, c in enumerate(changes):
+        a, b = _when(c.get("first_at")), _when(c.get("last_at"))
+        if a and b and (a > b or (c.get("times") == 1 and a != b)):
+            out.append(f"changes[{i}]: first_at {c['first_at']} and last_at {c['last_at']} do not fit {c.get('times')} change(s)")
+        if a and b and isinstance(c.get("times"), int) and (b - a) / datetime.timedelta(days=1) > c["times"] - 1 > 0:
+            out.append(f"changes[{i}]: {c['times']} changes at most a day apart do not reach from {c['first_at']} to {c['last_at']}")
+        ends = [c.get(k) for k in ("before", "after")]
+        if "peak" in c and (None in ends or c["peak"] <= max(ends)):
+            out.append(f"changes[{i}]: peak {c['peak']} is not above both before and after")
+        if (c.get("action") in ("daily_budget", "cap")) != ("before" in c and "after" in c) or ("before" in c) != ("after" in c):
+            out.append(f"changes[{i}]: before and after belong to daily_budget and cap, both of them")
+    times = [_when(c.get("first_at")) for c in changes]
+    if None not in times and times != sorted(times):
+        out.append("changes: not the oldest first")
+    for i, c in enumerate(_list(doc, "clashes")):
+        at = [n for n in _list_of(c, "changes") if isinstance(n, int)]
+        if any(not 0 <= n < len(changes) for n in at):
+            out.append(f"clashes[{i}]: points at no row of changes")
+        elif not {"person", "program"} <= {changes[n].get("actor") for n in at}:
+            out.append(f"clashes[{i}]: a person and the program are not both in it")
+        else:
+            out += _clash_problems(f"clashes[{i}]", c, [changes[n] for n in at])
+    return out + _echoed(doc)
+
+
 # contract -> its rules; each takes (Rules, document)
 RULES = {"handoff.originals/1": (_originals, lambda r, d: _originals_items(d)),
          "handoff.scenes/1": (_scenes,),
@@ -1244,7 +1715,10 @@ RULES = {"handoff.originals/1": (_originals, lambda r, d: _originals_items(d)),
          "site.page_task/1": (lambda r, d: _page_task(d),),
          "site.page_result/1": (lambda r, d: _page_result(d),),
          "amazon.advice/1": (lambda r, d: _amazon_advice(d),),
+         "approval.card/1": (lambda r, d: _approval_card(d),),
+         "approval.result/1": (lambda r, d: _approval_result(d),),
          "amazon.changes/1": (lambda r, d: _amazon_changes(d),),
+         "meta.changes/1": (lambda r, d: _meta_changes(d),),
          "kb.receipts/1": (lambda r, d: _kb_receipts(d),),
          "kb.changes/1": (lambda r, d: _kb_changes(d),),
          "ads.library/1": (lambda r, d: _ads_library(d),),
@@ -1269,7 +1743,11 @@ RULES = {"handoff.originals/1": (_originals, lambda r, d: _originals_items(d)),
          "form.sends/1": (lambda r, d: _sends(d) + _emails(d, ""),),
          "media.rates/1": (lambda r, d: _media_rates(d),),
          "media.orders/1": (lambda r, d: _media_orders(d, "orders"),),
-         "media.order_action/1": (lambda r, d: _sends(d) + _media_orders(d, "changes") + _order_actions(d) + _emails(d, ""),)}
+         "media.order_action/1": (lambda r, d: _sends(d) + _media_orders(d, "changes") + _order_actions(d) + _emails(d, ""),),
+         "tracking.events/1": (lambda r, d: _tracking_events(d),),
+         "tracking.findings/1": (lambda r, d: _tracking_findings(d),),
+         "ads.week_reads/1": (lambda r, d: _week_reads(d),),
+         "ads.weekly/1": (lambda r, d: _ads_weekly(d),)}
 
 
 def problems(cid: str, document: object, *, read: bool = False, vocab: pathlib.Path = VOCAB) -> list[str]:
@@ -1279,8 +1757,13 @@ def problems(cid: str, document: object, *, read: bool = False, vocab: pathlib.P
         return []
     if not isinstance(document, dict):
         return ["the document is not an object"]
-    r = Rules(vocab, read)
-    return [p for rule in rules for p in rule(r, document)]
+    r, out = Rules(vocab, read), []
+    for rule in rules:
+        try:
+            out += rule(r, document)
+        except OverflowError:               # the schemas set no upper limit; the other rules still say what they find
+            out.append("a number is too large to be checked")
+    return out
 
 
 def load(path: pathlib.Path) -> object:

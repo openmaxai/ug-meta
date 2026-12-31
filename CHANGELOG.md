@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.32.0] - 2026-12-31
+
+- `edit` no longer takes `website_only=true` (F18). An ad of a shop on Shopify leads to its website only, and the ads this program makes always did; it is not a choice of the client. An ad that says nothing of where a click goes gets it with the next change that makes a new post; `--dry` says so (`adds_website_only`).
+- Changing an ad's link, the link's parameters or its words, or adding the size it lacks, makes a new post, as Ads Manager does: the public likes and comments start from zero. An ad that runs a post of the page is the exception: only its link's parameters can be changed, and it keeps its post; its link, words and sizes are the post's and cannot be changed. That is as it was; `features.yml`, `README.md` and `guide/edit.md` now say it of all four.
+- `openmax-meta export ads.week_reads/1` gives the facts of last week, Monday to Sunday, with the week before and the four weeks before: countries, audiences, campaigns, ad sets, ads and what was changed. When a day is missing, or the ads do not add up to the account, it gives nothing and says what is missing. It only reads. The weekly report made from it is not there yet: the client sees nothing new.
+- Meta is reached through meta-api 0.23.0. What the hourly round and the morning report send to Meta is unchanged.
+
+Host action: none beyond the upgrade.
+
 ## [0.31.1] - 2026-12-31
 
 - The words the console page itself puts there (menu, copy, range, preview, no preview) are in the language of the shop too, so an English shop reads them in English (F49). What the shop wrote, such as the names of products, files and sales, stays as it is, Chinese or not. The console of a Chinese shop says what it said before.

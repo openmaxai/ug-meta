@@ -182,6 +182,8 @@ def differences(before, after, want):
             out.append("creative")
     found = len(out)
     _compare(_bare(expected, copied), _bare(_as_read(new), copied), "creative", out)
+    if copied and _other_post(old, new):
+        out.append("creative.effective_object_story_id")
     # Lists are compared in any order, as Meta may give them back so. The creative the ad had all along is not "as asked" for that: texts in
     # another order are another creative (not with placement rules, where Meta keeps no order).
     if "texts" in want and not copied and len(out) == found and means["new_creative"]:
@@ -221,7 +223,7 @@ def change(meta, before, want):
         try:
             made, form = ladder(forms, 0, lambda x: meta.post(path, {"name": name, **x}))          # refused, nothing was made: the next form
             copied, spec = str(made["id"]), forms[form]
-            made = meta.get(copied, fields=",".join(("id", "object_story_id", *COPIED)))
+            made = meta.get(copied, fields=",".join(("id", "object_story_id", "effective_object_story_id", *COPIED)))
         except MetaError as e:
             if e.fatal or e.throttled:
                 raise
@@ -232,6 +234,8 @@ def change(meta, before, want):
         wrong = []
         _not_given_back(spec, made)
         _compare(_bare(spec, True), _bare(_as_read(made), True), "creative", wrong)
+        if _other_post(before["creative"], made):
+            wrong.append("creative.effective_object_story_id")
         if wrong:
             return _answer(ad, "untouched", why="the copy of the creative is not the creative", wrong=wrong, after=now)
         body["creative"] = {"creative_id": copied}
@@ -413,7 +417,8 @@ def _own_tracking(snapshot):
 def _as_read(creative):
     """What a creative is made of, from the way Meta gives it back."""
     out = {k: copy.deepcopy(creative[k]) for k in COPIED if creative.get(k) not in (None, "", [], {})}
-    if "object_story_spec" not in out and creative.get("object_story_id"):
+    if creative.get("object_story_id"):     # a creative on a post is that post, also where Meta gives the post's own make back beside it
+        out.pop("object_story_spec", None)
         out["object_story_id"] = creative["object_story_id"]
     switches = (out.get("degrees_of_freedom_spec") or {}).get("creative_features_spec")
     if switches:
@@ -472,6 +477,13 @@ def _wanted(body, want, places=TALL[0]):
     if (side := _side(want)) and not _has(body, want[side], side):
         _add_second(out, want[side], side, places)
     return out
+
+
+def _other_post(old, new):
+    """Whether `new`, made for an ad that is on a post already (_body says the post), shows another post than `old` did: the number it was made
+    with may read back the same while the post people see (effective_object_story_id) is not."""
+    was, now = ((x.get("effective_object_story_id") or x.get("object_story_id")) for x in (old, new))
+    return "object_story_id" in _body(old) and was != now
 
 
 def _label(body, kind):

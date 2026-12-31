@@ -28,6 +28,54 @@ def ad_sets(meta, campaign=None, fields="id,name,status"):
     return meta.all((campaign or meta.account) + "/adsets", fields=fields)
 
 
+STATES = {"campaign": ("campaigns", "id,name,effective_status,daily_budget,spend_cap"),
+          "adset": ("adsets", "id,name,campaign_id,effective_status,daily_budget,learning_stage_info,targeting{geo_locations}"),
+          "ad": ("ads", "id,name,adset_id,campaign_id,effective_status,created_time,creative.thumbnail_width(320).thumbnail_height(320){image_hash,video_id,"
+                 "product_set_id,thumbnail_url,object_story_spec,asset_feed_spec{images,videos}}")}
+ANY = {"campaign": ("ACTIVE", "PAUSED", "DELETED", "ARCHIVED", "IN_PROCESS", "WITH_ISSUES"),
+       "adset": ("ACTIVE", "PAUSED", "DELETED", "ARCHIVED", "CAMPAIGN_PAUSED", "IN_PROCESS", "WITH_ISSUES"), "ad": (*LISTED, "DELETED")}
+
+
+def states(meta, kind, ids=()):
+    """{number: how it is now} of the account's campaigns, ad sets or ads (`kind`: "campaign", "adset", "ad") that run, and of those of `ids`,
+    whatever became of them; one Meta no longer knows is not there. All have "name" and "status" (Meta's effective_status); a campaign also
+    "daily_budget" and "cap", an ad set "campaign", "daily_budget", "learning" ("LEARNING", "SUCCESS", "FAIL" or None) and "countries" (the
+    codes it is aimed at, sorted; None when it is aimed at a group of countries, which Meta does not take apart), an ad "campaign", "adset",
+    "made" (Meta's created_time) and "picture" (`creative.picture`). Amounts are in the currency's smallest unit, None for none."""
+    edge, fields = STATES[kind]
+    path, ids = f"{meta.account}/{edge}", sorted({str(i) for i in ids})
+    rows = meta.all(path, fields=fields, effective_status=["ACTIVE"], limit=50)
+    left = [i for i in ids if i not in {str(r["id"]) for r in rows}]
+    for at in range(0, len(left), 50):
+        rows += meta.all(path, fields=fields, limit=50, filtering=[{"field": f"{kind}.id", "operator": "IN", "value": left[at:at + 50]},
+                                                                  {"field": f"{kind}.effective_status", "operator": "IN", "value": list(ANY[kind])}])
+    return {str(r["id"]): _state(kind, r) for r in rows}
+
+
+def _state(kind, r):
+    amount = lambda k: int(r.get(k) or 0) or None  # noqa: E731
+    out = {"name": r.get("name") or "", "status": r.get("effective_status") or ""}
+    if kind != "campaign":
+        out["campaign"] = str(r["campaign_id"])
+    if kind != "ad":
+        out["daily_budget"] = amount("daily_budget")
+    if kind == "campaign":
+        out["cap"] = amount("spend_cap")
+    elif kind == "adset":
+        out.update(learning=(r.get("learning_stage_info") or {}).get("status"), countries=_countries((r.get("targeting") or {}).get("geo_locations") or {}))
+    else:
+        out.update(adset=str(r["adset_id"]), made=r.get("created_time") or "", picture=creative.picture(r.get("creative") or {}))
+    return out
+
+
+def _countries(places):
+    """Of whole countries, and of the regions, cities, postcodes and places that name theirs."""
+    if places.get("country_groups"):
+        return None
+    inside = [x.get("country") for k, rows in places.items() if isinstance(rows, list) for x in rows if isinstance(x, dict)]
+    return sorted({*(places.get("countries") or ()), *(c for c in inside if c)})
+
+
 def ads(meta, campaign, fields=None, review=False):
     """The ads of a campaign. Without `fields`: their state, and for a catalog ad the product set it draws from, left out when Meta
     will not say it (100): the list itself does not depend on that. `review`: also what Meta said in review (`refusals` reads it)."""

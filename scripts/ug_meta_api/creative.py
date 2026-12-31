@@ -155,6 +155,23 @@ def shows(creative):
     return pictures - {None}, films - {None}
 
 
+def picture(creative):
+    """{"kind", "key", "thumb"} of what a creative shows, whoever made it: "image" with its hash or "video" with its number, of several files
+    the first, or "catalog" (Meta picks the products) with neither. `thumb` is the small picture's address, left out when Meta gave none; it
+    expires. None when Meta names no file."""
+    story, feed = creative.get("object_story_spec") or {}, creative.get("asset_feed_spec") or {}
+    link, film = story.get("link_data") or {}, story.get("video_data") or {}
+    if creative.get("product_set_id") or story.get("template_data"):
+        return {"kind": "catalog"}
+    first = lambda rows, k: next((x[k] for x in rows or () if x.get(k)), None)  # noqa: E731
+    video = creative.get("video_id") or film.get("video_id") or first(feed.get("videos"), "video_id")
+    key = video or creative.get("image_hash") or link.get("image_hash") or first(link.get("child_attachments"), "image_hash") or first(feed.get("images"), "hash")
+    if not key:
+        return None
+    url = str(creative.get("thumbnail_url") or "")
+    return {"kind": "video" if video else "image", "key": str(key), **({"thumb": url} if url.startswith("https://") else {})}
+
+
 def ladder(rows, start, send):
     """(what `send` gave, the number of the form Meta took). Starts at the form it took last time."""
     for i in range(min(start, len(rows) - 1), len(rows)):

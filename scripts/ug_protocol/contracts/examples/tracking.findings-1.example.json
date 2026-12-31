@@ -1,0 +1,262 @@
+# tracking.findings/1
+{
+  "contract": "tracking.findings/1",
+  "producer": "measurement",
+  "produced_at": "2026-12-29T01:05:00Z",
+  "as_of": "2026-12-28",
+  "platform": "meta",
+  "window": "7d_click,1d_view",
+  "currency": "EUR",
+  "minor_unit": 2,
+  "last": {
+    "from": "2026-12-22",
+    "to": "2026-12-28"
+  },
+  "prev": {
+    "from": "2026-12-15",
+    "to": "2026-12-21"
+  },
+  "markets": [
+    {
+      "market": "DE",
+      "level": "red",
+      "spend_last": 311500,
+      "spend_prev": 294350,
+      "steps": {
+        "view_content": {
+          "last": 7070,
+          "prev": 6531
+        },
+        "add_to_cart": {
+          "last": 560,
+          "prev": 511
+        },
+        "initiate_checkout": {
+          "last": 217,
+          "prev": 216
+        },
+        "add_payment_info": {
+          "last": 39,
+          "prev": 17
+        },
+        "purchase": {
+          "last": 77,
+          "prev": 76
+        }
+      },
+      "checks": [
+        {
+          "id": "inverted.initiate_checkout",
+          "level": "green",
+          "value": 217,
+          "base": 77,
+          "ratio": 2.8182,
+          "prev_ratio": 2.8421,
+          "first_red_day": null,
+          "red_days": 0,
+          "red_from_window_start": false,
+          "text": "正常。"
+        },
+        {
+          "id": "inverted.add_payment_info",
+          "level": "red",
+          "value": 39,
+          "base": 77,
+          "ratio": 0.5065,
+          "prev_ratio": 0.2237,
+          "first_red_day": "2026-12-21",
+          "red_days": 8,
+          "red_from_window_start": true,
+          "key": "tracking_inverted",
+          "text": "每 100 笔购买只记到约 51 次“填写支付信息”。影响：这个事件不能拿来优化广告，也不能用来判断广告好坏。去哪修：店铺的结账页和像素、转化 API 的设置；快捷付款常会跳过这一步。"
+        },
+        {
+          "id": "step.add_to_cart",
+          "level": "green",
+          "value": 560,
+          "base": 7070,
+          "ratio": 0.0792,
+          "prev_ratio": 0.0782,
+          "text": "正常。"
+        },
+        {
+          "id": "step.initiate_checkout",
+          "level": "green",
+          "value": 217,
+          "base": 560,
+          "ratio": 0.3875,
+          "prev_ratio": 0.4227,
+          "text": "正常。"
+        },
+        {
+          "id": "step.add_payment_info",
+          "level": "amber",
+          "value": 39,
+          "base": 217,
+          "ratio": 0.1797,
+          "prev_ratio": 0.0787,
+          "key": "tracking_step_low",
+          "text": "从上一步走到“填写支付信息”的人偏少；可能是真实情况，也可能是少记，先看上面几条。"
+        },
+        {
+          "id": "moved.initiate_checkout",
+          "level": "green",
+          "value": 217,
+          "base": 77,
+          "ratio": 2.8182,
+          "prev_ratio": 2.8421,
+          "text": "正常。"
+        },
+        {
+          "id": "moved.add_payment_info",
+          "level": "amber",
+          "value": 39,
+          "base": 77,
+          "ratio": 0.5065,
+          "prev_ratio": 0.2237,
+          "key": "tracking_ratio_moved",
+          "text": "“填写支付信息”和购买的比例跟上周比变了很多，期间可能有人改过结账或像素设置。"
+        }
+      ]
+    },
+    {
+      "market": "FR",
+      "level": "amber",
+      "spend_last": 116900,
+      "spend_prev": 63440,
+      "steps": {
+        "view_content": {
+          "last": 3430,
+          "prev": 1764
+        },
+        "add_to_cart": {
+          "last": 227,
+          "prev": 128
+        },
+        "initiate_checkout": {
+          "last": 2,
+          "prev": 12
+        },
+        "add_payment_info": {
+          "last": 7,
+          "prev": 8
+        },
+        "purchase": {
+          "last": 7,
+          "prev": 8
+        }
+      },
+      "checks": [
+        {
+          "id": "inverted.initiate_checkout",
+          "level": "amber",
+          "value": 2,
+          "base": 7,
+          "ratio": 0.2857,
+          "prev_ratio": 1.5,
+          "first_red_day": null,
+          "red_days": 0,
+          "red_from_window_start": false,
+          "key": "tracking_few_purchases",
+          "text": "“发起结账”比购买少，但这 7 天购买太少，先只给黄，购买多了再看。"
+        },
+        {
+          "id": "inverted.add_payment_info",
+          "level": "green",
+          "value": 7,
+          "base": 7,
+          "ratio": 1.0,
+          "prev_ratio": 1.0,
+          "first_red_day": null,
+          "red_days": 0,
+          "red_from_window_start": false,
+          "text": "正常。"
+        },
+        {
+          "id": "step.add_to_cart",
+          "level": "green",
+          "value": 227,
+          "base": 3430,
+          "ratio": 0.0662,
+          "prev_ratio": 0.0726,
+          "text": "正常。"
+        },
+        {
+          "id": "step.initiate_checkout",
+          "level": "amber",
+          "value": 2,
+          "base": 227,
+          "ratio": 0.0088,
+          "prev_ratio": 0.0938,
+          "key": "tracking_step_low",
+          "text": "从上一步走到“发起结账”的人偏少；可能是真实情况，也可能是少记，先看上面几条。"
+        },
+        {
+          "id": "step.add_payment_info",
+          "level": "green",
+          "value": 7,
+          "base": 2,
+          "ratio": 3.5,
+          "prev_ratio": 0.6667,
+          "text": "正常。"
+        },
+        {
+          "id": "moved.initiate_checkout",
+          "level": "amber",
+          "value": 2,
+          "base": 7,
+          "ratio": 0.2857,
+          "prev_ratio": 1.5,
+          "key": "tracking_ratio_moved",
+          "text": "“发起结账”和购买的比例跟上周比变了很多，期间可能有人改过结账或像素设置。"
+        },
+        {
+          "id": "moved.add_payment_info",
+          "level": "green",
+          "value": 7,
+          "base": 7,
+          "ratio": 1.0,
+          "prev_ratio": 1.0,
+          "text": "正常。"
+        }
+      ]
+    }
+  ],
+  "skipped": [
+    {
+      "market": "AT",
+      "reason": "spend_below_floor"
+    }
+  ],
+  "params": {
+    "tracking_inverted_red_ratio": {
+      "source": "default"
+    },
+    "tracking_inverted_amber_ratio": {
+      "source": "default"
+    },
+    "tracking_min_purchases": {
+      "source": "default"
+    },
+    "tracking_step_cart_min": {
+      "source": "default"
+    },
+    "tracking_step_checkout_min": {
+      "source": "default"
+    },
+    "tracking_step_payment_min": {
+      "source": "default"
+    },
+    "tracking_ratio_change_max": {
+      "source": "default"
+    },
+    "tracking_min_spend": {
+      "value": 50,
+      "source": "meta-sales"
+    },
+    "tracking_max_markets": {
+      "source": "default"
+    }
+  },
+  "note_codes": []
+}

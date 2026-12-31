@@ -1,0 +1,279 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New after v0.9.35 with approval.card/1 (ug/roles/paid-media/meta-sales#14). A card on OpenMax holds only its status, so what was done, from what to what, is a document of its own. The reader is the workbench, which is no pack, so x-consumers is empty; the contract is not retired.",
+  "$id": "approval.result-1.schema.json",
+  "title": "approval.result/1",
+  "description": "What became of one approval card: done and read back, steps sent, not done, or no longer asked.",
+  "x-contract": "approval.result/1",
+  "x-label": "待拍板的结果",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "meta-sales:planned"
+  ],
+  "x-consumers": [],
+  "x-rules": [
+    "One document for each card that is finished; `id` and `digest` name the card. A card sent again has the same `id` and another `digest`, so the earlier one gets `superseded` with `by`.",
+    "`digest` is the engine's digest of the frozen approval.card/1, not the sha256 of a file.",
+    "steps_sent: approved, and the owner does it by hand; nothing says it was done. done: every change was written and read back. partly_done: some were. not_done: none was. check_needed: one was sent and does not read back as asked, or nobody knows; a person looks. declined: the owner said not now. expired: nobody answered in time.",
+    "`changes` are the entries of the output of `apply` (protocol 12.9), in its order, with before and after in words. With an `unverified` entry the status is check_needed, whatever the others are.",
+    "Texts are in the language of the card and name no person who is a client's customer. Who clicked and when stays with the engine."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "id",
+    "digest",
+    "module",
+    "shop",
+    "language",
+    "status",
+    "text"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "produced_at": {
+      "description": "When it was finished (RFC 3339).",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "id": {
+      "description": "The id of the card's document.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "digest": {
+      "description": "The engine's digest of the card.",
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "module": {
+      "description": "The module of the workbench it belongs to, as the module's list names it: `meta_ads`.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "shop": {
+      "description": "The shop it is about, by the number its platform gave it.",
+      "type": "object",
+      "required": [
+        "platform",
+        "id"
+      ],
+      "properties": {
+        "platform": {
+          "description": "Where the shop is.",
+          "type": "string",
+          "enum": [
+            "shopify",
+            "tiktok_shop"
+          ]
+        },
+        "id": {
+          "description": "Shopify: the shop's permanent address, `<name>.myshopify.com`. TikTok Shop: its shop id. The role takes it from the connected shop.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "language": {
+      "description": "The language of every text meant for a person: the shop owner's, a BCP 47 tag.",
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+    },
+    "status": {
+      "description": "What became of it.",
+      "type": "string",
+      "enum": [
+        "steps_sent",
+        "done",
+        "partly_done",
+        "not_done",
+        "check_needed",
+        "declined",
+        "expired",
+        "superseded"
+      ]
+    },
+    "text": {
+      "description": "The outcome in one or two sentences for the owner.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "steps": {
+      "description": "What the owner does, one step an entry, in order.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "description": "One step.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      }
+    },
+    "changes": {
+      "description": "What was written, change by change.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "description": "One change of the plan.",
+        "type": "object",
+        "required": [
+          "id",
+          "what",
+          "status",
+          "before",
+          "after"
+        ],
+        "properties": {
+          "id": {
+            "description": "The change's id in the plan.",
+            "type": "string",
+            "minLength": 1
+          },
+          "what": {
+            "description": "What was to be changed.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "status": {
+            "description": "The word `apply` gave.",
+            "type": "string",
+            "enum": [
+              "applied",
+              "stale",
+              "failed",
+              "unverified",
+              "skipped"
+            ]
+          },
+          "before": {
+            "description": "What it was, in words; null: it was not there.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "after": {
+            "description": "What was read back, in words; null: nothing was read back, and then the change is not `applied`.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "next": {
+      "description": "What happens next, or what the owner may do.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "by": {
+      "description": "The card that took its place.",
+      "type": "object",
+      "required": [
+        "id",
+        "digest"
+      ],
+      "properties": {
+        "id": {
+          "description": "Its id.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "digest": {
+          "description": "Its digest.",
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "steps_sent"
+            ],
+            "description": "These outcomes."
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "steps"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "done",
+              "partly_done",
+              "not_done",
+              "check_needed"
+            ],
+            "description": "These outcomes."
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "changes"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "partly_done",
+              "not_done",
+              "check_needed"
+            ],
+            "description": "These outcomes."
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "next"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "superseded"
+            ],
+            "description": "These outcomes."
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "by"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,1454 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New after 0.9.36 (ug/roles/paid-media/meta#120, owner 2026-12-31). measurement makes it from ads.week_reads/1 (the channel role), shop.orders/1, shop.costs/1 and catalog/1 (the shop capability). It carries no sentence and no language: the client reads English or Chinese (ug/roles/paid-media/meta#111), so the role writes the words and the console library (shared) draws the page. What to stop, what to ask the owner and what to do next week are the role's judgment (D4) and are not here. console.page/1 is a page of the console, not a report's figures, so it is not reused. Draft: no side has code yet.",
+  "$id": "ads.weekly-1.schema.json",
+  "title": "ads.weekly/1",
+  "description": "One week of a client's ads, worked out: what they cost, brought in and left after the goods, beside the week before and the shop's own count; which step of the funnel fell; how each market and each picture did; whether new ads got going; how long the spending caps last; what is running out of stock; and where a person and the program changed the same thing. Numbers and codes only: the role adds what the owner must decide and what comes next, and writes every sentence.",
+  "x-contract": "ads.weekly/1",
+  "x-label": "广告周报的数",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "measurement:planned"
+  ],
+  "x-consumers": [
+    "meta:planned",
+    "shared:planned"
+  ],
+  "x-rules": [
+    "The first line is `# ads.weekly/1` and `contract` says the same.",
+    "`last` is 7 days, `prev` the 7 days before it, `before` the 28 days before `last`, `since` starts the day after `last`: the spans of the ads.week_reads/1 read.",
+    "Amounts of the ads are integers in the minor unit of `currency`; amounts of `shop` and `goods.uncosted` in that of `shop_currency`. The two are never added or compared when the currencies differ; `goods_share` is a ratio and holds in both.",
+    "What cannot be known is null, never 0, and what makes it so is a code in `notes`.",
+    "The goods are taken off with one share per span, the whole shop's, on every row: a picture of a product dearer or cheaper than the shop's average is off by that much. Where only one product has a cost, the share is that product's own, so the document is as internal as shop.costs/1: only the client and the people running the account see it. The costs are today's, not those at the time of the order.",
+    "`goods.uncosted` lists every listing sold in `last` with a line the shop states no cost for; those lines are not in `goods_share`, and nothing is estimated for them.",
+    "Without a span's `goods_share` no row of that span has `goods` or `left`. When the shop's orders could not be read, `notes` has `orders_missing` and nothing made from them is there, for any span: `shop.last` and `shop.prev` are null, and `shop.since`, `goods`, `left`, `units` and `units_since` wherever they stand; `goods.uncosted` is empty. No span keeps figures from an earlier reading.",
+    "`left` is shown as what is left after the goods and the ads, never as profit.",
+    "The platform's `orders` and the shop's `from_ads` count differently and are both given; neither is corrected to the other.",
+    "`totals.before` is the average week of `before`, its goods taken off with the share of those 28 days.",
+    "`pictures` adds up the ads that show the same file, and all catalog ads: the 8 with the largest `last.spend`, or fewer when fewer spent, the largest first. `rest` is every other ad that spent in `last` or `prev`, together. In `last` and in `prev` their spend and orders add up to `totals`, give or take one minor unit per ad; so do those of `markets`, with `unplaced` for what the platform tied to no country. Whatever spent only in `prev` is there with a `last` of 0.",
+    "`fell` looks at each market's row of `funnel` (the account's when no market has one) and at each rate given for both weeks. With r0, n0 the rate and its denominator in `prev` and r1, n1 those in `last`, a rate fell when r0 > r1 and (r0 - r1) / sqrt(r0 / n0 + r1 / n1) is 2 or more: less may be chance. Of those that fell it is the one that cost the most orders: the orders the market's `last` would have had at r0, its other rates as they were (those of `prev` for a rate that comes after an r1 of 0), less those it had. Null when none fell. That a step fell is a fact; why is not in the document.",
+    "`fell.groups` are the 3 listings with the largest `last.spend` among the ads there, `fell.others` the ads of every other listing together; both are read with the same counts as the rate itself.",
+    "A step the shop's tracking does not record well (tracking.findings/1) is named in `untrusted`, and every rate made from it is null: `cart` and `buy` for `add_to_cart`, `buy` for `orders`. Checkouts are not among the rates of `funnel`.",
+    "`caps[].days_left` is `left` / `daily_budget`, rounded down: at today's budget, not a forecast.",
+    "`stock` holds only variants of listings that running ads or the week's orders are on; `days_left` is `stock` / the week's units a day, rounded down, 0 when `stock` is 0 or below, and null when none were sold or `units` is unknown. A variant is `low` only when `days_left` is known and below `weekly_low_stock_days`.",
+    "`new_ads` counts an ad as going when it has spent at least `weekly_new_ad_floor` (minor units of `currency`) since it was made. A page that states a floor needs the role's own value in `params`; with the default it says how many, not how much.",
+    "A row of `changes` stands for changes by one hand, of one kind, to the same thing, each at most a day after the one before; `first_at` and `last_at` are the first and the last of them, so they lie at most `times` - 1 days apart. Where one hand stopped something and the other raised its budget, no row runs across the other's: the changes before and after it are rows of their own, so that the raise can be shown to come after the stop. `peak` is there when the amount was in between higher than both `before` and `after`.",
+    "`pictures[].thumb` is `picture.thumb` of ads.week_reads/1, with the same rule: it expires.",
+    "`clashes` points at rows of `changes` by their place, counted from 0; at least one of them is a person's and one the program's. In `undone` each of `objects` is in a row of the person and in a row of the program that go against each other: `on` or `made` against `off` or `deleted`, or the same amount (`daily_budget`, `cap`) raised by one and lowered by the other. In `budget_after_stop` one hand's rows are `off`, the other's a `daily_budget` that ends higher than it began, whose things `objects` names, and whose `first_at` is after the `last_at` of the `off`: a row that began before the stop had ended shows no raise after it, whatever its `last_at`; that the ads stopped were under it, measurement checks in ads.week_reads/1, for this document does not say it. In `left_off` `objects` are of the program's rows `made`, and some of them, not all, of a person's row `on`. Every other row pointed at touches one of `objects` too.",
+    "`params` echoes each business parameter used (protocol 12.5): `{\"source\": \"default\"}` without a value for the core default, `{\"value\": ..., \"source\": <role>}` when a role overrode it.",
+    "No person, customer or order id is in the document."
+  ],
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    },
+    "span": {
+      "type": "object",
+      "required": [
+        "from",
+        "to"
+      ],
+      "properties": {
+        "from": {
+          "description": "The first day, YYYY-MM-DD.",
+          "$ref": "#/$defs/date"
+        },
+        "to": {
+          "description": "The last day, YYYY-MM-DD.",
+          "$ref": "#/$defs/date"
+        }
+      }
+    },
+    "sum": {
+      "type": "object",
+      "required": [
+        "spend",
+        "orders",
+        "sales",
+        "cost_per_order",
+        "sales_per_spend",
+        "goods",
+        "left"
+      ],
+      "properties": {
+        "spend": {
+          "description": "What the ads cost.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "orders": {
+          "description": "The orders the platform counts for the ads; null when it did not report them.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "sales": {
+          "description": "The value of those orders; null when not reported.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "cost_per_order": {
+          "description": "`spend` / `orders`, rounded; null when `orders` is 0 or unknown.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "sales_per_spend": {
+          "description": "`sales` / `spend`, to 2 places; null when either is unknown or `spend` is 0.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "goods": {
+          "description": "What the goods of `sales` cost the shop: `sales` x the span's `goods_share`, rounded; null when either is unknown.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "left": {
+          "description": "`sales` - `goods` - `spend`; below 0 when the ads cost more than they left; null without `goods`. Shipping, fees and later returns are not taken off, so it is never shown as net profit.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "description": "The ads' figures of one span, in the minor unit of `currency`."
+    },
+    "shop": {
+      "type": "object",
+      "required": [
+        "orders",
+        "sales",
+        "from_ads",
+        "goods_share",
+        "uncosted_share"
+      ],
+      "properties": {
+        "orders": {
+          "description": "The counted orders of the whole shop.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "sales": {
+          "description": "Their `net_revenue`, in the shop's own minor unit.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "from_ads": {
+          "description": "How many of them came in through a link of this platform's ads, by `link_tags` of ads.week_reads/1; null when that is empty.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "goods_share": {
+          "description": "The cost of the goods sold / their sales, over the order lines whose cost the shop states, to 4 places; null when it states none.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "uncosted_share": {
+          "description": "Which part of the shop's sales is lines without a cost, to 4 places; null when there were no sales.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "funnel": {
+      "type": "object",
+      "required": [
+        "cpm",
+        "click",
+        "cart",
+        "buy",
+        "seen"
+      ],
+      "properties": {
+        "cpm": {
+          "description": "What a thousand impressions cost, rounded; null without impressions.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "click": {
+          "description": "Clicks / impressions, to 4 places; null when it cannot be made.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "cart": {
+          "description": "Adds to cart / clicks, to 4 places; null when it cannot be made.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "buy": {
+          "description": "Orders / adds to cart, to 4 places; null when it cannot be made.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "seen": {
+          "description": "How often one person saw the ads: impressions / reach, to 2 places; null when reach is unknown.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "level": {
+      "type": "string",
+      "enum": [
+        "out",
+        "low"
+      ]
+    }
+  },
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "platform",
+    "currency",
+    "minor_unit",
+    "zone",
+    "window",
+    "shop_currency",
+    "shop_minor_unit",
+    "shop_zone",
+    "last",
+    "prev",
+    "sources",
+    "totals",
+    "shop",
+    "goods",
+    "funnel",
+    "fell",
+    "untrusted",
+    "markets",
+    "unplaced",
+    "audiences",
+    "pictures",
+    "rest",
+    "new_ads",
+    "learning",
+    "caps",
+    "stock_as_of",
+    "stock",
+    "changes",
+    "clashes",
+    "params",
+    "notes"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract id, `ads.weekly/1`.",
+      "const": "ads.weekly/1"
+    },
+    "producer": {
+      "description": "The pack that wrote the document (its packs.yaml short name).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written: ISO 8601 with its zone.",
+      "$ref": "#/$defs/time"
+    },
+    "platform": {
+      "description": "The ad platform, lower case (meta first).",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "currency": {
+      "description": "The ad account's currency, ISO 4217, in which every amount of the ads is.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Z]{3}$"
+    },
+    "minor_unit": {
+      "description": "How many digits of `currency` come after the point (2 for most, 0 for JPY); amounts are counted in that unit.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4
+    },
+    "zone": {
+      "description": "The IANA time zone the ads' days are cut in.",
+      "type": "string",
+      "minLength": 1
+    },
+    "window": {
+      "description": "The attribution window the orders and sales were read with, in the platform's own words (Meta: `1d_click`).",
+      "type": "string",
+      "minLength": 1
+    },
+    "shop_currency": {
+      "description": "The currency of the shop's amounts, ISO 4217.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Z]{3}$"
+    },
+    "shop_minor_unit": {
+      "description": "How many digits of `shop_currency` come after the point.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4
+    },
+    "shop_zone": {
+      "description": "The IANA time zone the shop's days are cut in; when it is not `zone`, the two weeks do not start at the same moment.",
+      "type": "string",
+      "minLength": 1
+    },
+    "last": {
+      "description": "The week reported: 7 days.",
+      "$ref": "#/$defs/span"
+    },
+    "prev": {
+      "description": "The 7 days before `last`.",
+      "$ref": "#/$defs/span"
+    },
+    "before": {
+      "description": "The 28 days before `last`, `prev` included; absent when the account has not run that long.",
+      "$ref": "#/$defs/span"
+    },
+    "since": {
+      "description": "The days after `last` that were already read, not settled yet; absent when there are none.",
+      "$ref": "#/$defs/span"
+    },
+    "sources": {
+      "description": "The documents it was made from.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "contract",
+          "producer",
+          "produced_at"
+        ],
+        "properties": {
+          "contract": {
+            "description": "The contract id.",
+            "type": "string",
+            "minLength": 1
+          },
+          "producer": {
+            "description": "The pack that wrote it (its packs.yaml short name).",
+            "type": "string",
+            "minLength": 1
+          },
+          "produced_at": {
+            "description": "When that was written.",
+            "$ref": "#/$defs/time"
+          }
+        }
+      }
+    },
+    "totals": {
+      "description": "What the ads did in all.",
+      "type": "object",
+      "required": [
+        "last",
+        "prev",
+        "takeover"
+      ],
+      "properties": {
+        "last": {
+          "description": "The week.",
+          "$ref": "#/$defs/sum"
+        },
+        "prev": {
+          "description": "The week before.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sum"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "before": {
+          "description": "The average week of the 28 days before; absent without `before`.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sum"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "since": {
+          "description": "The days after the week so far; absent without `since`.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sum"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "takeover": {
+          "description": "The average week before the client was taken over, its goods null; null when nobody recorded it.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sum"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "shop": {
+      "description": "The whole shop, to set the ads against.",
+      "type": "object",
+      "required": [
+        "last",
+        "prev"
+      ],
+      "properties": {
+        "last": {
+          "description": "The week; null when the shop's orders could not be read.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/shop"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "prev": {
+          "description": "The week before; null when the orders were not read that far back.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/shop"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "since": {
+          "description": "The days after the week so far; absent without `since`.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/shop"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "goods": {
+      "description": "What is behind `goods_share`.",
+      "type": "object",
+      "required": [
+        "costs_as_of",
+        "uncosted"
+      ],
+      "properties": {
+        "costs_as_of": {
+          "description": "When the shop's costs were read; null when there are none.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "uncosted": {
+          "description": "The listings sold in `last` without a cost, the largest sales first.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "group",
+              "title",
+              "units",
+              "sales"
+            ],
+            "properties": {
+              "group": {
+                "description": "The listing, as in catalog/1; a line's product id when catalog/1 no longer has it.",
+                "type": "string",
+                "minLength": 1
+              },
+              "title": {
+                "description": "Its name; null when unknown.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1
+              },
+              "units": {
+                "description": "Units sold.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "sales": {
+                "description": "Their sales, in the shop's minor unit.",
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "funnel": {
+      "description": "The rates of each step: one row for the whole account (`market` null), then one per market, the largest spend first.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "market",
+          "last",
+          "prev"
+        ],
+        "properties": {
+          "market": {
+            "description": "The country; null for the whole account.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[A-Z]{2}$"
+          },
+          "last": {
+            "description": "The week.",
+            "$ref": "#/$defs/funnel"
+          },
+          "prev": {
+            "description": "The week before.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/funnel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "fell": {
+      "description": "The step that fell, by the rule above; null when none did.",
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "market",
+            "step",
+            "last",
+            "prev",
+            "groups",
+            "others"
+          ],
+          "properties": {
+            "market": {
+              "description": "The country it fell in; null for the whole account.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[A-Z]{2}$"
+            },
+            "step": {
+              "description": "Which rate of `funnel`.",
+              "type": "string",
+              "enum": [
+                "click",
+                "cart",
+                "buy"
+              ]
+            },
+            "last": {
+              "description": "The rate this week.",
+              "type": "number",
+              "minimum": 0
+            },
+            "prev": {
+              "description": "The rate the week before.",
+              "type": "number",
+              "minimum": 0
+            },
+            "groups": {
+              "description": "The same rate of the listings the ads there land on, the largest spend first; empty when unknown.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "group",
+                  "title",
+                  "last",
+                  "prev"
+                ],
+                "properties": {
+                  "group": {
+                    "description": "The listing, as in catalog/1.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "title": {
+                    "description": "Its name; null when unknown.",
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1
+                  },
+                  "last": {
+                    "description": "The rate this week.",
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "prev": {
+                    "description": "The rate the week before.",
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0
+                  }
+                }
+              }
+            },
+            "others": {
+              "description": "The same rate of the ads there that land on any other listing or on none, together; null when there are none.",
+              "anyOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "last",
+                    "prev"
+                  ],
+                  "properties": {
+                    "last": {
+                      "description": "The rate this week.",
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "minimum": 0
+                    },
+                    "prev": {
+                      "description": "The rate the week before.",
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "minimum": 0
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "untrusted": {
+      "description": "Events the shop's tracking does not record well enough to show.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "add_to_cart",
+          "initiate_checkout",
+          "orders"
+        ]
+      }
+    },
+    "markets": {
+      "description": "One row per country, the largest `last.spend` first.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "market",
+          "last",
+          "prev"
+        ],
+        "properties": {
+          "market": {
+            "description": "The country.",
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "last": {
+            "description": "The week.",
+            "$ref": "#/$defs/sum"
+          },
+          "prev": {
+            "description": "The week before.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/sum"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "unplaced": {
+      "description": "What the platform tied to no country; null when nothing in either week.",
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "last",
+            "prev"
+          ],
+          "properties": {
+            "last": {
+              "description": "The week.",
+              "$ref": "#/$defs/sum"
+            },
+            "prev": {
+              "description": "The week before.",
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/sum"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "audiences": {
+      "description": "Where the money went by how well people know the brand; empty when the account has not set it up.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "segment",
+          "spend",
+          "share"
+        ],
+        "properties": {
+          "segment": {
+            "description": "As in ads.week_reads/1.",
+            "type": "string",
+            "enum": [
+              "new",
+              "engaged",
+              "existing",
+              "unknown"
+            ]
+          },
+          "spend": {
+            "description": "The spend of `last`.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "share": {
+            "description": "Its part of the spend, to 4 places.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "pictures": {
+      "description": "The pictures that spent the most, by the rule above.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "title",
+          "ads",
+          "running",
+          "markets",
+          "last",
+          "prev"
+        ],
+        "properties": {
+          "kind": {
+            "description": "`image` or `video`: one file; `catalog`: the ads where the platform picks products, together.",
+            "type": "string",
+            "enum": [
+              "image",
+              "video",
+              "catalog"
+            ]
+          },
+          "key": {
+            "description": "The file's key in ads.week_reads/1; absent for `catalog`.",
+            "type": "string",
+            "minLength": 1
+          },
+          "thumb": {
+            "description": "The address of a small copy, by the rule above; absent when there is none.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^https://"
+          },
+          "group": {
+            "description": "The listing its ads land on, as in catalog/1; absent when several or none.",
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "description": "The listing's name; null when unknown.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "ads": {
+            "description": "The ids of the ads that show it.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "running": {
+            "description": "How many of them run now.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "markets": {
+            "description": "Where these ads are, an ad of no one country left out.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "market",
+                "ads",
+                "running"
+              ],
+              "properties": {
+                "market": {
+                  "description": "The country.",
+                  "type": "string",
+                  "pattern": "^[A-Z]{2}$"
+                },
+                "ads": {
+                  "description": "How many of the ads.",
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "running": {
+                  "description": "How many of those run now.",
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "last": {
+            "description": "The week.",
+            "$ref": "#/$defs/sum"
+          },
+          "prev": {
+            "description": "The week before; null when none of the ads ran.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/sum"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "since": {
+            "description": "The days after the week so far; absent without `since`, null when none of the ads ran.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/sum"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "maxItems": 8
+    },
+    "rest": {
+      "description": "Every other ad that spent in `last` or `prev`, together; null when there is none.",
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "ads",
+            "ads_prev",
+            "last",
+            "prev"
+          ],
+          "properties": {
+            "ads": {
+              "description": "How many ads spent in `last`.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "ads_prev": {
+              "description": "How many spent in `prev`.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "last": {
+              "description": "The week.",
+              "$ref": "#/$defs/sum"
+            },
+            "prev": {
+              "description": "The week before.",
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/sum"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "new_ads": {
+      "description": "Whether new ads got any money.",
+      "type": "object",
+      "required": [
+        "last",
+        "prev"
+      ],
+      "properties": {
+        "last": {
+          "description": "Made in the week.",
+          "type": "object",
+          "required": [
+            "made",
+            "going"
+          ],
+          "properties": {
+            "made": {
+              "description": "How many ads were made.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "going": {
+              "description": "How many of them are going, by the rule above.",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "prev": {
+          "description": "Made the week before.",
+          "type": "object",
+          "required": [
+            "made",
+            "going"
+          ],
+          "properties": {
+            "made": {
+              "description": "How many ads were made.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "going": {
+              "description": "How many of them are going, by the rule above.",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "learning": {
+      "description": "The running ad sets by learning state.",
+      "type": "object",
+      "required": [
+        "learned",
+        "learning",
+        "limited",
+        "unknown"
+      ],
+      "properties": {
+        "learned": {
+          "description": "Ad sets that finished learning.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "learning": {
+          "description": "Still learning.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "limited": {
+          "description": "With too few orders to finish.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "unknown": {
+          "description": "The platform does not say.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "caps": {
+      "description": "The running campaigns with a spending cap, the one that ends first on top.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "campaign_id",
+          "name",
+          "market",
+          "cap",
+          "spent",
+          "left",
+          "daily_budget",
+          "days_left"
+        ],
+        "properties": {
+          "campaign_id": {
+            "description": "The platform's id.",
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string",
+            "minLength": 1
+          },
+          "market": {
+            "description": "The country; null when several or unknown.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[A-Z]{2}$"
+          },
+          "cap": {
+            "description": "The most it may spend.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "spent": {
+            "description": "What it has spent.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "left": {
+            "description": "`cap` - `spent`, 0 when over.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "daily_budget": {
+            "description": "What it may spend a day; null when it has none.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "days_left": {
+            "description": "By the rule above; null without a daily budget.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "stock_as_of": {
+      "description": "When the stock was read; null when it was not.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "stock": {
+      "description": "The variants that are out or about to be, the most sold first.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "group",
+          "title",
+          "sku",
+          "option",
+          "market",
+          "stock",
+          "units",
+          "days_left",
+          "level",
+          "ads_running"
+        ],
+        "properties": {
+          "group": {
+            "description": "The listing, as in catalog/1.",
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "description": "Its name; null when unknown.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "sku": {
+            "description": "The variant, as in catalog/1.",
+            "type": "string",
+            "minLength": 1
+          },
+          "option": {
+            "description": "The size or other option; null when it has none.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "market": {
+            "description": "The market whose stock it is; null when the shop keeps one stock.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[A-Z]{2}$"
+          },
+          "stock": {
+            "description": "Units on hand; below 0 when oversold.",
+            "type": "integer"
+          },
+          "units": {
+            "description": "Units sold in `last`, in that market; null when the orders could not be read.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "units_since": {
+            "description": "Units sold there in `since`; absent without `since`, null when the orders could not be read.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "days_left": {
+            "description": "By the rule above.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "level": {
+            "description": "`out`: 0 or below; `low`: fewer days left than the floor.",
+            "$ref": "#/$defs/level"
+          },
+          "ads_running": {
+            "description": "How many running ads land on the listing there.",
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "changes": {
+      "description": "What was changed, by the rule above, the row that began first on top.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "first_at",
+          "last_at",
+          "times",
+          "actor",
+          "object_kind",
+          "objects",
+          "name",
+          "market",
+          "action",
+          "last",
+          "prev"
+        ],
+        "properties": {
+          "first_at": {
+            "description": "When the first was made.",
+            "$ref": "#/$defs/time"
+          },
+          "last_at": {
+            "description": "When the last was made.",
+            "$ref": "#/$defs/time"
+          },
+          "times": {
+            "description": "How many changes the row stands for.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "actor": {
+            "description": "As in ads.week_reads/1.",
+            "type": "string",
+            "enum": [
+              "program",
+              "person",
+              "platform"
+            ]
+          },
+          "object_kind": {
+            "description": "What was changed.",
+            "type": "string",
+            "enum": [
+              "account",
+              "campaign",
+              "adset",
+              "ad"
+            ]
+          },
+          "objects": {
+            "description": "The platform's ids of what was changed.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "name": {
+            "description": "The name of the first, or what they have in common.",
+            "type": "string",
+            "minLength": 1
+          },
+          "market": {
+            "description": "The country; null when several or unknown.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[A-Z]{2}$"
+          },
+          "action": {
+            "description": "As in ads.week_reads/1.",
+            "type": "string",
+            "enum": [
+              "daily_budget",
+              "cap",
+              "on",
+              "off",
+              "made",
+              "deleted",
+              "edited",
+              "rejected"
+            ]
+          },
+          "before": {
+            "description": "The amount before the first change, for `daily_budget` and `cap`.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "after": {
+            "description": "The amount after the last.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "peak": {
+            "description": "The highest amount in between, by the rule above.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "last": {
+            "description": "What those objects did in the week; null when they spent nothing.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/sum"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prev": {
+            "description": "And the week before.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/sum"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "clashes": {
+      "description": "Where a person and the program changed the same thing, by the rule above.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "market",
+          "objects",
+          "changes"
+        ],
+        "properties": {
+          "kind": {
+            "description": "`undone`: one undid what the other had done; `budget_after_stop`: a budget was raised after the other hand had stopped most of what it paid for; `left_off`: the program made ads, a person started some of them, the others never ran.",
+            "type": "string",
+            "enum": [
+              "undone",
+              "budget_after_stop",
+              "left_off"
+            ]
+          },
+          "market": {
+            "description": "The country; null when several or unknown.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[A-Z]{2}$"
+          },
+          "objects": {
+            "description": "The platform's ids of what it is about, by the rule above.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "changes": {
+            "description": "The rows of `changes`, by place from 0.",
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "params": {
+      "description": "Each business parameter used, by name, and where its value came from.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "source"
+        ],
+        "properties": {
+          "source": {
+            "description": "`default` for the core default, else the short name of the role that overrode it.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "value": {
+            "description": "The value used, only when a role overrode the default.",
+            "type": [
+              "number",
+              "integer"
+            ]
+          }
+        }
+      }
+    },
+    "notes": {
+      "description": "Codes of what is missing or limits the figures (`costs_missing`, `orders_missing`, `stock_missing`, `takeover_missing`, `zones_differ`, `currencies_differ`); a reader shows a code it does not know as it is.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]*$"
+      }
+    }
+  }
+}

@@ -125,11 +125,12 @@ packs:
     status: planned
     was: [tencent-ads]
     note: 腾讯投放（参考包）
-  tiktok:
+  tiktok-sales:
     kind: role
-    repo: ug/roles/paid-media/tiktok
+    repo: ug/roles/paid-media/tiktok-sales
     status: planned
-    note: TikTok 投放专员（planned，有流程再开工）
+    was: [tiktok]
+    note: TikTok Shop 投放专员：店铺广告只剩 GMV Max 一种。检查亏钱和断货还在投的商品，按利润定 ROI 目标、每天的钱，守每月上限；要改的出待拍板卡，写由 tiktok-ads-write 照改动单做。缺视频、缺达人交给别的岗位；开店时的上架交给 product-selection，店铺日常不管（2026-12-30 前叫 tiktok）
   seo:
     kind: role
     repo: ug/roles/organic/seo
@@ -322,8 +323,8 @@ packs:
     status: active
     owner: meta
     was: [measurement, lifecycle]
-    runs: {customer.value/1: meta}
-    note: 效果衡量（归因、回本、实验登记、邮件营销数据）
+    runs: {ads.weekly/1: meta, customer.value/1: meta, tracking.findings/1: meta-sales}
+    note: 效果衡量（归因、回本、实验登记、邮件营销数据、埋点检测、广告周报的数）
   ad-lib-meta:
     kind: capability
     repo: ug/capabilities/ad-lib/meta
@@ -481,7 +482,19 @@ packs:
     status: active
     owner: product-selection
     about: TikTok Shop 前台的市场数据：热销款、销量走势、商品评价；数据源不限一家
-    note: 只读公开数据和第三方估算，不登录卖家后台。帖子评论归 social-comments，广告投放归岗位 tiktok
+    note: 只读公开数据和第三方估算，不登录卖家后台。帖子评论归 social-comments，广告投放归岗位 tiktok-sales
+  tiktok-ads-write:
+    kind: capability
+    repo: ug/capabilities/channel/tiktok-ads-write
+    status: planned
+    owner: tiktok-sales
+    note: 按批准过的改动单改 TikTok GMV Max（ROI 目标、每天预算、投放商品）：演练、写入、逐条读回。只给要动手的店装；读数在 tiktok-shop-store
+  tiktok-shop-store:
+    kind: capability
+    repo: ug/capabilities/tiktok-shop-store
+    status: planned
+    owner: tiktok-sales
+    note: TikTok Shop 店铺后台，要卖家授权：只读：订单、商品、结算、GMV Max 广告；写在 tiktok-ads-write，上架归 product-selection。和 tiktok-shop-market（前台公开数据）分开
   sourcing-1688:
     kind: capability
     repo: ug/capabilities/sourcing-1688
