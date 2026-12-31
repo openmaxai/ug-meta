@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 
 import ug_console
 
-from adrun import Refusal, ads, board, report, week, words
+from adrun import Refusal, ads, board, money, report, week, words
 from adrun.words import tr
 
 ZONE, CUR = "Asia/Singapore", "USD"
@@ -27,18 +27,33 @@ GOODS = [("托特包", 3900, (42, 160), (20, 70), "on"), ("连衣裙", 5900, (7,
          ("帽子", 1900, (None, 80), (None, 30), "client"), ("围巾", 2500, (None, 25), (None, 12), "none")]
 # per product: (spend a day in cents, orders in 28 days, carts, checkouts) in SG; MY gets about half
 SPEND = {0: (2400, 46, 160, 80), 1: (1500, 9, 70, 30), 2: (1100, 14, 40, 22), 3: (900, 1, 30, 6)}
-RANGES = {"d1": 1, "d7": 7, "d28": 28}
+RANGES = ("d1", "d7", "d28", "month")
+EARLIER = (100, 88, 80)                      # the 28 days, and the two times 28 before them that they are compared with, in percent of the 28 days
 ANSWERS = Path(__file__).with_name("answers.json")
 MARK = ".openmax-meta-demo"                  # written first: only a folder that has it may be written over
 NAMES = {"index.html", "message.txt", "console.json", MARK}
 
 
+def _days(rnd, total):
+    """`total` over 28 days, uneven as real days are, and the 56 days before them; the newest day first. The first 28 add up to `total` exactly."""
+    out = []
+    for percent in EARLIER:
+        weights, whole, done, before = [rnd.randint(6, 14) for _ in range(28)], round(total * percent / 100), 0, 0
+        phase = rnd.random()          # few orders: each ad's fall on days of its own, not all on the last one
+        for w in weights:
+            done += w
+            upto = int(whole * done / sum(weights) + phase)
+            out.append(upto - before)
+            before = upto
+    return out
+
+
 def world(now):
     """(state, settings, data) as the round and the morning would have left them, for the day before `now`."""
-    rnd, day = random.Random(7), now.astimezone(ZoneInfo(ZONE)).date() - timedelta(days=1)
+    rnd, by_day, day = random.Random(7), random.Random(28), now.astimezone(ZoneInfo(ZONE)).date() - timedelta(days=1)
     settings = {"currency": CUR, "zone": ZONE, "stop_roas": "2", "stopped": [], "countries": {"SG": {"monthly": "3000"}, "MY": {"monthly": "1500"}}}
     state = {"campaigns": {}, "count": {}, "goods": {}, "hashes": {}, "journal": [], "problems": {}, "rounds": [], "wrote": {}}
-    ranges, sold = {k: [] for k in (*RANGES, "month")}, {}
+    ranges, sold, account = {k: [] for k in RANGES}, {}, {}
     for cc, share, stock_at in (("SG", 1.0, 2), ("MY", 0.5, 3)):
         goods, got = {}, {}
         for i, (name, price, *stocks, stand) in enumerate(GOODS):
@@ -51,19 +66,25 @@ def world(now):
             daily, orders, carts, checks = SPEND.get(i, (0, 0, 0, 0))
             qty = round((orders + rnd.randint(2, 9)) * share) if stand != "none" else rnd.randint(0, 3)
             got[pid] = [qty, qty * price]
-            for k, days in RANGES.items():
-                if daily and on:
-                    for j, sha in enumerate((f"{i:02d}a1{cc.lower()}0000000", f"{i:02d}b2{cc.lower()}0000000")):
-                        part, n = (0.65, 0.35)[j] * share * days / 28, round(orders * (0.65, 0.35)[j] * share * days / 28)
-                        ranges[k].append({"country": cc, "ad": f"{70 + i}{j}{len(cc)}", "name": f"{cc} {name} {sha[:6]}", "campaign": tr("{cc} 销售", cc=cc), "campaign_id": f"c{cc}",
-                                          "set": code, "catalog": False, "creative": sha[:12], "product": f"{cc} {name} | id-{code}", "spend": round(daily * share * days * (0.65, 0.35)[j]),
-                                          "orders": n, "sales": n * price, "cart": round(carts * part), "checkout": round(checks * part)})
-        ranges["month"] = list(ranges["d28"])
+            if daily and on:
+                for j, sha in enumerate((f"{i:02d}a1{cc.lower()}0000000", f"{i:02d}b2{cc.lower()}0000000")):
+                    part = (0.65, 0.35)[j] * share
+                    # every number of the page is added up from these days, so the account's totals are those of its products (#128)
+                    days = {k: _days(by_day, round(n)) for k, n in (("spend", daily * 28 * part), ("orders", orders * part), ("cart", carts * part), ("checkout", checks * part))}
+                    days["sales"] = [n * price for n in days["orders"]]
+                    for back in range(len(days["spend"])):
+                        one = account.setdefault(cc, {}).setdefault((day - timedelta(days=back)).isoformat(), dict.fromkeys(money.SUMS, 0))
+                        for k in money.SUMS:
+                            one[k] += days[k][back]
+                    for key in RANGES:
+                        n = (day - report.first_day(key, day)).days + 1
+                        ranges[key].append({"country": cc, "ad": f"{70 + i}{j}{len(cc)}", "name": f"{cc} {name} {sha[:6]}", "campaign": tr("{cc} 销售", cc=cc), "campaign_id": f"c{cc}",
+                                            "set": code, "catalog": False, "creative": sha[:12], "product": f"{cc} {name} | id-{code}", **{k: sum(days[k][:n]) for k in money.SUMS}})
         state["goods"][cc], sold[cc] = goods, {"orders": sum(q for q, _ in got.values()), "net": sum(v for _, v in got.values()), "goods": got}
         state["campaigns"][cc] = {"order": 4200, "monthly": int(settings["countries"][cc]["monthly"]) * 100, "spent": sum(x["spend"] for x in ranges["d28"] if x["country"] == cc),
                                   "month": f"{day:%Y-%m}", "days": {}, "id": f"c{cc}"}
         state["count"][cc] = {"running": sum(g["on"] for g in goods.values()), "waiting": 1 if cc == "SG" else 0}
-    data = {"day": day.isoformat(), "account": {}, "ranges": ranges, "pictures": {}, "stopped": "",
+    data = {"day": day.isoformat(), "account": account, "ranges": ranges, "pictures": {}, "stopped": "",
             "shop": {"from": (day - timedelta(days=27)).isoformat(), "to": day.isoformat(), "currency": CUR, "ranges": {"d28": sold}}}
     return state, settings, data
 

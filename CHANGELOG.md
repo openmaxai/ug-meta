@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.32.1] - 2026-12-31
+
+- The demonstration (`demo`) has numbers for every day: the totals and the chart on top of the products are those of the products under them, in every range and country, and are compared with the time before. They said 0 (F37). A real account was never affected.
+
+Host action: none beyond the upgrade.
+
 ## [0.32.0] - 2026-12-31
 
 - `edit` no longer takes `website_only=true` (F18). An ad of a shop on Shopify leads to its website only, and the ads this program makes always did; it is not a choice of the client. An ad that says nothing of where a click goes gets it with the next change that makes a new post; `--dry` says so (`adds_website_only`).
