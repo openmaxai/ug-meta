@@ -171,12 +171,12 @@ class Gate:
         self.r, self.level, self.only, self.look = r, level(r.s), only, look
         self.rows, self.seen, self.given, self.lost, self.old = (), set(), {}, set(), {}          # lost: Meta may have done it and did not say; old: the asks as they were before this round
 
-    def ask(self, kind, cc, what, why="", key="", free=False, cost=0, detail="", urgent=False, part=None, stops="", more_a_day=0, tell=False, hand=False, **more):
+    def ask(self, kind, cc, what, why="", key="", free=False, cost=0, detail="", urgent=False, part=None, stops="", more_a_day=0, tell=False, hand=False, *, to, **more):
         """A pass, or None: then the change is not made. free: the client's own word or a plan they said yes to. cost: the money the yes is good for. part: one of several alike under one
         number. detail: what an ad to be made is made of. stops: the ad or ad set that stops. more_a_day: how much more a day may take. tell: free, but the client did not say it just now, so they hear of it. hand: a person
         stopped this, not we: it is asked about whatever the level."""
         key, one, part = f"{kind}:{cc}" + (f":{key}" if key else ""), isinstance(part, str), [part] if isinstance(part, str) else part or []
-        new = {"kind": kind, "country": cc, "what": what, "why": why, "cost": cost, "detail": detail, "urgent": urgent, **more}
+        new = {"kind": kind, "country": cc, "what": what, "why": why, "cost": cost, "detail": detail, "urgent": urgent, "to": to, **more}
         if self.undone(key, part) and (kind == "week" or not free):          # they took it back: neither made nor asked again for a while, whatever the level
             return None
         if self.level == AUTO and not self.look:
@@ -309,6 +309,8 @@ class Gate:
             new = {**new, "no": had["no"] if had and again and not (old and had["no"] == old["no"]) else self.number(), "given": today, "since": had["since"] if had else today, "sent": "", "told": False, "shown": []}
         if again and had and (was := had.get("detail")):
             new["detail"] = was if new["detail"] in was else was + "\n" + new["detail"]
+        if had and "approval_card" in had:
+            new["approval_card"] = had["approval_card"]
         asks[key] = {**new, "key": key, "at": self.r.now.isoformat()}
 
     def number(self):
@@ -427,12 +429,12 @@ def back_with(no):
 
 
 def morning(s, state, day, dry=False):
-    """(what the morning message adds, what to write down once it was sent). What was sent on an earlier morning and has no answer gets a new number: a yes to yesterday's does not reach it."""
+    """(what the morning message adds, what to write down once it was sent). An unanswered item from an earlier day gets a new number even if delivery failed. Yesterday's yes does not reach it."""
     now, out = day.isoformat(), []
     if answered := [tr("第 {no} 条 {what}：{result}", no=x['no'], what=x['what'], result=x['result']) for x in state["answers"] if not x["told"]]:
         out += ["", tr("您上次批的结果")] + say.lines(answered)
     for x in rows(state):
-        if x["sent"] and x["sent"] < now and not dry:          # a look gives no numbers that would not hold
+        if stale(x, day) and not dry:          # a look gives no numbers that would not hold
             x.update(no=number(state), given=now, sent="")
     if did := [x for x in state["did"] if not x.get("listed", x["told"]) and read(x)]:
         out += ["", tr("没问您就先做的（{n} 条）", n=len(did))] + say.lines((line(x) + whose(x) for x in did), 15) + [back_with(did[0]["no"])]

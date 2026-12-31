@@ -56,6 +56,7 @@ class Store:
     def __init__(self, root):
         self.root = Path(root)
         self.state = None
+        self.opened_at = None
 
     def put(self, name, text):
         put(self.root / name, text)
@@ -127,6 +128,7 @@ class Store:
     # --- what Meta cannot tell us ---
     def open(self, at):
         """Read the state and keep a copy of it. A damaged or lost file is replaced by the copy of the round before, and said."""
+        self.opened_at = at
         now, before = self.root / "state.json", self.root / "state.before.json"
         why = None
         try:
@@ -152,16 +154,28 @@ class Store:
         (self.root / "started").touch()
         return self.state
 
-    def peek(self):
+    def peek(self, *, require_existing=False):
         """The state as it lies there, for looking only."""
         try:
-            return _state(self.root / "state.json") or self._new()
+            state = _state(self.root / "state.json")
+            if state is None and require_existing and (self.root / "started").exists():
+                raise ValueError("missing state")
+            return state or self._new()
         except ValueError:
             raise Refusal("state_damaged", tr("状态文件坏了，下一轮会用备份"), "openmax-meta round") from None
 
     def save(self):
         self.state["journal"] = self.state["journal"][-KEEP_JOURNAL:]
         self.state["rounds"] = self.state["rounds"][-KEEP_ROUNDS:]
+        if self.opened_at and self.state["asks"]:
+            from approvals.cards import refresh
+
+            try:
+                settings = self._kept("settings", tr("投放设置"))
+            except Refusal:
+                settings = None
+            if settings:
+                refresh(self.state, settings, self.opened_at)
         put(self.root / "state.json", _dump(self.state))
         lines.settle(self)
 

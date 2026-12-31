@@ -231,7 +231,7 @@ def _on(r, cc, sale, a, start, stop):
     """The pass to give an ad of the sale its hours and open it: the client agreed to the sale. On `suggest` it is only listed."""
     zone = ZoneInfo(r.s["zone"])
     first, end = (f"{datetime.fromtimestamp(t, zone):%m-%d %H:%M}" if t else tr("现在") for t in (start, stop))
-    return r.gate.ask("sale", cc, tr("打开大促「{name}」的广告「{name2}」", name=sale['name'], name2=a['name']), tr("大促从 {first} 投到 {end}，钱照大促的计划", first=first, end=end), key=a["id"] + ":on", free=True)
+    return r.gate.ask("sale", cc, tr("打开大促「{name}」的广告「{name2}」", name=sale['name'], name2=a['name']), tr("大促从 {first} 投到 {end}，钱照大促的计划", first=first, end=end), key=a["id"] + ":on", free=True, was=tr("停着"), to=tr("在投"))
 
 
 def _timed(r, b, a, start, stop):
@@ -297,7 +297,7 @@ def _close(r, cc, sale, b, there):
     for i in dict.fromkeys([*b["mine"], *b["asked"]]):
         k, a = there.get(i, (None, None))
         if a and a["status"] == ads.ACTIVE and f"sale:{cc}:{i}:off" not in r.state["declined"]:        # a no: they want it to go on
-            if not (ok := r.gate.ask("sale", cc, tr("停大促广告「{name}」", name=a['name']), tr("大促「{name}」已经过了，它还在投", name=sale['name']), key=i + ":off", free=True, tell=True)):
+            if not (ok := r.gate.ask("sale", cc, tr("停大促广告「{name}」", name=a['name']), tr("大促「{name}」已经过了，它还在投", name=sale['name']), key=i + ":off", free=True, tell=True, was=tr("在投"), to=tr("暂停"))):
                 continue                            # stays on the list
             try:
                 with ok:

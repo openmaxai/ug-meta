@@ -14,6 +14,7 @@ As soon as the ad account is known, keep it alone: `openmax-meta setup --file FI
  "rules": {"key_variants": {"Size": ["S"]}}, "level": "ask", "language": "en"}
 ```
 
+   For workbench cards, fill `shop_id` with the permanent `*.myshopify.com` address from the connected Shopify shop. Run `openmax-meta doctor --json` to check the setting.
    `language` is `en` (also when left out) or `zh`. A shop set up before there was a choice stays in Chinese until its settings say `en`.
    `library` is the folder the client's Asset Library is synced to on this host, the same as `ASSET_SHELF_DIR` of `cap-kb` and `cap-asset` (both must be installed, and their hourly tasks run). It is the one way pictures and videos come in; `creatives` only holds what an earlier pack left (an empty folder for a new client).
    `path` is the shop's address for that country, when it has one. `extra` in a country holds ad set fields Meta asks for there (for example who pays for the ad, where the law wants it shown). Amounts are in the ad account's currency, written `5000` or `5,000.50`. When the client gives an amount without a currency, ask first whether it is that amount in the ad account's currency (the one `setup` returns), and only on a yes run `setup` or `budget`.

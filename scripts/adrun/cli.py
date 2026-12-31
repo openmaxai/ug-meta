@@ -13,6 +13,7 @@ import demo
 import promotion
 import shop_check
 import ug_console
+from approvals import cards, spend
 from promotion import orders as promo
 from ug_meta_api import edit
 from ug_meta_api.graph import Meta, MetaError, OutOfTime, Unknown, mute
@@ -28,8 +29,8 @@ ROUND_SECONDS = 40 * 60                 # a round ends itself before the next on
 CONSOLE_SECONDS = 900
 ORDERS = ("start", "stop", "resume", "budget", "keep", "exclude", "include", "autoopen", "sync", "level", "always")
 NAMED = {"status", "pixel", "link", "url_tags"}   # what `edit` takes together; where a click goes is not asked of the client (R29)
-VERBS = ("round", "report", *ORDERS, "kinds", "approve", "decline", "done", "undo", "edit", "setup", "texts", "check", "status", "doctor", "checkup", "export", "import", "pull", "creative", "promo", "demo")
-HELP = {"round": "one hourly round; --dry lists what it would change", "report": "update the console and send the morning message with its link", "start": "begin, once the client agrees",
+VERBS = ("round", "report", *ORDERS, "kinds", "approve", "decline", "done", "undo", "edit", "setup", "texts", "check", "status", "doctor", "checkup", "approvals", "export", "import", "pull", "creative", "promo", "demo")
+HELP = {"approvals": "current workbench cards; --json", "round": "one hourly round; --dry lists what it would change", "report": "update the console and send the morning message with its link", "start": "begin, once the client agrees",
         "stop": "CC ... | all", "resume": "CC ... | all", "budget": "CC AMOUNT a month", "keep": "CC: the daily budget somebody set by hand stays", "exclude": "PRODUCT [CC ...]", "include": "PRODUCT [CC ...]: advertise it again, also after its ad set was deleted", "autoopen": "on | off: new ads run at once, or wait for a person",
         "level": "suggest | ask | act [CC=AMOUNT ...]: only advice; or what saves money made first and told, and what costs more asked first; or that made too, with at most so much more a day for a country (--admin)", "always": "off NAME [CC]: a class of changes is asked first from now on, or an older \"always\" is taken back; on NAME: what was taken back twice goes on without asking (--admin): stop stock less catalog build | raise open back",
         "approve": "N ...: the client said yes to these numbers of what waits for them", "decline": "N ...: they said no; not asked again for a week", "done": "N ...: they changed it themselves; read on Meta, and off the list when it is so", "undo": "N ...: take these changes back, within 7 days; --sure once they saw what changed since",
@@ -125,6 +126,8 @@ class App:
 
             def read():
                 rows, unknown, _to = report.results(meta, store, s, self.hub, self.now, write=not a.dry)
+                if not a.dry:
+                    spend.keep(state, rows, store.day(self.now), s["account"], s["currency"])
                 notes.extend([tr("{n} 条广告认不出是哪份素材，没有写进交给创意岗位的成绩", n=len(unknown))] if unknown else [])
                 gone = tried(tr("后来被人删掉的广告昨天花了多少没有读到"), lambda: report.unlisted(meta, store, rows, s, self.now))
                 notes.extend([tr("昨天还有 {gone} 花在后来被人删掉的广告上，上面没有算进去", gone=gone)] if gone else [])
@@ -295,6 +298,9 @@ class App:
         return {"why": rec.get("why"), "step": rec.get("step", 0), "why_step": rec.get("said"), "changed_by_hand": show(rec.get("hand")),
                 "days": [{"date": r["date"].isoformat(), "budget": show(r["plan"]), "spent": show(r["spent"])} for r in week.table(rec, day)]}
 
+    def approvals(self, _a):
+        return cards.snapshot(self.store, self.store.settings(), self.now)
+
     def checkup(self, _a):
         s = self.store.settings()
         return checkup.run(self.meta(s["account"]), self.now.astimezone(ZoneInfo(s["zone"])).date(), s["currency"])
@@ -319,6 +325,11 @@ class App:
         if a.live:              # a service older than this pack answers the one and not the other
             check("verdicts", lambda: week.core("meta_judge_console_items", {"windowDays": 28, "account": {"purchases": 0, **dict.fromkeys(("spend", "purchaseValue"), week.cash(0, "USD"))}, "countries": []}) and None)
         if s:
+            if gate.level(s) != gate.AUTO:
+                if not s["started"] and not s.get("shop_id"):
+                    check("shop_id", lambda: tr("还没写，开始投之前才要"))
+                else:
+                    check("shop_id", lambda: cards.shop_id(s) and None)
             later = set() if s["started"] else {k for k in ("creatives", "library", "page_id", "pixel_id") if not s.get(k)}
             check("creatives", lambda: tr("还没写，开始投之前才要") if "creatives" in later else None if Path(s["creatives"]).expanduser().is_dir() else _no("no_creatives", tr("素材文件夹不存在"), f"{CLI} setup --file FILE"))
             check("library", lambda: tr("还没写，开始投之前才要") if "library" in later else self._library(s.get("library")))

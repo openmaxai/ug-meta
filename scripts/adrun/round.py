@@ -80,7 +80,11 @@ class Round:
             self.clean.add("meta:late")
             if self.make and not (self.gate.only and gate.PART[self.gate.only["kind"]] != "ads"):
                 self.queue = {f"{ads.code(cc, pid)} {c['key']}" for cc, pid, _p, c in queue}
+                was_pending = self.state.get("approval_build_pending")
+                self.state["approval_build_pending"] = True
                 self.build(queue)
+                if self.only is None or not was_pending:
+                    self.state.pop("approval_build_pending", None)
                 for cc in [c for c in self.live if c + ":goods" in self.clean]:
                     self.openings(cc)
                 self.clean |= {k.replace(":goods", ":ads") for k in self.clean if k.endswith(":goods")}
@@ -196,7 +200,7 @@ class Round:
             monthly = money.minor(self.s["countries"][cc]["monthly"], self.cur)
             top = catalog.catalog_id(self)          # said now or never: a campaign takes no catalog later
             body = structure.campaign(title, "OUTCOME_SALES", categories=[], daily=money.daily(monthly, self.day), cap=monthly, promoted=top and {"product_catalog_id": top})
-            ok = self.gate.ask("campaign", cc, tr("给 {cc} 建一个广告系列", cc=cc), tr("每天的预算 {day}，花费上限 {money}（一个月的钱），建出来是暂停的", day=money.shown(money.daily(monthly, self.day), self.cur), money=money.shown(monthly, self.cur)), free=True, cost=monthly)
+            ok = self.gate.ask("campaign", cc, tr("给 {cc} 建一个广告系列", cc=cc), tr("每天的预算 {day}，花费上限 {money}（一个月的钱），建出来是暂停的", day=money.shown(money.daily(monthly, self.day), self.cur), money=money.shown(monthly, self.cur)), free=True, cost=monthly, to=tr("建成后暂停"))
             if not ok:
                 if self.gate.level == gate.SUGGEST and not self.pacing:       # so that the client gets the whole first batch at once: as if it were there, with nothing in it
                     self.live[cc] = {"campaign": {**body, "id": "new" + cc, "status": None}, "sets": {}, "ads": {}, "all_sets": [], "all_ads": []}
@@ -297,8 +301,11 @@ class Round:
         change, day, caps, days = {}, self.plan(cc, monthly), True, None
         if int(c.get("spend_cap") or 0) != want and want > rec["base"] + rec["spent"] - rec["elsewhere"]:       # Meta takes no cap below what is spent
             touched = same and rec.get("cap") == want
-            caps = self.gate.ask("cap", cc, tr("把 {cc} 这个月的花费上限写成 {money}", cc=cc, money=money.shown(top, self.cur)), tr("有人改过 Meta 上的花费上限，现在的数和您定的不一样") if touched else tr("这是您定的每月的钱，写上以后 Meta 花到就自己停") + (tr("。Meta 上的数是 {money}：它把以前几个月花掉的也算在内", money=money.shown(want, self.cur)) if self.gate.level == gate.SUGGEST and want != top else ""),
-                                 free=not touched, cost=want, urgent=True, month=rec.get("monthly"), was=tr("Meta 上的花费上限是 {money}", money=money.shown(int(c.get('spend_cap') or 0), self.cur)) if int(c.get("spend_cap") or 0) else tr("没有花费上限"))
+            after = money.shown(want, self.cur)
+            if want != top:
+                after = tr("这个月 {monthly}。Meta 上写 {cap}，Meta 从这个系列建好那天开始算", monthly=money.shown(top, self.cur), cap=after)
+            caps = self.gate.ask("cap", cc, tr("把 {cc} 这个月的花费上限写成 {money}", cc=cc, money=money.shown(top, self.cur)), tr("有人改过 Meta 上的花费上限，现在的数和您定的不一样") if touched else tr("这是您定的每月的钱，写上以后 Meta 花到就自己停") + (tr("。Meta 上写 {money}，Meta 从这个系列建好那天开始算", money=money.shown(want, self.cur)) if self.gate.level == gate.SUGGEST and want != top else ""),
+                                 free=not touched, cost=want, urgent=True, month=rec.get("monthly"), to=after, cap_before=int(c.get("spend_cap") or 0), cap_after=want, was=tr("Meta 上的花费上限是 {money}", money=money.shown(int(c.get('spend_cap') or 0), self.cur)) if int(c.get("spend_cap") or 0) else tr("没有花费上限"))
             if caps:
                 change["spend_cap"] = want
                 if touched:
@@ -340,7 +347,7 @@ class Round:
     def _week(self, cc, c, rec, have, day):
         """The pass for today's amount. The client says yes once a week, to the highest amount of its days; the days of a sale they agreed to are theirs already."""
         if self.gate.level == gate.AUTO:
-            return self.gate.ask("week", cc, "")
+            return self.gate.ask("week", cc, "", to=money.shown(day, self.cur))
         start, today = week.begin(self.day).isoformat(), self.day.isoformat()
         left = {today: day, **{d: n for d, n in rec["days"].items() if d > today}}
         most, old = max(left.values()), rec.get("agreed") or {}
@@ -355,13 +362,13 @@ class Round:
         if not free and set(left.values()) == {have} or self.gate.level == gate.SUGGEST and day == have:          # on advice only each day is said when it comes
             return None
         if not free and day < have and self.gate.level in gate.WRITES:          # a day of this week that takes more is asked about when it comes
-            got = self.gate.ask("down", cc, tr("{cc} 每天的预算从 {money} 降到 {money2}", cc=cc, money=money.shown(have, self.cur), money2=money.shown(day, self.cur)), tr("照这一周分好的钱，今天用不了这么多；每月上限不变"), was=tr("每天 {money}", money=money.shown(have, self.cur)))
+            got = self.gate.ask("down", cc, tr("{cc} 每天的预算从 {money} 降到 {money2}", cc=cc, money=money.shown(have, self.cur), money2=money.shown(day, self.cur)), tr("照这一周分好的钱，今天用不了这么多；每月上限不变"), to=money.shown(day, self.cur), was=tr("每天 {money}", money=money.shown(have, self.cur)))
             if got:
                 rec["agreed"] = {"week": start, "top": have, "down": True}
             return got
         got = self.gate.ask("week", cc, tr("{cc} 这一周每天的预算：", cc=cc) + tr("、").join(f"{d[5:]} {money.shown(n, self.cur)}" for d, n in sorted(left.items())),
                             tr("现在每天 {money}，", money=money.shown(have, self.cur)) + (tr("最高的一天多花 {money}", money=money.shown(most - have, self.cur)) if most > have else tr("每天最多花 {money}，不比现在多", money=money.shown(most, self.cur))) + tr("；每月上限不变，随时能改回去"),
-                            free=free, cost=most, days=left, more_a_day=most - have, more=max(most - have, 0), was=tr("每天 {money}", money=money.shown(have, self.cur)))
+                            free=free, cost=most, to=tr("、").join(f"{d} {money.shown(n, self.cur)}" for d, n in sorted(left.items())), days=left, more_a_day=most - have, more=max(most - have, 0), was=tr("每天 {money}", money=money.shown(have, self.cur)))
         if got and got.by in ("always", "act") and have == day:          # nothing to write today: the day that takes more is made, numbered and told when it comes
             with got:
                 return got
@@ -422,7 +429,7 @@ class Round:
             off.pop(thing["id"], None)
             if why:
                 ours = why in ("client", "broken") or why in ("kind", "month") and own          # the client's own word
-                ok = self.gate.ask(kind if kind == "country" else "goods" if ours or why == "kind" else "stock", cc, tr("停{label}", label=label), said + tr("，现在还在投"), key="" if kind == "country" else thing["id"], free=ours, urgent=why == "stock", stops="" if kind == "country" else thing["id"], was=tr("在投"))
+                ok = self.gate.ask(kind if kind == "country" else "goods" if ours or why == "kind" else "stock", cc, tr("停{label}", label=label), said + tr("，现在还在投"), key="" if kind == "country" else thing["id"], free=ours, urgent=why == "stock", stops="" if kind == "country" else thing["id"], to=tr("暂停"), was=tr("在投"))
                 if not ok:
                     if self.gate.level == gate.SUGGEST:
                         off[thing["id"]] = why      # they pause it by our word, and are told when it may go on
@@ -443,7 +450,7 @@ class Round:
             off.update({thing["id"]: why} if thing["id"] in off else {})
         elif thing["id"] in off:
             free = kind == "country" or off[thing["id"]] == "client" or off[thing["id"]] == "kind" and own
-            ok = self.gate.ask(kind if kind == "country" else "goods" if free or off[thing["id"]] == "kind" else "back", cc, tr("重新打开{label}", label=label), tr("又可以投了，打开以后会花钱，不超过这个国家的预算"), key="" if kind == "country" else thing["id"], free=free, was=tr("停着"), hand=thing["id"] in self.state["advised"])
+            ok = self.gate.ask(kind if kind == "country" else "goods" if free or off[thing["id"]] == "kind" else "back", cc, tr("重新打开{label}", label=label), tr("又可以投了，打开以后会花钱，不超过这个国家的预算"), key="" if kind == "country" else thing["id"], free=free, to=tr("在投"), was=tr("停着"), hand=thing["id"] in self.state["advised"])
             if not ok:
                 return False
             with ok:
@@ -517,7 +524,7 @@ class Round:
         return bool(ad) and ad["status"] == ACTIVE and not (was and was["done"] and self.day - datetime.fromisoformat(was["day"]).date() < timedelta(days=PERSON_DAYS))
 
     def _stop(self, cc, ad, why, kind, spent):
-        ok = self.gate.ask(kind, cc, tr("停广告「{name}」", name=ad['name']), why, key=ad["id"], urgent=kind == "waste", spent=spent, stops=ad["id"], was=tr("在投"))
+        ok = self.gate.ask(kind, cc, tr("停广告「{name}」", name=ad['name']), why, key=ad["id"], urgent=kind == "waste", spent=spent, stops=ad["id"], to=tr("暂停"), was=tr("在投"))
         if not ok:
             return False
         log = self.state["waste"]
@@ -575,7 +582,7 @@ class Round:
         for k, a in self.live[cc]["ads"].items():
             size = self.state["made"].get(k, {}).get("size") or [""]           # the 9:16 put on it, whose stop stops it too
             if (why := keys.get(k.split()[1]) or keys.get(shelf.short(size[0]))) and a["status"] == ACTIVE:
-                if not (ok := self.gate.ask("withdrawn", cc, tr("停广告「{name}」", name=a['name']), why, key=a["id"], stops=a["id"], was=tr("在投"))):
+                if not (ok := self.gate.ask("withdrawn", cc, tr("停广告「{name}」", name=a['name']), why, key=a["id"], stops=a["id"], to=tr("暂停"), was=tr("在投"))):
                     continue
                 with ok:
                     ok.write(a["id"], a, status=PAUSED)
@@ -766,7 +773,7 @@ class Round:
             theirs_too = any(x.get("done") and k.split(":")[1] == cc for k, x in self.state["declined"].items())          # "done", for ads under names of their own
             names, shut = [a["name"] for a in things.values()], {"campaign": live["campaign"]} if rec.get("unopened") else {}
             ok = self.gate.ask(kind, cc, tr("{cc} 打开整个广告系列，里面的新广告已经开着，只差它", cc=cc) if set(things) == {"campaign"} else tr("{cc} 打开 {n} 条新广告：{list}", cc=cc, n=len(names), list=tr("、").join(names[:5]) + (tr("……") if len(names) > 5 else "")),
-                               (tr("尺寸是 Agent 补的，或者图是照创意单做的，请先看一眼；") if kind == "look" else tr("都过了 Meta 的审核；")) + tr("打开以后会花钱，不超过这个国家的预算") + (tr("。您说过自己也建了一份：先把那一份停掉再打开，不然两份都花钱") if theirs_too else ""), part=sorted(things), was=tr("停着"))
+                               (tr("尺寸是 Agent 补的，或者图是照创意单做的，请先看一眼；") if kind == "look" else tr("都过了 Meta 的审核；")) + tr("打开以后会花钱，不超过这个国家的预算") + (tr("。您说过自己也建了一份：先把那一份停掉再打开，不然两份都花钱") if theirs_too else ""), part=sorted(things), to=tr("在投"), first_daily=int(live["campaign"].get("daily_budget") or 0) if shut or set(things) == {"campaign"} else None, was=tr("停着"))
             if not ok:
                 continue
             try:
@@ -797,7 +804,7 @@ class Round:
             return True
         files = tr("、").join(f["path"] for f in (c, c.get("tall")) if f)
         ok = self.gate.ask("ad", cc, tr("{cc}「{label}」建新广告", cc=cc, label=label), tr("建出来") + (tr("直接打开") if gate.opens(self.s, cc, self.state["campaigns"].get(cc)) else tr("是暂停的，打开才花钱")), key=code, part=key, free=self.first(cc, key) or bool(promotion.held(self.s, cc, key)),
-                           detail=tr("广告组「{x}」；广告「{x2}」（用这个名称，程序才认得出）；素材：{files}；正文：{list}；标题：{list2}；链接：{x3}；网址参数：{URL_TAGS}", x=ads.name(cc, label, code), x2=ads.name(cc, label, code, c['key']), files=files, list=' / '.join(deck['bodies']), list2=' / '.join(deck['titles']), x3=self.link(cc, product), URL_TAGS=ads.URL_TAGS))
+                           to=tr("建成后打开") if gate.opens(self.s, cc, self.state["campaigns"].get(cc)) else tr("建成后暂停"), detail=tr("广告组「{x}」；广告「{x2}」（用这个名称，程序才认得出）；素材：{files}；正文：{list}；标题：{list2}；链接：{x3}；网址参数：{URL_TAGS}", x=ads.name(cc, label, code), x2=ads.name(cc, label, code, c['key']), files=files, list=' / '.join(deck['bodies']), list2=' / '.join(deck['titles']), x3=self.link(cc, product), URL_TAGS=ads.URL_TAGS))
         if not ok:
             return True
         with ok:

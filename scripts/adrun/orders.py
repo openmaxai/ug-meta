@@ -15,7 +15,7 @@ from .words import theirs, tr
 
 ASK = {"account": "广告账户编号"}          # enough for the daily check and advice (p1_A19)
 BEGIN = {"page_id": "Facebook 主页编号", "pixel_id": "像素编号", "creatives": "素材文件夹"}
-OPTIONAL = {"instagram_id", "brand", "excluded", "rules", "folders", "library", "stop_roas", "target_roas", "catalog_id", "console_url", "make_sizes", "level", "a_day", "language"}
+OPTIONAL = {"shop_id", "instagram_id", "brand", "excluded", "rules", "folders", "library", "stop_roas", "target_roas", "catalog_id", "console_url", "make_sizes", "level", "a_day", "language"}
 ONCE = ("stop_first",)                       # a switch there was before the changes had classes (R62)
 NAMED = {"stop": "waste", "stock": "stock", "less": "down", "catalog": "catalog", "build": "ad", "raise": "week", "open": "open", "back": "back"}          # what `always` is said of
 RETIRED = ("min_stock", "no_sale")          # rules there were once: what a settings file or the kept settings still say is dropped
@@ -76,6 +76,8 @@ def _merged(doc, old):
         bad += [tr("{cc} 的 target_roas（目标回报）不能低于它的最低回报 {least}", cc=cc, least=low) for cc, c in own.items() if c.get("target_roas") and (low := c.get("stop_roas") or lines.get("stop_roas")) and float(c["target_roas"]) < float(low)]
     if (url := doc.get("console_url")) is not None and not (isinstance(url, str) and re.fullmatch(r"https://[^\s<>\"']+", url)):
         bad.append(tr("console_url（客户打开控制台的网址）要写成 https:// 开头的一个地址，不带空格"))
+    if (shop := doc.get("shop_id")) is not None and not (isinstance(shop, str) and re.fullmatch(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.myshopify\.com", shop)):
+        bad.append(tr("shop_id 要写 Shopify 店铺的永久地址，例如 demo.myshopify.com"))
     rules, names = doc.get("rules") or {}, doc.get("folders") or {}
     if isinstance(rules, dict):
         rules = {k: v for k, v in rules.items() if k not in RETIRED}

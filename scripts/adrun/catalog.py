@@ -111,7 +111,7 @@ def _refresh(r, cc, rec, ids):
     if have != set(ids):
         more, less = len(set(ids) - have), len(have - set(ids))
         ok = r.gate.ask("catalog", cc, tr("{cc} 目录广告换商品：加 {more} 款，拿掉 {less} 款", cc=cc, more=more, less=less), tr("加的是又有货或新上的，拿掉的是缺货、下架或您不投的；预算不变"), free=r.sync and not r.said or r.state["campaigns"].get(cc, {}).get("first") is True, part=[*(f"+{i}" for i in sorted(set(ids) - have)), *(f"-{i}" for i in sorted(have - set(ids)))],
-                        detail=tr("商品组 {sid} 里应有的商品编号：{list}", sid=sid, list=tr('、').join(ids)))
+                        was=tr("{n} 款商品", n=len(have)), to=tr("{n} 款（加 {more} 款，拿掉 {less} 款）", n=len(ids), more=more, less=less), detail=tr("商品组 {sid} 里应有的商品编号：{list}", sid=sid, list=tr('、').join(ids)))
         if not ok:
             return False
         with ok:
@@ -152,7 +152,7 @@ def _find_set(r, cc, rec, ids):
 
 def _may(r, cc):
     """The pass for the country's catalog ad and what it needs: one matter for the client."""
-    return r.gate.ask("catalog_ad", cc, tr("{cc} 建目录广告", cc=cc), tr("自动展示店里能卖的商品；") + (tr("建好直接打开") if gate.opens(r.s, cc, r.state["campaigns"].get(cc)) else tr("建出来是暂停的，打开才花钱")), free=r.first(cc) or bool(r.state["catalog"][cc].get("again")))
+    return r.gate.ask("catalog_ad", cc, tr("{cc} 建目录广告", cc=cc), tr("自动展示店里能卖的商品；") + (tr("建好直接打开") if gate.opens(r.s, cc, r.state["campaigns"].get(cc)) else tr("建出来是暂停的，打开才花钱")), free=r.first(cc) or bool(r.state["catalog"][cc].get("again")), to=tr("建成后打开") if gate.opens(r.s, cc, r.state["campaigns"].get(cc)) else tr("建成后暂停"))
 
 
 def _make(r, cc, rec, sid, home, product):

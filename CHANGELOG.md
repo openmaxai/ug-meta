@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.38.0] - 2026-12-31
+
+- The workbench can read waiting changes, their reasons, estimated impact and expiry. Cards expire at midnight in the ad account's time zone.
+- The shape of `approvals --json` changes in the next version; do not build on it yet.
+
+Host action: Set `shop_id` to the connected Shopify shop's permanent address. After an upgrade, fetching waiting cards returns an error until the first round refreshes any still-valid cards from the previous version. Keep the previous snapshot when the command returns an error.
+
 ## [0.37.2] - 2026-12-31
 
 - A country may have its own lowest return and its own target: `stop_roas` and `target_roas` in `countries`, next to `monthly`. Its ads are stopped, its budget is moved and its sales are planned by its own; what it does not say is the account's, so the account's `stop_roas` stays needed. A shop that writes none is judged as before (F5).

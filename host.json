@@ -5,7 +5,7 @@
   "migrations": {"replaces": ["meta"]},
   "short": "meta",
   "kind": "role",
-  "version": "0.37.2",
+  "version": "0.38.0",
   "cli": {"bin": "openmax-meta", "entry": "scripts/meta.py", "doctor": ["doctor", "--json"]},
   "data": {"env": "META_DATA_DIR", "exchange": "UG_HUB_DIR"},
   "verbs": [
@@ -16,6 +16,7 @@
     {"name": "start", "means": "客户点头以后开始；没选过档的新客户从「只给建议」开始；国家、每月的钱、主页、像素、素材文件夹没说齐就不开始，列出缺哪样", "writes": true},
     {"name": "level", "means": "换档：suggest 只给建议，什么都不写进 Meta；ask 花钱先问：省钱的先做再告诉客户，要多花钱的先问；act 直接做：要多花钱的也做，做完当场告诉客户，后面写每个国家每天最多加多少（SG=30），没写的国家加预算仍先问；换档只认超管说的（--admin）", "writes": true},
     {"name": "always", "means": "收回客户以前说过的「以后都这样」，或把一类改动改成先问（off）；连着撤销两次改成先问的，恢复不用问（on，只认超管说的，--admin）；不再收新的「以后都这样」", "writes": true},
+    {"name": "approvals", "means": "查看工作台待拍板卡片和生成时间（--json）", "writes": false},
     {"name": "approve", "means": "客户批了哪几条（编号）：用现在的数重新核对，还该改才改，读回核对；「只给建议」的店不改", "writes": true},
     {"name": "decline", "means": "客户说不要的那几条（编号）：不改，7 天内不再提", "writes": true},
     {"name": "done", "means": "客户说自己做好了的那几条（编号）：只读一次 Meta，不写；不用再改的划掉，还没变的说现在什么样并留着，程序认不出的照客户说的记", "writes": false},
