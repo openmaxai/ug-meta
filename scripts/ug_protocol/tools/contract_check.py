@@ -42,6 +42,7 @@ dependency on a capability is marked on no process step (P32).
 v0.9.0: <ug:core tool> on a step names the core tool it hands its decision to; the format is checked (P33), the name is left to review.
 v0.9.14: an `id` stands once in a .bpmn file (P34).
 v0.9.34: P35 warns when a role handoff has no [contracts.without] entry.
+After v0.9.38: P36 warns on a role's features.yml (protocol 12.26): its format, its evidence there, every verb and process claimed.
 v0.6.0 keeps these two series only (R1–R7, P1–P14). The dependency-direction warnings W1–W4, and the checks this tool used to run
 alongside on a pack (step_check P15/P16, debt_check L1–L10, facts_check L11–L13, server_check S1–S5) and P18, P20, P21 are removed
 (CHANGELOG 0.6.0). A parameter whose default is in server/data/params.defaults.json is not required (P7, 12.22).
@@ -53,6 +54,7 @@ Exit: 0 clean; 1 a finding (each printed as `FAIL <code> <where>: <why>`); 2 usa
 from __future__ import annotations
 
 import argparse
+import datetime
 import functools
 import json
 import math
@@ -92,6 +94,8 @@ JSON_SCHEMA = "https://json-schema.org/draft/2020-12/schema"
 PACKS = "packs.yaml"
 PACKS_SCHEMA = "packs-1.schema.json"   # the definition of packs.yaml, not a contract: load_schemas leaves it out
 CARD_SCHEMA = "host-card-1.schema.json"   # schemas/: the card field of a capability's host.json (12.25)
+FEATURES = "features.yml"                   # a role's feature list at its root (12.26, P36)
+FEATURES_SCHEMA = "features-1.schema.json"  # schemas/: its format
 # A capability's business parameters (protocol 12.5): params/<short>.params-1.schema.json, one property per parameter.
 PARAM_NAME = re.compile(r"^[a-z][a-z0-9_]*$")
 PARAM_TOP = {"$schema", "$id", "$comment", "title", "description", "x-contract", "type", "properties", "required",
@@ -140,6 +144,7 @@ CALL_REF = re.compile(r"^([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*)@([1-9][0-9]*)$"
 VENDORED = "VENDORED"
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
 PUBLIC_VERBS = ("export", "import", "pull", "apply", "doctor")   # protocol 12.9; a pack's own verbs are listed in [contracts] verbs (P14)
+ENGINE_VERBS = ("start", "wake", "asks", "answer", "settle", "submit", "runs", "show", "facts", "status")   # agent-flow's own: no feature claims them (P36)
 VERB = re.compile(r"^[a-z][a-z0-9-]*$")   # the same form as invocation/result-1.schema.json `verb`
 LIBRARY = "library"   # <ug:capability mode>: the step runs code of the capability's package, a pyproject.toml dependency; no contract, not in `uses`
 MODES = ("read", "run", "apply")   # <ug:capability mode>: read what the capability has provided (default), make it run and provide, or hand it a change plan to apply (12.6)
@@ -1206,6 +1211,7 @@ def check_pack(pack: pathlib.Path, contracts: pathlib.Path = CONTRACTS) -> Findi
         check_libraries(pack, packs, f)
         check_core_marks(pack, f)
         check_bpmn_ids(pack, f)
+        check_features(pack, f, packs, sec.get("uses"), isinstance(conf.get("core"), dict))
     if short in packs:
         schemas = {**shared, **local}
         check_flows(pack, short, packs, schemas, lists["accepts"], kind, f, sec.get("uses"))
@@ -1483,6 +1489,187 @@ def check_bpmn_ids(pack: pathlib.Path, f: Findings) -> None:
             f.add("P34", f"processes/{path.name} {twice}", f"the id stands {ids.count(twice)} times in this file: give each element its own")
 
 
+def _process_ids(pack: pathlib.Path) -> dict[str, str]:
+    """Every id in processes/*.bpmn, element or process, mapped to the id of the process it stands in."""
+    ids: dict[str, str] = {}
+    for path in sorted(p for p in (pack / "processes").glob("*.bpmn") if p.is_file()):
+        try:
+            root = ET.parse(path).getroot()
+        except ET.ParseError:
+            continue   # P8 says so
+        for proc in root.iter(BPMN + "process"):
+            pid = proc.get("id")
+            if not pid:
+                continue
+            ids[pid] = pid
+            for el in proc.iter():
+                if el.get("id"):
+                    ids.setdefault(el.get("id"), pid)
+    return ids
+
+
+def _step_marks(pack: pathlib.Path) -> dict[str, tuple[set[str], bool]]:
+    """{element id: (the capabilities it is marked with, whether it is marked <ug:core>)} of processes/*.bpmn, marked elements only."""
+    marks: dict[str, tuple[set[str], bool]] = {}
+    for path in sorted(p for p in (pack / "processes").glob("*.bpmn") if p.is_file()):
+        try:
+            root = ET.parse(path).getroot()
+        except ET.ParseError:
+            continue   # P8 says so
+        for el in root.iter():
+            at = f"{BPMN}extensionElements/{UGNS}"
+            caps, core = {c.get("ref", "") for c in el.findall(at + "capability")} - {""}, bool(el.findall(at + "core"))
+            if el.get("id") and (caps or core):
+                marks[el.get("id")] = (caps, core)
+    return marks
+
+
+def _library_capabilities(pack: pathlib.Path, packs: dict) -> dict[str, str]:
+    """{dependency name: short} of the capabilities this pack runs as a library: a run-time dependency whose git source packs.yaml registers as one."""
+    deps = set(dependencies(pack))
+    tool = pyproject(pack).get("tool")
+    uv = tool.get("uv") if isinstance(tool, dict) else None
+    sources = uv.get("sources") if isinstance(uv, dict) else None
+    repos = {v.get("repo"): k for k, v in packs.items() if v.get("kind") == "capability" and v.get("repo")}
+    found = {}
+    for name, src in sorted(sources.items()) if isinstance(sources, dict) else []:
+        git = src.get("git") if isinstance(src, dict) else None
+        if isinstance(git, str) and re.sub(r"[-_.]+", "-", name).lower() in deps:
+            if short := repos.get(re.sub(r"^https://[^/]+/|\.git$", "", git)):
+                found[name] = short
+    return found
+
+
+def _changelog_versions(pack: pathlib.Path) -> set[str]:
+    try:
+        text = (pack / "CHANGELOG.md").read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return set()
+    return set(re.findall(r"^##\s*\[?v?([0-9]+\.[0-9]+\.[0-9]+)\]?", text, re.M))
+
+
+def check_features(pack: pathlib.Path, f: Findings, packs: dict, uses: object = None, core: bool = False) -> None:
+    """P36 (protocol 12.26, new after v0.9.38): a role's features.yml says what the role does for the client, each line backed by what is in the
+    repo. Its format is schemas/features-1.schema.json; every verb, process step and test it names is there; a built or shipped line has
+    a verb or a step and a test, a shipped one a version CHANGELOG.md has, a planned one an issue; every own verb of host.json and every
+    process is claimed by a line. `caps` names capabilities the pack declares, with those its steps are marked with, and once a line has
+    it every declared one is claimed by a built or shipped line; `core` needs [core], a step marked <ug:core> needs `core`; `ran` a version CHANGELOG.md has, not before
+    `since`. What the code uses and neither diagram nor list says is not seen here. A WARN
+    for now: it becomes a FAIL in a release set only once every role repo has its features.yml."""
+    say = f.warn
+    path = pack / FEATURES
+    if not path.is_file():
+        say("P36", FEATURES, "no feature list: copy templates/features.yml.tmpl and fill it (protocol 12.26)")
+        return
+    try:
+        doc = read_yaml(path)
+    except YAMLError as e:
+        say("P36", FEATURES, f"not YAML: {e}")
+        return
+    except (OSError, UnicodeDecodeError) as e:
+        say("P36", FEATURES, f"cannot be read as UTF-8 text: {e}")
+        return
+    schema = json.loads((HERE / "schemas" / FEATURES_SCHEMA).read_text(encoding="utf-8"))
+    errors = validate(doc, schema, schema, FEATURES)
+    for e in errors:
+        say("P36", FEATURES, e)
+    if errors:
+        return
+    try:
+        host = json.loads((pack / "host.json").read_text(encoding="utf-8"))
+        verbs = {v.get("name") for v in host.get("verbs", []) if isinstance(v, dict)}
+    except (OSError, ValueError, AttributeError):
+        verbs = set()
+    own = verbs - set(PUBLIC_VERBS) - set(ENGINE_VERBS) - set(doc.get("plumbing", []))
+    ids = _process_ids(pack)
+    versions = _changelog_versions(pack)
+    seen: set[str] = set()
+    claimed_verbs: set[str] = set()
+    claimed_procs: set[str] = set()
+    marks = _step_marks(pack)
+    declared = {u for u in uses if isinstance(u, str)} if isinstance(uses, list) else set()
+    declared |= set(_library_capabilities(pack, packs).values())
+    claimed_caps: set[str] = set()
+    named: dict[str, set[str]] = {}   # {process id: the caps of the lines that name it or a step of it}, lines with `caps` only
+    silent: set[str] = set()          # processes a line without `caps` names: nothing can be said of them
+    for item in doc["features"]:
+        fid, status = item["id"], item["status"]
+        where = f"{FEATURES} {fid}"
+        if fid in seen:
+            say("P36", where, "the id stands twice: give each line its own")
+        seen.add(fid)
+        for v in item.get("verbs", []):
+            if v not in verbs:
+                say("P36", where, f"verb {v!r} is not in host.json")
+            claimed_verbs.add(v)
+        for sid in item.get("steps", []):
+            if sid not in ids:
+                say("P36", where, f"step {sid!r} is no process or element id of processes/*.bpmn")
+            else:
+                claimed_procs.add(ids[sid])
+                if "caps" in item:
+                    named.setdefault(ids[sid], set()).update(item["caps"])
+                else:
+                    silent.add(ids[sid])
+            caps, asks_core = marks.get(sid, (set(), False))
+            if "caps" in item:
+                for c in sorted(caps - set(item["caps"])):
+                    say("P36", where, f"step {sid} is marked with the capability {c}, but caps does not name it")
+            if asks_core and not item.get("core"):   # with or without caps: the mark says it by itself
+                say("P36", where, f"step {sid} is marked <ug:core>: write core: true")
+        for c in item.get("caps", []):
+            if c not in declared:
+                say("P36", where, f"capability {c!r} is neither in [contracts] uses nor a library of pyproject.toml")
+            if status in ("built", "shipped"):
+                claimed_caps.add(c)
+        if item.get("core") and not core:
+            say("P36", where, "core: true, but skill-pack.toml has no [core]")
+        if ran := item.get("ran"):
+            try:
+                datetime.date.fromisoformat(ran["last"])
+            except ValueError:
+                say("P36", where, f"ran last {ran['last']} is no day of the calendar")
+            number = lambda v: tuple(map(int, v[1:].split(".")))
+            if ran["version"][1:] not in versions:
+                say("P36", where, f"ran on {ran['version']}, but CHANGELOG.md has no {ran['version'][1:]}")
+            if "since" not in item:
+                say("P36", where, "ran at a client, but no since: which release has it")
+            elif number(ran["version"]) < number(item["since"]):
+                say("P36", where, f"ran on {ran['version']}, before it was there ({item['since']})")
+        for t in item.get("tests", []):
+            rel, _, name = t.partition("::")
+            try:
+                text = (pack / rel).read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                say("P36", where, f"test file {rel} is not UTF-8 text")
+                continue
+            except OSError:
+                say("P36", where, f"test file {rel} is not there")
+                continue
+            if name and not re.search(rf"^\s*(async\s+)?def\s+{re.escape(name)}\s*\(", text, re.M):
+                say("P36", where, f"{rel} has no function {name}")
+        if status in ("built", "shipped"):
+            if not item.get("verbs") and not item.get("steps"):
+                say("P36", where, f"{status}: name the verb or the process step that does it")
+            if not item.get("tests"):
+                say("P36", where, f"{status}: name a test that shows it")
+        if status == "shipped" and item["since"][1:] not in versions:
+            say("P36", where, f"shipped since {item['since']}, but CHANGELOG.md has no {item['since'][1:]}")
+        if status == "planned" and not item.get("issues"):
+            say("P36", where, "planned: name the issue it waits in")
+    for v in sorted(own - claimed_verbs):
+        say("P36", f"host.json verb {v}", f"no line of {FEATURES} claims it: add it to a feature, or to plumbing when it is none")
+    for pid in sorted(set(ids.values()) - claimed_procs):
+        say("P36", f"process {pid}", f"no line of {FEATURES} names it or one of its steps")
+    if any("caps" in item for item in doc["features"]):
+        for c in sorted(declared - claimed_caps):
+            say("P36", f"capability {c}", f"declared by the pack, but no built or shipped line of {FEATURES} has it in caps")
+    for pid in sorted(set(named) - silent):
+        there = set().union(*(caps for sid, (caps, _) in marks.items() if ids.get(sid) == pid))
+        for c in sorted(there - named[pid]):   # stays a warning: a whole process does not say which line the step belongs to
+            f.warn("P36", f"process {pid}", f"a step is marked with the capability {c}, but no line of {FEATURES} that names this process has it in caps")
+
+
 CORE_TOOL = re.compile(r"[a-z][a-z0-9_]*")   # <ug:core tool>: a tool name of tools.json (12.22)
 
 
@@ -1518,23 +1705,14 @@ def check_core_marks(pack: pathlib.Path, f: Findings) -> None:
 def check_libraries(pack: pathlib.Path, packs: dict, f: Findings) -> None:
     """P32 (protocol 12.6), a warning: a capability this role depends on as a library (a git source of pyproject.toml whose
     repository packs.yaml registers as a capability) is marked on at least one process step, so the diagram shows where it is used."""
-    deps = set(dependencies(pack))
-    tool = pyproject(pack).get("tool")
-    uv = tool.get("uv") if isinstance(tool, dict) else None
-    sources = uv.get("sources") if isinstance(uv, dict) else None
-    repos = {v.get("repo"): k for k, v in packs.items() if v.get("kind") == "capability" and v.get("repo")}
     marked: set[str] = set()
     for path in (pack / "processes").glob("*.bpmn"):
         try:
             marked |= {el.get("ref", "") for el in ET.parse(path).getroot().iter(f"{UGNS}capability")}
         except ET.ParseError:
             continue   # P8 says so
-    for name, src in sorted(sources.items()) if isinstance(sources, dict) else []:
-        git = src.get("git") if isinstance(src, dict) else None
-        if not isinstance(git, str) or re.sub(r"[-_.]+", "-", name).lower() not in deps:
-            continue
-        short = repos.get(re.sub(r"^https://[^/]+/|\.git$", "", git))
-        if short and short not in marked:
+    for name, short in _library_capabilities(pack, packs).items():
+        if short not in marked:
             f.warn("P32", f"pyproject.toml {name}", f"code of the capability {short}, but no process step says so: "
                                                     f"<ug:capability ref=\"{short}\" mode=\"library\"/> on the step that runs it")
 

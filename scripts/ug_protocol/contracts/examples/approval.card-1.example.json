@@ -19,7 +19,8 @@
     "text": "About 8.57 less a day, by the last 7 days."
   },
   "undo": {
-    "can": "yes"
+    "can": "yes",
+    "days": 7
   },
   "urgency": "today",
   "plan": {
@@ -27,5 +28,19 @@
     "plan_id": "aa-2026-12-30",
     "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
   },
-  "link": "https://workbench.example.com/meta-ads/2001"
+  "link": "https://workbench.example.com/meta-ads/2001",
+  "changes": [
+    {
+      "what": "The campaign \"AA lamps\"",
+      "before": "on",
+      "after": "paused"
+    }
+  ],
+  "impact": {
+    "amount": 6000,
+    "currency": "XTS"
+  },
+  "rank": 1,
+  "expires_at": "2026-12-31T00:00:00+01:00",
+  "status": "waiting"
 }

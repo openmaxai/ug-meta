@@ -1,0 +1,731 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New after 0.9.36 (ug/roles/paid-media/meta#120, owner 2026-12-31: one weekly report; the sums are made by the capability measurement, the role keeps the process and the judgment, the console library only draws). ads.results/2 is one row per creative with one conversions column: no adds to cart, no market, no learning state, no cap; ads.changes/1, ads.spend/1 and ads.status/1 are retired and their names are not used again. The channel role hands the file over, as it does tracking.events/1. Draft: neither side has code yet.",
+  "$id": "ads.week_reads-1.schema.json",
+  "title": "ads.week_reads/1",
+  "description": "What an ad platform says about one week of an account, beside the week before and the four before: by market, by kind of audience and by ad with the picture it shows, the budgets and spending caps, which ad sets have finished learning, and what was changed and by whom. Facts as the platform gave them, for measurement to make ads.weekly/1 from.",
+  "x-contract": "ads.week_reads/1",
+  "x-label": "一周投放读数",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "meta:planned"
+  ],
+  "x-consumers": [
+    "measurement:planned"
+  ],
+  "x-rules": [
+    "The first line is `# ads.week_reads/1` and `contract` says the same.",
+    "`last` is 7 days; `prev` the 7 days before it; `before` the 28 days before `last` (so it holds `prev`); `since` starts the day after `last`. Every day is cut in `zone`.",
+    "Facts only: nothing here is a sum, a rate or a judgment the platform did not give, except a figure of several days the platform was asked for as one span.",
+    "Every amount is an integer in the minor unit of `currency`; no money is in floating point. A null count was not reported and is unknown, never 0.",
+    "`reach` counts people, so it is never added up over rows or spans; the reader works out how often a person saw the ads from `impressions` and `reach` of the same row.",
+    "All orders, sales and events of the file were read with the one `window`, in one family of the platform's event names.",
+    "`ads` holds every ad that spent in `last`, `prev` or `since`, was made in `last` or `prev`, or is in `changes`; an ad appears once. The ads' `last.spend` add up to the account's, give or take one minor unit per ad.",
+    "`picture.key` is the platform's own hash or id of the picture or video, the same key for the same file in different ads, so a reader can add those ads up. A catalog ad has the kind `catalog` and no key; an ad whose picture could not be read has `picture` null.",
+    "`changes` says who changed it only as `program` (the system account the agent works with), `person` (anyone else) or `platform`; no person's name or id is in the document. The platform does not tell a person who works through the system account, so `program` is the account, not a proof.",
+    "`campaigns`, `adsets` and `ads` hold every object that `changes` names, so a reader can say its name and country even when it is off or deleted by now; an object of the kind `account` is the account itself.",
+    "`link_tags` says how the role's own ads mark their links, so that a reader can tell the orders of shop.orders/1 that came through them: an order did when, for every row, its `utm` has the tag with one of the values, upper and lower case alike. Empty when the ads' links carry no such tag, and then nobody can tell.",
+    "`picture.thumb` is an address the platform gave at `read_at` and lets expire: a reader that shows it later saves the picture then, and never uses the address as a key.",
+    "A `market` is an ISO 3166 two-letter code; null means the platform or the account's set-up does not tie the row to one country."
+  ],
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    },
+    "span": {
+      "type": "object",
+      "required": [
+        "from",
+        "to"
+      ],
+      "properties": {
+        "from": {
+          "description": "The first day, YYYY-MM-DD.",
+          "$ref": "#/$defs/date"
+        },
+        "to": {
+          "description": "The last day, YYYY-MM-DD.",
+          "$ref": "#/$defs/date"
+        }
+      }
+    },
+    "figures": {
+      "type": "object",
+      "required": [
+        "spend",
+        "impressions",
+        "reach",
+        "clicks",
+        "add_to_cart",
+        "initiate_checkout",
+        "orders",
+        "sales"
+      ],
+      "properties": {
+        "spend": {
+          "description": "What was spent, in the minor unit of `currency`.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "impressions": {
+          "description": "How many times the ads were shown.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "reach": {
+          "description": "How many people saw them at least once, as the platform counted it for exactly this row and span; null when not reported.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "clicks": {
+          "description": "Clicks on the link to the shop.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "add_to_cart": {
+          "description": "Adds to cart; null when the platform reported no such event.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "initiate_checkout": {
+          "description": "Checkouts started; null when the platform reported no such event.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "orders": {
+          "description": "Purchases; null when the platform reported no such event.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "sales": {
+          "description": "The value of those purchases, in the minor unit of `currency`; null when the platform reported none.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "platform",
+    "currency",
+    "minor_unit",
+    "zone",
+    "window",
+    "last",
+    "prev",
+    "read_at",
+    "link_tags",
+    "account",
+    "takeover",
+    "markets",
+    "audiences",
+    "campaigns",
+    "adsets",
+    "ads",
+    "changes"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract id, `ads.week_reads/1`.",
+      "const": "ads.week_reads/1"
+    },
+    "producer": {
+      "description": "The pack that wrote the document (its packs.yaml short name).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written: ISO 8601 with its zone.",
+      "$ref": "#/$defs/time"
+    },
+    "platform": {
+      "description": "The ad platform, lower case (meta first).",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "currency": {
+      "description": "The ad account's currency, ISO 4217, in which every amount of the ads is.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Z]{3}$"
+    },
+    "minor_unit": {
+      "description": "How many digits of `currency` come after the point (2 for most, 0 for JPY); amounts are counted in that unit.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4
+    },
+    "zone": {
+      "description": "The ad account's IANA time zone, in which every day is cut.",
+      "type": "string",
+      "minLength": 1
+    },
+    "window": {
+      "description": "The attribution window the orders and sales were read with, in the platform's own words (Meta: `1d_click`).",
+      "type": "string",
+      "minLength": 1
+    },
+    "last": {
+      "description": "The week reported: 7 days.",
+      "$ref": "#/$defs/span"
+    },
+    "prev": {
+      "description": "The 7 days before `last`.",
+      "$ref": "#/$defs/span"
+    },
+    "before": {
+      "description": "The 28 days before `last`, `prev` included; absent when the account has not run that long.",
+      "$ref": "#/$defs/span"
+    },
+    "since": {
+      "description": "The days after `last` that were already read, not settled yet; absent when there are none.",
+      "$ref": "#/$defs/span"
+    },
+    "read_at": {
+      "description": "When the states below (running, budgets, caps, learning) were read; they are of that moment, not of the week.",
+      "$ref": "#/$defs/time"
+    },
+    "link_tags": {
+      "description": "How the links of this platform's ads are marked, by the rule above.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "tag",
+          "values"
+        ],
+        "properties": {
+          "tag": {
+            "description": "The tag's name, lower case (`utm_source`).",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^utm_[a-z0-9_]+$"
+          },
+          "values": {
+            "description": "The values that mean this platform's ads.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "account": {
+      "description": "The whole account.",
+      "type": "object",
+      "required": [
+        "last",
+        "prev"
+      ],
+      "properties": {
+        "last": {
+          "description": "Over `last`.",
+          "$ref": "#/$defs/figures"
+        },
+        "prev": {
+          "description": "Over `prev`; null when the platform gave no row.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/figures"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "before": {
+          "description": "Over the 28 days of `before`, summed; absent without it.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/figures"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "since": {
+          "description": "Over `since`; absent without it.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/figures"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "takeover": {
+      "description": "What the account did before this client was taken over, as recorded then, with the same `window`; null when nobody recorded it.",
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "from",
+            "to",
+            "figures"
+          ],
+          "properties": {
+            "from": {
+              "description": "The first day recorded, YYYY-MM-DD.",
+              "$ref": "#/$defs/date"
+            },
+            "to": {
+              "description": "The last day recorded, YYYY-MM-DD.",
+              "$ref": "#/$defs/date"
+            },
+            "figures": {
+              "description": "The figures of all those days, summed.",
+              "$ref": "#/$defs/figures"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "markets": {
+      "description": "One row per country that spent in `last` or `prev`.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "market",
+          "last",
+          "prev"
+        ],
+        "properties": {
+          "market": {
+            "description": "The country.",
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "last": {
+            "description": "Over `last`.",
+            "$ref": "#/$defs/figures"
+          },
+          "prev": {
+            "description": "Over `prev`; null when the platform gave no row.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/figures"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "audiences": {
+      "description": "The platform's own split by how well people know the brand; empty when the account has not set it up.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "segment",
+          "last",
+          "prev"
+        ],
+        "properties": {
+          "segment": {
+            "description": "`new`: never dealt with the brand; `engaged`: came, did not buy; `existing`: bought before; `unknown`: the platform could not tell.",
+            "type": "string",
+            "enum": [
+              "new",
+              "engaged",
+              "existing",
+              "unknown"
+            ]
+          },
+          "last": {
+            "description": "Over `last`.",
+            "$ref": "#/$defs/figures"
+          },
+          "prev": {
+            "description": "Over `prev`; null when the platform gave no row.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/figures"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "campaigns": {
+      "description": "The campaigns that run at `read_at`, spent in `last`, `prev` or `since`, or are in `changes`.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "campaign_id",
+          "name",
+          "market",
+          "status",
+          "daily_budget",
+          "cap",
+          "cap_spent"
+        ],
+        "properties": {
+          "campaign_id": {
+            "description": "The platform's id.",
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "description": "Its name in the account.",
+            "type": "string",
+            "minLength": 1
+          },
+          "market": {
+            "description": "The country it runs in; null when several or unknown.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[A-Z]{2}$"
+          },
+          "status": {
+            "description": "Its state at `read_at`.",
+            "type": "string",
+            "enum": [
+              "running",
+              "off",
+              "rejected",
+              "deleted"
+            ]
+          },
+          "daily_budget": {
+            "description": "What it may spend a day at `read_at`, its own or its running ad sets' budgets added up; null when it has none by day.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "cap": {
+            "description": "The most it may spend in its whole life, after which the platform stops it; null when it has none.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "cap_spent": {
+            "description": "What has been spent towards `cap` at `read_at`; null without `cap`.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "adsets": {
+      "description": "The ad sets that run at `read_at`, spent in `last`, `prev` or `since`, or are in `changes`.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "adset_id",
+          "name",
+          "campaign_id",
+          "status",
+          "market",
+          "learning"
+        ],
+        "properties": {
+          "adset_id": {
+            "description": "The platform's id.",
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "description": "Its name in the account.",
+            "type": "string",
+            "minLength": 1
+          },
+          "campaign_id": {
+            "description": "The campaign it is in.",
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "description": "Its state at `read_at`.",
+            "type": "string",
+            "enum": [
+              "running",
+              "off",
+              "rejected",
+              "deleted"
+            ]
+          },
+          "market": {
+            "description": "The country it runs in; null when several or unknown.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[A-Z]{2}$"
+          },
+          "learning": {
+            "description": "`learning`: the platform is still learning; `learned`: it finished; `limited`: too few orders to finish; null when the platform does not say.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "learning",
+              "learned",
+              "limited",
+              null
+            ]
+          }
+        }
+      }
+    },
+    "ads": {
+      "description": "The ads, by the rule above.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "ad_id",
+          "name",
+          "adset_id",
+          "campaign_id",
+          "market",
+          "status",
+          "made_on",
+          "picture",
+          "last",
+          "prev"
+        ],
+        "properties": {
+          "ad_id": {
+            "description": "The platform's id.",
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "description": "Its name in the account.",
+            "type": "string",
+            "minLength": 1
+          },
+          "adset_id": {
+            "description": "The ad set it is in.",
+            "type": "string",
+            "minLength": 1
+          },
+          "campaign_id": {
+            "description": "The campaign it is in.",
+            "type": "string",
+            "minLength": 1
+          },
+          "market": {
+            "description": "The country it runs in; null when several or unknown.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[A-Z]{2}$"
+          },
+          "status": {
+            "description": "Its state at `read_at`.",
+            "type": "string",
+            "enum": [
+              "running",
+              "off",
+              "rejected",
+              "deleted"
+            ]
+          },
+          "made_on": {
+            "description": "The day it was made, YYYY-MM-DD.",
+            "$ref": "#/$defs/date"
+          },
+          "picture": {
+            "description": "What it shows; null when it could not be read.",
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "kind"
+                ],
+                "properties": {
+                  "kind": {
+                    "description": "`image` or `video`: one file (of several, the first); `catalog`: the platform picks products.",
+                    "type": "string",
+                    "enum": [
+                      "image",
+                      "video",
+                      "catalog"
+                    ]
+                  },
+                  "key": {
+                    "description": "The platform's hash or id of the file; absent for `catalog`.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "thumb": {
+                    "description": "The address of a small copy of it, by the rule above; absent for `catalog` and when the platform gave none.",
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^https://"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "group": {
+            "description": "The listing it lands on, the same string as `group` in catalog/1; absent when it lands on none or the writer cannot tell.",
+            "type": "string",
+            "minLength": 1
+          },
+          "last": {
+            "description": "Over `last`.",
+            "$ref": "#/$defs/figures"
+          },
+          "prev": {
+            "description": "Over `prev`; null when the platform gave no row.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/figures"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "since": {
+            "description": "Over `since`; absent without it.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/figures"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "changes": {
+      "description": "What was changed in the account from the first day of `last` to `read_at`, the oldest first.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "at",
+          "actor",
+          "object_kind",
+          "object_id",
+          "action"
+        ],
+        "properties": {
+          "at": {
+            "description": "When.",
+            "$ref": "#/$defs/time"
+          },
+          "actor": {
+            "description": "Whose change it was, by the rule above.",
+            "type": "string",
+            "enum": [
+              "program",
+              "person",
+              "platform"
+            ]
+          },
+          "object_kind": {
+            "description": "What was changed.",
+            "type": "string",
+            "enum": [
+              "account",
+              "campaign",
+              "adset",
+              "ad"
+            ]
+          },
+          "object_id": {
+            "description": "The platform's id of it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "action": {
+            "description": "`daily_budget` or `cap`: that amount; `on`, `off`: started, stopped; `made`, `deleted`; `edited`: its content or whom it is shown to; `rejected`: refused in review.",
+            "type": "string",
+            "enum": [
+              "daily_budget",
+              "cap",
+              "on",
+              "off",
+              "made",
+              "deleted",
+              "edited",
+              "rejected"
+            ]
+          },
+          "from": {
+            "description": "The amount before, for `daily_budget` and `cap`; null when there was none.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "to": {
+            "description": "The amount after; null when it was taken away.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.37.1] - 2026-12-31
+
+- 0.37.0 was tagged and never published: the release check found internal web addresses in the bundled capability `measurement` 0.7.0. This release brings `measurement` 0.8.1 without them; everything under 0.37.0 below arrives with it.
+
+Host action: the steps under 0.37.0 below, which was never published.
+
+## [0.37.0] - 2026-12-31
+
+- Every morning the purchases Meta reports for the whole account are held against the shop's own orders, over the seven days that ended the day before yesterday. When they are far apart, the console says so under "for you to decide", with both numbers and what to look at first: more than the shop took online, most likely one order counted twice; fewer than the orders that carry the mark of a Meta ad's link, most likely orders that did not reach Meta (F48, R61).
+- While Meta reports too many, the daily budget check raises no country and asks for no higher month's amount; it still lowers. Too few changes nothing but the reminder. No ad is stopped for it, and nothing of the account or the shop is changed.
+- When the two could not be compared, the morning message says why; for a shop that has not started it stays silent. Too few orders to tell is not said to fit.
+- The capability `measurement` counts the orders and judges; it comes with this pack. The core service is 0.19.0.
+
+Host action: 1. have the operator register this install with the core service for the module `measurement` and the role `meta`; 2. store the key it gives in the folder of the capability `measurement` (paste it, Enter; it is not shown): `read -rs K; [ -n "$K" ] && printf %s "$K" | python3 scripts/host.py connections set UG_MCP_KEY_MEASUREMENT --stdin; unset K`; 3. `openmax-measurement doctor --json` no longer warns `core_key_missing`. Without the key only this comparison is left out, and the morning message says so.
+
 ## [0.35.1] - 2026-12-31
 
 - A country whose month's money is used up now stops where Meta does not stop it. Meta takes no spending cap under its own smallest one (about 100 US dollars), so when a campaign was made again in the middle of a month with less than that left, its cap was higher than what was left: at the levels `ask` and `act` the client was told that Meta had stopped while the ads went on, by one smallest cap at most. Where somebody had taken the cap off, the stop waited for a yes. The round now pauses that country itself, without asking (R62: the end of a month needs no yes), tells the client once that it did, and only when Meta reads so, and turns the country on again on the 1st. At `suggest` nothing is written: the client is told that the ads still run and should be stopped. Where Meta's own cap stops the country, nothing changes, nor for clients from before the levels.

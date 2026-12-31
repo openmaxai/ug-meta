@@ -34,6 +34,7 @@
     "No rule moves money on the line: a role shows it as a target reference beside its own cost of a new customer.",
     "The file is `exchange/customer.value/1/<producer>/<as_of>.json` (protocol 3.5), `<producer>` the packs.yaml short name `measurement`; during the transition a reader also accepts the system-1 folder `meas` (its CLI word). The newest document by (file name, folder name) wins, a same-day `-rNN` folder after its base folder (protocol 3.5); no customer and no id is in it.",
     "`markets[].break_even` (optional) is made from one order's unit economics only (V, tax, goods, returns, shipping, fees) with no repurchase, so it needs no history: a new market may be `market` with an empty `payback_line` and `break_even`, and borrows no other market's repurchase.",
+    "A document may be made with no shop.cohorts/1 held at all, for a shop just connected: it carries only `break_even` of the market asked for, `note_codes` has `no_cohorts`, `since_month` is null, `sources` has no cohorts row and `as_of` is the day it was made. A reader does not take that `as_of` for how recent the shop's orders are. Such a document is written only to a file the caller names, never to the exchange folder, where it would stand as the newest customer value.",
     "When an input of `break_even` is missing, or an order leaves nothing, the key is absent; a reader does not guess it. The steps' labels are value, net_of_tax, goods, price_less_goods, after_returns, shipping, fee, left; ROAS is V / M with M = (1 - return rate) x (net price - goods) - shipping - (fee share x V + fixed fee), net price V / (1 + tax) when the tax is in V.",
     "`markets[].products` (optional) is the same sum for one order of one unit of the product: V is its own price, goods its own cost (shop.costs/1), and tax, return rate, shipping and fees the market's `break_even` inputs. A `group` has at most one row in a market. A product with no stated cost has no row; a reader says how many it left out and never uses the market's figure in its place.",
     "What an ad earned is its sales value x left / V - its spend, with the row of the product it sells. It is an estimate (a buyer may buy something else, or more than one unit) and a reader calls it one. `left` can be read back into a unit cost: like shop.costs/1, only the client and the people running the account see it."
@@ -154,7 +155,7 @@
     },
     "as_of": {
       "$ref": "#/$defs/date",
-      "description": "The shop's last day the cohorts hold."
+      "description": "The shop's last day the cohorts hold. When no cohorts are held (`note_codes` has `no_cohorts`), the UTC day the document was made, the date of `produced_at`."
     },
     "currency": {
       "type": [

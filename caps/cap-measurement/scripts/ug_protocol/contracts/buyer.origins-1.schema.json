@@ -1,0 +1,297 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New: for the role userinsight, before any code; draft (#307).",
+  "$id": "buyer.origins-1.schema.json",
+  "title": "buyer.origins/1",
+  "description": "For one market and one kind of goods sold to companies: which trades its buyers and dealers came from, what carried them over, and the real companies that show it.",
+  "x-contract": "buyer.origins/1",
+  "x-label": "来路清单",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "userinsight:planned"
+  ],
+  "x-consumers": [
+    "inbound:planned",
+    "metaleads:planned",
+    "outbound:planned"
+  ],
+  "x-rules": [
+    "One document is one market and one line, partitioned by both (protocol 3.5): exchange/buyer.origins/1/<producer>.<key>/<day>.json. <key> is `market` and `line` joined by `_`, in lower case, every run of other characters than a-z and 0-9 written `_`.",
+    "No person's name, handle, email address or telephone number is in this file, in a quote either: the writer cuts it out of the words or leaves the words out.",
+    "Every origin rests on at least one real company with its words; a guess is never in this file. A reader without a file, or needing more, makes its own guesses and marks them so.",
+    "`grade`: one company is an `anecdote`, two or more are `promising`. The number of companies only orders what to try first; whether an origin is good is shown by `tried`.",
+    "A reader never scores a company down because its origin is not in the list.",
+    "An origin's `id` stays the same from one file to the next and is never reused.",
+    "A company with `seen_as` `customer` or `wanted` is the client's own business: it is never named to anyone outside the installation.",
+    "An origin the client struck off stays in the file with `dropped`; no reader proposes it again before `again_after`.",
+    "`ref` names a file or a batch, never a lead, an inquiry, a conversation or a person: with the words themselves that is enough to find the source, and nothing in this file leads back to one person."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "market",
+    "line",
+    "language",
+    "origins",
+    "searched",
+    "started_in_it",
+    "not_stated"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The writer's packs.yaml short name.",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the file was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "market": {
+      "description": "The market, by the code ads.demand/1 uses; `ALL` when the client names none.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_]+$"
+    },
+    "line": {
+      "description": "The kind of goods: the id of a line of offering/1.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "language": {
+      "description": "The language of `trade` and `carries_over`, a BCP 47 tag.",
+      "type": "string",
+      "minLength": 1
+    },
+    "origins": {
+      "description": "The origins; [] when none was found.",
+      "type": "array",
+      "items": {
+        "description": "One origin.",
+        "type": "object",
+        "required": [
+          "id",
+          "trade",
+          "carries_over",
+          "companies",
+          "places",
+          "grade",
+          "examples"
+        ],
+        "properties": {
+          "id": {
+            "description": "Its id.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "trade": {
+            "description": "What they did before, in plain words.",
+            "type": "string",
+            "minLength": 1
+          },
+          "carries_over": {
+            "description": "What made the move possible: customers they had, installing and repairing, equipment they sold.",
+            "type": "array",
+            "items": {
+              "description": "One reason, in plain words.",
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "companies": {
+            "description": "How many separate companies took it.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "places": {
+            "description": "In how many separate places they were found.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "grade": {
+            "description": "How much stands behind it.",
+            "type": "string",
+            "minLength": 1,
+            "enum": [
+              "anecdote",
+              "promising"
+            ]
+          },
+          "examples": {
+            "description": "The companies that show it.",
+            "type": "array",
+            "items": {
+              "description": "One company.",
+              "type": "object",
+              "required": [
+                "company",
+                "seen_as",
+                "evidence"
+              ],
+              "properties": {
+                "company": {
+                  "description": "Its name.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "site": {
+                  "description": "Its own site.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^https?://"
+                },
+                "country": {
+                  "description": "ISO 3166-1 alpha-2.",
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[A-Z]{2}$"
+                },
+                "seen_as": {
+                  "description": "It bought; sales want it; it sells like goods.",
+                  "type": "string",
+                  "minLength": 1,
+                  "enum": [
+                    "customer",
+                    "wanted",
+                    "sells_alike"
+                  ]
+                },
+                "sells_since": {
+                  "description": "The year it began with these goods, when stated.",
+                  "type": "integer",
+                  "minimum": 1900
+                },
+                "evidence": {
+                  "description": "What shows its earlier trade.",
+                  "type": "array",
+                  "items": {
+                    "description": "Words that show it.",
+                    "type": "object",
+                    "required": [
+                      "quote",
+                      "told_by"
+                    ],
+                    "properties": {
+                      "quote": {
+                        "description": "The words as written, naming no person.",
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "told_by": {
+                        "description": "The company's own page or reply, a public record, or sales.",
+                        "type": "string",
+                        "minLength": 1,
+                        "enum": [
+                          "company",
+                          "record",
+                          "sales"
+                        ]
+                      },
+                      "url": {
+                        "description": "The public page.",
+                        "type": "string",
+                        "minLength": 1,
+                        "pattern": "^https?://"
+                      },
+                      "ref": {
+                        "description": "Without a public page: the file or the batch it came from (a file the client sent, the `batch` of lead.feedback/1), never the record of one person or one conversation.",
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "year": {
+                        "description": "The year the words give, or were read.",
+                        "type": "integer",
+                        "minimum": 1900
+                      }
+                    }
+                  },
+                  "minItems": 1
+                }
+              }
+            },
+            "minItems": 1
+          },
+          "rejected": {
+            "description": "Companies of this origin sales did not want.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "tried": {
+            "description": "What outbound's trials gave, summed from buyer.origins_tried/1; absent when none.",
+            "type": "object",
+            "required": [
+              "companies",
+              "qualified",
+              "replied"
+            ],
+            "properties": {
+              "companies": {
+                "description": "Companies of this origin approached or judged.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "qualified": {
+                "description": "Of them, the ones that qualified.",
+                "type": "integer",
+                "minimum": 0
+              },
+              "replied": {
+                "description": "Of them, the ones that replied.",
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "dropped": {
+            "description": "The client struck it off; absent when not.",
+            "type": "object",
+            "required": [
+              "reason"
+            ],
+            "properties": {
+              "reason": {
+                "description": "Why, in the client's words, naming no person.",
+                "type": "string",
+                "minLength": 1
+              },
+              "again_after": {
+                "description": "When it may be brought up again; absent: never unasked.",
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "format": "date"
+              }
+            }
+          }
+        }
+      }
+    },
+    "searched": {
+      "description": "Where the examples were found: the words searched make some trades look commoner.",
+      "type": "array",
+      "items": {
+        "description": "One place, in plain words.",
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "started_in_it": {
+      "description": "Companies founded for these goods, with no earlier trade.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "not_stated": {
+      "description": "Companies whose earlier trade is written nowhere.",
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

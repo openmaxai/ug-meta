@@ -1,0 +1,39 @@
+# ads.spend/1
+{
+  "produced_at": "2026-10-31T08:00:00+08:00",
+  "producer": "gads",
+  "rows": [
+    {
+      "account": "demo-account-1",
+      "amount_kind": "index",
+      "campaign_type": "search",
+      "clicks": 120,
+      "conv_value": 310,
+      "conversions": 4.0,
+      "date": "2026-10-30",
+      "entity_id": "DEMO-C1",
+      "entity_kind": "campaign",
+      "impressions": 4100,
+      "index_basis": "demo-reply-0031",
+      "platform": "google",
+      "settled": false,
+      "spend": 250
+    },
+    {
+      "account": "demo-account-2",
+      "amount_kind": "money",
+      "campaign_type": "shopping",
+      "clicks": 80,
+      "conv_value": 412.5,
+      "conversions": 3.0,
+      "currency": "USD",
+      "date": "2026-10-29",
+      "entity_id": "DEMO-C2",
+      "entity_kind": "campaign",
+      "impressions": 2600,
+      "platform": "google",
+      "settled": true,
+      "spend": 96.4
+    }
+  ]
+}

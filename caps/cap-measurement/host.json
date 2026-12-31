@@ -1,0 +1,50 @@
+{
+  "format": "agent-flow.host/1",
+  "install_name": "cap-measurement",
+  "short": "measurement",
+  "kind": "capability",
+  "version": "0.8.1",
+  "engine": "0.10.0",
+  "cli": {
+    "bin": "openmax-measurement",
+    "entry": "bin/openmax-measurement",
+    "doctor": ["doctor", "--json"]
+  },
+  "data": {"env": "MEASUREMENT_DATA_DIR", "exchange": "UG_HUB_DIR"},
+  "connections": [
+    {"env": "UG_MCP_KEY_MEASUREMENT", "kind": "secret", "required": false,
+     "means": "核心判断服务给这台安装的钥匙，ugmk_live_ 开头：没有它，不能拿广告平台报的购买数和店铺订单对，别的照常；向给你装包的人要，不要从别的机器拷"}
+  ],
+  "verbs": [
+    {"name": "import", "means": "收 shopify 交的客户分批订单，核对后记下", "writes": false,
+     "contracts": ["shop.cohorts/1"]},
+    {"name": "export", "means": "交出新客价值、回本线和保本 ROAS（--products 加每款商品的），或按请求里给的数算单件账，或拿请求里平台报的购买数和店铺订单对，写到交换目录（或 --out）；--latest 先收交换目录里最新的分批订单，没有新的不写", "writes": false,
+     "contracts": ["customer.value/1", "tracking.orders_check/1", "unit.economics/1"]},
+    {"name": "doctor", "means": "自检", "writes": false}
+  ],
+  "recipients": [
+    {"word": "operator", "means": "装这个包的人：定时交新客价值失败时告诉他"}
+  ],
+  "tasks": [
+    {"name": "customer-value", "cron": "50 * * * *", "run": ["export", "customer.value/1", "--latest", "--json"],
+     "notify": ["operator"], "miss_threshold": 1800, "expect_within": 7200, "timeout_minutes": 10,
+     "data": {"reads": ["shop.cohorts/1"], "produces": ["customer.value/1"]}}
+  ],
+  "card": {
+    "needs": [
+      "要先有 shopify 交出的店铺客户分批汇总（shop.cohorts/1），放在交换目录里或用 import 收进来",
+      "算保本 ROAS 要客户确认过的一单账：value、tax、tax_in_value、cogs_share、return_rate、shipping、fee_share、fee_fixed 八个值缺一不可",
+      "算每款商品的保本还要 shopify 交在交换目录里的 catalog/1 和 shop.costs/1",
+      "算单件账要一份 unit.inputs/1：每款的售价、进货价、其他单件成本、平台费比例，不知道的项不写、列进 expects",
+      "对购买数要一份 tracking.purchases/1、交换目录里 shopify 最新的 shop.orders/1，和这台安装的钥匙 UG_MCP_KEY_MEASUREMENT"
+    ],
+    "not": [
+      "不读也不写任何外部系统和广告平台：只读交换目录或给定文件里的分批订单、商品目录、单件成本和单件账请求，只写本包数据库、交换目录和 --out 的文件",
+      "不决定预算、目标，也不决定哪条广告停投",
+      "不替人估缺的成本：没给的变量成本、保本账里缺的值都不填，缺了就不给这个数",
+      "算出的复购和新客价值是观察值，不是广告带来的增量",
+      "不判断一款赚得够不够、做不做；单件利润是没扣推广费的",
+      "对购买数只说多报、少报还是对得上，不说原因，也不改预算、不停广告"
+    ]
+  }
+}

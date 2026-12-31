@@ -1,0 +1,26 @@
+# tracking.orders_check/1
+{
+  "contract": "tracking.orders_check/1",
+  "producer": "measurement",
+  "produced_at": "2026-12-29T01:00:05Z",
+  "platform": "meta",
+  "zone": "Europe/Berlin",
+  "window": "7d_click",
+  "from": "2026-12-21",
+  "to": "2026-12-27",
+  "shop_zone": "Europe/Berlin",
+  "state": "over_reported",
+  "reported": 40,
+  "online": 18,
+  "unplaced": 2,
+  "tagged": 15,
+  "orders_produced_at": "2026-12-28T23:10:00Z",
+  "params": {
+    "orders_gap_min": {
+      "source": "default"
+    },
+    "orders_gap_share": {
+      "source": "default"
+    }
+  }
+}

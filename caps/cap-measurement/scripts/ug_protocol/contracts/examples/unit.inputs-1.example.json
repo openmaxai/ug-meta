@@ -1,0 +1,43 @@
+# unit.inputs/1
+{
+  "producer": "product-selection",
+  "produced_at": "2026-12-08T09:00:00+08:00",
+  "request": "R3",
+  "currency": "MYR",
+  "stress": {
+    "price_percent": -10,
+    "purchase_percent": 10,
+    "freight_percent": 20
+  },
+  "items": [
+    {
+      "id": "R3-02",
+      "price": 42.0,
+      "purchase": {
+        "amount": 21.5,
+        "currency": "CNY",
+        "rate": 0.62,
+        "quoted": false
+      },
+      "lines": [
+        {
+          "kind": "freight",
+          "amount": 2.4
+        }
+      ],
+      "expects": [
+        "purchase",
+        "freight"
+      ],
+      "moq": 20,
+      "fees": {
+        "basis": "settled",
+        "settle_ratio": 0.81,
+        "cost_share": 0.98,
+        "source": "shop.fees/1",
+        "as_of": "2026-12-07"
+      },
+      "min_profit": 8.0
+    }
+  ]
+}

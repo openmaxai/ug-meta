@@ -12,10 +12,10 @@ db_file = "meta.db"
 [contracts]
 kind = "role"
 short = "meta"
-provides = ["ads.demand/1", "ads.results/2", "ads.week_reads/1", "channels/1", "kb.writes/1", "spend.grant/1"]
-accepts = ["adcopy.proposals/1", "catalog/1", "handoff.batch/1", "promo.calendar/1", "shelf.delivery/1", "stock.verdict/1"]
-# 流程里标了的能力（P13）。要装的只有 adcopy（写文案）、asset、shopify 和 kb（存控制台最新版）：image-edit（图）、video（视频）给缺尺寸的素材出 4:5 和 9:16 的结论（R26、R33），image、video 做的成品也能交停用回执；没装也照常跑，只是缺的尺寸要向客户要到了才建。
-uses = ["adcopy", "asset", "image", "image-edit", "kb", "shared", "shopify", "video"]
+provides = ["ads.demand/1", "ads.results/2", "ads.week_reads/1", "channels/1", "kb.writes/1", "spend.grant/1", "tracking.purchases/1"]
+accepts = ["adcopy.proposals/1", "catalog/1", "handoff.batch/1", "promo.calendar/1", "shelf.delivery/1", "stock.verdict/1", "tracking.orders_check/1"]
+# 流程里标了的能力（P13）。要装的只有 adcopy（写文案）、asset、shopify、kb（存控制台最新版）和 measurement（购买数和店铺订单对，R61；没有它的钥匙只是不对）：image-edit（图）、video（视频）给缺尺寸的素材出 4:5 和 9:16 的结论（R26、R33），image、video 做的成品也能交停用回执；没装也照常跑，只是缺的尺寸要向客户要到了才建。
+uses = ["adcopy", "asset", "image", "image-edit", "kb", "measurement", "shared", "shopify", "video"]
 
 # 核心算法不在包里（规范 P3）：每个星期几的权重由 ug/base/mcp-server 的 meta 模块算。
 [core]
@@ -28,6 +28,7 @@ asset = { repo = "ug/capabilities/asset", tag = "v0.6.0" }
 image = { repo = "ug/capabilities/image/image", tag = "v0.10.5" }
 image-edit = { repo = "ug/capabilities/image/image-edit", tag = "v0.5.4" }
 kb = { repo = "ug/capabilities/kb", tag = "v0.7.0" }
+measurement = { repo = "ug/capabilities/measurement", tag = "v0.8.1" }
 shopify = { repo = "ug/capabilities/shopify", tag = "v0.7.5" }
 video = { repo = "ug/capabilities/video/video", tag = "v0.12.1" }
 library = { shared = "ug-console" }   # uv.lock 已锁 ug-console（shared/console v0.12.1）

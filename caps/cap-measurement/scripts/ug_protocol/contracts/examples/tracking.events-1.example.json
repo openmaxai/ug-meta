@@ -1,0 +1,286 @@
+# tracking.events/1
+{
+  "contract": "tracking.events/1",
+  "producer": "meta-sales",
+  "produced_at": "2026-12-29T01:00:00Z",
+  "platform": "meta",
+  "currency": "EUR",
+  "minor_unit": 2,
+  "zone": "Europe/Berlin",
+  "window": "7d_click,1d_view",
+  "source": "pixel_and_capi",
+  "from": "2026-12-15",
+  "to": "2026-12-28",
+  "days": [
+    {
+      "day": "2026-12-15",
+      "market": "DE",
+      "spend": 41000,
+      "view_content": 900,
+      "add_to_cart": 70,
+      "initiate_checkout": 30,
+      "add_payment_info": 2,
+      "purchase": 10
+    },
+    {
+      "day": "2026-12-15",
+      "market": "FR",
+      "spend": 15500,
+      "view_content": 420,
+      "add_to_cart": 31,
+      "initiate_checkout": 3,
+      "add_payment_info": 2,
+      "purchase": 2
+    },
+    {
+      "day": "2026-12-16",
+      "market": "DE",
+      "spend": 41350,
+      "view_content": 911,
+      "add_to_cart": 71,
+      "initiate_checkout": 31,
+      "add_payment_info": 3,
+      "purchase": 11
+    },
+    {
+      "day": "2026-12-17",
+      "market": "DE",
+      "spend": 41700,
+      "view_content": 922,
+      "add_to_cart": 72,
+      "initiate_checkout": 32,
+      "add_payment_info": 2,
+      "purchase": 12
+    },
+    {
+      "day": "2026-12-17",
+      "market": "FR",
+      "spend": 15740,
+      "view_content": 434,
+      "add_to_cart": 33,
+      "initiate_checkout": 3,
+      "add_payment_info": 2,
+      "purchase": 2
+    },
+    {
+      "day": "2026-12-18",
+      "market": "DE",
+      "spend": 42050,
+      "view_content": 933,
+      "add_to_cart": 73,
+      "initiate_checkout": 30,
+      "add_payment_info": 3,
+      "purchase": 10
+    },
+    {
+      "day": "2026-12-18",
+      "market": "AT",
+      "spend": 900,
+      "view_content": 12,
+      "add_to_cart": 1,
+      "initiate_checkout": 0,
+      "add_payment_info": 0,
+      "purchase": 0
+    },
+    {
+      "day": "2026-12-19",
+      "market": "DE",
+      "spend": 42400,
+      "view_content": 944,
+      "add_to_cart": 74,
+      "initiate_checkout": 31,
+      "add_payment_info": 2,
+      "purchase": 11
+    },
+    {
+      "day": "2026-12-19",
+      "market": "FR",
+      "spend": 15980,
+      "view_content": 448,
+      "add_to_cart": 31,
+      "initiate_checkout": 3,
+      "add_payment_info": 2,
+      "purchase": 2
+    },
+    {
+      "day": "2026-12-20",
+      "market": "DE",
+      "spend": 42750,
+      "view_content": 955,
+      "add_to_cart": 75,
+      "initiate_checkout": 32,
+      "add_payment_info": 3,
+      "purchase": 12
+    },
+    {
+      "day": "2026-12-21",
+      "market": "DE",
+      "spend": 43100,
+      "view_content": 966,
+      "add_to_cart": 76,
+      "initiate_checkout": 30,
+      "add_payment_info": 2,
+      "purchase": 10
+    },
+    {
+      "day": "2026-12-21",
+      "market": "FR",
+      "spend": 16220,
+      "view_content": 462,
+      "add_to_cart": 33,
+      "initiate_checkout": 3,
+      "add_payment_info": 2,
+      "purchase": 2
+    },
+    {
+      "day": "2026-12-22",
+      "market": "DE",
+      "spend": 43450,
+      "view_content": 977,
+      "add_to_cart": 77,
+      "initiate_checkout": 31,
+      "add_payment_info": 6,
+      "purchase": 11
+    },
+    {
+      "day": "2026-12-22",
+      "market": "FR",
+      "spend": 16340,
+      "view_content": 469,
+      "add_to_cart": 34,
+      "initiate_checkout": 0,
+      "add_payment_info": 1,
+      "purchase": 1
+    },
+    {
+      "day": "2026-12-23",
+      "market": "DE",
+      "spend": 43800,
+      "view_content": 988,
+      "add_to_cart": 78,
+      "initiate_checkout": 32,
+      "add_payment_info": 5,
+      "purchase": 12
+    },
+    {
+      "day": "2026-12-23",
+      "market": "FR",
+      "spend": 16460,
+      "view_content": 476,
+      "add_to_cart": 31,
+      "initiate_checkout": 0,
+      "add_payment_info": 1,
+      "purchase": 1
+    },
+    {
+      "day": "2026-12-24",
+      "market": "DE",
+      "spend": 44150,
+      "view_content": 999,
+      "add_to_cart": 79,
+      "initiate_checkout": 30,
+      "add_payment_info": 6,
+      "purchase": 10
+    },
+    {
+      "day": "2026-12-24",
+      "market": "FR",
+      "spend": 16580,
+      "view_content": 483,
+      "add_to_cart": 32,
+      "initiate_checkout": 1,
+      "add_payment_info": 1,
+      "purchase": 1
+    },
+    {
+      "day": "2026-12-25",
+      "market": "DE",
+      "spend": 44500,
+      "view_content": 1010,
+      "add_to_cart": 80,
+      "initiate_checkout": 31,
+      "add_payment_info": 5,
+      "purchase": 11
+    },
+    {
+      "day": "2026-12-25",
+      "market": "FR",
+      "spend": 16700,
+      "view_content": 490,
+      "add_to_cart": 33,
+      "initiate_checkout": 0,
+      "add_payment_info": 1,
+      "purchase": 1
+    },
+    {
+      "day": "2026-12-25",
+      "market": "AT",
+      "spend": 900,
+      "view_content": 12,
+      "add_to_cart": 1,
+      "initiate_checkout": 0,
+      "add_payment_info": 0,
+      "purchase": 0
+    },
+    {
+      "day": "2026-12-26",
+      "market": "DE",
+      "spend": 44850,
+      "view_content": 1021,
+      "add_to_cart": 81,
+      "initiate_checkout": 32,
+      "add_payment_info": 6,
+      "purchase": 12
+    },
+    {
+      "day": "2026-12-26",
+      "market": "FR",
+      "spend": 16820,
+      "view_content": 497,
+      "add_to_cart": 34,
+      "initiate_checkout": 0,
+      "add_payment_info": 1,
+      "purchase": 1
+    },
+    {
+      "day": "2026-12-27",
+      "market": "DE",
+      "spend": 45200,
+      "view_content": 1032,
+      "add_to_cart": 82,
+      "initiate_checkout": 30,
+      "add_payment_info": 5,
+      "purchase": 10
+    },
+    {
+      "day": "2026-12-27",
+      "market": "FR",
+      "spend": 16940,
+      "view_content": 504,
+      "add_to_cart": 31,
+      "initiate_checkout": 1,
+      "add_payment_info": 1,
+      "purchase": 1
+    },
+    {
+      "day": "2026-12-28",
+      "market": "DE",
+      "spend": 45550,
+      "view_content": 1043,
+      "add_to_cart": 83,
+      "initiate_checkout": 31,
+      "add_payment_info": 6,
+      "purchase": 11
+    },
+    {
+      "day": "2026-12-28",
+      "market": "FR",
+      "spend": 17060,
+      "view_content": 511,
+      "add_to_cart": 32,
+      "initiate_checkout": 0,
+      "add_payment_info": 1,
+      "purchase": 1
+    }
+  ]
+}

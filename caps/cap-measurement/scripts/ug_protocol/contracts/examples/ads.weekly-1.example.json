@@ -1,0 +1,707 @@
+# ads.weekly/1
+{
+  "contract": "ads.weekly/1",
+  "producer": "measurement",
+  "produced_at": "2026-12-30T06:20:00+01:00",
+  "platform": "meta",
+  "currency": "EUR",
+  "minor_unit": 2,
+  "zone": "Europe/Berlin",
+  "window": "1d_click",
+  "shop_currency": "EUR",
+  "shop_minor_unit": 2,
+  "shop_zone": "Europe/Berlin",
+  "last": {
+    "from": "2026-12-21",
+    "to": "2026-12-27"
+  },
+  "prev": {
+    "from": "2026-12-14",
+    "to": "2026-12-20"
+  },
+  "before": {
+    "from": "2026-11-23",
+    "to": "2026-12-20"
+  },
+  "since": {
+    "from": "2026-12-28",
+    "to": "2026-12-29"
+  },
+  "sources": [
+    {
+      "contract": "ads.week_reads/1",
+      "producer": "meta",
+      "produced_at": "2026-12-30T06:10:00+01:00"
+    },
+    {
+      "contract": "shop.orders/1",
+      "producer": "shopify",
+      "produced_at": "2026-12-30T05:30:00+01:00"
+    },
+    {
+      "contract": "shop.costs/1",
+      "producer": "shopify",
+      "produced_at": "2026-12-30T05:31:00+01:00"
+    },
+    {
+      "contract": "catalog/1",
+      "producer": "shopify",
+      "produced_at": "2026-12-30T05:32:00+01:00"
+    }
+  ],
+  "totals": {
+    "last": {
+      "spend": 106500,
+      "orders": 42,
+      "sales": 431500,
+      "cost_per_order": 2536,
+      "sales_per_spend": 4.05,
+      "goods": 134844,
+      "left": 190156
+    },
+    "prev": {
+      "spend": 62100,
+      "orders": 27,
+      "sales": 284100,
+      "cost_per_order": 2300,
+      "sales_per_spend": 4.57,
+      "goods": 88014,
+      "left": 133986
+    },
+    "before": {
+      "spend": 49000,
+      "orders": 21,
+      "sales": 224100,
+      "cost_per_order": 2333,
+      "sales_per_spend": 4.57,
+      "goods": 69695,
+      "left": 105405
+    },
+    "since": {
+      "spend": 18200,
+      "orders": 8,
+      "sales": 68200,
+      "cost_per_order": 2275,
+      "sales_per_spend": 3.75,
+      "goods": 21422,
+      "left": 28578
+    },
+    "takeover": null
+  },
+  "shop": {
+    "last": {
+      "orders": 71,
+      "sales": 702300,
+      "from_ads": 45,
+      "goods_share": 0.3125,
+      "uncosted_share": 0.0168
+    },
+    "prev": {
+      "orders": 48,
+      "sales": 471900,
+      "from_ads": 25,
+      "goods_share": 0.3098,
+      "uncosted_share": 0.0125
+    },
+    "since": {
+      "orders": 17,
+      "sales": 161200,
+      "from_ads": 9,
+      "goods_share": 0.3141,
+      "uncosted_share": 0.0
+    }
+  },
+  "goods": {
+    "costs_as_of": "2026-12-30T05:31:00+01:00",
+    "uncosted": [
+      {
+        "group": "scarf-red",
+        "title": "Scarf red",
+        "units": 4,
+        "sales": 11800
+      }
+    ]
+  },
+  "funnel": [
+    {
+      "market": null,
+      "last": {
+        "cpm": 1796,
+        "click": 0.0299,
+        "cart": 0.1043,
+        "buy": 0.227,
+        "seen": 2.27
+      },
+      "prev": {
+        "cpm": 1821,
+        "click": 0.0292,
+        "cart": 0.1304,
+        "buy": 0.2077,
+        "seen": 2.14
+      }
+    },
+    {
+      "market": "DE",
+      "last": {
+        "cpm": 1819,
+        "click": 0.0306,
+        "cart": 0.1015,
+        "buy": 0.2416,
+        "seen": 2.32
+      },
+      "prev": {
+        "cpm": 1838,
+        "click": 0.0296,
+        "cart": 0.1329,
+        "buy": 0.2056,
+        "seen": 2.18
+      }
+    },
+    {
+      "market": "FR",
+      "last": {
+        "cpm": 1699,
+        "click": 0.027,
+        "cart": 0.118,
+        "buy": 0.1667,
+        "seen": 2.09
+      },
+      "prev": {
+        "cpm": 1754,
+        "click": 0.0278,
+        "cart": 0.1198,
+        "buy": 0.2174,
+        "seen": 2.03
+      }
+    }
+  ],
+  "fell": {
+    "market": "DE",
+    "step": "cart",
+    "last": 0.1015,
+    "prev": 0.1329,
+    "groups": [
+      {
+        "group": "trousers-navy",
+        "title": "Trousers navy",
+        "last": 0.0863,
+        "prev": 0.1288
+      },
+      {
+        "group": "dress-green",
+        "title": "Dress green",
+        "last": 0.1441,
+        "prev": null
+      }
+    ],
+    "others": {
+      "last": 0.1333,
+      "prev": 0.1442
+    }
+  },
+  "untrusted": [
+    "initiate_checkout"
+  ],
+  "markets": [
+    {
+      "market": "DE",
+      "last": {
+        "spend": 87300,
+        "orders": 36,
+        "sales": 369600,
+        "cost_per_order": 2425,
+        "sales_per_spend": 4.23,
+        "goods": 115500,
+        "left": 166800
+      },
+      "prev": {
+        "spend": 50000,
+        "orders": 22,
+        "sales": 233400,
+        "cost_per_order": 2273,
+        "sales_per_spend": 4.67,
+        "goods": 72307,
+        "left": 111093
+      }
+    },
+    {
+      "market": "FR",
+      "last": {
+        "spend": 19200,
+        "orders": 6,
+        "sales": 61900,
+        "cost_per_order": 3200,
+        "sales_per_spend": 3.22,
+        "goods": 19344,
+        "left": 23356
+      },
+      "prev": {
+        "spend": 12100,
+        "orders": 5,
+        "sales": 50700,
+        "cost_per_order": 2420,
+        "sales_per_spend": 4.19,
+        "goods": 15707,
+        "left": 22893
+      }
+    }
+  ],
+  "unplaced": null,
+  "audiences": [
+    {
+      "segment": "new",
+      "spend": 86200,
+      "share": 0.8094
+    },
+    {
+      "segment": "engaged",
+      "spend": 17000,
+      "share": 0.1596
+    },
+    {
+      "segment": "existing",
+      "spend": 3300,
+      "share": 0.031
+    }
+  ],
+  "pictures": [
+    {
+      "kind": "image",
+      "key": "navy-studio",
+      "thumb": "https://pictures.example/navy-studio.jpg",
+      "group": "trousers-navy",
+      "title": "Trousers navy",
+      "ads": [
+        "900000000001",
+        "900000000002"
+      ],
+      "running": 1,
+      "markets": [
+        {
+          "market": "DE",
+          "ads": 1,
+          "running": 0
+        },
+        {
+          "market": "FR",
+          "ads": 1,
+          "running": 1
+        }
+      ],
+      "last": {
+        "spend": 76000,
+        "orders": 29,
+        "sales": 324800,
+        "cost_per_order": 2621,
+        "sales_per_spend": 4.27,
+        "goods": 101500,
+        "left": 147300
+      },
+      "prev": {
+        "spend": 47000,
+        "orders": 21,
+        "sales": 235200,
+        "cost_per_order": 2238,
+        "sales_per_spend": 5.0,
+        "goods": 72865,
+        "left": 115335
+      },
+      "since": {
+        "spend": 4200,
+        "orders": 1,
+        "sales": 11200,
+        "cost_per_order": 4200,
+        "sales_per_spend": 2.67,
+        "goods": 3518,
+        "left": 3482
+      }
+    },
+    {
+      "kind": "catalog",
+      "title": null,
+      "ads": [
+        "900000000003"
+      ],
+      "running": 1,
+      "markets": [
+        {
+          "market": "DE",
+          "ads": 1,
+          "running": 1
+        }
+      ],
+      "last": {
+        "spend": 18000,
+        "orders": 9,
+        "sales": 77400,
+        "cost_per_order": 2000,
+        "sales_per_spend": 4.3,
+        "goods": 24188,
+        "left": 35212
+      },
+      "prev": {
+        "spend": 12000,
+        "orders": 5,
+        "sales": 43000,
+        "cost_per_order": 2400,
+        "sales_per_spend": 3.58,
+        "goods": 13321,
+        "left": 17679
+      },
+      "since": {
+        "spend": 5600,
+        "orders": 3,
+        "sales": 25800,
+        "cost_per_order": 1867,
+        "sales_per_spend": 4.61,
+        "goods": 8104,
+        "left": 12096
+      }
+    },
+    {
+      "kind": "video",
+      "key": "green-video",
+      "thumb": "https://pictures.example/green-video.jpg",
+      "group": "dress-green",
+      "title": "Dress green",
+      "ads": [
+        "900000000004",
+        "900000000005"
+      ],
+      "running": 1,
+      "markets": [
+        {
+          "market": "DE",
+          "ads": 1,
+          "running": 1
+        },
+        {
+          "market": "FR",
+          "ads": 1,
+          "running": 0
+        }
+      ],
+      "last": {
+        "spend": 7300,
+        "orders": 3,
+        "sales": 23400,
+        "cost_per_order": 2433,
+        "sales_per_spend": 3.21,
+        "goods": 7312,
+        "left": 8788
+      },
+      "prev": null,
+      "since": {
+        "spend": 6900,
+        "orders": 4,
+        "sales": 31200,
+        "cost_per_order": 1725,
+        "sales_per_spend": 4.52,
+        "goods": 9800,
+        "left": 14500
+      }
+    }
+  ],
+  "rest": {
+    "ads": 1,
+    "ads_prev": 1,
+    "last": {
+      "spend": 5200,
+      "orders": 1,
+      "sales": 5900,
+      "cost_per_order": 5200,
+      "sales_per_spend": 1.13,
+      "goods": 1844,
+      "left": -1144
+    },
+    "prev": {
+      "spend": 3100,
+      "orders": 1,
+      "sales": 5900,
+      "cost_per_order": 3100,
+      "sales_per_spend": 1.9,
+      "goods": 1828,
+      "left": 972
+    }
+  },
+  "new_ads": {
+    "last": {
+      "made": 2,
+      "going": 1
+    },
+    "prev": {
+      "made": 1,
+      "going": 1
+    }
+  },
+  "learning": {
+    "learned": 1,
+    "learning": 0,
+    "limited": 1,
+    "unknown": 0
+  },
+  "caps": [
+    {
+      "campaign_id": "800000000002",
+      "name": "Sales France",
+      "market": "FR",
+      "cap": 90000,
+      "spent": 65000,
+      "left": 25000,
+      "daily_budget": 3500,
+      "days_left": 7
+    },
+    {
+      "campaign_id": "800000000001",
+      "name": "Sales Germany",
+      "market": "DE",
+      "cap": 400000,
+      "spent": 291500,
+      "left": 108500,
+      "daily_budget": 12000,
+      "days_left": 9
+    }
+  ],
+  "stock_as_of": "2026-12-30T05:32:00+01:00",
+  "stock": [
+    {
+      "group": "trousers-navy",
+      "title": "Trousers navy",
+      "sku": "TROUSERS-NVY-38",
+      "option": "38",
+      "market": "DE",
+      "stock": 0,
+      "units": 14,
+      "units_since": 5,
+      "days_left": 0,
+      "level": "out",
+      "ads_running": 0
+    },
+    {
+      "group": "trousers-navy",
+      "title": "Trousers navy",
+      "sku": "TROUSERS-NVY-40",
+      "option": "40",
+      "market": "DE",
+      "stock": 4,
+      "units": 9,
+      "units_since": 3,
+      "days_left": 3,
+      "level": "low",
+      "ads_running": 0
+    }
+  ],
+  "changes": [
+    {
+      "first_at": "2026-12-21T06:00:00+01:00",
+      "last_at": "2026-12-22T06:00:00+01:00",
+      "times": 2,
+      "actor": "program",
+      "object_kind": "campaign",
+      "objects": [
+        "800000000001"
+      ],
+      "name": "Sales Germany",
+      "market": "DE",
+      "action": "daily_budget",
+      "before": 9000,
+      "after": 12000,
+      "peak": 12500,
+      "last": {
+        "spend": 87300,
+        "orders": 36,
+        "sales": 369600,
+        "cost_per_order": 2425,
+        "sales_per_spend": 4.23,
+        "goods": 115500,
+        "left": 166800
+      },
+      "prev": {
+        "spend": 50000,
+        "orders": 22,
+        "sales": 233400,
+        "cost_per_order": 2273,
+        "sales_per_spend": 4.67,
+        "goods": 72307,
+        "left": 111093
+      }
+    },
+    {
+      "first_at": "2026-12-23T06:01:00+01:00",
+      "last_at": "2026-12-23T06:01:20+01:00",
+      "times": 2,
+      "actor": "program",
+      "object_kind": "ad",
+      "objects": [
+        "900000000004",
+        "900000000005"
+      ],
+      "name": "Dress green video",
+      "market": null,
+      "action": "made",
+      "last": {
+        "spend": 7300,
+        "orders": 3,
+        "sales": 23400,
+        "cost_per_order": 2433,
+        "sales_per_spend": 3.21,
+        "goods": 7312,
+        "left": 8788
+      },
+      "prev": null
+    },
+    {
+      "first_at": "2026-12-23T15:20:00+01:00",
+      "last_at": "2026-12-23T15:20:00+01:00",
+      "times": 1,
+      "actor": "person",
+      "object_kind": "ad",
+      "objects": [
+        "900000000004"
+      ],
+      "name": "DE Dress green video",
+      "market": "DE",
+      "action": "on",
+      "last": {
+        "spend": 7300,
+        "orders": 3,
+        "sales": 23400,
+        "cost_per_order": 2433,
+        "sales_per_spend": 3.21,
+        "goods": 7312,
+        "left": 8788
+      },
+      "prev": null
+    },
+    {
+      "first_at": "2026-12-26T06:02:00+01:00",
+      "last_at": "2026-12-26T06:02:00+01:00",
+      "times": 1,
+      "actor": "program",
+      "object_kind": "ad",
+      "objects": [
+        "900000000006"
+      ],
+      "name": "FR Shirt white",
+      "market": "FR",
+      "action": "off",
+      "last": {
+        "spend": 5200,
+        "orders": 1,
+        "sales": 5900,
+        "cost_per_order": 5200,
+        "sales_per_spend": 1.13,
+        "goods": 1844,
+        "left": -1144
+      },
+      "prev": {
+        "spend": 3100,
+        "orders": 1,
+        "sales": 5900,
+        "cost_per_order": 3100,
+        "sales_per_spend": 1.9,
+        "goods": 1828,
+        "left": 972
+      }
+    },
+    {
+      "first_at": "2026-12-27T10:40:00+01:00",
+      "last_at": "2026-12-27T10:40:00+01:00",
+      "times": 1,
+      "actor": "person",
+      "object_kind": "ad",
+      "objects": [
+        "900000000006"
+      ],
+      "name": "FR Shirt white",
+      "market": "FR",
+      "action": "on",
+      "last": {
+        "spend": 5200,
+        "orders": 1,
+        "sales": 5900,
+        "cost_per_order": 5200,
+        "sales_per_spend": 1.13,
+        "goods": 1844,
+        "left": -1144
+      },
+      "prev": {
+        "spend": 3100,
+        "orders": 1,
+        "sales": 5900,
+        "cost_per_order": 3100,
+        "sales_per_spend": 1.9,
+        "goods": 1828,
+        "left": 972
+      }
+    },
+    {
+      "first_at": "2026-12-28T09:15:00+01:00",
+      "last_at": "2026-12-28T09:15:00+01:00",
+      "times": 1,
+      "actor": "person",
+      "object_kind": "ad",
+      "objects": [
+        "900000000001"
+      ],
+      "name": "DE Trousers navy studio",
+      "market": "DE",
+      "action": "off",
+      "last": {
+        "spend": 62000,
+        "orders": 24,
+        "sales": 268800,
+        "cost_per_order": 2583,
+        "sales_per_spend": 4.34,
+        "goods": 84000,
+        "left": 122800
+      },
+      "prev": {
+        "spend": 38000,
+        "orders": 17,
+        "sales": 190400,
+        "cost_per_order": 2235,
+        "sales_per_spend": 5.01,
+        "goods": 58986,
+        "left": 93414
+      }
+    }
+  ],
+  "clashes": [
+    {
+      "kind": "undone",
+      "market": "FR",
+      "objects": [
+        "900000000006"
+      ],
+      "changes": [
+        3,
+        4
+      ]
+    },
+    {
+      "kind": "left_off",
+      "market": null,
+      "objects": [
+        "900000000004",
+        "900000000005"
+      ],
+      "changes": [
+        1,
+        2
+      ]
+    }
+  ],
+  "params": {
+    "weekly_new_ad_floor": {
+      "value": 5000,
+      "source": "meta"
+    },
+    "weekly_low_stock_days": {
+      "source": "default"
+    }
+  },
+  "notes": [
+    "takeover_missing"
+  ]
+}

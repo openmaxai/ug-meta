@@ -1,0 +1,9 @@
+[
+  "agent-flow-engine",
+  "agent-flow-kit",
+  "measurement",
+  "ug-mcp-call",
+  "ug-mcp-decl-measurement",
+  "ug-mcp-mod-measurement",
+  "ug-protocol"
+]

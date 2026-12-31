@@ -55,6 +55,7 @@
 | 提醒看腻的、被拒的（F11） | 控制台提醒哪些素材大家看腻了、目录里哪些商品被 Meta 拒了和原因 | 3 | meta-api、shared、核心服务 |
 | 成绩交给做图、做视频的岗位（F12） | 投放成绩交给做图、做视频的岗位，它们知道哪个创意赢了 | 3 | meta-api |
 | 查 Meta 报的单可不可信（F33） | 像素和 Meta 报的单可不可信，每天告诉客户 | 3 | meta-api、shared、核心服务 |
+| 和店铺订单对数（F48） | Meta 报的单数和店铺的订单每天对一遍，差得多就告诉客户该查哪里 | 3、8 | meta-api、shopify、measurement、shared |
 
 ### 客户一句话
 
@@ -80,6 +81,7 @@ F18 要先知道：改链接、链接参数、换文案、补尺寸都会换新�
 
 - `META_ACCESS_TOKEN`：能读写这个广告账户的 Meta 令牌，配在主机的环境里。
 - `UG_MCP_KEY_META`：算预算的服务给这台安装的钥匙（`ugmk_live_` 开头，向给你装包的人要）。在本包的文件夹里跑 `python3 scripts/host.py connections set UG_MCP_KEY_META --stdin`。没有它，每天的预算停在原来的数，控制台写「没判」，每月上限和停广告照常。
+- `UG_MCP_KEY_MEASUREMENT`：能力 measurement 的钥匙，和上面那把不是同一把，也向给你装包的人要；在 measurement 的文件夹里用同一条命令存。没有它，只是不拿 Meta 的购买数和店铺订单对，早上的消息会写明，别的照常。
 - 客户的投放设置（广告账户、主页、国家、每月的钱、最低回报等）：用 `openmax-meta setup --file FILE` 存，字段见 [SKILL.md](SKILL.md)。
 - 数据目录由环境变量 `META_DATA_DIR` 指定，和别的包交换文件的目录由 `UG_HUB_DIR` 指定。
 
@@ -141,6 +143,7 @@ F18 要先知道：改链接、链接参数、换文案、补尺寸都会换新�
 | adcopy | 知识库里的文案页：存客户原话和客户点过头的；按公式写文案，核对依据、字数和不许说的话 | 4、6、11 | 随包带 |
 | asset | 素材库：收客户的素材，交出能投的 | 2、4、9、15 | 随包带 |
 | kb | 客户的知识库：存素材、文案页和最新一份控制台 | 3、9、11 | 随包带 |
+| measurement | 拿 Meta 报的购买数和店铺订单对，判差得多不多；要它自己的钥匙 `UG_MCP_KEY_MEASUREMENT` | 3、8 | 随包带 |
 | image-edit、video | 给缺的 4:5 和 9:16 出结论（图、视频） | 2（video）、10、12 | 随包带 |
 | image | 读它做好的图 | 2 | 随包带 |
 
@@ -160,6 +163,6 @@ F18 要先知道：改链接、链接参数、换文案、补尺寸都会换新�
 | `skill-pack.toml` | 包的声明：名字、收 / 交的合约 | 手写 |
 | `host.json` | 装机清单：命令、动词、定时任务、数据目录 | 手写 |
 | `SKILL.md` | 主机 Agent 读的说明 | `description`、`dependencies` 和正文手写；其余主机键（`name` 是占位）和文末的 host 块（`host.json` 声明了流程时）发版时由 `host.json` 生成，勿手写 |
-| `scripts/meta.py`、`scripts/adrun/`、`scripts/creative_order/`、`scripts/promotion/` | 命令入口和动词；每小时一轮、钱的算法、每周分钱、控制台的数据、广告的写法、下创意单、大促等 | 手写 |
+| `scripts/meta.py`、`scripts/adrun/`、`scripts/creative_order/`、`scripts/promotion/`、`scripts/shop_check/` | 命令入口和动词；每小时一轮、钱的算法、每周分钱、控制台的数据、广告的写法、下创意单、大促等 | 手写 |
 | `processes/*.bpmn` | 流程（见「流程一览」）；细节以图为准；只在源仓，不随包发 | 手写 |
 | `uv.lock` | 锁住的依赖（只在源仓，不随包发） | `uv lock` 生成，勿手改 |

@@ -1,0 +1,1417 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New after v0.9.35, before the code of either side: the plan of `apply meta_ads` (protocol 12.9), the same shape as amazon.changes/1. The kinds are what the role meta writes itself today through ug_meta_api (ug/roles/paid-media/meta scripts/adrun and scripts/promotion); it will write this plan instead, and meta-ads-write the account (ug/roles/paid-media/meta#141). Deleting, archiving and posts of the page are not in it; taking a budget stretch away is the one thing that goes for good, and it can be laid again. What a plan may be approved on without a card is 12.9.2 (R43).",
+  "$id": "meta.changes-1.schema.json",
+  "title": "meta.changes/1",
+  "description": "A change plan for one ad account on Meta: budgets, switches, new campaigns, ad sets and ads, edits of ads and product sets a role decided on, each from what it is now to what it shall be.",
+  "x-contract": "meta.changes/1",
+  "x-label": "Meta 广告改动单",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "meta-sales:planned",
+    "meta:planned"
+  ],
+  "x-consumers": [
+    "meta-ads-write:planned"
+  ],
+  "x-rules": [
+    "The role decides, a person approves, the capability writes (12.9). Who approved a plan on a card, and when, is on the engine's card, which names the sha256 of this file; it is not in the file, as the file is there before the yes.",
+    "`basis` says what the role approved the plan on, as 12.9.2 lets it (R43); a plan a person approved on a card has none. `picked`: the client answered a list of asks with numbers, or said in their own words what to change; a change that was on the list names its `ask`. `rules`: the client agreed to those rules beforehand, on a card or in the conversation. `kept`: the shop ran before there were levels to choose from and its client has not answered yet, so the rules file only says what was done already; never for a new client. By `rules` and by `kept` every change names its `rule` in the file. The kinds are never mixed in one plan. A reader that finds one it does not know refuses the plan.",
+    "`account` and `currency` are those the capability is connected to, else the whole plan is refused. Amounts, `limit.amount` too, are in the currency's major unit, with no more decimals than Meta takes: none for CLP, COP, CRC, HUF, ISK, IDR, JPY, KRW, PYG, TWD and VND, two for the others. That is Meta's own list, not ISO 4217's.",
+    "`before` is what the role judged from. A change whose object is not at `before` now is `stale` and is not written. For set_products the ids are compared in any order.",
+    "Changes are written one by one in their order and read back; the first one not written ends the run and the rest are `skipped`. So what does not hang together goes into plans of its own: one country, one plan.",
+    "`change` in a `ref` names an earlier change of the plan that makes what is meant: a campaign for an ad set, an ad set for an ad, a product set for `product_set`. The capability puts in the id Meta gave.",
+    "A plan that may spend more (a higher budget or cap, no less than one; something switched on or made `active`; a budget stretch added; hours of an ad made longer or taken off) has `limit`. The capability refuses it as a whole when, after the plan, a campaign that counts and is switched on has no spend cap, or when two sums are together above `limit.amount`: what every campaign that counts has spent this month, and what the caps still leave of those that are switched on or made by the plan. The campaigns that count are `limit.campaigns` and those the plan makes, switches on (itself, or an ad set or ad in it), gives more money to or has an ad in that it lets run longer. What a stretch adds is spent under the campaign's cap like all its money, so it is in that sum and is not added to it. The month is that of the account's own clock, and `limit.month` is the one it is now.",
+    "`limit.amount` is what the client gave for the month. The role never sets it higher than the client's word.",
+    "A new ad, a new link and an ad switched on: the capability opens the page first. A page that does not open: the change is `failed` and nothing is sent.",
+    "A new or edited ad is read back and held against the plan: its switch, every address a click leads to, and its files. What differs is `unverified`.",
+    "Files lie beside the plan, so the sha256 the plan is approved by covers them. The reader checks each against its sha256 and refuses the whole plan when one is missing or differs.",
+    "An ad has files or a product set, not both and not neither.",
+    "Every `id` is once in the plan, and one thing of an object (its budget, its cap, its switch, its creative, its products, its hours, its pixels) is changed once; a campaign may have several stretches.",
+    "An ad's name, texts and `why` name no person who is a client's customer.",
+    "The first line of the file is `# meta.changes/1`; the sha256 an approval names is that of the whole file, this line included.",
+    "A budget stretch is more daily budget for a time, on a campaign with a daily budget of its own; Meta adds it and takes it off by itself. It starts and ends on a quarter of an hour, lasts three hours or more, is not over another one and does not start in the past. One that is there cannot be edited: remove it and add another, in that order. An `add_stretch` whose start is past, or that would lie over one the campaign has, is `stale`; so is a `remove_stretch` of one the campaign does not list as it is in `before`. Before the capability takes a stretch away it looks whether what the plan adds to that campaign can still be added; if not, the removal is `stale`. A stretch that has started cannot be laid again as it was, so its removal has no `undo` of `yes`.",
+    "`meta_may` names what Meta may do to fit a file to a placement: `crop`, or `expand`, which draws what is missing by AI. What it does not name is off, and so is every other change Meta makes to a picture or a text. An ad with `expand` is made paused: a person looks at it first.",
+    "A new ad of a file the ad set already has an ad of is `stale` and is not made, unless the ad says `same_file`. Only the capability can tell, as Meta names a file when it is uploaded.",
+    "`set_pixels` changes the pixels alone: what else the ad is tracked by stays.",
+    "A cap is never taken off, as a month's limit is kept by the caps: a first cap has no `undo` of `yes`.",
+    "A number the client is asked by stands for one ask as they saw it; when its content changes it gets a new number. So `ask` says what they saw."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "plan_id",
+    "target",
+    "account",
+    "currency",
+    "changes"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "produced_at": {
+      "description": "When the document was written (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "plan_id": {
+      "description": "The plan's id; it is written once.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"
+    },
+    "target": {
+      "description": "The external system: `meta_ads`; a reader refuses any other with `unknown_target`.",
+      "type": "string",
+      "minLength": 1
+    },
+    "account": {
+      "description": "The ad account, as Meta writes it.",
+      "type": "string",
+      "pattern": "^act_[0-9]+$"
+    },
+    "currency": {
+      "description": "ISO 4217 code of every amount in the document: the account's.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "countries": {
+      "description": "The countries the plan is about, for the person who approves; one, unless a campaign itself covers more. A plan with a new ad set has it, and the ad set is shown in no other country.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "description": "An ISO 3166-1 alpha-2 country.",
+        "type": "string",
+        "pattern": "^[A-Z]{2}$"
+      }
+    },
+    "basis": {
+      "description": "What the role approved this plan on; absent when a person approved it on a card.",
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "description": "picked: the client named the changes, by number or in their own words; rules: by the rules the client agreed to beforehand; kept: by the rules a shop ran by before there were levels to choose from, whose client has not answered yet.",
+          "type": "string",
+          "enum": [
+            "picked",
+            "rules",
+            "kept"
+          ]
+        },
+        "heard_at": {
+          "description": "When the client said it (RFC 3339).",
+          "type": "string",
+          "minLength": 1,
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+        },
+        "rules_sha256": {
+          "description": "The sha256 of the rules file: what may be done without asking, and how far.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "agreed_at": {
+          "description": "When the client agreed to the rules in that file that the changes go by (RFC 3339); the latest time, when they agreed to them at several.",
+          "type": "string",
+          "minLength": 1,
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+        },
+        "card": {
+          "description": "The card they agreed on, as the engine names it; absent when they agreed in the conversation.",
+          "type": "string",
+          "minLength": 1
+        },
+        "started_on": {
+          "description": "The day the client said yes to the start of the role's work on this account. Only from a record of it: with none it is left out, never guessed.",
+          "type": "string",
+          "format": "date",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "picked",
+                "description": "By the client's word."
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "heard_at"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "rules",
+                "description": "By the rules."
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "rules_sha256",
+              "agreed_at"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "kept",
+                "description": "As it was."
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "rules_sha256"
+            ]
+          }
+        }
+      ]
+    },
+    "limit": {
+      "description": "What the client gave for the month; needed when the plan may spend more.",
+      "type": "object",
+      "required": [
+        "month",
+        "amount",
+        "campaigns"
+      ],
+      "properties": {
+        "month": {
+          "description": "The month, YYYY-MM.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+        },
+        "amount": {
+          "description": "The most the campaigns may spend in it together.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "campaigns": {
+          "description": "The campaigns there are that count towards it, by id.",
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "description": "One campaign's id.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "changes": {
+      "description": "The changes, in the order they are written.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "description": "One change.",
+        "required": [
+          "id",
+          "kind",
+          "before",
+          "after",
+          "why",
+          "undo"
+        ],
+        "properties": {
+          "id": {
+            "description": "The change's id in the plan.",
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "description": "set_daily_budget: the daily budget of a campaign or an ad set; set_spend_cap: the most a campaign may ever spend; pause: switch a campaign, an ad set or an ad off; enable: switch one on again; create_campaign: a new campaign; create_ad_set: a new ad set in a campaign; create_ad: a new ad in an ad set; edit_ad: another creative for an ad that is there; the ad and its results stay; set_products: what a product set holds; create_product_set: a new product set in a catalog; add_stretch: more daily budget on a campaign for a time; remove_stretch: take such a stretch away; set_ad_hours: from when to when an ad runs; set_pixels: the pixels the website events of an ad are counted on.",
+            "type": "string",
+            "enum": [
+              "set_daily_budget",
+              "set_spend_cap",
+              "pause",
+              "enable",
+              "create_campaign",
+              "create_ad_set",
+              "create_ad",
+              "edit_ad",
+              "set_products",
+              "create_product_set",
+              "add_stretch",
+              "remove_stretch",
+              "set_ad_hours",
+              "set_pixels"
+            ]
+          },
+          "object": {
+            "description": "What is changed; absent when something is made, but for a stretch, which is added to a campaign.",
+            "type": "object",
+            "required": [
+              "level",
+              "id"
+            ],
+            "properties": {
+              "level": {
+                "description": "What it is.",
+                "type": "string",
+                "enum": [
+                  "campaign",
+                  "ad_set",
+                  "ad",
+                  "product_set"
+                ]
+              },
+              "id": {
+                "description": "Its id on Meta.",
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "description": "Its name when the role read it, for the person who approves; nothing is judged by it.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "parent": {
+            "description": "What the new object is made in: the campaign of an ad set, the ad set of an ad, the catalog of a product set; absent for a campaign.",
+            "$ref": "#/$defs/ref"
+          },
+          "before": {
+            "description": "What it is now, as the role judged from: the amount (null: no cap) of a budget or a cap, `active` or `paused` of a switch, the id of the ad's creative for edit_ad, the products for set_products, the stretch for remove_stretch, the hours (null: none are set) for set_ad_hours, the pixels for set_pixels, null for what is made.",
+            "type": [
+              "number",
+              "string",
+              "array",
+              "object",
+              "null"
+            ]
+          },
+          "after": {
+            "description": "What it shall be: the amount, the switch, the new object, what is edited, the products, the stretch (null: gone), the hours (null: none), or the pixels.",
+            "type": [
+              "number",
+              "string",
+              "array",
+              "object",
+              "null"
+            ]
+          },
+          "why": {
+            "description": "Why, in one sentence and in the client's language, with the numbers it stands on; the person who approves reads it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "undo": {
+            "description": "Whether it can be taken back.",
+            "type": "object",
+            "required": [
+              "can"
+            ],
+            "properties": {
+              "can": {
+                "description": "yes: another change puts it back as it was; partly: something stays lost; no: it cannot.",
+                "type": "string",
+                "enum": [
+                  "yes",
+                  "partly",
+                  "no"
+                ]
+              },
+              "lost": {
+                "description": "What stays lost, in the client's language: the likes and comments of a new post, the learning of an ad set.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "ask": {
+            "description": "The number the client was asked it by; only in a `picked` plan, and absent there when the client said it unasked.",
+            "type": "string",
+            "minLength": 1
+          },
+          "rule": {
+            "description": "The rule of the rules file that lets it be made without asking.",
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "set_daily_budget",
+                  "description": "This kind."
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "object"
+              ],
+              "properties": {
+                "before": {
+                  "description": "An amount above 0.",
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "after": {
+                  "description": "An amount above 0.",
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "object": {
+                  "description": "What it may be done to.",
+                  "properties": {
+                    "level": {
+                      "description": "These levels.",
+                      "enum": [
+                        "campaign",
+                        "ad_set"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "set_spend_cap",
+                  "description": "This kind."
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "object"
+              ],
+              "properties": {
+                "before": {
+                  "description": "The cap; null: it has none.",
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "exclusiveMinimum": 0
+                },
+                "after": {
+                  "description": "An amount above 0.",
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "object": {
+                  "description": "What it may be done to.",
+                  "properties": {
+                    "level": {
+                      "description": "These levels.",
+                      "enum": [
+                        "campaign"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "pause",
+                  "description": "This kind."
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "object"
+              ],
+              "properties": {
+                "before": {
+                  "const": "active",
+                  "description": "On now."
+                },
+                "after": {
+                  "const": "paused",
+                  "description": "Off."
+                },
+                "object": {
+                  "description": "What it may be done to.",
+                  "properties": {
+                    "level": {
+                      "description": "These levels.",
+                      "enum": [
+                        "campaign",
+                        "ad_set",
+                        "ad"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "enable",
+                  "description": "This kind."
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "object"
+              ],
+              "properties": {
+                "before": {
+                  "const": "paused",
+                  "description": "Off now."
+                },
+                "after": {
+                  "const": "active",
+                  "description": "On."
+                },
+                "object": {
+                  "description": "What it may be done to.",
+                  "properties": {
+                    "level": {
+                      "description": "These levels.",
+                      "enum": [
+                        "campaign",
+                        "ad_set",
+                        "ad"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "create_campaign",
+                  "description": "This kind."
+                }
+              }
+            },
+            "then": {
+              "required": [],
+              "properties": {
+                "before": {
+                  "description": "Not there now.",
+                  "type": "null"
+                },
+                "after": {
+                  "description": "The campaign.",
+                  "$ref": "#/$defs/campaign"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "create_ad_set",
+                  "description": "This kind."
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "parent"
+              ],
+              "properties": {
+                "before": {
+                  "description": "Not there now.",
+                  "type": "null"
+                },
+                "after": {
+                  "description": "The ad set.",
+                  "$ref": "#/$defs/ad_set"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "create_ad",
+                  "description": "This kind."
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "parent"
+              ],
+              "properties": {
+                "before": {
+                  "description": "Not there now.",
+                  "type": "null"
+                },
+                "after": {
+                  "description": "The ad.",
+                  "$ref": "#/$defs/ad"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "edit_ad",
+                  "description": "This kind."
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "object"
+              ],
+              "properties": {
+                "before": {
+                  "description": "The id of the creative it has.",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "after": {
+                  "description": "What it shall be.",
+                  "$ref": "#/$defs/edit"
+                },
+                "object": {
+                  "description": "What it may be done to.",
+                  "properties": {
+                    "level": {
+                      "description": "These levels.",
+                      "enum": [
+                        "ad"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "set_products",
+                  "description": "This kind."
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "object"
+              ],
+              "properties": {
+                "before": {
+                  "description": "The products in it now.",
+                  "type": "array",
+                  "items": {
+                    "description": "One product's number.",
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "after": {
+                  "description": "The products it shall hold.",
+                  "$ref": "#/$defs/products"
+                },
+                "object": {
+                  "description": "What it may be done to.",
+                  "properties": {
+                    "level": {
+                      "description": "These levels.",
+                      "enum": [
+                        "product_set"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "create_product_set",
+                  "description": "This kind."
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "parent"
+              ],
+              "properties": {
+                "before": {
+                  "description": "Not there now.",
+                  "type": "null"
+                },
+                "after": {
+                  "description": "The product set.",
+                  "$ref": "#/$defs/product_set"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "add_stretch",
+                  "description": "This kind."
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "object"
+              ],
+              "properties": {
+                "before": {
+                  "description": "Not there now.",
+                  "type": "null"
+                },
+                "after": {
+                  "description": "The stretch.",
+                  "$ref": "#/$defs/stretch"
+                },
+                "object": {
+                  "description": "What it may be done to.",
+                  "properties": {
+                    "level": {
+                      "description": "These levels.",
+                      "enum": [
+                        "campaign"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "remove_stretch",
+                  "description": "This kind."
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "object"
+              ],
+              "properties": {
+                "before": {
+                  "description": "The stretch as Meta lists it.",
+                  "$ref": "#/$defs/stretch",
+                  "required": [
+                    "id"
+                  ]
+                },
+                "after": {
+                  "description": "Gone.",
+                  "type": "null"
+                },
+                "object": {
+                  "description": "What it may be done to.",
+                  "properties": {
+                    "level": {
+                      "description": "These levels.",
+                      "enum": [
+                        "campaign"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "set_ad_hours",
+                  "description": "This kind."
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "object"
+              ],
+              "properties": {
+                "before": {
+                  "description": "The hours it has; null: none are set.",
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/hours"
+                    },
+                    {
+                      "description": "None are set.",
+                      "type": "null"
+                    }
+                  ]
+                },
+                "after": {
+                  "description": "The hours it shall have; null: none, it runs whenever it is on.",
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/hours"
+                    },
+                    {
+                      "description": "None.",
+                      "type": "null"
+                    }
+                  ]
+                },
+                "object": {
+                  "description": "What it may be done to.",
+                  "properties": {
+                    "level": {
+                      "description": "These levels.",
+                      "enum": [
+                        "ad"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "set_pixels",
+                  "description": "This kind."
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "object"
+              ],
+              "properties": {
+                "before": {
+                  "description": "The pixels it has.",
+                  "type": "array",
+                  "minItems": 0,
+                  "items": {
+                    "description": "One pixel's id.",
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "after": {
+                  "description": "The pixels it shall have; [] only to take a change back.",
+                  "type": "array",
+                  "minItems": 0,
+                  "items": {
+                    "description": "One pixel's id.",
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "object": {
+                  "description": "What it may be done to.",
+                  "properties": {
+                    "level": {
+                      "description": "These levels.",
+                      "enum": [
+                        "ad"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "ref": {
+      "description": "One object of the account: by its id when it is there already, by the change that makes it when this plan does.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Its id on Meta.",
+          "type": "string",
+          "minLength": 1
+        },
+        "change": {
+          "description": "The `id` of an earlier change of this plan that makes it.",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "id"
+          ],
+          "description": "It is there."
+        },
+        {
+          "required": [
+            "change"
+          ],
+          "description": "This plan makes it."
+        }
+      ]
+    },
+    "texts": {
+      "description": "The words of an ad. More than one of a kind: Meta picks.",
+      "type": "object",
+      "required": [
+        "bodies"
+      ],
+      "properties": {
+        "bodies": {
+          "description": "Primary texts.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "description": "One text.",
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "titles": {
+          "description": "Headlines.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "description": "One headline.",
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "descriptions": {
+          "description": "Descriptions.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "description": "One description.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "file": {
+      "description": "A picture or a video. The file lies beside the plan, named by its sha256 and `ext`, put there before the plan.",
+      "type": "object",
+      "required": [
+        "sha256",
+        "ext",
+        "kind"
+      ],
+      "properties": {
+        "sha256": {
+          "description": "The file's sha256, lowercase hex.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "ext": {
+          "description": "Its extension.",
+          "type": "string",
+          "enum": [
+            "jpg",
+            "png",
+            "mp4",
+            "mov"
+          ]
+        },
+        "kind": {
+          "description": "What it is.",
+          "type": "string",
+          "enum": [
+            "image",
+            "video"
+          ]
+        }
+      }
+    },
+    "campaign": {
+      "description": "A new campaign.",
+      "type": "object",
+      "required": [
+        "name",
+        "objective",
+        "special_ad_categories",
+        "spend_cap",
+        "status"
+      ],
+      "properties": {
+        "name": {
+          "description": "Its name.",
+          "type": "string",
+          "minLength": 1
+        },
+        "objective": {
+          "description": "Meta's word for what it is for.",
+          "type": "string",
+          "pattern": "^OUTCOME_[A-Z_]+$"
+        },
+        "special_ad_categories": {
+          "description": "Meta's special ad categories, said every time; [] for none.",
+          "type": "array",
+          "minItems": 0,
+          "items": {
+            "description": "Meta's word for one.",
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "category_countries": {
+          "description": "The countries the categories are declared for.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "description": "An ISO 3166-1 alpha-2 country.",
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          }
+        },
+        "catalog_id": {
+          "description": "The catalog it sells from; Meta takes none later.",
+          "type": "string",
+          "minLength": 1
+        },
+        "daily_budget": {
+          "description": "What it may spend a day; absent when the ad sets hold the budgets.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "spend_cap": {
+          "description": "The most it may ever spend.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "status": {
+          "description": "Always made paused.",
+          "const": "paused"
+        }
+      }
+    },
+    "ad_set": {
+      "description": "A new ad set.",
+      "type": "object",
+      "required": [
+        "name",
+        "countries",
+        "goal",
+        "status"
+      ],
+      "properties": {
+        "name": {
+          "description": "Its name.",
+          "type": "string",
+          "minLength": 1
+        },
+        "countries": {
+          "description": "Whom it is shown to, by country.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "description": "An ISO 3166-1 alpha-2 country.",
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          }
+        },
+        "goal": {
+          "description": "Meta's word for what it optimises for.",
+          "type": "string",
+          "pattern": "^[A-Z_]+$"
+        },
+        "counted_on": {
+          "description": "What that goal is counted on.",
+          "type": "object",
+          "required": [],
+          "properties": {
+            "pixel_id": {
+              "description": "The pixel.",
+              "type": "string",
+              "minLength": 1
+            },
+            "event": {
+              "description": "Meta's word for the pixel's event.",
+              "type": "string",
+              "pattern": "^[A-Z_]+$"
+            },
+            "product_set": {
+              "description": "The product set it sells from.",
+              "$ref": "#/$defs/ref"
+            }
+          }
+        },
+        "click_days": {
+          "description": "Results count for so many days after a click; absent: Meta's own setting.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "daily_budget": {
+          "description": "What it may spend a day; absent when the campaign holds the budget.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "audience": {
+          "description": "Whom it is shown to besides the countries; absent: everybody, and Meta may look further.",
+          "type": "object",
+          "required": [],
+          "minProperties": 1,
+          "properties": {
+            "age_min": {
+              "description": "The youngest it is shown to.",
+              "type": "integer",
+              "minimum": 13,
+              "maximum": 65
+            },
+            "age_max": {
+              "description": "The oldest; 65 is 65 and older.",
+              "type": "integer",
+              "minimum": 13,
+              "maximum": 65
+            },
+            "age_hint": {
+              "description": "The ages Meta starts from, youngest and oldest; it may go beyond them.",
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "description": "An age.",
+                "type": "integer",
+                "minimum": 13,
+                "maximum": 65
+              }
+            },
+            "genders": {
+              "description": "One of the two; absent: both.",
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 1,
+              "items": {
+                "description": "One.",
+                "type": "string",
+                "enum": [
+                  "men",
+                  "women"
+                ]
+              }
+            },
+            "meta_may_widen": {
+              "description": "false: Meta looks for nobody outside this audience; absent: it may.",
+              "const": false
+            }
+          }
+        },
+        "excluded_audiences": {
+          "description": "Custom audiences it is not shown to, by id.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "description": "One audience's id.",
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "regulated": {
+          "description": "The countries whose law asks who pays and who gains, and the verified identities that answer it.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "description": "One identity.",
+            "type": "object",
+            "required": [
+              "category",
+              "role",
+              "identity_id"
+            ],
+            "properties": {
+              "category": {
+                "description": "Meta's word for the category, such as SINGAPORE_UNIVERSAL.",
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "description": "Who it names.",
+                "type": "string",
+                "enum": [
+                  "beneficiary",
+                  "payer"
+                ]
+              },
+              "identity_id": {
+                "description": "The verified identity's id on Meta.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "status": {
+          "description": "Its switch once it is made; an ad that is `active` spends as soon as what it hangs in runs.",
+          "type": "string",
+          "enum": [
+            "paused",
+            "active"
+          ]
+        }
+      }
+    },
+    "ad": {
+      "description": "A new ad: of files, or of a product set.",
+      "type": "object",
+      "required": [
+        "name",
+        "page_id",
+        "link",
+        "texts",
+        "status"
+      ],
+      "properties": {
+        "name": {
+          "description": "Its name.",
+          "type": "string",
+          "minLength": 1
+        },
+        "page_id": {
+          "description": "The page it is from.",
+          "type": "string",
+          "minLength": 1
+        },
+        "instagram_id": {
+          "description": "The Instagram account it is from.",
+          "type": "string",
+          "minLength": 1
+        },
+        "link": {
+          "description": "The page a click leads to.",
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "url_tags": {
+          "description": "What is added to the address, to know the ad by.",
+          "type": "string",
+          "minLength": 1
+        },
+        "button": {
+          "description": "Meta's word for the button.",
+          "type": "string",
+          "pattern": "^[A-Z_]+$"
+        },
+        "texts": {
+          "description": "Its words.",
+          "$ref": "#/$defs/texts"
+        },
+        "feed": {
+          "description": "The file for feeds.",
+          "$ref": "#/$defs/file"
+        },
+        "tall": {
+          "description": "The 9:16 file for stories and reels; beside `feed`, or alone.",
+          "$ref": "#/$defs/file"
+        },
+        "product_set": {
+          "description": "The products a catalog ad shows; then it has no file.",
+          "$ref": "#/$defs/ref"
+        },
+        "pixel_id": {
+          "description": "The pixel it is tracked by.",
+          "type": "string",
+          "minLength": 1
+        },
+        "same_file": {
+          "description": "true: an ad of the set may show one of these files already, and this one is made beside it, as when a size is replaced; absent: it is not made.",
+          "const": true
+        },
+        "keep_as_is": {
+          "description": "true: Meta changes nothing on the picture itself, and `meta_may` is absent.",
+          "type": "boolean"
+        },
+        "meta_may": {
+          "description": "What Meta may do to fit the file to a placement; absent: nothing.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "description": "crop: cut the edges; expand: draw more of the picture by AI.",
+            "type": "string",
+            "enum": [
+              "crop",
+              "expand"
+            ]
+          }
+        },
+        "status": {
+          "description": "Its switch once it is made; an ad that is `active` spends as soon as what it hangs in runs.",
+          "type": "string",
+          "enum": [
+            "paused",
+            "active"
+          ]
+        }
+      }
+    },
+    "edit": {
+      "description": "What an ad there is shall be; what is not named stays. One of `feed`, `tall` and `texts` at a time. Or `creative_id` alone: back to a creative it had.",
+      "type": "object",
+      "required": [],
+      "properties": {
+        "link": {
+          "description": "The page a click leads to.",
+          "type": "string",
+          "pattern": "^https://"
+        },
+        "url_tags": {
+          "description": "What is added to the address; empty: nothing.",
+          "type": "string"
+        },
+        "texts": {
+          "description": "Its words, all of them.",
+          "$ref": "#/$defs/texts"
+        },
+        "feed": {
+          "description": "The file for feeds it lacks.",
+          "$ref": "#/$defs/file"
+        },
+        "tall": {
+          "description": "The 9:16 file it lacks.",
+          "$ref": "#/$defs/file"
+        },
+        "website_only": {
+          "description": "A click goes to the website and not to a shop on Meta.",
+          "const": true
+        },
+        "creative_id": {
+          "description": "The id of a creative this ad had before, to take an edit back; it brings its own post, with the likes and comments, along.",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "minProperties": 1
+    },
+    "product_set": {
+      "description": "A new product set.",
+      "type": "object",
+      "required": [
+        "name",
+        "products"
+      ],
+      "properties": {
+        "name": {
+          "description": "Its name.",
+          "type": "string",
+          "minLength": 1
+        },
+        "products": {
+          "description": "What is in it.",
+          "$ref": "#/$defs/products"
+        }
+      }
+    },
+    "products": {
+      "description": "Products by the catalog's `retailer_product_group_id`: one number for a product with all its variants. Variants that are out of stock are never shown.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "description": "One product's number.",
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "stretch": {
+      "description": "More daily budget for a time.",
+      "type": "object",
+      "required": [
+        "from",
+        "to",
+        "add"
+      ],
+      "properties": {
+        "id": {
+          "description": "Its id on Meta; absent when it is only made here.",
+          "type": "string",
+          "minLength": 1
+        },
+        "from": {
+          "description": "When it starts.",
+          "type": "string",
+          "minLength": 1,
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+        },
+        "to": {
+          "description": "When it ends.",
+          "type": "string",
+          "minLength": 1,
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+        },
+        "add": {
+          "description": "What a day gets on top of the daily budget.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "hours": {
+      "description": "From when to when an ad runs.",
+      "type": "object",
+      "required": [],
+      "minProperties": 1,
+      "properties": {
+        "from": {
+          "description": "When it starts; absent: it has no start set.",
+          "type": "string",
+          "minLength": 1,
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+        },
+        "to": {
+          "description": "When it ends; absent: it has no end set.",
+          "type": "string",
+          "minLength": 1,
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+        }
+      }
+    }
+  }
+}

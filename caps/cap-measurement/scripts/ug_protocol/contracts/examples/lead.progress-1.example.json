@@ -1,0 +1,19 @@
+# lead.progress/1
+{
+ "producer": "inbound",
+ "produced_at": "2026-12-20T09:30:00Z",
+ "batch": "20261220093000_a2",
+ "leads": [
+  {
+   "lead_id": "1234567890123456",
+   "at": "2026-12-20T09:29:00Z",
+   "owner": "s01"
+  },
+  {
+   "lead_id": "1234567890123457",
+   "at": "2026-12-20T09:29:00Z",
+   "owner": "s02",
+   "stopped_at": "notify"
+  }
+ ]
+}

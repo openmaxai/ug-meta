@@ -118,7 +118,14 @@
           }
         },
         "click_days": 7,
-        "status": "active"
+        "status": "active",
+        "audience": {
+          "age_min": 18,
+          "age_hint": [
+            25,
+            45
+          ]
+        }
       },
       "why": "One ad set for one product, so its money is seen by itself.",
       "undo": {
@@ -157,6 +164,9 @@
           "kind": "image"
         },
         "pixel_id": "5001",
+        "meta_may": [
+          "crop"
+        ],
         "status": "paused"
       },
       "why": "The picture you put on the shelf on 28 December.",
@@ -214,6 +224,79 @@
       "before": "paused",
       "after": "active",
       "why": "The demo lamp is back in stock.",
+      "undo": {
+        "can": "yes"
+      }
+    },
+    {
+      "id": "c11",
+      "kind": "remove_stretch",
+      "object": {
+        "level": "campaign",
+        "id": "2002"
+      },
+      "before": {
+        "id": "8101",
+        "from": "2026-12-31T00:00:00Z",
+        "to": "2027-01-01T00:00:00Z",
+        "add": 30
+      },
+      "after": null,
+      "why": "You moved the sale's money from 31 December to 1 January.",
+      "undo": {
+        "can": "yes"
+      }
+    },
+    {
+      "id": "c12",
+      "kind": "add_stretch",
+      "object": {
+        "level": "campaign",
+        "id": "2002"
+      },
+      "before": null,
+      "after": {
+        "from": "2027-01-01T00:00:00Z",
+        "to": "2027-01-02T00:00:00Z",
+        "add": 30
+      },
+      "why": "The first day of the sale gets 30 more, by the sale you agreed to.",
+      "undo": {
+        "can": "yes"
+      }
+    },
+    {
+      "id": "c13",
+      "kind": "set_ad_hours",
+      "object": {
+        "level": "ad",
+        "id": "4005",
+        "name": "AA sale a1"
+      },
+      "before": null,
+      "after": {
+        "from": "2027-01-01T00:00:00Z",
+        "to": "2027-01-03T00:00:00Z"
+      },
+      "why": "The picture names the sale, so it runs on the days of the sale only.",
+      "undo": {
+        "can": "yes"
+      }
+    },
+    {
+      "id": "c14",
+      "kind": "set_pixels",
+      "object": {
+        "level": "ad",
+        "id": "4002"
+      },
+      "before": [
+        "5000"
+      ],
+      "after": [
+        "5001"
+      ],
+      "why": "You asked for the pixel the shop uses now.",
       "undo": {
         "can": "yes"
       }

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "measurement.params-1.schema.json",
+  "$comment": "协议 12.5：本能力包的生意参数。默认值只写在这里，代码读它；岗位用 --param 名=值 --role 岗位短名 覆盖，交出的文档里写所用值和来源。",
+  "title": "measurement 生意参数",
+  "x-contract": "measurement.params/1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "value_min_events": {
+      "description": "回头客少于这个数时，复购比例和新客价值标“样本少”",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "default": 20,
+      "x-roles": [
+        "meta"
+      ],
+      "x-where": "measurement-skill-pack@8a69fb0:ssot/constants.tsv:7"
+    },
+    "value_lookback_months": {
+      "description": "新客价值只读最近多少个月的首单",
+      "type": "integer",
+      "minimum": 3,
+      "maximum": 120,
+      "default": 24,
+      "x-unit": "mo",
+      "x-roles": [
+        "meta"
+      ],
+      "x-where": "measurement-skill-pack@8a69fb0:ssot/constants.tsv:8"
+    },
+    "cost_coverage_min": {
+      "description": "货品成本覆盖多少收入才按毛利算；低于它只给收入上界、不叫回本线",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.8,
+      "x-roles": [
+        "meta"
+      ],
+      "x-where": "measurement-skill-pack@8a69fb0:ssot/constants.tsv:9"
+    },
+    "payback_days_main": {
+      "description": "一个新客要在多少天内回本（主回本线）；客户说了自己的天数就由岗位传进来",
+      "type": "integer",
+      "minimum": 7,
+      "maximum": 365,
+      "default": 90,
+      "x-unit": "d",
+      "x-roles": [
+        "meta"
+      ],
+      "x-where": "measurement-skill-pack@8a69fb0:ssot/constants.tsv:10"
+    }
+  },
+  "required": []
+}

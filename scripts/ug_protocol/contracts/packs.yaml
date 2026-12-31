@@ -96,12 +96,12 @@ packs:
     repo: ug/roles/commercial/product-selection
     status: active
     note: 选品岗位
-  google:
+  google-sales:
     kind: role
-    repo: ug/roles/paid-media/google
-    status: planned
-    was: [google-ads]
-    note: Google 投放专员
+    repo: ug/roles/paid-media/google-sales
+    status: active
+    was: [google, google-ads]
+    note: Google 投放专员（销售目标，只投 Shopify 店）。点亮就出第一份广告检查（账户问题、基线、亏钱的广告、断货还在投的款），每天成绩，要改的出待拍板卡；读数走 google-api，写另建能力包照改动单做（2026-12-30 前叫 google）
   amazon-execute:
     kind: role
     repo: ug/roles/paid-media/amazon-execute
@@ -323,8 +323,8 @@ packs:
     status: active
     owner: meta
     was: [measurement, lifecycle]
-    runs: {ads.weekly/1: meta, customer.value/1: meta, tracking.findings/1: meta-sales}
-    note: 效果衡量（归因、回本、实验登记、邮件营销数据、埋点检测、广告周报的数）
+    runs: {ads.weekly/1: meta, customer.value/1: meta, tracking.findings/1: meta-sales, tracking.orders_check/1: meta}
+    note: 效果衡量（归因、回本、实验登记、邮件营销数据、埋点检测、平台购买数和店铺订单对账、广告周报的数）
   ad-lib-meta:
     kind: capability
     repo: ug/capabilities/ad-lib/meta
@@ -486,13 +486,13 @@ packs:
   tiktok-ads-write:
     kind: capability
     repo: ug/capabilities/channel/tiktok-ads-write
-    status: planned
+    status: active
     owner: tiktok-sales
     note: 按批准过的改动单改 TikTok GMV Max（ROI 目标、每天预算、投放商品）：演练、写入、逐条读回。只给要动手的店装；读数在 tiktok-shop-store
   tiktok-shop-store:
     kind: capability
     repo: ug/capabilities/tiktok-shop-store
-    status: planned
+    status: active
     owner: tiktok-sales
     note: TikTok Shop 店铺后台，要卖家授权：只读：订单、商品、结算、GMV Max 广告；写在 tiktok-ads-write，上架归 product-selection。和 tiktok-shop-market（前台公开数据）分开
   sourcing-1688:

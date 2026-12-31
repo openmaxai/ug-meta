@@ -20,7 +20,7 @@
   "x-consumers": [
     "amazon-execute:planned",
     "catalog",
-    "google:planned",
+    "google-sales:planned",
     "image-creative",
     "image:planned",
     "meta:planned",

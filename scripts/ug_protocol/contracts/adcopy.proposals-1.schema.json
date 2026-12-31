@@ -15,7 +15,7 @@
   "x-consumers": [
     "amazon-execute:planned",
     "asset:planned",
-    "google:planned",
+    "google-sales:planned",
     "meta",
     "qianchuan:planned",
     "tencent:planned"

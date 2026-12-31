@@ -5,7 +5,7 @@
   "migrations": {"replaces": ["meta"]},
   "short": "meta",
   "kind": "role",
-  "version": "0.35.1",
+  "version": "0.37.1",
   "cli": {"bin": "openmax-meta", "entry": "scripts/meta.py", "doctor": ["doctor", "--json"]},
   "data": {"env": "META_DATA_DIR", "exchange": "UG_HUB_DIR"},
   "verbs": [
@@ -48,7 +48,7 @@
   ],
   "tasks": [
     {"name": "round", "cron": "35 9-20 * * *", "run": ["round", "--json"], "requires": ["META_ACCESS_TOKEN"], "notify": ["operator"], "writes": true, "miss_threshold": 1800, "expect_within": 54000, "timeout_minutes": 55},
-    {"name": "report", "cron": "30 8 * * *", "run": ["report", "--json"], "requires": ["META_ACCESS_TOKEN"], "notify": ["operator"], "miss_threshold": 21600, "expect_within": 93600, "timeout_minutes": 60, "data": {"produces": ["ads.demand/1", "ads.results/2", "kb.writes/1", "spend.grant/1"]}},
+    {"name": "report", "cron": "30 8 * * *", "run": ["report", "--json"], "requires": ["META_ACCESS_TOKEN"], "notify": ["operator"], "miss_threshold": 21600, "expect_within": 93600, "timeout_minutes": 60, "data": {"produces": ["ads.demand/1", "ads.results/2", "kb.writes/1", "spend.grant/1", "tracking.purchases/1"]}},
     {"name": "promo", "cron": "5 */3 * * *", "run": ["promo", "check", "--json"], "requires": ["META_ACCESS_TOKEN"], "notify": ["operator"], "writes": true, "miss_threshold": 3600, "expect_within": 14400, "timeout_minutes": 30}
   ]
 }

@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "features-1.schema.json",
+  "title": "岗位的功能清单 features.yml",
+  "description": "一个岗位对客户做到了什么、还打算做什么，一条一个功能（协议 12.26）。用户视角那一句由负责人写，证据由开发 Agent 填；P36 查证据真的在仓里、每个动词和每条流程都有功能认领。只在源仓，不随包发，主机 Agent 不读它。",
+  "type": "object",
+  "required": ["format", "features"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "description": "固定写 features/1。",
+      "const": "features/1"
+    },
+    "plumbing": {
+      "description": "host.json 里不算功能的动词（自检、导出这类），P36 不要求它们被认领。引擎和协议的公共动词不用写。",
+      "type": "array",
+      "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}
+    },
+    "features": {
+      "description": "功能，一条一项。",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "outcome", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "F 加数字，本仓里不重复；删掉的编号不再用。故事和议题引用它。",
+            "type": "string",
+            "pattern": "^F[1-9][0-9]*$"
+          },
+          "outcome": {
+            "description": "客户得到什么，一句话，用客户的话，不写技术词；负责人写或认可。",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "group": {
+            "description": "这条归哪一类，人按类读、按类排；类名由各岗位仓自己定、整份里统一；按客户关心什么分（如 上岗、管钱、看成绩、客户一句话），不按什么时候跑分，一类至少 3 条，每条只放一类。可选。",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12
+          },
+          "name": {
+            "description": "这条功能的短名，几个字，README 的功能表用；意思以 outcome 为准。可选。",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16
+          },
+          "no_go": {
+            "description": "明确不做的、容易被以为会做的，一句话。",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "status": {
+            "description": "planned 还没做（要挂议题）；built 主干上有代码和测试、还没发版；shipped 已经随某个版本发出去。",
+            "enum": ["planned", "built", "shipped"]
+          },
+          "since": {
+            "description": "shipped 的那一版，如 v0.26.0；CHANGELOG.md 里要有这一版。",
+            "type": "string",
+            "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+          },
+          "verbs": {
+            "description": "做这件事的 host.json 动词。",
+            "type": "array",
+            "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}
+          },
+          "steps": {
+            "description": "做这件事的流程或步骤：processes/*.bpmn 里一个 process 的 id（如 p5）或一个元素的 id（如 p5_E1）。",
+            "type": "array",
+            "items": {"type": "string", "minLength": 1}
+          },
+          "caps": {
+            "description": "这条功能用到的能力，packs.yaml 里的短名；都要是本包声明了的（skill-pack.toml 的 uses，或 pyproject.toml 里当库用的能力）。核心服务不是能力，写 core。可选。",
+            "type": "array",
+            "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}
+          },
+          "core": {
+            "description": "这条功能要不要问核心服务（12.22）。可选，不写就是没说。",
+            "type": "boolean"
+          },
+          "ran": {
+            "description": "在真客户那里跑过的记录，不写就是没有记录。只写议题或 MR 里有记录的，不推断，不写客户名。",
+            "type": "object",
+            "required": ["shops", "last", "version", "record"],
+            "additionalProperties": false,
+            "properties": {
+              "shops": {"description": "几家店跑过。", "type": "integer", "minimum": 1},
+              "last": {"description": "最近一次有记录的日子，加引号，如 \"2026-12-26\"。", "type": "string", "pattern": "^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"},
+              "version": {"description": "当时装的版本，如 v0.26.2；CHANGELOG.md 里要有，不早于 since。", "type": "string", "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+$"},
+              "record": {"description": "记录在哪条议题或 MR，如 #1、!90 或 组/仓#1。", "type": "string", "pattern": "^([a-z0-9._/-]+)?[#!][1-9][0-9]*$"}
+            }
+          },
+          "tests": {
+            "description": "证明它做到了的测试：tests/ 下的文件，或 文件::函数名。",
+            "type": "array",
+            "items": {"type": "string", "pattern": "^tests/[^:]+\\.py(::[A-Za-z_][A-Za-z0-9_]*)?$"}
+          },
+          "issues": {
+            "description": "相关议题，如 #71 或 组/仓#71。planned 的至少一个。",
+            "type": "array",
+            "items": {"type": "string", "pattern": "^([a-z0-9._/-]+)?#[1-9][0-9]*$"}
+          }
+        },
+        "if": {"properties": {"status": {"const": "shipped"}}},
+        "then": {"required": ["since"]}
+      }
+    }
+  }
+}

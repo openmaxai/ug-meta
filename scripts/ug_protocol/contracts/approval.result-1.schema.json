@@ -1,31 +1,32 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "New after v0.9.35 with approval.card/1 (ug/roles/paid-media/meta-sales#14). A card on OpenMax holds only its status, so what was done, from what to what, is a document of its own. The reader is the workbench, which is no pack, so x-consumers is empty; the contract is not retired.",
+  "$comment": "What happened to a workbench approval card or a change applied without asking. The workbench is not a pack, so x-consumers is empty.",
   "$id": "approval.result-1.schema.json",
   "title": "approval.result/1",
-  "description": "What became of one approval card: done and read back, steps sent, not done, or no longer asked.",
+  "description": "What became of an approval card or of a change the role made without asking.",
   "x-contract": "approval.result/1",
   "x-label": "待拍板的结果",
   "x-status": "draft",
   "x-format": "json",
   "x-personal-data": "none",
   "x-producer": [
-    "meta-sales:planned"
+    "meta-sales:planned",
+    "meta:planned"
   ],
   "x-consumers": [],
   "x-rules": [
-    "One document for each card that is finished; `id` and `digest` name the card. A card sent again has the same `id` and another `digest`, so the earlier one gets `superseded` with `by`.",
-    "`digest` is the engine's digest of the frozen approval.card/1, not the sha256 of a file.",
-    "steps_sent: approved, and the owner does it by hand; nothing says it was done. done: every change was written and read back. partly_done: some were. not_done: none was. check_needed: one was sent and does not read back as asked, or nobody knows; a person looks. declined: the owner said not now. expired: nobody answered in time.",
-    "`changes` are the entries of the output of `apply` (protocol 12.9), in its order, with before and after in words. With an `unverified` entry the status is check_needed, whatever the others are.",
-    "Texts are in the language of the card and name no person who is a client's customer. Who clicked and when stays with the engine."
+    "With an engine, `id` and `digest` name the frozen card. A card sent again can have the same `id` and another `digest`; the earlier one gets `superseded` with `by`.",
+    "`digest` is the engine's digest of the frozen approval.card/1. Without an engine, omit it and state `asked`. When `asked` is true, `id` names the card. When false, `id` is the stable result id and `topic` is required. Omitted `asked` means true. With `asked: false`, omit `digest` and use `done`, `partly_done`, `not_done`, `check_needed`, or `undone`.",
+    "steps_sent: approved, and the owner does it by hand. done: every change was written and read back. partly_done: some were. not_done: none was. check_needed: a write could not be verified. declined: the owner declined. expired: nobody answered in time. changed: the reason went away and no change was made. owner_done: the owner did it; the text says whether it was read back or recorded on their word. undone: the role took the original change back.",
+    "For execution outcomes, `changes` lists the changes in order, with before and after in words. With an `unverified` entry the status is check_needed. An undone result keeps its `id` and keeps the original applied changes. The undo deadline is only for an unasked change that can still be taken back. Only `done`, `partly_done`, and `check_needed` can carry that deadline.",
+    "The replacement in `by` follows the same digest convention as the result. A card cannot replace itself: both id and digest, including an absent digest, would match.",
+    "Texts are in the language of the card and name no person who is a client's customer. Who clicked and when stay with the engine for engine cards and with the role that issued the card otherwise."
   ],
   "type": "object",
   "required": [
     "producer",
     "produced_at",
     "id",
-    "digest",
     "module",
     "shop",
     "language",
@@ -45,7 +46,7 @@
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$"
     },
     "id": {
-      "description": "The id of the card's document.",
+      "description": "The card id, or a stable result id for a change made without asking.",
       "type": "string",
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
     },
@@ -98,7 +99,10 @@
         "check_needed",
         "declined",
         "expired",
-        "superseded"
+        "superseded",
+        "changed",
+        "owner_done",
+        "undone"
       ]
     },
     "text": {
@@ -119,7 +123,7 @@
       }
     },
     "changes": {
-      "description": "What was written, change by change.",
+      "description": "What was written, change by change. When undone, these are the original changes.",
       "type": "array",
       "minItems": 1,
       "items": {
@@ -134,7 +138,7 @@
         ],
         "properties": {
           "id": {
-            "description": "The change's id in the plan.",
+            "description": "The change's id within the result.",
             "type": "string",
             "minLength": 1
           },
@@ -145,7 +149,7 @@
             "maxLength": 200
           },
           "status": {
-            "description": "The word `apply` gave.",
+            "description": "The execution status of the change.",
             "type": "string",
             "enum": [
               "applied",
@@ -184,8 +188,7 @@
       "description": "The card that took its place.",
       "type": "object",
       "required": [
-        "id",
-        "digest"
+        "id"
       ],
       "properties": {
         "id": {
@@ -194,11 +197,28 @@
           "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
         },
         "digest": {
-          "description": "Its digest.",
+          "description": "The replacement card's digest when an engine issued it.",
           "type": "string",
           "pattern": "^sha256:[0-9a-f]{64}$"
         }
       }
+    },
+    "asked": {
+      "description": "Whether the role asked first. Omission means true.",
+      "type": "boolean",
+      "default": true
+    },
+    "topic": {
+      "description": "The event and object used to recognize a matter within this shop and module.",
+      "type": "string",
+      "pattern": "^[a-z0-9_]+(:[A-Za-z0-9._-]+)+$",
+      "maxLength": 200
+    },
+    "undo_until": {
+      "description": "The deadline to take back a change that was made without asking (RFC 3339).",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$"
     }
   },
   "allOf": [
@@ -227,7 +247,8 @@
               "done",
               "partly_done",
               "not_done",
-              "check_needed"
+              "check_needed",
+              "undone"
             ],
             "description": "These outcomes."
           }
@@ -274,6 +295,36 @@
           "by"
         ]
       }
+    },
+    {
+      "if": {
+        "required": [
+          "asked"
+        ],
+        "properties": {
+          "asked": {
+            "const": false,
+            "description": "The role made the change without asking."
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "topic"
+        ]
+      }
+    }
+  ],
+  "anyOf": [
+    {
+      "required": [
+        "digest"
+      ]
+    },
+    {
+      "required": [
+        "asked"
+      ]
     }
   ]
 }

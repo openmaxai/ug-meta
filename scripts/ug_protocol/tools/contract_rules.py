@@ -916,7 +916,9 @@ def _amazon_changes(doc: dict) -> list[str]:
 
 META_MAKES = {"create_campaign": "campaign", "create_ad_set": "ad_set", "create_ad": "ad", "create_product_set": "product_set"}
 META_IN = {"create_ad_set": "campaign", "create_ad": "ad_set"}
-META_PART = {"set_daily_budget": "budget", "set_spend_cap": "cap", "pause": "switch", "enable": "switch", "edit_ad": "creative", "set_products": "products"}
+META_PART = {"set_daily_budget": "budget", "set_spend_cap": "cap", "pause": "switch", "enable": "switch", "edit_ad": "creative", "set_products": "products",
+             "set_ad_hours": "hours", "set_pixels": "pixels"}
+META_STRETCH = {"add_stretch": "after", "remove_stretch": "before"}   # the side of the change that says which stretch
 
 
 def _spends_more(c: dict) -> bool:
@@ -924,7 +926,75 @@ def _spends_more(c: dict) -> bool:
     kind, old, new = c.get("kind"), c.get("before"), c.get("after")
     if kind in ("set_daily_budget", "set_spend_cap"):
         return isinstance(old, (int, float)) and isinstance(new, (int, float)) and new > old
-    return kind == "enable" or isinstance(new, dict) and new.get("status") == "active"
+    if kind == "set_ad_hours":
+        old, (was, to) = old if isinstance(old, dict) else None, (_meta_span(x) if isinstance(x, dict) else (None, None) for x in (old, new))
+        return old is not None and (was[0] is not None and (to[0] is None or to[0] < was[0]) or was[1] is not None and (to[1] is None or to[1] > was[1]))
+    return kind in ("enable", "add_stretch") or isinstance(new, dict) and new.get("status") == "active"
+
+
+def _meta_span(x: dict) -> tuple:
+    """(from, to) of a stretch or of an ad's hours, in seconds; None for an end that is not set or cannot be read."""
+    return _moment(x.get("from")), _moment(x.get("to"))
+
+
+def _moment(text) -> float | None:
+    """A time or a day in seconds; None when there is no such time."""
+    try:
+        at = datetime.datetime.fromisoformat(str(text).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return at.timestamp() if at.tzinfo or len(str(text)) == 10 else None
+
+
+def _meta_times(rows: list) -> list[str]:
+    """A stretch lasts three hours or more from one quarter of an hour to another and lies over no other of its campaign; an ad's hours end after they start."""
+    out, laid, gone = [], [], [(c["object"].get("id") if isinstance(c.get("object"), dict) else None, *_meta_span(c["before"])) if c.get("kind") == "remove_stretch" and isinstance(c.get("before"), dict) else None for c in rows]
+    for i, c in enumerate(rows):
+        where, kind = f"changes[{i}]", c.get("kind")
+        for side in ("before", "after") if kind == "set_ad_hours" or kind in META_STRETCH else ():
+            if isinstance(c.get(side), dict):
+                out += [f"{where}.{side}: {k} {c[side][k]} is no time there is" for k, at in zip(("from", "to"), _meta_span(c[side])) if k in c[side] and at is None]
+        if kind == "set_ad_hours":
+            for x in (c.get("before"), c.get("after")):
+                start, end = _meta_span(x) if isinstance(x, dict) else (None, None)
+                if None not in (start, end) and start >= end:
+                    out.append(f"{where}: the hours end before they start")
+        if kind != "add_stretch" or not isinstance(c.get("after"), dict):
+            continue
+        start, end = _meta_span(c["after"])
+        if None in (start, end):
+            continue
+        if start % 900 or end % 900:
+            out.append(f"{where}: a stretch starts and ends on a quarter of an hour")
+        if end - start < 3 * 3600:
+            out.append(f"{where}: a stretch lasts three hours or more")
+        camp = c["object"].get("id") if isinstance(c.get("object"), dict) else None
+        if any(camp == other and start < z and a < end for other, a, z in laid):
+            out.append(f"{where}: it lies over another stretch of the campaign")
+        if any(x and None not in x and camp == x[0] and start < x[2] and x[1] < end for x in gone[i + 1:]):
+            out.append(f"{where}: it lies over a stretch that is only taken away after it")
+        laid.append((camp, start, end))
+    return out
+
+
+META_BASIS = {"picked": {"heard_at"}, "rules": {"rules_sha256", "agreed_at", "card"}, "kept": {"rules_sha256", "started_on"}}   # what each kind of basis may say
+
+
+def _meta_basis(doc: dict, rows: list) -> list[str]:
+    """What a plan was approved on goes with what its changes name."""
+    basis = doc.get("basis")
+    by = basis.get("kind") if isinstance(basis, dict) else None
+    out = [f"basis: {k} does not go with {by}" for k in sorted(set().union(*META_BASIS.values()) - META_BASIS.get(by, set())) if by in META_BASIS and k in basis]
+    if basis is not None and doc.get("producer") != "meta":
+        out.append(f"basis: only the role meta may go without a card (12.9.2), not {doc.get('producer')}")
+    if isinstance(basis, dict):
+        out += [f"basis: {k} {basis[k]} is no time there is" for k in ("heard_at", "agreed_at", "started_on") if k in basis and _moment(basis[k]) is None]
+    for i, c in enumerate(rows):
+        if ("rule" in c) != (by in ("rules", "kept")):
+            out.append(f"changes[{i}]: " + ("it does not say by which rule" if by in ("rules", "kept") else "a rule, but the plan is not approved by rules"))
+        if "ask" in c and by != "picked":
+            out.append(f"changes[{i}]: the number of an ask, but the client did not pick the plan's changes")
+    return out
 
 
 META_WHOLE = {"CLP", "COP", "CRC", "HUF", "ISK", "IDR", "JPY", "KRW", "PYG", "TWD", "VND"}   # Meta counts these in whole units, whatever ISO 4217 says
@@ -932,7 +1002,9 @@ META_WHOLE = {"CLP", "COP", "CRC", "HUF", "ISK", "IDR", "JPY", "KRW", "PYG", "TW
 
 def _meta_amounts(c: dict) -> list:
     new = c.get("after")
-    got = [c.get("before"), new] if c.get("kind") in ("set_daily_budget", "set_spend_cap") else [new.get("daily_budget"), new.get("spend_cap")] if isinstance(new, dict) else []
+    stretch = c.get(META_STRETCH.get(c.get("kind"), ""))
+    got = ([c.get("before"), new] if c.get("kind") in ("set_daily_budget", "set_spend_cap") else [stretch.get("add")] if isinstance(stretch, dict)
+           else [new.get("daily_budget"), new.get("spend_cap")] if isinstance(new, dict) else [])
     return [x for x in got if isinstance(x, (int, float)) and not isinstance(x, bool)]
 
 
@@ -945,12 +1017,14 @@ def _meta_changes(doc: dict) -> list[str]:
     finer = lambda where, xs: [f"{where}: {x} has more decimals than Meta takes in {doc.get('currency')} ({places})" for x in xs if round(x, places) != x]  # noqa: E731
     most = doc["limit"].get("amount") if isinstance(doc.get("limit"), dict) else None
     out += finer("limit.amount", [most] if isinstance(most, (int, float)) and not isinstance(most, bool) else [])
+    out += _meta_basis(doc, rows) + _meta_times(rows)
     made, seen = {}, set()
     for i, c in enumerate(rows):
         where, kind, new = f"changes[{i}]", c.get("kind"), c.get("after")
         o = c.get("object") if isinstance(c.get("object"), dict) else {}
-        if kind in META_PART:
-            key = (META_PART[kind], o.get("level"), o.get("id"))
+        if kind in META_PART or kind in META_STRETCH:
+            stretch = c.get(META_STRETCH.get(kind, ""))
+            key = (META_PART[kind], o.get("level"), o.get("id")) if kind in META_PART else (kind, o.get("id"), i if not isinstance(stretch, dict) else stretch.get("id") if kind == "remove_stretch" else _meta_span(stretch))
             if key in seen:
                 out.append(f"{where}: its object is changed twice")
             seen.add(key)
@@ -959,7 +1033,8 @@ def _meta_changes(doc: dict) -> list[str]:
         elif "object" in c:
             out.append(f"{where}: an object, but the thing is only made here")
         old = c.get("before")
-        if old == new or kind == "set_products" and isinstance(old, list) and isinstance(new, list) and sorted(map(str, old)) == sorted(map(str, new)):
+        hours = [_meta_span(x) for x in (old, new) if kind == "set_ad_hours" and isinstance(x, dict)]
+        if old == new or kind in ("set_products", "set_pixels") and isinstance(old, list) and isinstance(new, list) and set(map(str, old)) == set(map(str, new)) or len(hours) == 2 and hours[0] == hours[1]:
             out.append(f"{where}: it stays as it is")
         new = new if isinstance(new, dict) else {}
         counted = new.get("counted_on") if isinstance(new.get("counted_on"), dict) else {}
@@ -968,8 +1043,21 @@ def _meta_changes(doc: dict) -> list[str]:
                 out.append(f"{where}: change {ref['change']} makes no {level or 'catalog'} before it")
         if kind == "create_ad" and ("product_set" in new) == ("feed" in new or "tall" in new):
             out.append(f"{where}: an ad has files or a product set, one of the two")
+        may = new.get("meta_may") if isinstance(new.get("meta_may"), list) else []
+        if kind == "create_ad" and "expand" in may and new.get("status") == "active":
+            out.append(f"{where}: what Meta draws by AI is looked at before the ad runs, so it is made paused")
+        if kind == "create_ad" and may and (new.get("keep_as_is") or "product_set" in new):
+            out.append(f"{where}: Meta may fit the file, but " + ("a catalog ad has none" if "product_set" in new else "it is to be kept as it is"))
+        if kind == "add_stretch" and "id" in new:
+            out.append(f"{where}: a stretch that is only made here has no id yet")
+        who = new.get("audience") if isinstance(new.get("audience"), dict) else {}
+        for a, z in ((who.get("age_min"), who.get("age_max")), who["age_hint"] if isinstance(who.get("age_hint"), list) and len(who["age_hint"]) == 2 else (None, None)):
+            if isinstance(a, int) and isinstance(z, int) and a > z:
+                out.append(f"{where}: ages from {a} to {z}")
         if kind == "edit_ad" and "creative_id" in new and (len(new) > 1 or new["creative_id"] == old):
             out.append(f"{where}: back to an earlier creative, and nothing else with it")
+        if kind == "edit_ad" and len({"feed", "tall", "texts"} & set(new)) > 1:
+            out.append(f"{where}: a file and the words, or two files, are edited in plans of their own")
         if kind == "create_campaign" and bool(new.get("special_ad_categories")) != bool(new.get("category_countries")):
             out.append(f"{where}: a special ad category goes with the countries it is declared for")
         if kind == "create_ad_set":
@@ -979,6 +1067,9 @@ def _meta_changes(doc: dict) -> list[str]:
         undo = c.get("undo") if isinstance(c.get("undo"), dict) else {}
         if (undo.get("can") == "yes") == ("lost" in undo):
             out.append(f"{where}: " + ("it can be taken back whole, but something is lost" if "lost" in undo else "it does not say what stays lost"))
+        if undo.get("can") == "yes" and (kind == "set_spend_cap" and old is None or kind == "remove_stretch" and isinstance(old, dict)
+                                         and None not in (start := _meta_span(old)[0], now := _moment(doc.get("produced_at"))) and start <= now):
+            out.append(f"{where}: it cannot be put back as it was: " + ("a cap is not taken off again" if kind == "set_spend_cap" else "the stretch has started"))
         if kind in META_MAKES:
             made[c.get("id")] = META_MAKES[kind]
         if _spends_more(c) and "limit" not in doc:
@@ -992,12 +1083,20 @@ def _approval_card(doc: dict) -> list[str]:
     out = []
     if undo.get("can") == "yes" and "lost" in undo:
         out.append("undo: it can be taken back whole, but something is lost")
+    if undo.get("can") == "no" and "days" in undo:
+        out.append("undo.days: a change that cannot be taken back has no undo days")
     if cost.get("kind") in ("per_day", "at_most") and cost.get("amount") == 0:
         out.append(f"cost: {cost['kind']} of nothing; that is none")
     return out
 
 
-APPROVAL_ONLY = {"steps": ("steps_sent",), "changes": ("done", "partly_done", "not_done", "check_needed"), "by": ("superseded",)}
+APPROVAL_EXECUTION = ("done", "partly_done", "not_done", "check_needed")
+APPROVAL_ONLY = {
+    "steps": ("steps_sent",),
+    "changes": (*APPROVAL_EXECUTION, "undone"),
+    "by": ("superseded",),
+    "undo_until": ("done", "partly_done", "check_needed"),
+}
 
 
 def _approval_result(doc: dict) -> list[str]:
@@ -1007,14 +1106,24 @@ def _approval_result(doc: dict) -> list[str]:
     out += [f"changes: id {x} twice" for x in _twice([c.get("id") for c in rows])]
     out += [f"changes[{i}]: applied, but nothing was read back; that is unverified" for i, c in enumerate(rows)
             if c.get("status") == "applied" and c.get("after") is None]
-    if status in APPROVAL_ONLY["changes"] and rows:
+    if status in APPROVAL_EXECUTION and rows:
         got = {c.get("status") for c in rows}
         is_ = "check_needed" if "unverified" in got else "done" if got == {"applied"} else "partly_done" if "applied" in got else "not_done"
         if status != is_:
             out.append(f"status: {status}, but its changes come to {is_}")
-    by = doc.get("by") if isinstance(doc.get("by"), dict) else {}
-    if by and by.get("digest") == doc.get("digest"):
-        out.append("by: a card does not take its own place")
+    if doc.get("asked") is False:
+        if status not in APPROVAL_ONLY["changes"]:
+            out.append(f"status: requires a card for {status}")
+        if "digest" in doc:
+            out.append("digest: requires a card")
+    elif "undo_until" in doc:
+        out.append("undo_until: requires asked=false")
+    by = doc.get("by")
+    if isinstance(by, dict):
+        if ("digest" in by) != ("digest" in doc):
+            out.append("by.digest: must follow the same digest convention as the result")
+        if (by.get("id"), by.get("digest")) == (doc.get("id"), doc.get("digest")):
+            out.append("by: a card does not take its own place")
     return out
 
 
@@ -1415,6 +1524,41 @@ def _tracking_findings(doc: dict) -> list[str]:
     return out + _echoed(doc)
 
 
+def _purchases(doc: dict) -> list[str]:
+    """tracking.purchases/1: days of the calendar, the first not after the last, a tag once."""
+    out, start, end = _no_such_day(doc), _day(doc.get("from")), _day(doc.get("to"))
+    if start and end and start > end:
+        out.append(f"from {start} is after to {end}")
+    return out + [f"link_tags: {x} twice" for x in _twice([t.get("tag") for t in _list(doc, "link_tags")])]
+
+
+def _orders_check(doc: dict) -> list[str]:
+    """tracking.orders_check/1: counts and no reason when compared, a reason and no counts when not; the state on the side the counts are;
+    the shop's zone and the file read, except when there was none."""
+    out, state = _purchases(doc), doc.get("state")
+    online, unplaced, tagged, reported = (doc.get(k) for k in ("online", "unplaced", "tagged", "reported"))
+    missing = state == "not_compared" and doc.get("reason") == "orders_missing"      # else the shop's orders were read: whose days, and which file
+    for k in ("shop_zone", "orders_produced_at"):
+        if missing == (k in doc):
+            out.append(f"{k}: of orders that were not there" if missing else f"without {k}, and the shop's orders were read")
+    if state == "not_compared":
+        out += [f"{k}: a count, and nothing was compared" for k in ("online", "unplaced", "tagged") if doc.get(k) is not None]
+        return out + ([] if "reason" in doc else ["not_compared without its reason"]) + _echoed(doc)
+    if "reason" in doc:
+        out.append(f"reason: only with not_compared, not {state}")
+    if not isinstance(online, int) or not isinstance(unplaced, int):
+        return out + [f"{state} without the shop's counts"] + _echoed(doc)
+    whole = online + unplaced
+    if isinstance(tagged, int) and tagged > whole:
+        out.append(f"tagged {tagged} is more than the shop's {whole}")
+    if isinstance(reported, int):
+        if state == "over_reported" and reported <= whole:
+            out.append(f"over_reported, but {reported} is not more than the shop's {whole}")
+        if state == "under_reported" and (tagged is None or reported >= tagged):
+            out.append(f"under_reported, but {reported} is not fewer than tagged {tagged}")
+    return out + _echoed(doc)
+
+
 def _when(text: object) -> datetime.datetime | None:
     """An instant with its zone; None when the text is not one (the schema says so)."""
     try:
@@ -1746,6 +1890,8 @@ RULES = {"handoff.originals/1": (_originals, lambda r, d: _originals_items(d)),
          "media.order_action/1": (lambda r, d: _sends(d) + _media_orders(d, "changes") + _order_actions(d) + _emails(d, ""),),
          "tracking.events/1": (lambda r, d: _tracking_events(d),),
          "tracking.findings/1": (lambda r, d: _tracking_findings(d),),
+         "tracking.purchases/1": (lambda r, d: _purchases(d),),
+         "tracking.orders_check/1": (lambda r, d: _orders_check(d),),
          "ads.week_reads/1": (lambda r, d: _week_reads(d),),
          "ads.weekly/1": (lambda r, d: _ads_weekly(d),)}
 

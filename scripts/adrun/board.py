@@ -11,6 +11,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import promotion
+import shop_check
 from promotion import tired
 
 from . import Refusal, gate, kinds, money, report, shelf, standard, tracking, week
@@ -311,6 +312,7 @@ class Board:
             out.append({"tag": tr("查追踪"), "title": tr("Meta 记的购买数现在不可信，先查一下？"), "why": (tr("最近几天广告在花钱，像素却一个事件都没收到。") if dark else tr("最近几天购买事件的质量一直不够：认不出是谁买的、漏记，或者重复算单、金额币种不对。"))
                         + (tr("修好之前，自动停广告和加减预算都先不动，只报。") if self.s.get("started", True) else tr("修好之前，哪条广告好、哪条不好都不能全信。")), "do": tr("请检查店铺的 Meta 渠道里像素还连没连着") if dark else
                         tr("请在店铺的 Meta 渠道里把数据共享设成最大；装了两个往 Meta 回传订单的应用的，只留一个，免得重复算单")})
+        out += shop_check.question(self.state, self.day)
         out += self.raises()
         total = sum(x["sales"] for x in base)
         for c, a, best in report.top(base, "all", lambda x: x["creative"]):
@@ -340,11 +342,11 @@ class Board:
         return out
 
     def raises(self):
-        """The questions the morning check keeps (review.py), this month and while they still hold."""
-        out = []
+        """The questions the morning check keeps (review.py), this month and while they still hold. More money is not asked for while Meta reports too many (R61)."""
+        out, over = [], (shop_check.gap(self.state, self.day) or {}).get("state") == "over_reported"
         for cc in self.lands:
             q, step = (rec := self.rec(cc)).get("ask"), rec.get("step", 0)
-            if not q or q["day"][:7] != f"{self.day:%Y-%m}" or cc in self.s["stopped"] or q["monthly"] != money.minor(self.s["countries"][cc]["monthly"], self.cur) or (step <= 0 or not rec.get("short") if q["to"] else step >= 0):
+            if not q or q["to"] and over or q["day"][:7] != f"{self.day:%Y-%m}" or cc in self.s["stopped"] or q["monthly"] != money.minor(self.s["countries"][cc]["monthly"], self.cur) or (step <= 0 or not rec.get("short") if q["to"] else step >= 0):
                 continue
             why = tr("近 14 天花了 {money}，每花 1 元带回 {ratio} 元，", money=self.m(q['spend']), ratio=ratio(q["sales"], q["spend"]))
             if not q["to"]:
@@ -404,16 +406,13 @@ class Board:
     def total(self, lands, span):
         return money.total([x for cc in lands for d, x in self.data["account"].get(cc, {}).items() if span[0].isoformat() <= d <= span[1].isoformat()])
 
-    def money_blocks(self, r, lands):
+    def comparison(self, r, lands):
         (first, last), before = spans(r, self.last)
         a, b = self.total(lands, (first, last)), self.total(lands, before)
         whole = before[0].isoformat() >= min((d for days in self.data["account"].values() for d in days), default="9")
-        b = b if whole else dict.fromkeys(b, 0)         # a change against part of the time before would mislead
-        up = lambda new, old: "" if not new or not old else f"{'▲' if new >= old else '▼'} {abs(round(100 * (new - old) / old))}%"       # noqa: E731
-        each = [x["spend"] // x["orders"] if x["orders"] else 0 for x in (a, b)]
-        back = [Fraction(x["sales"], x["spend"]) if x["spend"] else 0 for x in (a, b)]
-        kpis = [(tr("花费"), self.m(a["spend"]), up(a["spend"], b["spend"])), (tr("订单"), str(a["orders"]), up(a["orders"], b["orders"])), (tr("销售额"), self.m(a["sales"]), up(a["sales"], b["sales"])),
-                (tr("花 1 元卖多少"), ratio(a["sales"], a["spend"]), up(*back)), (tr("一单花多少"), self.m(each[0]) if each[0] else "—", up(*each))]
+        return (first, last), a, before, b if whole else None
+
+    def trend(self, first, last, lands):
         start = min(first, last - timedelta(days=6))          # a range shorter than a week is drawn with the week it ends
         step, unit = (1, tr("天")) if (last - start).days < 31 else (7, tr("周")) if (last - start).days < 92 else (0, tr("月"))
         cuts, at = [], start
@@ -421,7 +420,18 @@ class Board:
             end = min(last, at + timedelta(days=step - 1)) if step else min(last, (at.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1))
             cuts.append((at, end))
             at = end + timedelta(days=1)
-        rows = [self.total(lands, c) for c in cuts]
+        return step, unit, cuts, [self.total(lands, c) for c in cuts]
+
+    def money_blocks(self, r, lands):
+        (first, last), a, before, previous = self.comparison(r, lands)
+        whole = previous is not None
+        b = previous if whole else dict.fromkeys(a, 0)
+        up = lambda new, old: "" if not new or not old else f"{'▲' if new >= old else '▼'} {abs(round(100 * (new - old) / old))}%"       # noqa: E731
+        each = [x["spend"] // x["orders"] if x["orders"] else 0 for x in (a, b)]
+        back = [Fraction(x["sales"], x["spend"]) if x["spend"] else 0 for x in (a, b)]
+        kpis = [(tr("花费"), self.m(a["spend"]), up(a["spend"], b["spend"])), (tr("订单"), str(a["orders"]), up(a["orders"], b["orders"])), (tr("销售额"), self.m(a["sales"]), up(a["sales"], b["sales"])),
+                (tr("花 1 元卖多少"), ratio(a["sales"], a["spend"]), up(*back)), (tr("一单花多少"), self.m(each[0]) if each[0] else "—", up(*each))]
+        step, unit, cuts, rows = self.trend(first, last, lands)
         cols = [{"label": f"{c[0]:%m-%d}" if step else f"{c[0]:%y-%m}", "tip": tr("{x:%m-%d} 至 {x2:%m-%d}：花 {money}，{orders} 单，卖 {money2}", x=c[0], x2=c[1], money=self.m(x['spend']), orders=x['orders'], money2=self.m(x['sales'])), "a": x["spend"], "b": x["sales"]} for c, x in zip(cuts, rows)]
         same = tr("整个广告账户的数，Meta 报的，只算点击后一天内的单。")
         return [{"type": "note", "text": tr("每天花了多少、卖了多少（{first:%Y-%m-%d} 至 {last:%Y-%m-%d}）", first=first, last=last)},

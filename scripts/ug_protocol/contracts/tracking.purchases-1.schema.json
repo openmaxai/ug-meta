@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in 0.9.39 (ug/roles/paid-media/meta#124, owner 2026-12-31: whether a platform's purchases fit the shop's orders is judged in the shared capability measurement; the channel role hands over its number and decides what to do about the answer). tracking.events/1 is per market and day and read by click day, at least 14 days; this is one number of the whole account by the day of the order, so it is not reused. Draft: neither side has code yet.",
+  "$id": "tracking.purchases-1.schema.json",
+  "title": "tracking.purchases/1",
+  "description": "The purchases an ad platform reports for the whole ad account over some days, each on the day of the order, with how the links of its ads are marked, so that measurement can hold them against the shop's orders.",
+  "x-contract": "tracking.purchases/1",
+  "x-label": "平台报的购买数",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "meta:planned"
+  ],
+  "x-consumers": [
+    "measurement:planned"
+  ],
+  "x-rules": [
+    "The first line is `# tracking.purchases/1` and `contract` says the same.",
+    "`from` is not after `to`, and both days are over in `zone`. The role leaves out the last days on which the platform may still lack purchases (Meta: yesterday).",
+    "`purchases` counts what the platform credits to a click on an ad within `window`; what it credits to a view alone is not in it.",
+    "A purchase stands on the day it was made, not on the day of the click (Meta: `action_report_time=conversion`), so that the days are the same as those of shop.orders/1.",
+    "When the platform did not answer there is no file: an unknown number is never written as 0. A 0 means the platform answered and reported none.",
+    "`link_tags` says how the role's own ads mark their links, as in ads.week_reads/1: an order of shop.orders/1 came through them when, for every row, its `utm` has the tag with one of the values, upper and lower case alike. Empty when the links carry no mark.",
+    "No person, customer or order id is in the document."
+  ],
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    }
+  },
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "platform",
+    "zone",
+    "window",
+    "from",
+    "to",
+    "purchases",
+    "link_tags"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract id, `tracking.purchases/1`.",
+      "const": "tracking.purchases/1"
+    },
+    "producer": {
+      "description": "The pack that wrote the document (its packs.yaml short name).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written: ISO 8601 with its zone.",
+      "$ref": "#/$defs/time"
+    },
+    "platform": {
+      "description": "The ad platform the counts were read from, lower case (meta first).",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "zone": {
+      "description": "The ad account's IANA time zone, in which every day is cut.",
+      "type": "string",
+      "minLength": 1
+    },
+    "window": {
+      "description": "The attribution window the purchases were read with, in the platform's own words (Meta: `7d_click`).",
+      "type": "string",
+      "minLength": 1
+    },
+    "from": {
+      "description": "The first day counted, YYYY-MM-DD in `zone`.",
+      "$ref": "#/$defs/date"
+    },
+    "to": {
+      "description": "The last day counted, YYYY-MM-DD in `zone`.",
+      "$ref": "#/$defs/date"
+    },
+    "purchases": {
+      "description": "The purchases of the whole ad account over the days.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "link_tags": {
+      "description": "How the links of this platform's ads are marked, by the rule above; empty when they carry no mark.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "tag",
+          "values"
+        ],
+        "properties": {
+          "tag": {
+            "description": "The tag's name, lower case (`utm_source`).",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^utm_[a-z0-9_]+$"
+          },
+          "values": {
+            "description": "The values that mean this platform's ads.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}

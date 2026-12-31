@@ -1,0 +1,50 @@
+# buyer.origins/1
+{
+  "producer": "userinsight",
+  "produced_at": "2026-12-26T09:00:00+08:00",
+  "market": "DE",
+  "line": "cleaning-robot",
+  "language": "zh",
+  "origins": [
+    {
+      "id": "floor_machines",
+      "trade": "卖洗地机的",
+      "carries_over": [
+        "手上有用得上的客户",
+        "会装会修"
+      ],
+      "companies": 2,
+      "places": 2,
+      "grade": "promising",
+      "examples": [
+        {
+          "company": "Demo Clean GmbH",
+          "site": "https://example.com",
+          "country": "DE",
+          "seen_as": "sells_alike",
+          "sells_since": 2023,
+          "evidence": [
+            {
+              "quote": "Since 1998 we have sold floor scrubbers.",
+              "told_by": "company",
+              "url": "https://example.com/about",
+              "year": 2026
+            }
+          ]
+        }
+      ],
+      "rejected": 0,
+      "tried": {
+        "companies": 12,
+        "qualified": 5,
+        "replied": 2
+      }
+    }
+  ],
+  "searched": [
+    "对手官网的经销商名单",
+    "展会名录"
+  ],
+  "started_in_it": 1,
+  "not_stated": 3
+}

@@ -17,7 +17,7 @@
   "x-consumers": [
     "amazon-consult",
     "asset:planned",
-    "google:planned",
+    "google-sales:planned",
     "image:planned",
     "measurement:planned",
     "meta",
@@ -181,6 +181,19 @@
             "items": {
               "type": "string",
               "pattern": "^https?://\\S+$"
+            }
+          },
+          "product_type": {
+            "description": "The type the shop files the product under, in the shop's own words; absent when the shop states none or the producer did not read it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "tags": {
+            "description": "The tags the shop put on the product, in the shop's own words and not sorted into kinds by the producer; empty when it was read and has none, absent when the producer did not read them.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
             }
           },
           "gift_card": {

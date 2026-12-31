@@ -14,7 +14,7 @@
   ],
   "x-consumers": [
     "adcopy:planned",
-    "google:planned",
+    "google-sales:planned",
     "image:planned",
     "meta:planned",
     "video:planned"

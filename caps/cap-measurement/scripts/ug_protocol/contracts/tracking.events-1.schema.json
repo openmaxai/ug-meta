@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New after 0.9.35 (ug/roles/paid-media/meta#102, owner 2026-12-29: a funnel-event tracking check, red when checkouts started or payment details entered fall clearly short of purchases; a shared check in measurement, shown on the console only). ads.results/2 is one row per creative with one conversions column, which cannot carry a funnel, so it is not reused. The channel role hands this file over, as it does ads.results/2: the reading code is the channel capability's library (meta-api `funnel()`, R23 of meta), the file is written by the role. Draft: neither side has code yet.",
+  "$id": "tracking.events-1.schema.json",
+  "title": "tracking.events/1",
+  "description": "The website events an ad platform recorded per market per day (product view, add to cart, checkout started, payment details entered, purchase) with the day's spend, all from one family of event names, so that measurement can check whether the shop's tracking records every step.",
+  "x-contract": "tracking.events/1",
+  "x-label": "埋点事件数",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "meta-sales:planned"
+  ],
+  "x-consumers": [
+    "measurement:planned"
+  ],
+  "x-file": "window",
+  "x-row-key": [
+    "days[].day",
+    "days[].market"
+  ],
+  "x-rules": [
+    "The first line is `# tracking.events/1` and `contract` says the same.",
+    "A window file (protocol 3.5, `x-file: window`): the file of a day is that day's standing window, `from` to `to`; the row key is `day` + `market`, each pair once; a reader that needs more history reads several days' files and keeps, for each row key, the row of the newest file.",
+    "`from` is not after `to`, every `days[].day` is within them, and the window holds at least 14 days (`to` - `from` + 1 >= 14) so that a reader can compare the last 7 days with the 7 before; 28 days are advised, so that the first day a check turned red is found in one file.",
+    "The five event counts of a file come from one family of the platform's event names (Meta: the pixel's `offsite_conversion.fb_pixel_*`, server events sent with the pixel's id included), named in `source`; counts from different families are never mixed, as that makes a step look smaller than the purchases when it is not.",
+    "An event count of null means the platform reported no such event for the row (Meta's `omni_*` family has no add_payment_info); it is unknown, never 0, and a reader never adds it as 0.",
+    "A market with no row on a day had no spend and no event that day on the platform; a reader counts that day as 0 for the market's reported events.",
+    "A row the platform could not place in a country (Meta's `unknown`) is left out: `market` is always a country code.",
+    "`spend` is an integer in the minor unit of `currency` (`minor_unit` digits after the point: 236812 with minor_unit 2 is 2368.12); no money is in floating point.",
+    "Counts are those the platform attributes to the ads within `window`, in the platform's own words; a reader shows the window and never compares files of different windows.",
+    "No person, customer or order id is in the document."
+  ],
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    },
+    "count": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    }
+  },
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "platform",
+    "currency",
+    "minor_unit",
+    "zone",
+    "window",
+    "source",
+    "from",
+    "to",
+    "days"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract id, `tracking.events/1`.",
+      "const": "tracking.events/1"
+    },
+    "producer": {
+      "description": "The pack that wrote the document (its packs.yaml short name).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written: ISO 8601 with its zone.",
+      "$ref": "#/$defs/time"
+    },
+    "platform": {
+      "description": "The ad platform the counts were read from, lower case (meta first).",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "currency": {
+      "description": "The ad account's currency, ISO 4217, in which every `spend` is.",
+      "type": "string",
+      "pattern": "^[A-Z]{3}$"
+    },
+    "minor_unit": {
+      "description": "How many digits of `currency` come after the point (2 for most currencies, 0 for JPY); `spend` is counted in that unit.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4
+    },
+    "zone": {
+      "description": "The ad account's IANA time zone, in which every day is cut.",
+      "type": "string",
+      "minLength": 1
+    },
+    "window": {
+      "description": "The attribution window the counts were read with, in the platform's own words (Meta: `7d_click,1d_view`).",
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "description": "Which family of the platform's event names the five counts come from, one family for all five (Meta: `pixel_and_capi`, the pixel's events including server events sent with its id).",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "from": {
+      "description": "The first day of the window, YYYY-MM-DD in `zone`.",
+      "$ref": "#/$defs/date"
+    },
+    "to": {
+      "description": "The last day of the window, YYYY-MM-DD in `zone`.",
+      "$ref": "#/$defs/date"
+    },
+    "days": {
+      "description": "One row per day and market with spend or events; empty when the account had none in the window.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "day",
+          "market",
+          "spend",
+          "view_content",
+          "add_to_cart",
+          "initiate_checkout",
+          "add_payment_info",
+          "purchase"
+        ],
+        "properties": {
+          "day": {
+            "description": "The day, YYYY-MM-DD in `zone`.",
+            "$ref": "#/$defs/date"
+          },
+          "market": {
+            "description": "The market as the platform split it, an ISO 3166 two-letter country code in capitals.",
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "spend": {
+            "description": "What the ads spent in the market that day, an integer in the minor unit of `currency`.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "view_content": {
+            "description": "Product views the ads brought, as the platform counted them; null when the platform reported no such event for the row, which is not 0.",
+            "$ref": "#/$defs/count"
+          },
+          "add_to_cart": {
+            "description": "Adds to cart the ads brought, as the platform counted them; null when the platform reported no such event for the row, which is not 0.",
+            "$ref": "#/$defs/count"
+          },
+          "initiate_checkout": {
+            "description": "Checkouts started that the ads brought, as the platform counted them; null when the platform reported no such event for the row, which is not 0.",
+            "$ref": "#/$defs/count"
+          },
+          "add_payment_info": {
+            "description": "Payment details entered that the ads brought, as the platform counted them; null when the platform reported no such event for the row, which is not 0.",
+            "$ref": "#/$defs/count"
+          },
+          "purchase": {
+            "description": "Purchases the ads brought, as the platform counted them; null when the platform reported no such event for the row, which is not 0.",
+            "$ref": "#/$defs/count"
+          }
+        }
+      }
+    }
+  }
+}

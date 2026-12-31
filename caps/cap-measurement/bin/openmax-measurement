@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+"""The pack's command: measurement_lib/cli.py."""
+
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+ROOT = Path(__file__).resolve().parent.parent
+# scripts/ holds the packages uv.lock locks (engine, kit, ug-protocol) in a release; a checkout has them in .venv
+sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+
+from measurement_lib.cli import main  # noqa: E402
+
+sys.exit(main())

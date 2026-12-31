@@ -1,0 +1,31 @@
+# 能力包 measurement（效果衡量）：协议第 12 节的包声明和收/交清单。协议版本见 pyproject.toml。
+# provides / accepts 列本包代码读写的合约。协议里本包那一方不带 :planned 的，是已有岗位流程 <ug:capability ref="measurement"> 调到的（12.2）；
+# catalog/1、shop.costs/1、unit.inputs/1、unit.economics/1、shop.orders/1、tracking.purchases/1、tracking.orders_check/1 在协议里还带 :planned，调它们的岗位流程标上以后由协议去掉。
+# 迁移范围见本仓 #3：别的合约没有步骤调用，不列、不写代码。改清单先改底座的 schema（P4、P5）。安装入口还没定（protocol#38）。
+# 检查：协议包 ug-protocol 的 contract_check.py（README「检查」）。
+
+[contracts]
+kind = "capability"
+short = "measurement"
+provides = ["customer.value/1", "tracking.orders_check/1", "unit.economics/1"]
+accepts = ["catalog/1", "shop.cohorts/1", "shop.costs/1", "shop.orders/1", "tracking.purchases/1", "unit.inputs/1"]
+
+# 平台报的购买数和店铺订单差得多不多，由核心服务 ug/base/mcp-server 的 measurement 模块判（协议 12.22），包里没有算法和阈值。
+# 地址由 mcp-server 内置；这台安装的钥匙是 UG_MCP_KEY_MEASUREMENT（host.json 的 connections）。测试设 UG_MCP_MODE=local，用 dev 组里装的模块。
+[core]
+mode = "remote"
+modules = ["measurement"]
+
+# 装好的实例用 `feedback` 回报问题和发现时开议题的仓（协议 12.17）。
+[feedback]
+repo = "https://github.com/zylos-ug/cap-measurement"
+
+# 发版：vX.Y.Z 标签的流水线把这一版发到 GitHub 的 zylos-ug/cap-measurement（引擎的 engines/release；protocol#91）。
+[publish]
+github = true
+org = "zylos-ug"
+token_var = "ZYLOS_UG_PUBLISH_TOKEN"   # 组 CI 变量的名字，不是值
+
+# 发什么：引擎固定的基础集之外，运行时要读的写在这里，没写的不发。岗位把本包打进自己的包时照这一条取文件，缺了岗位发不了版。
+[release]
+ship = ["README.md", "bin/", "measurement_lib/", "params/"]

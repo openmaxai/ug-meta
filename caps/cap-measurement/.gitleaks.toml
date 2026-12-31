@@ -1,0 +1,2 @@
+[extend]
+path = "engines/release/gitleaks.toml"

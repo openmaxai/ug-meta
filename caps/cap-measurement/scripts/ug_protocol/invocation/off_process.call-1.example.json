@@ -1,0 +1,14 @@
+{
+  "event": "off_process.call",
+  "at": "2026-12-09T17:00:00+08:00",
+  "role": "meta",
+  "process": "demo-process",
+  "step": "p3_C7",
+  "reason": "the request for this size is not in the batch and the step reads only the batch",
+  "capability": "asset",
+  "verb": "import ads.demand/1",
+  "effect": "write",
+  "result": "done",
+  "card": "demo-card-1",
+  "agent": "demo-agent"
+}

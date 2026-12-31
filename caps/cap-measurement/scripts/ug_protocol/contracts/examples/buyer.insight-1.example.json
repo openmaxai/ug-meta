@@ -1,0 +1,107 @@
+# buyer.insight/1
+{
+  "producer": "userinsight",
+  "produced_at": "2026-12-26T09:00:00+08:00",
+  "market": "DE",
+  "line": "desk-lamp",
+  "language": "zh",
+  "bar": {
+    "testable_people": 2,
+    "usable_people": 3,
+    "usable_sources": 2
+  },
+  "looked": [
+    {
+      "source": "review",
+      "platform": "demo_shop",
+      "outcome": "read",
+      "people": 31,
+      "from": "2026-08-01",
+      "to": "2026-12-20"
+    },
+    {
+      "source": "rival_comment",
+      "platform": "instagram",
+      "outcome": "read",
+      "people": 24
+    },
+    {
+      "source": "support_chat",
+      "outcome": "not_received",
+      "reason": "客户还没发来"
+    }
+  ],
+  "people": 55,
+  "buyers": [
+    {
+      "id": "student",
+      "label": "夜里在宿舍看书的学生"
+    },
+    {
+      "id": "parent",
+      "label": "给孩子买的家长",
+      "sales": {
+        "outcome": "not_enough",
+        "basis": "orders",
+        "from": "2026-11-01",
+        "to": "2026-12-20"
+      }
+    }
+  ],
+  "statements": [
+    {
+      "id": "s1",
+      "about": "fears",
+      "says": "怕晚上开着刺眼",
+      "who": [
+        {
+          "buyer": "student",
+          "people": 2
+        }
+      ],
+      "people": 4,
+      "sources": 2,
+      "grade": "usable",
+      "grade_by": "people",
+      "against": [
+        "s2"
+      ],
+      "first_day": "2026-09-02",
+      "last_day": "2026-12-11",
+      "quotes": [
+        {
+          "words": "Too bright at night, my roommate complained.",
+          "language": "en",
+          "translation": "晚上太亮，室友抱怨了。",
+          "source": "review",
+          "told_by": "buyer",
+          "day": "2026-09-02",
+          "url": "https://example.com/p/1",
+          "product": "DEMO-LAMP"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "about": "cares",
+      "says": "嫌不够亮",
+      "people": 1,
+      "sources": 1,
+      "grade": "anecdote",
+      "against": [
+        "s1"
+      ],
+      "quotes": [
+        {
+          "words": "Wish it was brighter",
+          "language": "en",
+          "translation": "要是再亮点就好了",
+          "source": "rival_comment",
+          "told_by": "buyer",
+          "url": "https://example.com/post/9"
+        }
+      ]
+    }
+  ],
+  "unsorted": 6
+}

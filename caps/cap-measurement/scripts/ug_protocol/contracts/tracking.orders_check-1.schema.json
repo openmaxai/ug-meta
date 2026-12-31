@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "New in 0.9.39 (ug/roles/paid-media/meta#124, owner 2026-12-31). measurement makes it from tracking.purchases/1 and the newest shop.orders/1, and has the core module `measurement` (ug/base/mcp-server, tool `measurement_check_shop_orders`) judge; the thresholds are measurement's business parameters with their defaults in the core (protocol 12.5, 12.22). It carries facts and no sentence: what to tell the client and whether to hold a budget is the role's (D4). Draft: neither side has code yet.",
+  "$id": "tracking.orders_check-1.schema.json",
+  "title": "tracking.orders_check/1",
+  "description": "Whether the purchases an ad platform reports fit the shop's orders of the same days: too many, too few, about right, or not to be told, with the counts it was judged by.",
+  "x-contract": "tracking.orders_check/1",
+  "x-label": "购买数对账结论",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "measurement:planned"
+  ],
+  "x-consumers": [
+    "meta:planned"
+  ],
+  "x-rules": [
+    "The first line is `# tracking.orders_check/1` and `contract` says the same.",
+    "`platform`, `window`, `zone`, `from`, `to` and `reported` are those of the tracking.purchases/1 it was made from.",
+    "The platform's number is held between two of the shop's. More than `online` + `unplaced` by a wide gap is `over_reported`: it cannot bring more orders than the shop took. Fewer than `tagged` by a wide gap is `under_reported`. Orders that came by themselves are never counted as missed.",
+    "`online` counts the orders of the days placed in the online shop (`sales_channel` is `online_store`), cancelled ones too, as the platform may have counted them; `unplaced` those whose channel is unknown. Test orders, orders of another channel and orders at nothing (`revenue_before_refunds` is 0) are in neither.",
+    "`tagged` counts those of `online` and `unplaced` that came through a link marked as in `link_tags`, are not cancelled, and are known to have cost something (`revenue_before_refunds`, or `net_revenue` when that is absent, above 0). Null when `link_tags` was empty: nobody can tell, and `under_reported` is then never said.",
+    "`not_judged`: too few orders on both sides to tell. `not_compared`: the shop's orders were not there (`orders_missing`) or did not cover every day (`days_not_covered`); then `online`, `unplaced` and `tagged` are null and `reason` says which. Neither means that the numbers fit.",
+    "The days of `online`, `unplaced` and `tagged` are cut in `shop_zone`, those of `reported` in `zone`: where the two differ, orders near midnight of the first and last day can fall on different sides.",
+    "`shop_zone` and `orders_produced_at` are there whenever a shop.orders/1 was read: in every state but `not_compared` with `orders_missing`, so also with `days_not_covered`. With `orders_missing` both are absent.",
+    "`params` echoes each business parameter the state was made with (protocol 12.5): `{\"source\": \"default\"}` without a value when the core default was used, `{\"value\": …, \"source\": <role>}` when a role overrode it; no default value is in the document.",
+    "No person, customer or order id is in the document."
+  ],
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}(:?[0-9]{2})?)$"
+    }
+  },
+  "type": "object",
+  "required": [
+    "contract",
+    "producer",
+    "produced_at",
+    "platform",
+    "zone",
+    "window",
+    "from",
+    "to",
+    "state",
+    "reported",
+    "online",
+    "unplaced",
+    "tagged",
+    "params"
+  ],
+  "properties": {
+    "contract": {
+      "description": "The contract id, `tracking.orders_check/1`.",
+      "const": "tracking.orders_check/1"
+    },
+    "producer": {
+      "description": "The pack that wrote the document (its packs.yaml short name).",
+      "type": "string",
+      "minLength": 1
+    },
+    "produced_at": {
+      "description": "When the document was written: ISO 8601 with its zone.",
+      "$ref": "#/$defs/time"
+    },
+    "platform": {
+      "description": "The ad platform the counts were read from, lower case (meta first).",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "zone": {
+      "description": "The ad account's IANA time zone, in which every day is cut.",
+      "type": "string",
+      "minLength": 1
+    },
+    "shop_zone": {
+      "description": "The shop's IANA time zone, in which its orders' days are cut; required but with `orders_missing`, where it is absent.",
+      "type": "string",
+      "minLength": 1
+    },
+    "window": {
+      "description": "The attribution window the purchases were read with, in the platform's own words (Meta: `7d_click`).",
+      "type": "string",
+      "minLength": 1
+    },
+    "from": {
+      "description": "The first day counted, YYYY-MM-DD in `zone`.",
+      "$ref": "#/$defs/date"
+    },
+    "to": {
+      "description": "The last day counted, YYYY-MM-DD in `zone`.",
+      "$ref": "#/$defs/date"
+    },
+    "state": {
+      "description": "What came out, by the rules above.",
+      "enum": [
+        "fits",
+        "over_reported",
+        "under_reported",
+        "not_judged",
+        "not_compared"
+      ]
+    },
+    "reason": {
+      "description": "Why the two were not compared; only with `not_compared`.",
+      "enum": [
+        "orders_missing",
+        "days_not_covered"
+      ]
+    },
+    "reported": {
+      "description": "The purchases the platform reports.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "online": {
+      "description": "Orders placed in the online shop. Null when `state` is `not_compared`.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "unplaced": {
+      "description": "Orders of which it is not known where they were placed. Null when `state` is `not_compared`.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "tagged": {
+      "description": "Those that came through a link of the platform's ads. Null when `state` is `not_compared` or the links carry no mark.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "orders_produced_at": {
+      "description": "The `produced_at` of the shop.orders/1 read; required but with `orders_missing`, where it is absent.",
+      "$ref": "#/$defs/time"
+    },
+    "params": {
+      "description": "Each business parameter the state was made with, by name, and where its value came from.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "source"
+        ],
+        "properties": {
+          "source": {
+            "description": "`default` for the core default, else the short name of the role that overrode it.",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "value": {
+            "description": "The value used, only when a role overrode the default.",
+            "type": [
+              "number",
+              "integer"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

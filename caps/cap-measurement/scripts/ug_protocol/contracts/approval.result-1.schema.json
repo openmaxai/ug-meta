@@ -1,0 +1,330 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "What happened to a workbench approval card or a change applied without asking. The workbench is not a pack, so x-consumers is empty.",
+  "$id": "approval.result-1.schema.json",
+  "title": "approval.result/1",
+  "description": "What became of an approval card or of a change the role made without asking.",
+  "x-contract": "approval.result/1",
+  "x-label": "待拍板的结果",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "meta-sales:planned",
+    "meta:planned"
+  ],
+  "x-consumers": [],
+  "x-rules": [
+    "With an engine, `id` and `digest` name the frozen card. A card sent again can have the same `id` and another `digest`; the earlier one gets `superseded` with `by`.",
+    "`digest` is the engine's digest of the frozen approval.card/1. Without an engine, omit it and state `asked`. When `asked` is true, `id` names the card. When false, `id` is the stable result id and `topic` is required. Omitted `asked` means true. With `asked: false`, omit `digest` and use `done`, `partly_done`, `not_done`, `check_needed`, or `undone`.",
+    "steps_sent: approved, and the owner does it by hand. done: every change was written and read back. partly_done: some were. not_done: none was. check_needed: a write could not be verified. declined: the owner declined. expired: nobody answered in time. changed: the reason went away and no change was made. owner_done: the owner did it; the text says whether it was read back or recorded on their word. undone: the role took the original change back.",
+    "For execution outcomes, `changes` lists the changes in order, with before and after in words. With an `unverified` entry the status is check_needed. An undone result keeps its `id` and keeps the original applied changes. The undo deadline is only for an unasked change that can still be taken back. Only `done`, `partly_done`, and `check_needed` can carry that deadline.",
+    "The replacement in `by` follows the same digest convention as the result. A card cannot replace itself: both id and digest, including an absent digest, would match.",
+    "Texts are in the language of the card and name no person who is a client's customer. Who clicked and when stay with the engine for engine cards and with the role that issued the card otherwise."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "id",
+    "module",
+    "shop",
+    "language",
+    "status",
+    "text"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "produced_at": {
+      "description": "When it was finished (RFC 3339).",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "id": {
+      "description": "The card id, or a stable result id for a change made without asking.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "digest": {
+      "description": "The engine's digest of the card.",
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "module": {
+      "description": "The module of the workbench it belongs to, as the module's list names it: `meta_ads`.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "shop": {
+      "description": "The shop it is about, by the number its platform gave it.",
+      "type": "object",
+      "required": [
+        "platform",
+        "id"
+      ],
+      "properties": {
+        "platform": {
+          "description": "Where the shop is.",
+          "type": "string",
+          "enum": [
+            "shopify",
+            "tiktok_shop"
+          ]
+        },
+        "id": {
+          "description": "Shopify: the shop's permanent address, `<name>.myshopify.com`. TikTok Shop: its shop id. The role takes it from the connected shop.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "language": {
+      "description": "The language of every text meant for a person: the shop owner's, a BCP 47 tag.",
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+    },
+    "status": {
+      "description": "What became of it.",
+      "type": "string",
+      "enum": [
+        "steps_sent",
+        "done",
+        "partly_done",
+        "not_done",
+        "check_needed",
+        "declined",
+        "expired",
+        "superseded",
+        "changed",
+        "owner_done",
+        "undone"
+      ]
+    },
+    "text": {
+      "description": "The outcome in one or two sentences for the owner.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "steps": {
+      "description": "What the owner does, one step an entry, in order.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "description": "One step.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      }
+    },
+    "changes": {
+      "description": "What was written, change by change. When undone, these are the original changes.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "description": "One change of the plan.",
+        "type": "object",
+        "required": [
+          "id",
+          "what",
+          "status",
+          "before",
+          "after"
+        ],
+        "properties": {
+          "id": {
+            "description": "The change's id within the result.",
+            "type": "string",
+            "minLength": 1
+          },
+          "what": {
+            "description": "What was to be changed.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "status": {
+            "description": "The execution status of the change.",
+            "type": "string",
+            "enum": [
+              "applied",
+              "stale",
+              "failed",
+              "unverified",
+              "skipped"
+            ]
+          },
+          "before": {
+            "description": "What it was, in words; null: it was not there.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "after": {
+            "description": "What was read back, in words; null: nothing was read back, and then the change is not `applied`.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "next": {
+      "description": "What happens next, or what the owner may do.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "by": {
+      "description": "The card that took its place.",
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "description": "Its id.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "digest": {
+          "description": "The replacement card's digest when an engine issued it.",
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    "asked": {
+      "description": "Whether the role asked first. Omission means true.",
+      "type": "boolean",
+      "default": true
+    },
+    "topic": {
+      "description": "The event and object used to recognize a matter within this shop and module.",
+      "type": "string",
+      "pattern": "^[a-z0-9_]+(:[A-Za-z0-9._-]+)+$",
+      "maxLength": 200
+    },
+    "undo_until": {
+      "description": "The deadline to take back a change that was made without asking (RFC 3339).",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "steps_sent"
+            ],
+            "description": "These outcomes."
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "steps"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "done",
+              "partly_done",
+              "not_done",
+              "check_needed",
+              "undone"
+            ],
+            "description": "These outcomes."
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "changes"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "partly_done",
+              "not_done",
+              "check_needed"
+            ],
+            "description": "These outcomes."
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "next"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "superseded"
+            ],
+            "description": "These outcomes."
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "by"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "asked"
+        ],
+        "properties": {
+          "asked": {
+            "const": false,
+            "description": "The role made the change without asking."
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "topic"
+        ]
+      }
+    }
+  ],
+  "anyOf": [
+    {
+      "required": [
+        "digest"
+      ]
+    },
+    {
+      "required": [
+        "asked"
+      ]
+    }
+  ]
+}

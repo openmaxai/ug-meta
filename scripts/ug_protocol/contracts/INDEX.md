@@ -13,14 +13,14 @@
 | --- | --- | --- | --- | --- |
 | [`adcopy.check/1`](adcopy.check-1.schema.json) | draft | json | `geo` | `adcopy` |
 | [`adcopy.findings/1`](adcopy.findings-1.schema.json) | draft | json | `adcopy` | `creative-strategist`, `geo`, `metaleads` |
-| [`adcopy.proposals/1`](adcopy.proposals-1.schema.json) | draft | json | `adcopy` | `amazon-execute:planned`, `asset:planned`, `google:planned`, `meta`, `qianchuan:planned`, `tencent:planned` |
-| [`adcopy.request/1`](adcopy.request-1.schema.json) | draft | json | `amazon-execute:planned`, `google:planned`, `image-creative:planned`, `meta:planned`, `qianchuan:planned`, `tencent:planned`, `video-creative:planned` | `adcopy` |
+| [`adcopy.proposals/1`](adcopy.proposals-1.schema.json) | draft | json | `adcopy` | `amazon-execute:planned`, `asset:planned`, `google-sales:planned`, `meta`, `qianchuan:planned`, `tencent:planned` |
+| [`adcopy.request/1`](adcopy.request-1.schema.json) | draft | json | `amazon-execute:planned`, `google-sales:planned`, `image-creative:planned`, `meta:planned`, `qianchuan:planned`, `tencent:planned`, `video-creative:planned` | `adcopy` |
 | [`adcopy.review/1`](adcopy.review-1.schema.json) | draft | json | `meta:planned` | `adcopy:planned`, `video-creative` |
 | [`adcut.delivery/1`](adcut.delivery-1.schema.json) | draft | json | `video` | `meta:planned` |
 | [`ads.creatives/1`](ads.creatives-1.schema.json) | in-use | tsv | `video` | `meta:planned`, `qianchuan`, `tencent` |
-| [`ads.demand/1`](ads.demand-1.schema.json) | agreed | json | `amazon-execute:planned`, `google:planned`, `meta`, `metaleads`, `qianchuan`, `tencent` | `asset`, `creative-strategist`, `image`, `image-creative`, `userinsight:planned`, `video-creative` |
+| [`ads.demand/1`](ads.demand-1.schema.json) | agreed | json | `amazon-execute:planned`, `google-sales:planned`, `meta`, `metaleads`, `qianchuan`, `tencent` | `asset`, `creative-strategist`, `image`, `image-creative`, `userinsight:planned`, `video-creative` |
 | [`ads.library/1`](ads.library-1.schema.json) | draft | json | `ad-lib-meta` | `adcopy:planned`, `competitive-analyst:planned`, `competitor-research:planned`, `creative-strategist`, `image-recipes:planned`, `image:planned`, `meta:planned`, `video-recipes:planned`, `video:planned` |
-| [`ads.results/2`](ads.results-2.schema.json) | agreed | tsv | `amazon-execute:planned`, `google:planned`, `meta`, `metaleads`, `qianchuan`, `tencent` | `adcopy`, `creative-strategist`, `image`, `image-creative:planned`, `measurement:planned`, `partnerships:planned`, `shared:planned`, `userinsight:planned`, `video`, `video-creative` |
+| [`ads.results/2`](ads.results-2.schema.json) | agreed | tsv | `amazon-execute:planned`, `google-sales:planned`, `meta`, `metaleads`, `qianchuan`, `tencent` | `adcopy`, `creative-strategist`, `image`, `image-creative:planned`, `measurement:planned`, `partnerships:planned`, `shared:planned`, `userinsight:planned`, `video`, `video-creative` |
 | [`ads.week_reads/1`](ads.week_reads-1.schema.json) | draft | json | `meta:planned` | `measurement:planned` |
 | [`ads.weekly/1`](ads.weekly-1.schema.json) | draft | json | `measurement:planned` | `meta:planned`, `shared:planned` |
 | [`ai.answers/1`](ai.answers-1.schema.json) | draft | json | `ai-answers` | `geo:planned` |
@@ -29,8 +29,8 @@
 | [`amazon.changes/1`](amazon.changes-1.schema.json) | draft | json | `amazon-execute` | `amazon-ads-write` |
 | [`amazon.fees/1`](amazon.fees-1.schema.json) | draft | json | `amazon-store` | `amazon-consult` |
 | [`amazon.search_terms/1`](amazon.search_terms-1.schema.json) | draft | json | `amazon-store` | `amazon-consult` |
-| [`approval.card/1`](approval.card-1.schema.json) | draft | json | `meta-sales:planned` |  |
-| [`approval.result/1`](approval.result-1.schema.json) | draft | json | `meta-sales:planned` |  |
+| [`approval.card/1`](approval.card-1.schema.json) | draft | json | `meta-sales:planned`, `meta:planned` |  |
+| [`approval.result/1`](approval.result-1.schema.json) | draft | json | `meta-sales:planned`, `meta:planned` |  |
 | [`beats/1`](beats-1.schema.json) | draft | json | `creative-strategist`, `video-creative` | `video`, `video-recipes:planned` |
 | [`brand.dealers/1`](brand.dealers-1.schema.json) | draft | json | `company-research` | `competitive-analyst:planned`, `inbound:planned`, `outbound:planned`, `userinsight:planned` |
 | [`brochure.delivery/1`](brochure.delivery-1.schema.json) | draft | json | `catalog` | `outbound:planned` |
@@ -39,9 +39,9 @@
 | [`buyer.insight/1`](buyer.insight-1.schema.json) | draft | json | `userinsight:planned` | `creative-strategist`, `geo`, `seo:planned` |
 | [`buyer.origins/1`](buyer.origins-1.schema.json) | draft | json | `userinsight:planned` | `inbound:planned`, `metaleads:planned`, `outbound:planned` |
 | [`buyer.origins_tried/1`](buyer.origins_tried-1.schema.json) | draft | json | `outbound:planned` | `userinsight:planned` |
-| [`catalog/1`](catalog-1.schema.json) | agreed | json | `amazon-store`, `shopee-store`, `shopify` | `amazon-consult`, `asset:planned`, `google:planned`, `image:planned`, `measurement:planned`, `meta`, `product-selection`, `qianchuan:planned`, `seo:planned`, `support`, `tencent:planned`, `video:planned` |
-| [`channels/1`](channels-1.schema.json) | agreed | json | `amazon-execute:planned`, `google:planned`, `meta`, `qianchuan:planned`, `tencent:planned` | `adcopy`, `asset`, `image`, `image-recipes:planned`, `video` |
-| [`client.facts/1`](client.facts-1.schema.json) | draft | json | `amazon-consult`, `amazon-execute:planned`, `catalog`, `competitive-analyst:planned`, `creative-strategist:planned`, `douyin-video:planned`, `geo`, `google:planned`, `growth-lead:planned`, `image-creative:planned`, `inbound:planned`, `kb`, `meta-sales:planned`, `meta:planned`, `metaleads:planned`, `outbound:planned`, `partnerships:planned`, `product-selection:planned`, `qianchuan:planned`, `rednote:planned`, `retention:planned`, `seo`, `shorts-video:planned`, `support:planned`, `tencent-video:planned`, `tencent:planned`, `tiktok-sales:planned`, `tiktok-video:planned`, `userinsight:planned`, `video-creative`, `website:planned` | `amazon-consult`, `amazon-execute`, `asset:planned`, `competitive-analyst:planned`, `kb`, `measurement:planned`, `seo:planned`, `shopify:planned`, `video-creative` |
+| [`catalog/1`](catalog-1.schema.json) | agreed | json | `amazon-store`, `shopee-store`, `shopify` | `amazon-consult`, `asset:planned`, `google-sales:planned`, `image:planned`, `measurement:planned`, `meta`, `product-selection`, `qianchuan:planned`, `seo:planned`, `support`, `tencent:planned`, `video:planned` |
+| [`channels/1`](channels-1.schema.json) | agreed | json | `amazon-execute:planned`, `google-sales:planned`, `meta`, `qianchuan:planned`, `tencent:planned` | `adcopy`, `asset`, `image`, `image-recipes:planned`, `video` |
+| [`client.facts/1`](client.facts-1.schema.json) | draft | json | `amazon-consult`, `amazon-execute:planned`, `catalog`, `competitive-analyst:planned`, `creative-strategist:planned`, `douyin-video:planned`, `geo`, `google-sales:planned`, `growth-lead:planned`, `image-creative:planned`, `inbound:planned`, `kb`, `meta-sales:planned`, `meta:planned`, `metaleads:planned`, `outbound:planned`, `partnerships:planned`, `product-selection:planned`, `qianchuan:planned`, `rednote:planned`, `retention:planned`, `seo`, `shorts-video:planned`, `support:planned`, `tencent-video:planned`, `tencent:planned`, `tiktok-sales:planned`, `tiktok-video:planned`, `userinsight:planned`, `video-creative`, `website:planned` | `amazon-consult`, `amazon-execute`, `asset:planned`, `competitive-analyst:planned`, `kb`, `measurement:planned`, `seo:planned`, `shopify:planned`, `video-creative` |
 | [`company.lookup/1`](company.lookup-1.schema.json) | draft | json | `inbound`, `outbound` | `company-research` |
 | [`company.profile/1`](company.profile-1.schema.json) | draft | json | `company-research`, `inbound:planned`, `leads:planned` | `inbound`, `leads:planned`, `outbound`, `userinsight:planned` |
 | [`competitor.asins/1`](competitor.asins-1.schema.json) | draft | json | `amazon-market`, `competitor-research` | `amazon-consult` |
@@ -52,12 +52,12 @@
 | [`creative.order/1`](creative.order-1.schema.json) | draft | json | `image-creative:planned`, `video-creative` | `image:planned`, `video` |
 | [`customer.value/1`](customer.value-1.schema.json) | draft | json | `measurement` | `meta:planned` |
 | [`form.sends/1`](form.sends-1.schema.json) | draft | json | `outbound:planned` | `web-form:planned` |
-| [`handoff.batch/1`](handoff.batch-1.schema.json) | agreed | json | `asset`, `meta:planned` | `adcopy`, `amazon-execute:planned`, `creative-strategist`, `google:planned`, `meta:planned`, `metaleads`, `qianchuan:planned`, `tencent:planned` |
+| [`handoff.batch/1`](handoff.batch-1.schema.json) | agreed | json | `asset`, `meta:planned` | `adcopy`, `amazon-execute:planned`, `creative-strategist`, `google-sales:planned`, `meta:planned`, `metaleads`, `qianchuan:planned`, `tencent:planned` |
 | [`handoff.coverage/1`](handoff.coverage-1.schema.json) | agreed | json | `asset` | `catalog`, `meta:planned`, `outbound:planned`, `seo`, `website:planned` |
 | [`handoff.ideas/1`](handoff.ideas-1.schema.json) | draft | json | `asset:planned` | `creative-strategist:planned` |
 | [`handoff.inputs/1`](handoff.inputs-1.schema.json) | draft | json | `asset` | `adcopy:planned`, `image-creative:planned`, `image:planned`, `meta:planned`, `video-creative:planned`, `video:planned` |
 | [`handoff.needs/1`](handoff.needs-1.schema.json) | agreed | json | `catalog`, `geo:planned`, `kb:planned`, `seo`, `video-creative:planned`, `video:planned` | `asset` |
-| [`handoff.originals/1`](handoff.originals-1.schema.json) | agreed | json | `asset` | `amazon-execute:planned`, `catalog`, `google:planned`, `image-creative`, `image:planned`, `meta:planned`, `qianchuan:planned`, `shopify:planned`, `tencent:planned`, `video-creative:planned`, `video:planned` |
+| [`handoff.originals/1`](handoff.originals-1.schema.json) | agreed | json | `asset` | `amazon-execute:planned`, `catalog`, `google-sales:planned`, `image-creative`, `image:planned`, `meta:planned`, `qianchuan:planned`, `shopify:planned`, `tencent:planned`, `video-creative:planned`, `video:planned` |
 | [`image.edit_order/1`](image.edit_order-1.schema.json) | draft | json | `catalog`, `image-creative`, `video-creative` | `image`, `image-edit` |
 | [`image.edit_result/1`](image.edit_result-1.schema.json) | draft | json | `image`, `image-edit` | `catalog`, `video-creative`, `video:planned` |
 | [`image.recipe/1`](image.recipe-1.schema.json) | draft | json | `image`, `image-recipes` | `adcopy:planned`, `creative-strategist`, `image-creative:planned`, `meta:planned` |
@@ -82,7 +82,7 @@
 | [`media.orders/1`](media.orders-1.schema.json) | draft | json | `media-placement:planned` | `geo:planned` |
 | [`media.placement/1`](media.placement-1.schema.json) | draft | json | `geo:planned` | `media-placement:planned` |
 | [`media.rates/1`](media.rates-1.schema.json) | draft | json | `media-placement:planned` | `geo:planned` |
-| [`meta.changes/1`](meta.changes-1.schema.json) | draft | json | `meta-sales:planned` | `meta-ads-write:planned` |
+| [`meta.changes/1`](meta.changes-1.schema.json) | draft | json | `meta-sales:planned`, `meta:planned` | `meta-ads-write:planned` |
 | [`motion.cards/1`](motion.cards-1.schema.json) | draft | json | `video:planned` | `video-creative:planned` |
 | [`offering/1`](offering-1.schema.json) | agreed | json | `kb` | `asset`, `catalog`, `competitive-analyst`, `competitor-research:planned`, `creative-strategist`, `geo`, `outbound:planned`, `seo`, `shopify:planned`, `userinsight:planned`, `website` |
 | [`offers/1`](offers-1.schema.json) | draft | json | `shopify:planned` | `adcopy:planned` |
@@ -91,7 +91,7 @@
 | [`overlay.order/1`](overlay.order-1.schema.json) | draft | json | `video-creative` | `video-overlay` |
 | [`overlay.result/1`](overlay.result-1.schema.json) | draft | json | `video-overlay` | `video-creative` |
 | [`posts.library/1`](posts.library-1.schema.json) | draft | json | `competitor-research:planned`, `social-lib-instagram` | `competitive-analyst:planned`, `creative-strategist`, `image-recipes:planned`, `userinsight:planned`, `video-recipes:planned` |
-| [`promo.calendar/1`](promo.calendar-1.schema.json) | draft | json | `shopify` | `adcopy:planned`, `google:planned`, `image:planned`, `meta:planned`, `video:planned` |
+| [`promo.calendar/1`](promo.calendar-1.schema.json) | draft | json | `shopify` | `adcopy:planned`, `google-sales:planned`, `image:planned`, `meta:planned`, `video:planned` |
 | [`prospect.list/1`](prospect.list-1.schema.json) | draft | json | `company-research:planned` | `outbound:planned` |
 | [`prospect.request/1`](prospect.request-1.schema.json) | draft | json | `outbound:planned` | `company-research:planned` |
 | [`questions.set/1`](questions.set-1.schema.json) | draft | json | `geo:planned` | `ai-answers`, `seo:planned` |
@@ -103,14 +103,14 @@
 | [`scoring.rules/1`](scoring.rules-1.schema.json) | draft | json | `inbound` | `leads` |
 | [`search.ranked/1`](search.ranked-1.schema.json) | draft | json | `competitor-research`, `search-market:planned` | `competitive-analyst:planned`, `seo` |
 | [`selection.picks/1`](selection.picks-1.schema.json) | draft | json | `product-selection` |  |
-| [`shelf.delivery/1`](shelf.delivery-1.schema.json) | agreed | json | `image`, `image-creative`, `image-edit`, `video`, `video-creative` | `amazon-execute:planned`, `asset`, `creative-strategist`, `google:planned`, `image-creative:planned`, `meta`, `metaleads:planned`, `qianchuan:planned`, `tencent:planned`, `video-creative` |
+| [`shelf.delivery/1`](shelf.delivery-1.schema.json) | agreed | json | `image`, `image-creative`, `image-edit`, `video`, `video-creative` | `amazon-execute:planned`, `asset`, `creative-strategist`, `google-sales:planned`, `image-creative:planned`, `meta`, `metaleads:planned`, `qianchuan:planned`, `tencent:planned`, `video-creative` |
 | [`shop.cohorts/1`](shop.cohorts-1.schema.json) | agreed | json | `shopify` | `measurement` |
 | [`shop.connection/1`](shop.connection-1.schema.json) | draft | json | `shopify` | `meta:planned` |
 | [`shop.costs/1`](shop.costs-1.schema.json) | draft | json | `shopify:planned` | `measurement:planned`, `meta:planned` |
 | [`shop.fees/1`](shop.fees-1.schema.json) | draft | json | `shopee-store` | `product-selection` |
 | [`shop.funnel/1`](shop.funnel-1.schema.json) | draft | json | `shopify` | `meta:planned` |
 | [`shop.item_metrics/1`](shop.item_metrics-1.schema.json) | draft | json | `shopee-store` | `product-selection` |
-| [`shop.orders/1`](shop.orders-1.schema.json) | draft | json | `amazon-store`, `shopify` | `amazon-consult`, `google:planned`, `measurement:planned`, `meta:planned`, `qianchuan:planned`, `tencent:planned`, `userinsight:planned`, `website:planned` |
+| [`shop.orders/1`](shop.orders-1.schema.json) | draft | json | `amazon-store`, `shopify` | `amazon-consult`, `google-sales:planned`, `measurement:planned`, `meta:planned`, `qianchuan:planned`, `tencent:planned`, `userinsight:planned`, `website:planned` |
 | [`site.changes/1`](site.changes-1.schema.json) | draft | json | `website` | `website-astro` |
 | [`site.content/1`](site.content-1.schema.json) | draft | json | `website-shopify:planned` | `seo:planned`, `website:planned` |
 | [`site.edits/1`](site.edits-1.schema.json) | draft | json | `seo:planned`, `website:planned` | `website-shopify:planned`, `website:planned` |
@@ -124,10 +124,12 @@
 | [`source.reads/1`](source.reads-1.schema.json) | draft | json | `kb` | `catalog`, `geo:planned`, `seo:planned` |
 | [`spend.grant/1`](spend.grant-1.schema.json) | draft | json | `competitive-analyst:planned`, `meta:planned`, `metaleads`, `seo`, `video-creative` | `competitor-research`, `image`, `image-creative`, `search-market:planned`, `video`, `video-creative`, `voice:planned` |
 | [`spend.quote/1`](spend.quote-1.schema.json) | draft | json | `image`, `video`, `voice:planned` | `image-creative`, `video-creative` |
-| [`stock.verdict/1`](stock.verdict-1.schema.json) | draft | json | `amazon-store:planned`, `shopify` | `google:planned`, `meta:planned` |
+| [`stock.verdict/1`](stock.verdict-1.schema.json) | draft | json | `amazon-store:planned`, `shopify` | `google-sales:planned`, `meta:planned` |
 | [`supply.offers/1`](supply.offers-1.schema.json) | draft | json | `sourcing-1688` | `product-selection` |
 | [`tracking.events/1`](tracking.events-1.schema.json) | draft | json | `meta-sales:planned` | `measurement:planned` |
 | [`tracking.findings/1`](tracking.findings-1.schema.json) | draft | json | `measurement:planned` | `meta-sales:planned` |
+| [`tracking.orders_check/1`](tracking.orders_check-1.schema.json) | draft | json | `measurement:planned` | `meta:planned` |
+| [`tracking.purchases/1`](tracking.purchases-1.schema.json) | draft | json | `meta:planned` | `measurement:planned` |
 | [`unit.economics/1`](unit.economics-1.schema.json) | draft | json | `measurement` | `product-selection` |
 | [`unit.inputs/1`](unit.inputs-1.schema.json) | draft | json | `product-selection` | `measurement` |
 | [`video.reuse_order/1`](video.reuse_order-1.schema.json) | draft | json | `video-creative` | `video` |
@@ -318,7 +320,7 @@
 | `site.page_task/1` → website |
 | `site.status/1`（规划中） ← website |
 
-### google（Google 投放专员）
+### google-sales（Google 投放专员（销售目标，只投 Shopify 店）。点亮就出第一份广告检查（账户问题、基线、亏钱的广告、断货还在投的款），每天成绩，要改的出待拍板卡；读数走 google-api，写另建能力包照改动单做（2026-12-30 前叫 google））
 
 | 能力 | 岗位收入（能力交出） | 岗位交出（能力收入） |
 | --- | --- | --- |
@@ -410,7 +412,8 @@
 | image-edit | `shelf.delivery/1` | — |
 | image-recipes | `image.recipe/1`（planned） | `channels/1`（planned） |
 | kb | `kb.changes/1`（planned）、`kb.receipts/1`（planned） | `client.facts/1`（planned）、`console.page/1`（planned）、`kb.writes/1`（planned） |
-| measurement | `ads.weekly/1`（planned）、`customer.value/1`（planned） | `ads.results/2`（planned）、`ads.week_reads/1`（planned）、`client.facts/1`（planned） |
+| measurement | `ads.weekly/1`（planned）、`customer.value/1`（planned）、`tracking.orders_check/1`（planned） | `ads.results/2`（planned）、`ads.week_reads/1`（planned）、`client.facts/1`（planned）、`tracking.purchases/1`（planned） |
+| meta-ads-write | — | `meta.changes/1`（planned） |
 | search-market | — | `spend.grant/1`（planned） |
 | shared | — | `ads.results/2`（planned）、`console.page/1`（planned） |
 | shopee-store | `catalog/1` | — |
@@ -754,35 +757,35 @@
 | 能力 | 交出 | 收入 | 用它的岗位 |
 | --- | --- | --- | --- |
 | ad-lib-meta | `ads.library/1` | `competitors.list/1` | competitive-analyst、creative-strategist、meta |
-| adcopy | `adcopy.findings/1`、`adcopy.proposals/1`、`kb.writes/1` | `adcopy.check/1`、`adcopy.request/1`、`adcopy.review/1`、`ads.library/1`、`ads.results/2`、`channels/1`、`handoff.batch/1`、`handoff.inputs/1`、`image.recipe/1`、`kb.receipts/1`、`offers/1`、`promo.calendar/1`、`recipe/1` | amazon-execute、creative-strategist、geo、google、image-creative、meta、metaleads、qianchuan、tencent、video-creative |
+| adcopy | `adcopy.findings/1`、`adcopy.proposals/1`、`kb.writes/1` | `adcopy.check/1`、`adcopy.request/1`、`adcopy.review/1`、`ads.library/1`、`ads.results/2`、`channels/1`、`handoff.batch/1`、`handoff.inputs/1`、`image.recipe/1`、`kb.receipts/1`、`offers/1`、`promo.calendar/1`、`recipe/1` | amazon-execute、creative-strategist、geo、google-sales、image-creative、meta、metaleads、qianchuan、tencent、video-creative |
 | ai-answers | `ai.answers/1` | `questions.set/1` | geo |
 | amazon-ads-write | — | `amazon.changes/1` | amazon-execute |
 | amazon-api | `amazon.ads/1` | — | amazon-consult、amazon-execute |
 | amazon-market | `competitor.asins/1` | — | amazon-consult |
-| amazon-store | `amazon.fees/1`、`amazon.search_terms/1`、`catalog/1`、`shop.orders/1`、`stock.verdict/1` | — | amazon-consult、google、meta、product-selection、qianchuan、seo、support、tencent、userinsight、website |
-| asset | `handoff.batch/1`、`handoff.coverage/1`、`handoff.ideas/1`、`handoff.inputs/1`、`handoff.originals/1` | `adcopy.proposals/1`、`ads.demand/1`、`catalog/1`、`channels/1`、`client.facts/1`、`handoff.needs/1`、`offering/1`、`shelf.delivery/1` | amazon-consult、amazon-execute、catalog、competitive-analyst、creative-strategist、douyin-video、geo、google、growth-lead、image-creative、inbound、meta、meta-sales、metaleads、outbound、partnerships、product-selection、qianchuan、rednote、retention、seo、shorts-video、support、tencent、tencent-video、tiktok-sales、tiktok-video、userinsight、video-creative、website |
+| amazon-store | `amazon.fees/1`、`amazon.search_terms/1`、`catalog/1`、`shop.orders/1`、`stock.verdict/1` | — | amazon-consult、google-sales、meta、product-selection、qianchuan、seo、support、tencent、userinsight、website |
+| asset | `handoff.batch/1`、`handoff.coverage/1`、`handoff.ideas/1`、`handoff.inputs/1`、`handoff.originals/1` | `adcopy.proposals/1`、`ads.demand/1`、`catalog/1`、`channels/1`、`client.facts/1`、`handoff.needs/1`、`offering/1`、`shelf.delivery/1` | amazon-consult、amazon-execute、catalog、competitive-analyst、creative-strategist、douyin-video、geo、google-sales、growth-lead、image-creative、inbound、meta、meta-sales、metaleads、outbound、partnerships、product-selection、qianchuan、rednote、retention、seo、shorts-video、support、tencent、tencent-video、tiktok-sales、tiktok-video、userinsight、video-creative、website |
 | brochure | `brochure.result/1` | `brochure.order/1` | catalog |
 | company-research | `brand.dealers/1`、`company.profile/1`、`prospect.list/1` | `company.lookup/1`、`prospect.request/1` | competitive-analyst、inbound、outbound、userinsight |
 | competitor-research | `competitor.asins/1`、`competitors.list/1`、`posts.library/1`、`search.ranked/1`、`social.accounts/1` | `ads.library/1`、`offering/1`、`spend.grant/1` | amazon-consult、competitive-analyst、creative-strategist、geo、meta、metaleads、outbound、seo、userinsight、video-creative |
-| image | `image.edit_result/1`、`image.recipe/1`、`shelf.delivery/1`、`spend.quote/1` | `ads.demand/1`、`ads.library/1`、`ads.results/2`、`catalog/1`、`channels/1`、`creative.order/1`、`handoff.inputs/1`、`handoff.originals/1`、`image.edit_order/1`、`promo.calendar/1`、`spend.grant/1` | amazon-execute、catalog、competitive-analyst、creative-strategist、google、image-creative、meta、metaleads、qianchuan、seo、tencent、video-creative |
-| image-edit | `image.edit_result/1`、`shelf.delivery/1` | `creative.brief/1`、`image.edit_order/1` | amazon-execute、catalog、creative-strategist、google、image-creative、meta、metaleads、qianchuan、tencent、video-creative |
-| image-recipes | `image.recipe/1` | `ads.library/1`、`channels/1`、`posts.library/1` | amazon-execute、creative-strategist、google、image-creative、meta、qianchuan、tencent |
-| kb | `client.facts/1`、`handoff.needs/1`、`kb.changes/1`、`kb.receipts/1`、`offering/1`、`source.reads/1` | `client.facts/1`、`console.page/1`、`kb.writes/1` | amazon-consult、amazon-execute、catalog、competitive-analyst、creative-strategist、douyin-video、geo、google、growth-lead、image-creative、inbound、meta、meta-sales、metaleads、outbound、partnerships、product-selection、qianchuan、rednote、retention、seo、shorts-video、support、tencent、tencent-video、tiktok-sales、tiktok-video、userinsight、video-creative、website |
+| image | `image.edit_result/1`、`image.recipe/1`、`shelf.delivery/1`、`spend.quote/1` | `ads.demand/1`、`ads.library/1`、`ads.results/2`、`catalog/1`、`channels/1`、`creative.order/1`、`handoff.inputs/1`、`handoff.originals/1`、`image.edit_order/1`、`promo.calendar/1`、`spend.grant/1` | amazon-execute、catalog、competitive-analyst、creative-strategist、google-sales、image-creative、meta、metaleads、qianchuan、seo、tencent、video-creative |
+| image-edit | `image.edit_result/1`、`shelf.delivery/1` | `creative.brief/1`、`image.edit_order/1` | amazon-execute、catalog、creative-strategist、google-sales、image-creative、meta、metaleads、qianchuan、tencent、video-creative |
+| image-recipes | `image.recipe/1` | `ads.library/1`、`channels/1`、`posts.library/1` | amazon-execute、creative-strategist、google-sales、image-creative、meta、qianchuan、tencent |
+| kb | `client.facts/1`、`handoff.needs/1`、`kb.changes/1`、`kb.receipts/1`、`offering/1`、`source.reads/1` | `client.facts/1`、`console.page/1`、`kb.writes/1` | amazon-consult、amazon-execute、catalog、competitive-analyst、creative-strategist、douyin-video、geo、google-sales、growth-lead、image-creative、inbound、meta、meta-sales、metaleads、outbound、partnerships、product-selection、qianchuan、rednote、retention、seo、shorts-video、support、tencent、tencent-video、tiktok-sales、tiktok-video、userinsight、video-creative、website |
 | leads | `company.profile/1`、`lead.feedback/1`、`lead.progress/1`、`lead.stages/1`、`lead.verdict/1`、`lead.words/1`、`scoring.choices/1` | `company.profile/1`、`inquiries/1`、`lead.feedback/1`、`lead.progress/1`、`lead.verdict/1`、`scoring.choices/1`、`scoring.rules/1` | inbound、metaleads、outbound、userinsight、website |
 | mail | `mail.replies/1` | `mail.sends/1` | inbound、outbound |
-| measurement | `ads.weekly/1`、`customer.value/1`、`lifecycle.orders/1`、`lifecycle.sends/1`、`tracking.findings/1`、`unit.economics/1` | `ads.results/2`、`ads.week_reads/1`、`catalog/1`、`client.facts/1`、`shop.cohorts/1`、`shop.costs/1`、`shop.orders/1`、`tracking.events/1`、`unit.inputs/1` | amazon-consult、amazon-execute、catalog、competitive-analyst、creative-strategist、douyin-video、geo、google、growth-lead、image-creative、inbound、meta、meta-sales、metaleads、outbound、partnerships、product-selection、qianchuan、rednote、retention、seo、shorts-video、support、tencent、tencent-video、tiktok-sales、tiktok-video、userinsight、video-creative、website |
+| measurement | `ads.weekly/1`、`customer.value/1`、`lifecycle.orders/1`、`lifecycle.sends/1`、`tracking.findings/1`、`tracking.orders_check/1`、`unit.economics/1` | `ads.results/2`、`ads.week_reads/1`、`catalog/1`、`client.facts/1`、`shop.cohorts/1`、`shop.costs/1`、`shop.orders/1`、`tracking.events/1`、`tracking.purchases/1`、`unit.inputs/1` | amazon-consult、amazon-execute、catalog、competitive-analyst、creative-strategist、douyin-video、geo、google-sales、growth-lead、image-creative、inbound、meta、meta-sales、metaleads、outbound、partnerships、product-selection、qianchuan、rednote、retention、seo、shorts-video、support、tencent、tencent-video、tiktok-sales、tiktok-video、userinsight、video-creative、website |
 | media-placement | `media.orders/1`、`media.rates/1` | `media.order_action/1`、`media.placement/1` | geo |
-| meta-ads-write | — | `meta.changes/1` | meta-sales |
+| meta-ads-write | — | `meta.changes/1` | meta、meta-sales |
 | search-market | `search.ranked/1` | `spend.grant/1` | competitive-analyst、meta、metaleads、seo、video-creative |
-| shared | — | `ads.results/2`、`ads.weekly/1`、`console.page/1`、`onboard.reads/1` | amazon-execute、google、inbound、meta、metaleads、product-selection、qianchuan、tencent |
+| shared | — | `ads.results/2`、`ads.weekly/1`、`console.page/1`、`onboard.reads/1` | amazon-execute、google-sales、inbound、meta、metaleads、product-selection、qianchuan、tencent |
 | shopee-market | `market.items/1`、`market.reviews/1`、`market.words/1` | — | product-selection |
-| shopee-store | `catalog/1`、`shop.fees/1`、`shop.item_metrics/1` | — | amazon-consult、google、meta、product-selection、qianchuan、seo、support、tencent |
-| shopify | `catalog/1`、`offers/1`、`onboard.reads/1`、`promo.calendar/1`、`shop.cohorts/1`、`shop.connection/1`、`shop.costs/1`、`shop.funnel/1`、`shop.orders/1`、`stock.verdict/1` | `client.facts/1`、`handoff.originals/1`、`offering/1` | amazon-consult、amazon-execute、catalog、competitive-analyst、creative-strategist、douyin-video、geo、google、growth-lead、image-creative、inbound、meta、meta-sales、metaleads、outbound、partnerships、product-selection、qianchuan、rednote、retention、seo、shorts-video、support、tencent、tencent-video、tiktok-sales、tiktok-video、userinsight、video-creative、website |
+| shopee-store | `catalog/1`、`shop.fees/1`、`shop.item_metrics/1` | — | amazon-consult、google-sales、meta、product-selection、qianchuan、seo、support、tencent |
+| shopify | `catalog/1`、`offers/1`、`onboard.reads/1`、`promo.calendar/1`、`shop.cohorts/1`、`shop.connection/1`、`shop.costs/1`、`shop.funnel/1`、`shop.orders/1`、`stock.verdict/1` | `client.facts/1`、`handoff.originals/1`、`offering/1` | amazon-consult、amazon-execute、catalog、competitive-analyst、creative-strategist、douyin-video、geo、google-sales、growth-lead、image-creative、inbound、meta、meta-sales、metaleads、outbound、partnerships、product-selection、qianchuan、rednote、retention、seo、shorts-video、support、tencent、tencent-video、tiktok-sales、tiktok-video、userinsight、video-creative、website |
 | social-comments | `social.post_comments/1` | — | meta、support、userinsight |
 | social-lib-instagram | `posts.library/1` | — | competitive-analyst、creative-strategist、userinsight |
 | sourcing-1688 | `supply.offers/1` | — | product-selection |
 | tiktok-shop-market | `market.items/1`、`market.reviews/1` | — | product-selection |
-| video | `adcut.delivery/1`、`ads.creatives/1`、`handoff.needs/1`、`motion.cards/1`、`recipe/1`、`recipe/2`、`remake.brief/1`、`shelf.delivery/1`、`spend.quote/1`、`video.reuse_result/1`、`vrec.dissect/1`、`vrec.elements/1` | `ads.library/1`、`ads.results/2`、`beats/1`、`catalog/1`、`channels/1`、`creative.order/1`、`handoff.inputs/1`、`handoff.originals/1`、`image.edit_result/1`、`promo.calendar/1`、`recipe/1`、`social.post_comments/1`、`spend.grant/1`、`video.reuse_order/1`、`voice.catalog/1`、`voice.result/1` | amazon-execute、competitive-analyst、creative-strategist、google、image-creative、meta、metaleads、qianchuan、seo、tencent、video-creative |
+| video | `adcut.delivery/1`、`ads.creatives/1`、`handoff.needs/1`、`motion.cards/1`、`recipe/1`、`recipe/2`、`remake.brief/1`、`shelf.delivery/1`、`spend.quote/1`、`video.reuse_result/1`、`vrec.dissect/1`、`vrec.elements/1` | `ads.library/1`、`ads.results/2`、`beats/1`、`catalog/1`、`channels/1`、`creative.order/1`、`handoff.inputs/1`、`handoff.originals/1`、`image.edit_result/1`、`promo.calendar/1`、`recipe/1`、`social.post_comments/1`、`spend.grant/1`、`video.reuse_order/1`、`voice.catalog/1`、`voice.result/1` | amazon-execute、competitive-analyst、creative-strategist、google-sales、image-creative、meta、metaleads、qianchuan、seo、tencent、video-creative |
 | video-overlay | `overlay.elements/1`、`overlay.result/1` | `overlay.order/1` | video-creative |
 | video-recipes | `creative.breakdown/1`、`recipe/2` | `ads.library/1`、`beats/1`、`posts.library/1` | creative-strategist、meta、video-creative |
 | voice | `spend.quote/1`、`voice.catalog/1`、`voice.clone_result/1`、`voice.result/1` | `spend.grant/1`、`voice.clone_order/1`、`voice.order/1` | competitive-analyst、image-creative、meta、metaleads、seo、video-creative |

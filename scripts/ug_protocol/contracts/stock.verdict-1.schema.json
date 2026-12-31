@@ -14,7 +14,7 @@
     "shopify"
   ],
   "x-consumers": [
-    "google:planned",
+    "google-sales:planned",
     "meta:planned"
   ],
   "x-evidence": [

@@ -1,0 +1,339 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "What a module of the e-commerce workbench puts on an approval card. The workbench is not a pack, so x-consumers is empty.",
+  "$id": "approval.card-1.schema.json",
+  "title": "approval.card/1",
+  "description": "One thing a shop owner is asked to approve: what, why, what it costs, whether it can be taken back.",
+  "x-contract": "approval.card/1",
+  "x-label": "待拍板的一条",
+  "x-status": "draft",
+  "x-format": "json",
+  "x-personal-data": "none",
+  "x-producer": [
+    "meta-sales:planned",
+    "meta:planned"
+  ],
+  "x-consumers": [],
+  "x-rules": [
+    "With an engine, `plan(call)` gives the engine the document. The engine freezes it and binds the answer to its digest. The same run gives the same document until the matter itself changes or the engine issues a new card. Keep `id` and `produced_at` from the first time. Keep `impact`, `rank` and `expires_at` as issued until the matter changes or the engine issues a new card.",
+    "With an engine, `expires_at` records when the engine's `expires_minutes` ends. The engine sends, resends and takes back cards. Only a card click answers; other channels tell that there is a card.",
+    "Without an engine, the role publishes waiting cards and handles answers from the workbench or conversation. Use the same `id` and `produced_at` for the same card. Replace the id when the action, objects, before or after, cost, button or date the card was given changes. A display-only update keeps the id.",
+    "Rank starts at 1. Cards issued without an engine have distinct ranks within the same module and delivery. Engine cards may share a rank. For equal ranks, the card with the earlier `produced_at` comes first.",
+    "An explicit `button` selects the primary action. When absent, a card with a `plan` uses `approve`; a card without a `plan` uses `done`. Not needed is the other action.",
+    "One card, one thing. With `plan`, one card is for one plan, and the plan is for that one thing.",
+    "With `plan`, the texts and the amount are made by a script from the plan, and for a campaign switched on or off, whose plan has no amount, from the account: off, what it spent a day over the last 7 whole days; on, the budget of a day it has, or that of its ad sets that are on together: `currency` is the plan's; `why` is the changes' `why`, each once, in their order; `undo.can` is the worst of the changes' (no, then partly, then yes) and `undo.lost` what they lose, each once. Texts that do not fit are made shorter; the plan is not split, as a change may need what an earlier one makes. The plan's amounts are in the major unit: they are turned into the integers here by the currency's ISO 4217 decimals.",
+    "`topic` names the same event on the same object. For engine cards the existing action, level and id form (such as `pause:ad:4001`) still works. Without an engine use event, level and object id, such as `waste:ad:4001`. Shop platform, shop id, module and topic together identify one matter. For country-level matters, include the ad account id, as in `cap:country:act_1001:DE`.",
+    "Texts name no person who is a client's customer."
+  ],
+  "type": "object",
+  "required": [
+    "producer",
+    "produced_at",
+    "id",
+    "module",
+    "shop",
+    "topic",
+    "language",
+    "what",
+    "why",
+    "cost",
+    "undo",
+    "urgency",
+    "changes",
+    "impact",
+    "rank",
+    "expires_at",
+    "status"
+  ],
+  "properties": {
+    "producer": {
+      "description": "The pack that wrote the document: its packs.yaml short name.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "produced_at": {
+      "description": "When the role first asked (RFC 3339).",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "id": {
+      "description": "The question's id, a UUID the role makes when it first asks. Resending the same card keeps the id.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "module": {
+      "description": "The module of the workbench it belongs to, as the module's list names it: `meta_ads`.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "shop": {
+      "description": "The shop it is about, by the number its platform gave it.",
+      "type": "object",
+      "required": [
+        "platform",
+        "id"
+      ],
+      "properties": {
+        "platform": {
+          "description": "Where the shop is.",
+          "type": "string",
+          "enum": [
+            "shopify",
+            "tiktok_shop"
+          ]
+        },
+        "id": {
+          "description": "Shopify: the shop's permanent address, `<name>.myshopify.com`. TikTok Shop: its shop id. The role takes it from the connected shop.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "topic": {
+      "description": "The event and object used to recognize a matter within this shop and module.",
+      "type": "string",
+      "pattern": "^[a-z0-9_]+(:[A-Za-z0-9._-]+)+$",
+      "maxLength": 200
+    },
+    "language": {
+      "description": "The language of every text meant for a person: the shop owner's, a BCP 47 tag.",
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+    },
+    "what": {
+      "description": "What will be done, in one sentence that starts with the action.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "why": {
+      "description": "Why, with the numbers it stands on.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "cost": {
+      "description": "What it does to the money spent.",
+      "type": "object",
+      "required": [
+        "kind",
+        "amount",
+        "currency",
+        "text"
+      ],
+      "properties": {
+        "kind": {
+          "description": "per_day: so much more or less is spent each day; at_most: so much more may be spent in all, whatever the days; none: the spending stays, or cannot be said.",
+          "type": "string",
+          "enum": [
+            "per_day",
+            "at_most",
+            "none"
+          ]
+        },
+        "amount": {
+          "description": "The difference, in the smallest unit of the currency (ISO 4217): 900 is 9.00 USD. Below 0 when less is spent; 0 for none.",
+          "type": "integer"
+        },
+        "currency": {
+          "description": "ISO 4217 code of the amount.",
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "text": {
+          "description": "The same in words, with the amount written out.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      },
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "none",
+            "description": "No other spending."
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "amount": {
+            "const": 0,
+            "description": "Nothing."
+          }
+        }
+      }
+    },
+    "undo": {
+      "description": "Whether it can be taken back.",
+      "type": "object",
+      "required": [
+        "can"
+      ],
+      "properties": {
+        "can": {
+          "description": "yes: it can be put back as it was; partly: something stays lost; no: it cannot.",
+          "type": "string",
+          "enum": [
+            "yes",
+            "partly",
+            "no"
+          ]
+        },
+        "lost": {
+          "description": "What stays lost.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "days": {
+          "description": "Days after doing the change in which it can be taken back, when known.",
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "if": {
+        "properties": {
+          "can": {
+            "const": "yes",
+            "description": "Nothing is lost."
+          }
+        }
+      },
+      "then": true,
+      "else": {
+        "required": [
+          "lost"
+        ]
+      }
+    },
+    "urgency": {
+      "description": "What is shown first: today, this_week, whenever.",
+      "type": "string",
+      "enum": [
+        "today",
+        "this_week",
+        "whenever"
+      ]
+    },
+    "plan": {
+      "description": "The engine change plan written after approval, when there is one.",
+      "type": "object",
+      "required": [
+        "contract",
+        "plan_id",
+        "sha256"
+      ],
+      "properties": {
+        "contract": {
+          "description": "The plan's contract, `meta.changes/1`.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.]*/[0-9]+$"
+        },
+        "plan_id": {
+          "description": "The plan's id.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"
+        },
+        "sha256": {
+          "description": "The sha256 of the whole plan file; the engine gives it to `apply` as `--approved`.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "link": {
+      "description": "A page with the numbers in full.",
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "changes": {
+      "description": "What would change, with the before and after in words.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "description": "One proposed change.",
+        "type": "object",
+        "required": [
+          "what",
+          "before",
+          "after"
+        ],
+        "properties": {
+          "what": {
+            "description": "What would change.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "before": {
+            "description": "What it is now, in words. Null when it does not exist.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "after": {
+            "description": "What it would become, in words.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "impact": {
+      "description": "Estimated loss or extra spending over seven days if left alone. Null when unknown.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "amount",
+        "currency"
+      ],
+      "properties": {
+        "amount": {
+          "description": "The estimate in the smallest ISO 4217 currency unit. Zero is a known estimate.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "currency": {
+          "description": "ISO 4217 code of the amount.",
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "rank": {
+      "description": "Position within this module, starting at 1.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "expires_at": {
+      "description": "When the card stops taking answers (RFC 3339).",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "status": {
+      "description": "The card is waiting for an answer.",
+      "type": "string",
+      "const": "waiting"
+    },
+    "button": {
+      "description": "Primary action. When absent, use approve with a plan and done without one.",
+      "type": "string",
+      "enum": [
+        "approve",
+        "done"
+      ]
+    },
+    "not_chosen": {
+      "description": "One sentence saying what other direction was considered and why it was passed over.",
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

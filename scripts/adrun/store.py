@@ -9,6 +9,8 @@ import time
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import lines
+
 from . import Refusal, words
 from .words import tr
 
@@ -145,6 +147,7 @@ class Store:
             self.state["problems"][f"state:{at:%Y%m%d%H%M}"] = {"first": at.isoformat(), "last": at.isoformat(), "told": False, "text": text}
         if got:
             put(before, _dump(got))
+        self.lines = lines.load(self)
         self.save()
         (self.root / "started").touch()
         return self.state
@@ -160,6 +163,7 @@ class Store:
         self.state["journal"] = self.state["journal"][-KEEP_JOURNAL:]
         self.state["rounds"] = self.state["rounds"][-KEEP_ROUNDS:]
         put(self.root / "state.json", _dump(self.state))
+        lines.settle(self)
 
 
 class Dry(Store):
@@ -167,6 +171,9 @@ class Dry(Store):
 
     def open(self, at):
         self.state = self.peek()
+        self.lines = lines.load(self, dry=True)
+        self.save()
         return self.state
 
-    put = save = asked = lambda self, *_a: None
+    save = lines.settle
+    put = asked = lambda self, *_a: None

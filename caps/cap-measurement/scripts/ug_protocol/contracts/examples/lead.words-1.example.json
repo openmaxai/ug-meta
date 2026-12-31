@@ -1,0 +1,27 @@
+# lead.words/1
+{
+  "producer": "leads",
+  "produced_at": "2026-12-26T09:30:00Z",
+  "batch": "20261226093000_a1",
+  "leads": [
+    {
+      "lead_id": "1234567890123456",
+      "day": "2026-12-24",
+      "channel": "lead_ad",
+      "country": "DE",
+      "product": "cleaning_robot",
+      "language": "de",
+      "words": [
+        {
+          "question": "Was machen Sie?",
+          "text": "Reinigungsfirma",
+          "typed": false
+        },
+        {
+          "text": "Wir suchen etwas fuer grosse Hallen.",
+          "typed": true
+        }
+      ]
+    }
+  ]
+}

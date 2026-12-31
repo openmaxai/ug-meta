@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 import creative_order
 import demo
 import promotion
+import shop_check
 import ug_console
 from promotion import orders as promo
 from ug_meta_api import edit
@@ -143,6 +144,7 @@ class App:
                 meta.deadline = meta.now() + CONSOLE_SECONDS          # neither the check nor the console's numbers may hold the message back
                 r = Round(store, meta, s, self.now, self.hub)
                 tried(tr("购买数没有核对"), lambda: tracking.read(r))          # before the check, which it may hold
+                notes += [x] if not a.dry and (x := tried(tr("Meta 的购买数没有和店铺订单对"), lambda: shop_check.compare(r))) and s["started"] else []          # it hands files over: not on a look; before the start the shop may not be connected yet, which is no news
                 notes += tried(tr("预算检查没有做完"), lambda: review.check(r)) or []
                 if s["started"] and gate.level(s) != gate.AUTO and not a.dry:      # the step just taken changes the week's money: what waits says today's amounts
                     tried(tr("待拍板的没有重新算"), lambda: Round(store, meta, s, self.now, self.hub, make=False, look=True).run())

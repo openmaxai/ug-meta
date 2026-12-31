@@ -6,6 +6,11 @@
     {
       "availability": "in_stock",
       "currency": "HKD",
+      "product_type": "DEMO Lighting",
+      "tags": [
+        "demo",
+        "indoor"
+      ],
       "gift_card": false,
       "group": "demo-lamp",
       "item_id": "demo-lamp",

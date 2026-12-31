@@ -1,0 +1,656 @@
+{
+  "$schema": "ug-mcp-tools-1.schema.json",
+  "namespace": "measurement",
+  "pack": "measurement",
+  "ruleSet": "measurement-1",
+  "tools": [
+    {
+      "name": "measurement_judge_tracking",
+      "title": "Judge whether a shop's tracking records every step",
+      "description": "Says per country whether the website events an ad platform counted record every step on the way to a purchase: the steps after which people buy (checkout started, payment details entered) against the purchases, each step against the one before, and the change from the week before, over the last 7 days ending asOfDate. Each check is red, amber, green or unknown; an event the platform did not report is unknown, never taken for zero. Countries that spent too little, or beyond the most that are checked, are listed as skipped. It changes nothing.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fromDate",
+          "asOfDate",
+          "days"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/$defs/RequestId"
+          },
+          "fromDate": {
+            "type": "string",
+            "format": "date",
+            "description": "The first day the counts cover. Give 14 days or more to compare with the week before, 28 to find the first day a check turned red; at least 7."
+          },
+          "asOfDate": {
+            "type": "string",
+            "format": "date",
+            "description": "The last day the counts cover and the last day judged."
+          },
+          "days": {
+            "type": "array",
+            "maxItems": 20000,
+            "description": "One item per country and day with spend or events, from fromDate to asOfDate; a country with no item on a day had nothing that day. Every spend is in one currency.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "One country on one day.",
+              "required": [
+                "date",
+                "market",
+                "spend"
+              ],
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "The day, in the ad account's time zone."
+                },
+                "market": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{2}$",
+                  "maxLength": 2,
+                  "description": "The country, an ISO 3166 two-letter code."
+                },
+                "spend": {
+                  "$ref": "#/$defs/Money",
+                  "description": "What the ads spent in the market that day, in the ad account's currency."
+                },
+                "viewContent": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000000,
+                  "description": "The product views the ads brought that day, as the platform counted them. Leave it out when the platform did not report the event: it is unknown, never taken for zero."
+                },
+                "addToCart": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000000,
+                  "description": "The adds to cart the ads brought that day, as the platform counted them. Leave it out when the platform did not report the event: it is unknown, never taken for zero."
+                },
+                "initiateCheckout": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000000,
+                  "description": "The checkouts started the ads brought that day, as the platform counted them. Leave it out when the platform did not report the event: it is unknown, never taken for zero."
+                },
+                "addPaymentInfo": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000000,
+                  "description": "The payment details entered the ads brought that day, as the platform counted them. Leave it out when the platform did not report the event: it is unknown, never taken for zero."
+                },
+                "purchase": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000000,
+                  "description": "The purchases the ads brought that day, as the platform counted them. Leave it out when the platform did not report the event: it is unknown, never taken for zero."
+                }
+              }
+            }
+          }
+        },
+        "$defs": {
+          "RequestId": {
+            "type": "string",
+            "format": "uuid",
+            "maxLength": 36,
+            "description": "Idempotency key of this one call (a UUID the caller makes). Not an order's `scope.request_id`; that is `orderRequestId`."
+          },
+          "Money": {
+            "type": "object",
+            "description": "An amount of money: a decimal number in the currency's major unit and its ISO 4217 code.",
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 999999999999999,
+                "description": "The amount in the currency's major unit, with no more decimal places than the currency has."
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$",
+                "maxLength": 3,
+                "description": "The ISO 4217 currency code, for example CNY."
+              }
+            }
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "lastWeek",
+          "markets",
+          "skipped",
+          "ruleSet",
+          "paramsSha256",
+          "paramsSource"
+        ],
+        "properties": {
+          "lastWeek": {
+            "type": "object",
+            "required": [
+              "fromDate",
+              "toDate"
+            ],
+            "properties": {
+              "fromDate": {
+                "type": "string",
+                "format": "date",
+                "description": "The first day."
+              },
+              "toDate": {
+                "type": "string",
+                "format": "date",
+                "description": "The last day."
+              }
+            },
+            "description": "The 7 days ending asOfDate."
+          },
+          "prevWeek": {
+            "type": "object",
+            "required": [
+              "fromDate",
+              "toDate"
+            ],
+            "properties": {
+              "fromDate": {
+                "type": "string",
+                "format": "date",
+                "description": "The first day."
+              },
+              "toDate": {
+                "type": "string",
+                "format": "date",
+                "description": "The last day."
+              }
+            },
+            "description": "The 7 days before them; left out when the counts do not reach back that far."
+          },
+          "markets": {
+            "type": "array",
+            "description": "The countries checked, the largest spend of the last 7 days first.",
+            "items": {
+              "type": "object",
+              "description": "One country.",
+              "required": [
+                "market",
+                "level",
+                "spendLast",
+                "events",
+                "checks"
+              ],
+              "properties": {
+                "market": {
+                  "type": "string",
+                  "description": "The country."
+                },
+                "level": {
+                  "enum": [
+                    "red",
+                    "amber",
+                    "green",
+                    "unknown"
+                  ],
+                  "description": "The worst level of the country's checks: red before amber before unknown before green; unknown when no check could be made."
+                },
+                "spendLast": {
+                  "$ref": "#/$defs/Money",
+                  "description": "What the country spent in the last 7 days."
+                },
+                "spendPrev": {
+                  "$ref": "#/$defs/Money",
+                  "description": "What it spent in the 7 days before; left out without prevWeek."
+                },
+                "events": {
+                  "type": "object",
+                  "description": "The five counts of both weeks.",
+                  "required": [
+                    "viewContent",
+                    "addToCart",
+                    "initiateCheckout",
+                    "addPaymentInfo",
+                    "purchase"
+                  ],
+                  "properties": {
+                    "viewContent": {
+                      "type": "object",
+                      "description": "The product views of both weeks.",
+                      "properties": {
+                        "last": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000000000000,
+                          "description": "The count of the last 7 days; left out when it is unknown."
+                        },
+                        "prev": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000000000000,
+                          "description": "The count of the 7 days before; left out when it is unknown or not given."
+                        }
+                      }
+                    },
+                    "addToCart": {
+                      "type": "object",
+                      "description": "The adds to cart of both weeks.",
+                      "properties": {
+                        "last": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000000000000,
+                          "description": "The count of the last 7 days; left out when it is unknown."
+                        },
+                        "prev": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000000000000,
+                          "description": "The count of the 7 days before; left out when it is unknown or not given."
+                        }
+                      }
+                    },
+                    "initiateCheckout": {
+                      "type": "object",
+                      "description": "The checkouts started of both weeks.",
+                      "properties": {
+                        "last": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000000000000,
+                          "description": "The count of the last 7 days; left out when it is unknown."
+                        },
+                        "prev": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000000000000,
+                          "description": "The count of the 7 days before; left out when it is unknown or not given."
+                        }
+                      }
+                    },
+                    "addPaymentInfo": {
+                      "type": "object",
+                      "description": "The payment details entered of both weeks.",
+                      "properties": {
+                        "last": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000000000000,
+                          "description": "The count of the last 7 days; left out when it is unknown."
+                        },
+                        "prev": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000000000000,
+                          "description": "The count of the 7 days before; left out when it is unknown or not given."
+                        }
+                      }
+                    },
+                    "purchase": {
+                      "type": "object",
+                      "description": "The purchases of both weeks.",
+                      "properties": {
+                        "last": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000000000000,
+                          "description": "The count of the last 7 days; left out when it is unknown."
+                        },
+                        "prev": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000000000000,
+                          "description": "The count of the 7 days before; left out when it is unknown or not given."
+                        }
+                      }
+                    }
+                  }
+                },
+                "checks": {
+                  "type": "array",
+                  "description": "What was checked, in a fixed order: the two steps against purchases, the three steps against the step before, the change from the week before. A check that has nothing to compare with is left out.",
+                  "items": {
+                    "type": "object",
+                    "description": "One check.",
+                    "required": [
+                      "check",
+                      "event",
+                      "level"
+                    ],
+                    "properties": {
+                      "check": {
+                        "enum": [
+                          "inverted",
+                          "step",
+                          "moved"
+                        ],
+                        "description": "inverted: the event against the purchases. step: the event against the step before it. moved: the event against the purchases, compared with the week before."
+                      },
+                      "event": {
+                        "enum": [
+                          "add_to_cart",
+                          "initiate_checkout",
+                          "add_payment_info"
+                        ],
+                        "description": "The event checked."
+                      },
+                      "level": {
+                        "enum": [
+                          "red",
+                          "amber",
+                          "green",
+                          "unknown"
+                        ],
+                        "description": "red: the event is clearly not recorded every time. amber: worth a look. green: nothing to say. unknown: a count it needs was not reported, or there were no purchases."
+                      },
+                      "reason": {
+                        "type": "object",
+                        "description": "Why, when the level is not green.",
+                        "required": [
+                          "code",
+                          "message"
+                        ],
+                        "properties": {
+                          "code": {
+                            "enum": [
+                              "TRACKING_INVERTED",
+                              "TRACKING_NONE_RECORDED",
+                              "TRACKING_FEW_PURCHASES",
+                              "TRACKING_STEP_LOW",
+                              "TRACKING_RATIO_MOVED",
+                              "TRACKING_EVENT_NOT_REPORTED"
+                            ],
+                            "description": "TRACKING_INVERTED: The step counts clearly fewer than the purchases after it, so it is not recorded every time. TRACKING_NONE_RECORDED: The step recorded nothing while there were purchases after it. TRACKING_FEW_PURCHASES: The step counts fewer than the purchases, but there are too few purchases to call it broken. TRACKING_STEP_LOW: Few people reach this step from the one before it; it may be real or a tracking gap. TRACKING_RATIO_MOVED: The step against purchases moved a lot from the week before; the setup may have been changed. TRACKING_EVENT_NOT_REPORTED: The platform reported no count for an event this check needs, so it cannot be judged."
+                          },
+                          "message": {
+                            "type": "string",
+                            "description": "The same in a sentence."
+                          }
+                        }
+                      },
+                      "value": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000000000,
+                        "description": "The count of the event checked, last 7 days; left out when unknown."
+                      },
+                      "base": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000000000,
+                        "description": "The count it is compared with (the purchases, or the step before), last 7 days; left out when unknown."
+                      },
+                      "ratio": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000000000000,
+                        "description": "value divided by base, to 4 places; left out when either is unknown or base is 0."
+                      },
+                      "prevRatio": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000000000000,
+                        "description": "The same ratio of the week before; left out when it cannot be made."
+                      },
+                      "firstRedDate": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "For an inverted check: the first day whose 7 days ending that day were red, counting each day from the 7th day of the counts; left out when none was."
+                      },
+                      "redDays": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100000,
+                        "description": "For an inverted check: how many of the days counted that way were red."
+                      },
+                      "redFromStart": {
+                        "type": "boolean",
+                        "description": "For an inverted check with a firstRedDate: true when the first day that could be counted was already red, so it may have been red before the counts begin."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "description": "The countries not checked, and why.",
+            "items": {
+              "type": "object",
+              "description": "One country.",
+              "required": [
+                "market",
+                "reason"
+              ],
+              "properties": {
+                "market": {
+                  "type": "string",
+                  "description": "The country."
+                },
+                "reason": {
+                  "type": "object",
+                  "description": "Why it was not checked.",
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "SPEND_BELOW_FLOOR",
+                        "OVER_MAX_MARKETS"
+                      ],
+                      "description": "SPEND_BELOW_FLOOR: The market spent too little in the last 7 days to check. OVER_MAX_MARKETS: More markets spent enough than are checked; the ones that spent most are checked."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "The same in a sentence."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "ruleSet": {
+            "type": "string",
+            "description": "The rule-set version that produced this result."
+          },
+          "paramsSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 of the role parameters this call used (RFC 8785 canonical JSON)."
+          },
+          "paramsSource": {
+            "type": "object",
+            "description": "The role parameters this tool used that a role set: each name with its value and the role that set it.",
+            "additionalProperties": {
+              "type": "object",
+              "description": "One parameter's value and the role that set it.",
+              "required": [
+                "value",
+                "source"
+              ],
+              "properties": {
+                "value": {
+                  "description": "The value the role gave."
+                },
+                "source": {
+                  "type": "string",
+                  "description": "The role that gave the value."
+                }
+              }
+            }
+          }
+        },
+        "$defs": {
+          "Money": {
+            "type": "object",
+            "description": "An amount of money: a decimal number in the currency's major unit and its ISO 4217 code.",
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 999999999999999,
+                "description": "The amount in the currency's major unit, with no more decimal places than the currency has."
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$",
+                "maxLength": 3,
+                "description": "The ISO 4217 currency code, for example CNY."
+              }
+            }
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ug/category": "algorithm",
+        "ug/cost": "none",
+        "ug/creditGate": "fresh",
+        "ug/spendEffect": "none",
+        "ug/paramsUsed": [
+          "tracking_inverted_red_ratio",
+          "tracking_inverted_amber_ratio",
+          "tracking_min_purchases",
+          "tracking_step_cart_min",
+          "tracking_step_checkout_min",
+          "tracking_step_payment_min",
+          "tracking_ratio_change_max",
+          "tracking_min_spend",
+          "tracking_max_markets"
+        ]
+      },
+      "entry": "judge_tracking"
+    },
+    {
+      "name": "measurement_check_shop_orders",
+      "title": "Check an ad platform's purchases against the shop's orders",
+      "description": "Says whether the purchases an ad platform reports fit the orders the shop has over the same days. More than all of the shop's online orders is over-reported; fewer than the orders that came in through a link of the platform's ads is under-reported. Orders that came by themselves are not counted as missed. It changes nothing.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reportedPurchases",
+          "onlineOrders",
+          "taggedOrders"
+        ],
+        "properties": {
+          "requestId": {
+            "$ref": "#/$defs/RequestId"
+          },
+          "reportedPurchases": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "description": "Purchases the platform reports for the whole ad account over the days, after a click, on the day of the purchase."
+          },
+          "onlineOrders": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "description": "All orders placed in the online shop over the same days, cancelled ones too, without tests and free orders. An order whose channel is not known is counted."
+          },
+          "taggedOrders": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "description": "Those of them that came in through a link tagged as one of the platform's ads."
+          }
+        },
+        "$defs": {
+          "RequestId": {
+            "type": "string",
+            "format": "uuid",
+            "maxLength": 36,
+            "description": "Idempotency key of this one call (a UUID the caller makes). Not an order's `scope.request_id`; that is `orderRequestId`."
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "state",
+          "ruleSet",
+          "paramsSha256",
+          "paramsSource"
+        ],
+        "properties": {
+          "state": {
+            "enum": [
+              "fits",
+              "over_reported",
+              "under_reported",
+              "not_judged"
+            ],
+            "description": "over_reported: more than the shop's online orders. under_reported: fewer than the orders the ads' links brought. not_judged: too few orders to tell."
+          },
+          "ruleSet": {
+            "type": "string",
+            "description": "The rule-set version that produced this result."
+          },
+          "paramsSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 of the role parameters this call used (RFC 8785 canonical JSON)."
+          },
+          "paramsSource": {
+            "type": "object",
+            "description": "The role parameters this tool used that a role set: each name with its value and the role that set it.",
+            "additionalProperties": {
+              "type": "object",
+              "description": "One parameter's value and the role that set it.",
+              "required": [
+                "value",
+                "source"
+              ],
+              "properties": {
+                "value": {
+                  "description": "The value the role gave."
+                },
+                "source": {
+                  "type": "string",
+                  "description": "The role that gave the value."
+                }
+              }
+            }
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "_meta": {
+        "ug/category": "algorithm",
+        "ug/cost": "none",
+        "ug/creditGate": "fresh",
+        "ug/spendEffect": "none",
+        "ug/paramsUsed": [
+          "orders_gap_min",
+          "orders_gap_share"
+        ]
+      },
+      "entry": "check_shop_orders"
+    }
+  ]
+}

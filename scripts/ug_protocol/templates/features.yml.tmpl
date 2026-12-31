@@ -1,0 +1,23 @@
+# 本岗位的功能清单（协议 12.26，检查 P36）。只在源仓，不随包发。
+# outcome：客户得到什么，一句话、客户的话、≤80 字，负责人写或认可。证据（verbs、steps、tests、issues、since）由开发 Agent 填。
+# group：可选，归哪一类，类名本仓自己定、整份统一，人按类读。按客户关心什么分（上岗、管钱、看成绩……），不按什么时候跑分；一类至少 3 条，每条只放一类。
+# caps：用到的能力短名（本包 uses 里的，或当库用的）；要问核心服务的写 core: true。name：README 功能表用的短名。都可选。
+# ran：真客户跑过的记录，不写就是没有；只写议题或 MR 里有记录的，不写客户名。日期加引号。
+# status：planned 要挂议题；built 要有动词或流程步骤、加测试；shipped 再加 since（CHANGELOG 里有的那一版）。
+format: features/1
+plumbing: []          # host.json 里不算功能的动词；引擎和协议的公共动词不用写
+features: []
+#  - id: F1
+#    group: 看成绩
+#    outcome: 客户每天早上收到一页控制台，看得出哪款好卖
+#    no_go: 不替客户改每月的钱
+#    status: shipped
+#    since: v0.3.0
+#    verbs: [report]
+#    steps: [p3]
+#    name: 每天的控制台
+#    caps: [shared, kb]
+#    core: true
+#    ran: {shops: 1, last: "2026-12-26", version: v0.3.1, record: "#1"}
+#    tests: [tests/test_console.py]
+#    issues: ["#12"]
