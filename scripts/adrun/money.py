@@ -45,9 +45,22 @@ def daily(monthly, day):
     return monthly // calendar.monthrange(day.year, day.month)[1]
 
 
-def target(settings):
-    """What 1 spent should bring back: the line a country's money goes up and down by. Never under `stop_roas`, the line an ad is stopped at."""
-    return Decimal(settings.get("target_roas") or max("2", settings.get("stop_roas") or "2", key=Decimal))
+def least(settings, cc):
+    """What 1 spent must bring back in this country, or an ad is stopped: its own `stop_roas`, or the account's. None: none was given."""
+    return settings["countries"].get(cc, {}).get("stop_roas") or settings.get("stop_roas")
+
+
+def target(settings, cc):
+    """What 1 spent should bring back: the line a country's money goes up and down by, its own or the account's. Never under `least`."""
+    land = settings["countries"].get(cc, {})
+    whole = settings.get("target_roas") or max("2", settings.get("stop_roas") or "2", key=Decimal)
+    return Decimal(land.get("target_roas") or max(whole, land.get("stop_roas") or whole, key=Decimal))
+
+
+def by_land(line, settings, lands):
+    """`least` or `target` of these countries for a sentence: one number where they agree, else each country's."""
+    of = {cc: line(settings, cc) for cc in lands or [""]}          # no country yet: the account's
+    return str(next(iter(of.values()))) if len({Decimal(x) for x in of.values()}) == 1 else tr("、").join(f"{cc} {x}" for cc, x in of.items())
 
 
 def ratio(sales, spend):

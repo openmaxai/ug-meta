@@ -92,7 +92,7 @@ def _estimate(app, s, state, cc, a, b, total=None):
     return week.core("meta_plan_sale_budget", {
         "days": [{"date": d, "spend": cash(x["spend"]), "purchaseValue": cash(x["sales"]), "purchases": x["orders"]} for d, x in sorted(rows.items())],
         "pastSales": [{"startDate": x, "endDate": y} for x, y in past(state, s, cc, day) if x >= first.isoformat() and (y < a.isoformat() or x > b.isoformat())], "startDate": a.isoformat(), "endDate": b.isoformat(), "asOfDate": day.isoformat(),
-        **({"targetRoas": float(s["target_roas"])} if s.get("target_roas") else {}), **({"agreedTotal": cash(total)} if total else {})})
+        **({"targetRoas": float(money.target(s, cc))} if s.get("target_roas") or s["countries"].get(cc, {}).get("target_roas") else {}), **({"agreedTotal": cash(total)} if total else {})})
 
 
 def _shown(s, got):
@@ -377,7 +377,7 @@ def _result(app, s, state, x):
     a, before = (money.total([n for d, n in rows.items() if (d >= x["start"]) == inside]) for inside in (True, False))
     n, quiet_days = (end_ - first).days + 1, len([d for d, v in rows.items() if d < x["start"] and v["spend"]])
     times = round(a["spend"] / n / (before["spend"] / quiet_days), 1) if quiet_days else None
-    by, names, target = {}, {shelf.short(i): i for i in x["creatives"]}, float(money.target(s)) if s.get("target_roas") or s.get("stop_roas") else None
+    by, names, target = {}, {shelf.short(i): i for i in x["creatives"]}, float(money.target(s, cc)) if any(at.get(k) for at in (s, s["countries"].get(cc, {})) for k in ("target_roas", "stop_roas")) else None
     of = {v["id"]: names[k.split()[1]] for k, v in state["made"].items() if " " in k and k.split()[1] in names}
     for r in insights.ads(meta, {camp}, first, end_):
         if r["ad"] in of:

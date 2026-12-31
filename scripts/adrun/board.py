@@ -74,6 +74,14 @@ class Board:
     def sale(self, n):
         return money.shown(n, self.shop_cur)
 
+    def least(self, lands):
+        return money.by_land(money.least, self.s, lands)
+
+    def losing(self, key, p):
+        """The countries to stop a product in that is judged poor: all it spent in, or, where their lowest returns differ, those that are poor by their own."""
+        spent = [cc for cc, b in p["by"].items() if b["ads"][0]]
+        return spent if len({Fraction(self.least([cc])) for cc in spent}) < 2 else [cc for cc in spent if p["by"][cc]["on"] and self.ruled([cc])["product"][key]["verdict"] == "bad"]
+
     def rec(self, cc):
         return self.state["campaigns"].get(cc) or {}
 
@@ -104,10 +112,12 @@ class Board:
             return {"spend": cash(a[0]), "purchases": a[1], "purchaseValue": cash(a[2]), **({"addsToCart": a[3], "checkoutsStarted": a[4]} if a[3:] else {})}
         def by_land(xs, ccs=None):
             return [{"country": cc or "-", **sums(add([x for x in xs if x["country"] == cc]))} for cc in ccs or dict.fromkeys(x["country"] for x in xs)]
-        def by_shelf(p):          # what is in no product table has no countries and no stock
+        def by_shelf(p):          # what is in no product table has no countries and no stock; its money counts by country once a country has its own line
+            if not p["by"] and p["lines"] and any(c.get("stop_roas") for c in self.s["countries"].values()):
+                return [{"country": cc, **sums(add([x for x in p["lines"] if x["country"] == cc])[:3]), "unitsSold": 0 if i else max(p["qty"], 0)} for i, cc in enumerate(dict.fromkeys(x["country"] for x in p["lines"]))]
             return [{**({"country": cc} if cc else {}), **sums(b["ads"]), "unitsSold": max(b["qty"], 0), **({} if b["stock"] is None else {"stockUnits": b["stock"]})} for cc, b in (p["by"] or {None: p}).items()]
         ask = {"windowDays": FIXED, **({"minimumRoas": float(self.target)} if self.target else {}), "account": sums(add(base)[:3]),
-               "countries": [{**row, **({"orderValue": cash(n)} if (n := self.worth(row["country"])) else {})} for row in by_land(base, lands)],
+               "countries": [{**row, **({"orderValue": cash(n)} if (n := self.worth(row["country"])) else {}), **({"minimumRoas": float(x)} if (x := self.s["countries"].get(row["country"], {}).get("stop_roas")) else {})} for row in by_land(base, lands)],
                "products": [{"productId": str(i), "rows": by_shelf(mine[w][k])} for i, (w, k) in enumerate(keys) if w == "product"],
                "creatives": [{"creativeId": str(i), "rows": by_land(mine[w][k])} for i, (w, k) in enumerate(keys) if w in ("creative", "any", "mix")],
                "textGroups": [{"groupId": str(i), "kind": k[0], "named": bool(k[1]), **sums(add(mine[w][k]))} for i, (w, k) in enumerate(keys) if w == "text"],
@@ -213,7 +223,7 @@ class Board:
         shown = [{"title": tr(titles[g]), "tone": "wait" if g in ("old", "none") else g, "unit": tr("款"), "rows": [row(k, p, g) for k, p in groups[g]]} for g in titles if groups[g]]
         period = [(self.data.get("shop") or {}).get(k) or "—" for k in ("from", "to")]
         notes = [*([] if shown else [tr("这段时间没有花广告费，店里也没有卖出商品。")]), *([tr("另有 {x} 款这段时间没花广告钱，店里也没卖，不用处理。", x=len(P) - len(live))] if len(P) > len(live) else []),
-                 *([] if known else [tr("店里的订单读的是 {} 至 {}，这段时间不全，不显示“店里卖了”。").format(*period)]), tr(RULE, days=FIXED, least=self.s["stop_roas"]) if self.target else tr("没有设最低回报，不分好坏。")]
+                 *([] if known else [tr("店里的订单读的是 {} 至 {}，这段时间不全，不显示“店里卖了”。").format(*period)]), tr(RULE, days=FIXED, least=self.least(lands)) if self.target else tr("没有设最低回报，不分好坏。")]
         return [{"type": "lead", "text": lead}, *([{"type": "groups", "groups": shown}] if shown else []), *({"type": "note", "text": x} for x in notes), *self.every_product(lands)]
 
     def every_product(self, lands):
@@ -262,7 +272,7 @@ class Board:
         return [{"type": "lead", "text": tr("没有设最低回报，不分好坏，只列数字。") if not self.target else tr(UNSAID) if "none" in fixed else lead},
                 {"type": "kpis", "items": [{"label": tr("花了"), "value": self.m(a[0])}, *({"label": x["label"], "value": x["value"], "delta": x["note"]} for x in steps(a)), {"label": tr("每花 1 元带回"), "value": ratio(a[2], a[0])}],
                  "note": tr("所选时间里全部广告合计。分组和「便宜多少」固定按近 28 天，和同一国家的平均比。")}, *tired.blocks(self), {"type": "groups", "groups": shown},
-                *([{"type": "note", "text": tr("另有 {left} 个没有列出，在记录里看全表。", left=left)}] if left else []), *({"type": "note", "text": x} for x in ((*([] if self.unjudged else [self.kinds(lands)]), tr(WHY, days=FIXED, least=self.s["stop_roas"])) if self.target else ()))]
+                *([{"type": "note", "text": tr("另有 {left} 个没有列出，在记录里看全表。", left=left)}] if left else []), *({"type": "note", "text": x} for x in ((*([] if self.unjudged else [self.kinds(lands)]), tr(WHY, days=FIXED, least=self.least(lands))) if self.target else ()))]
 
     def mixes(self, lands):
         """{product: {"视频": its rows, "图片": its rows}} of the 28 days, for the products that have both."""
@@ -300,9 +310,11 @@ class Board:
                 days, cc, b = min(short, key=lambda x: x[:2])
                 out.append({"tag": tr("补货"), "title": tr("{name}约 {days} 天卖完，补不补？", name=p['name'], days=days) if days else tr("{name}已经没货，补不补？", name=p['name']),
                             "why": tr("{x}近 28 天卖了 {qty} 件，只剩 {stock} 件。", x=cc + tr('：') if len(lands) > 1 else '', qty=b['qty'], stock=b['stock']) + (tr("只剩 {LAST} 件广告会自动停，补到 {n} 件后自动恢复。", LAST=shelf.LAST, n=n) if (n := (self.s.get("rules") or {}).get("open_units", shelf.OPEN)) > 1 else tr("卖完广告会自动停，到货后自动恢复。")), "do": tr("您去补货就行，补到 {n} 件后广告自动恢复", n=n) if n > 1 else tr("您去补货就行，到货后广告自动恢复")})
-            if told["verdict"] == "bad" and p["on"]:
-                out.append({"tag": tr("停投"), "title": tr("{name}不赚钱，停掉吗？", name=p['name']), "why": tr("近 28 天花了 {money}，广告只带回 {money2}，没到最低回报 {stop_roas}。", money=self.m(p['ads'][0]), money2=self.m(p['ads'][2]), stop_roas=self.s['stop_roas']),
-                            "say": tr("不要再投 {name}", name=p['name'])})
+            if told["verdict"] == "bad" and p["on"] and (poor := self.losing(key, p)):
+                a, some = [sum(n) for n in zip(*(p["by"][cc]["ads"] for cc in poor))], "" if {*(self.s.get("countries") or {})} <= {*poor} else tr("、").join(poor)          # without a country the order holds everywhere: only when every country was judged
+                out.append({"tag": tr("停投"), "title": tr("{name}在 {cc} 不赚钱，停掉吗？", name=p['name'], cc=some) if some else tr("{name}不赚钱，停掉吗？", name=p['name']),
+                            "why": tr("近 28 天花了 {money}，广告只带回 {money2}，没到最低回报 {stop_roas}。", money=self.m(a[0]), money2=self.m(a[2]), stop_roas=self.least(poor)),
+                            "say": tr("{cc} 不要再投 {name}", name=p['name'], cc=some) if some else tr("不要再投 {name}", name=p['name'])})
         spend, _o, _s, cart, checkout = add(base)
         if "CHECK_ORDER_TRACKING" in ruled["account"]:
             out.append({"tag": tr("先查下单"), "title": tr("广告花了钱，一单都没有，先下一个测试单？"), "why": tr("近 28 天花了 {money}，加购 {cart} 次，结账 {checkout} 次，下单 0 次。可能是订单没有记到广告上，也可能是商品页、价格或运费留不住人。查清之前不判哪条广告不好。", money=self.m(spend), cart=cart, checkout=checkout),
@@ -346,11 +358,11 @@ class Board:
         out, over = [], (shop_check.gap(self.state, self.day) or {}).get("state") == "over_reported"
         for cc in self.lands:
             q, step = (rec := self.rec(cc)).get("ask"), rec.get("step", 0)
-            if not q or q["to"] and over or q["day"][:7] != f"{self.day:%Y-%m}" or cc in self.s["stopped"] or q["monthly"] != money.minor(self.s["countries"][cc]["monthly"], self.cur) or (step <= 0 or not rec.get("short") if q["to"] else step >= 0):
+            if not q or q["to"] and over or q["day"][:7] != f"{self.day:%Y-%m}" or cc in self.s["stopped"] or q["monthly"] != money.minor(self.s["countries"][cc]["monthly"], self.cur) or (step <= 0 or not rec.get("short") if q["to"] else step >= 0 or not (low := money.least(self.s, cc)) or q["sales"] >= q["spend"] * Fraction(low)):
                 continue
             why = tr("近 14 天花了 {money}，每花 1 元带回 {ratio} 元，", money=self.m(q['spend']), ratio=ratio(q["sales"], q["spend"]))
             if not q["to"]:
-                out.append({"tag": tr("停投"), "title": tr("{cc} 减到头了还是不好，停掉吗？", cc=cc), "why": tr("{why}没到最低回报 {stop_roas}。也可以先不停，换一批新素材。", why=why, stop_roas=self.s['stop_roas']), "say": tr("停 {cc}", cc=cc)})
+                out.append({"tag": tr("停投"), "title": tr("{cc} 减到头了还是不好，停掉吗？", cc=cc), "why": tr("{why}没到最低回报 {stop_roas}。也可以先不停，换一批新素材。", why=why, stop_roas=self.least([cc])), "say": tr("停 {cc}", cc=cc)})
                 continue
             last = tr("上次改每月的钱（{}）后 {} 天，比之前多花 {}，{}带回 {}。").format(q["last"][0][5:], q["last"][1], self.m(q["last"][2]), tr("多") if q["last"][3] >= 0 else tr("少"), self.m(abs(q["last"][3]))) if q.get("last") else ""
             out.append({"tag": tr("加预算"), "title": tr("{cc} 这个月的钱不够了，每月加到 {money} 吗？", cc=cc, money=self.m(q['to'])), "why": tr("{why}照这样花撑不到月底。每月上限从 {money} 到 {money2}，以后每个月都按新数。{last}不回也不会断，只是每天少花一点。", why=why, money=self.m(q['monthly']), money2=self.m(q['to']), last=last),
@@ -360,7 +372,7 @@ class Board:
     def ask_view(self, asks):
         base = self.data["ranges"].get("d28") or []
         spend, _o, sales, *_ = add(base)
-        lead = tr("近 28 天广告花了 **{money}**，带回 **{money2}**，每花 1 元带回 **{ratio}** 元", money=self.m(spend), money2=self.m(sales), ratio=ratio(sales, spend)) + (tr("，目标 {x}。", x=money.target(self.s)) if self.target else tr("。没有设最低回报，不分好坏。"))
+        lead = tr("近 28 天广告花了 **{money}**，带回 **{money2}**，每花 1 元带回 **{ratio}** 元", money=self.m(spend), money2=self.m(sales), ratio=ratio(sales, spend)) + (tr("，目标 {x}。", x=money.by_land(money.target, self.s, self.lands)) if self.target else tr("。没有设最低回报，不分好坏。"))
         P = [p for p in self.products("d28", self.lands).values() if not p["fixed"] and (p["net"] or p["ads"][2])]
         top = sorted(P, key=lambda p: (-(p["net"] or p["ads"][2]), p["name"]))[:3]
         cards = sorted(((a, best, x["verdict"], x.get("wanted")) for c, a, best in report.top(self.creatives("d28", self.lands)[0], "all", lambda x: x["creative"]) if (x := self.judged("creative", c, self.lands))["verdict"] in ("good", "want")), key=lambda c: (c[2] != "good", -Fraction(c[0][2], c[0][0])))[:3]

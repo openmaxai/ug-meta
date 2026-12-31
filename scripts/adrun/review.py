@@ -52,7 +52,7 @@ def _country(r, cc, rec, monthly):
         got = {**got, **({"action": "keep", "reasons": [{"code": "OVER_REPORTED"}]} if got["action"] == "up" else {})}
     if n := got.get("readingDays"):
         read = _sum(r, days, n)
-        said = tr("近 {n} 天每花 1 元带回 {ratio} 元，目标 {x}，{x2}", n=n, ratio=money.ratio(read['sales'], read['spend']), x=money.target(r.s), x2=tr(TOLD.get(got['action']) or TOLD.get(got['reasons'][0]['code'], "不动")))
+        said = tr("近 {n} 天每花 1 元带回 {ratio} 元，目标 {x}，{x2}", n=n, ratio=money.ratio(read['sales'], read['spend']), x=money.target(r.s, cc), x2=tr(TOLD.get(got['action']) or TOLD.get(got['reasons'][0]['code'], "不动")))
     rec["said"] = said
     if got["action"] != "keep":
         rec["moves"], rec["step"] = [*rec.get("moves", []), [today, rec.get("step", 0), got["step"], said]][-10:], got["step"]
@@ -77,7 +77,7 @@ def _facts(r, cc, rec, monthly, days):
             "lastMoveDate": moves[-1][0] if moves else None, "lastAskedDate": old["day"] if old else None,
             "days": [{"date": d, "spend": week.cash(x["spend"], r.cur), "purchaseValue": week.cash(x["sales"], r.cur), "purchases": x["orders"]} for d, x in sorted(days.items())],
             "orderValue": week.cash(rec["order"], r.cur) if rec.get("order") else None, "budgetYesterday": None if had is None else week.cash(had, r.cur),
-            "targetRoas": float(money.target(r.s)), "minimumRoas": float(r.s["stop_roas"]) if r.s.get("stop_roas") else None, "clientOverrideActive": bool(rec.get("hand")), "trackingFlagged": dark,
+            "targetRoas": float(money.target(r.s, cc)), "minimumRoas": float(low) if (low := money.least(r.s, cc)) else None, "clientOverrideActive": bool(rec.get("hand")), "trackingFlagged": dark,
             "accountPurchasedRecently": None if dark or _sum(r, days, 7)["orders"] else bool(insights.happened(r.meta, r.day, "purchase"))}
 
 

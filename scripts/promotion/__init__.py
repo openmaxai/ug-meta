@@ -107,8 +107,8 @@ def top(s, cc, rec, monthly, day):
 
 
 def least_return(r, cc):
-    """What an ad must bring back at least: the client's ordinary number, or the sale's target while that is lower."""
-    plain_, sale = r.s.get("stop_roas"), today(r.s, cc, r.day)
+    """What an ad must bring back at least: the client's ordinary number for the country, or the sale's target while that is lower."""
+    plain_, sale = money.least(r.s, cc), today(r.s, cc, r.day)
     aim, order = (sale or {}).get("target") or {}, r.state["campaigns"][cc].get("order")
     aim = Decimal(aim["roas"]) if aim.get("roas") else Decimal(str(round(order / aim["cost"], 2))) if aim.get("cost") and order else None
     return plain_ if not plain_ or aim is None else str(min(Decimal(plain_), aim))

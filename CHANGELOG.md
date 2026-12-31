@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.37.2] - 2026-12-31
+
+- A country may have its own lowest return and its own target: `stop_roas` and `target_roas` in `countries`, next to `monthly`. Its ads are stopped, its budget is moved and its sales are planned by its own; what it does not say is the account's, so the account's `stop_roas` stays needed. A shop that writes none is judged as before (F5).
+- On the console a product or creative that runs in several countries is held to each country's line by what was spent there. The advice to stop a product names the countries it is meant for (`exclude HANDLE CC`), and none only when it is meant for every country of the settings. Before, it never named one and so stopped the product everywhere.
+
+Host action: before a country gets its own `stop_roas`, have the operator confirm that the core service this host asks runs v0.19.0 or later: an older one refuses it, and then the console judges nothing. Otherwise none beyond the upgrade.
+
 ## [0.37.1] - 2026-12-31
 
 - 0.37.0 was tagged and never published: the release check found internal web addresses in the bundled capability `measurement` 0.7.0. This release brings `measurement` 0.8.1 without them; everything under 0.37.0 below arrives with it.

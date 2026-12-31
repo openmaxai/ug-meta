@@ -63,12 +63,17 @@ def _merged(doc, old):
             bad.append(tr("国家「{cc}」要写两个大写字母的代码", cc=cc))
             continue
         bad += [tr("{cc} 缺 {k}（{why}）", cc=cc, k=k, why=why) for k, why in (("monthly", tr("每月多少钱")), ("stop_loss", tr("一条广告一天白花到多少钱就停；写了 stop_roas 就不用写"))) if not c.get(k) and not (k == "stop_loss" and doc.get("stop_roas"))]
-        bad += [tr("{cc} 里不认识 {k}", cc=cc, k=k) for k in sorted(set(c) - {"monthly", "stop_loss", "path", "extra", "catalog_set"})]
+        bad += [tr("{cc} 里不认识 {k}", cc=cc, k=k) for k in sorted(set(c) - {"monthly", "stop_loss", "path", "extra", "catalog_set", "stop_roas", "target_roas"})]
+    own = {cc: {k: c[k] for k in ("stop_roas", "target_roas") if c.get(k) is not None} for cc, c in lands.items() if isinstance(c, dict)}
     lines = {k: doc.get(k) for k in ("stop_roas", "target_roas") if doc.get(k) is not None}
-    wrong = [k for k, v in lines.items() if not (isinstance(v, str) and re.fullmatch(r"\d{1,2}(\.\d{1,2})?", v) and float(v) > 0)]
+    wrong = [k for k, v in (*lines.items(), *((f"{cc} {k}", v) for cc, c in own.items() for k, v in c.items())) if not (isinstance(v, str) and re.fullmatch(r"\d{1,2}(\.\d{1,2})?", v) and float(v) > 0)]
     bad += [tr("{k}（卖的钱要是花费的几倍：低于 stop_roas 的广告就停，国家每天的钱按 target_roas 加减）要写成带引号的数，例如 \"2\"", k=k) for k in wrong]
     if not wrong and len(lines) == 2 and float(lines["target_roas"]) < float(lines["stop_roas"]):
         bad.append(tr("target_roas（目标回报）不能低于 stop_roas（最低回报）"))
+    if not wrong and (some := [cc for cc, c in own.items() if "stop_roas" in c]) and "stop_roas" not in lines:          # the console judges every country, or none
+        bad.append(tr("{list} 写了自己的 stop_roas，整个账户的 stop_roas 也要写：没单独写的国家用它", list=tr("、").join(some)))
+    elif not wrong:
+        bad += [tr("{cc} 的 target_roas（目标回报）不能低于它的最低回报 {least}", cc=cc, least=low) for cc, c in own.items() if c.get("target_roas") and (low := c.get("stop_roas") or lines.get("stop_roas")) and float(c["target_roas"]) < float(low)]
     if (url := doc.get("console_url")) is not None and not (isinstance(url, str) and re.fullmatch(r"https://[^\s<>\"']+", url)):
         bad.append(tr("console_url（客户打开控制台的网址）要写成 https:// 开头的一个地址，不带空格"))
     rules, names = doc.get("rules") or {}, doc.get("folders") or {}
@@ -147,7 +152,8 @@ def _keep(store, doc, old, a, now, admin):
     day = now.astimezone(ZoneInfo(new["zone"])).date()
     high = [cc for cc, c in lands.items() if c.get("stop_loss") and money.minor(c["stop_loss"], cur) > money.daily(money.minor(c["monthly"], cur), day)]
     return {"countries": {cc: {"monthly": money.shown(money.minor(c["monthly"], cur), cur), "daily": money.shown(money.daily(money.minor(c["monthly"], cur), day), cur),
-                               "stop_loss": money.shown(money.minor(c["stop_loss"], cur), cur) if c.get("stop_loss") else tr("按客单价和回报 {stop_roas} 算", stop_roas=doc['stop_roas'])} for cc, c in lands.items()},
+                               "stop_loss": money.shown(money.minor(c["stop_loss"], cur), cur) if c.get("stop_loss") else tr("按客单价和回报 {stop_roas} 算", stop_roas=money.least(doc, cc)),
+                               **{k: c[k] for k in ("stop_roas", "target_roas") if c.get(k)}} for cc, c in lands.items()},
             **({"note": tr("停止线比每天的钱还高，几乎不会起作用：") + tr("、").join(high)} if high else {}),
             "language": new.get("language", "zh"), "level": tr(gate.NAMES[gate.level(new)]), "started": new["started"], **({} if new["started"] or not (no := lacks(new)) else {"before_start": no}), "account_open": a.get("account_status") == 1}
 
