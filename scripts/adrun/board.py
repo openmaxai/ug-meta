@@ -289,7 +289,7 @@ class Board:
     # --- what only the client can decide ---
     def asks(self):
         lands = self.lands
-        out = [{"tag": tr("待拍板"), "title": tr("第 {no} 条：{what}", no=x['no'], what=x['what']), "why": x["why"] or tr("不回就不改。"), "say": tr("批 {no}", no=x['no']), "no": x["no"]} for x in gate.rows(self.state)] if gate.level(self.s) != gate.AUTO else []
+        out = [{"tag": tr("待拍板"), "title": tr("第 {no} 条：{what}", no=x['no'], what=x['what']), "why": (x["why"] or tr("不回就不改。")) + (tr("。") + more if (more := gate.reach(self.s, x)) else ""), "say": tr("批 {no}", no=x['no']), "no": x["no"]} for x in gate.rows(self.state)] if gate.level(self.s) != gate.AUTO else []
         P, base, ruled = self.products("d28", lands), self.data["ranges"].get("d28") or [], self.ruled(self.lands)
         for key, p in P.items():
             if p["fixed"] or not (told := ruled["product"].get(key)):
@@ -326,7 +326,7 @@ class Board:
             names = [lost[pid] for pid in sorted(lost, key=lambda pid: (pid in heard, lost[pid]))]          # the new ones first: the message names three
             out.append({"tag": tr(UNSURE), "title": tr("{n} 款分不清是哪一类，能投吗：", n=len(names)) + tr("、").join(names[:3]) + (tr("……") if len(names) > 3 else ""), "why": tr("您说一句之前都不投。") + (tr("全部是：{list}", list=tr('、').join(names[:30])) + (tr("……") if len(names) > 30 else "") if len(names) > 3 else ""),
                         "say": tr("{x} 能投", x=names[0]), **({"asked": True} if len(heard) == len(lost) else {})})
-        if waiting := {cc: n["waiting"] for cc in lands if (n := self.count(cc)).get("waiting")}:
+        if waiting := {cc: n for cc in lands if (n := self.count(cc).get("waiting", 0) - sum(len({*x["parts"]} - {"campaign"}) for x in gate.rows(self.state) if x["kind"] in ("open", "look") and x["country"] == cc)) > 0}:          # those with a number are among what waits for a yes
             out.append({"tag": tr("打开广告"), "title": tr("{n} 条新广告等您打开", n=sum(waiting.values())), "why": tr("、").join(tr("{cc} {n} 条", cc=cc, n=n) for cc, n in waiting.items()) + tr("，都检查过能投。不打开就不花钱。"),
                         "do": tr("请在 Meta 的广告管理工具里看过再打开"), **({} if self.s.get("auto_open") else {"say": tr("新广告以后自动打开")})})
         if over := standard.past(self.state, (self.data.get("standard") or {}).get("running") or [], self.day):
@@ -459,11 +459,13 @@ class Board:
                 days.setdefault(d, []).append(f"{j['country']} {j['text']}")
         bad = [tr("{x}（从 {x2:%m-%d %H:%M} 起）", x=p['text'], x2=datetime.fromisoformat(p['first']).astimezone(self.zone)) for _k, p in sorted(self.state["problems"].items(), key=lambda kv: kv[1]["first"])]
         done, due = report.steady(self.state, self.now, self.zone)
+        did = [tr("第 {no} 条：{what}", no=x["no"], what=f"{x['day'][5:]} {x['what']}") + (tr("（已撤销）") if x["undone"] else "") for x in self.state.get("did", [])[::-1] if x["by"] in gate.MADE and gate.read(x) and (self.day - date.fromisoformat(x["day"])).days < gate.QUIET]
+        first = [{"title": tr("没问您就先做的，7 天内能撤销（{n} 条）", n=len(did)), "lines": did[:30], "open": True}] if did else []
         logs = [{"title": tr("AI 改了什么，{d:%m-%d}，{n} 项", d=d, n=len(xs)), "lines": xs[::-1][:30] + ([tr("另有 {x} 条", x=len(xs) - 30)] if len(xs) > 30 else []), "open": d == max(days)} for d, xs in sorted(days.items(), reverse=True)]
         notes = [*self.notes, *([tr("更早几个月的成绩这次没读完，明早接着读：{stopped}", stopped=self.data['stopped'])] if self.data.get("stopped") else []),
                  *([tr("小图：{no_pictures}", no_pictures=self.data['no_pictures'])] if self.data.get("no_pictures") else []), *([tr("更早的几个月分几个早上读进来，读到一段多一个范围。")] if f"m{report.SIZES[-1]}" not in self.data["ranges"] else [])]
         return [{"type": "lead", "text": tr("流水账都在这里，平时不用看，想查的时候再打开。")}, *[{"type": "note", "text": x} for x in notes],
-                {"type": "logs", "items": [*logs, {"title": tr("还没修好的问题（{n} 个）", n=len(bad)), "lines": bad or [tr("没有")], "open": bool(bad)}, {"title": tr("每小时检查记录"), "lines": [tr("近 {AIM} 天该跑 {due} 轮，跑成 {done} 轮", AIM=report.AIM, due=due, done=done)]}]},
+                {"type": "logs", "items": [*first, *logs, {"title": tr("还没修好的问题（{n} 个）", n=len(bad)), "lines": bad or [tr("没有")], "open": bool(bad)}, {"title": tr("每小时检查记录"), "lines": [tr("近 {AIM} 天该跑 {due} 轮，跑成 {done} 轮", AIM=report.AIM, due=due, done=done)]}]},
                 self.by_range(self.detail_tables), self.by_market(self.country_records)]
 
     def choices(self):

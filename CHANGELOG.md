@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.33.0] - 2026-12-31
+
+- The level `ask` is now called "Ask before acting" (花钱先问) and has three classes. Made first and told after: stop an ad that wastes money, the ads of a product out of stock and of a sale, lower a day's budget, change the products of the catalog ads, make new ads (paused). Asked first, and the client may say "always": raise the daily budget, turn new ads on for the first time, turn ads on again when goods are back. The ads of a sale are turned on by the plan the client said yes to. Asked every time: a higher month's amount, a new country, the content of an ad that runs. A stop that takes half of the shop's spending of the day or more is asked first (F27).
+- What was made without asking is told as done only after Meta reads so. What Meta took but did not do is said as a problem and tried again in the next round; what could not be read back is read again before the next round, and told then.
+- `always on|off` keeps the client's "always" for a class and a country, for a higher budget up to an amount a day. `stopfirst` and the setting `stop_first` are gone; a settings file that still has it is accepted and it is dropped.
+- New ads are asked about once Meta has passed them; a yes turns them on with their campaign. Ads with a size or picture made by an agent are asked apart, every time. "Always" is for ads made afterwards; those that wait already keep their number (F17).
+- `undo N` takes a change back within seven days and reads it back. What somebody changed since is shown first and not written over. Two of one class taken back in a row, made without asking: that class is asked first from then on; for new ads that were turned on at once, that ends too. An undo that would raise a month's cap needs `--admin` (F52).
+- Once a client has started, only an admin's word (`--admin`) changes the level and, at `ask`, raises a month's amount (`budget`, `keep`, `setup`, a sale's `extra`), adds a country or says "always" (`always on`, `autoopen on`; `autoopen on` at `suggest` too). The program cannot check who said it: the agent adds `--admin` only then.
+- A shop already at `ask` hears the three classes in its next morning message; until then everything is asked as before. At `suggest`, and for a client whose ads ran before there were levels, nothing changes but `undo`.
+
+Host action: none beyond the upgrade. Tell the people of a shop at `ask` that some changes are made first from the first round after the first morning message on.
+
 ## [0.32.1] - 2026-12-31
 
 - The demonstration (`demo`) has numbers for every day: the totals and the chart on top of the products are those of the products under them, in every range and country, and are compared with the time before. They said 0 (F37). A real account was never affected.

@@ -9,15 +9,15 @@
 ```json
 {"account": "act_…", "page_id": "…", "instagram_id": "…", "pixel_id": "…", "catalog_id": "…", "brand": "…", "creatives": "/path/to/creatives", "library": "/path/to/library", "stop_roas": "…", "console_url": "https://…",
  "countries": {"SG": {"monthly": "…", "path": "/en-sg"}}, "excluded": {"a-product-handle": ["*"]},
- "rules": {"key_variants": {"Size": ["S"]}}, "level": "ask", "stop_first": false, "language": "en"}
+ "rules": {"key_variants": {"Size": ["S"]}}, "level": "ask", "language": "en"}
 ```
 
    `language` is `en` (also when left out) or `zh`. A shop set up before there was a choice stays in Chinese until its settings say `en`.
    `library` is the folder the client's Asset Library is synced to on this host, the same as `ASSET_SHELF_DIR` of `cap-kb` and `cap-asset` (both must be installed, and their hourly tasks run). It is the one way pictures and videos come in; `creatives` only holds what an earlier pack left (an empty folder for a new client).
    `path` is the shop's address for that country, when it has one. `extra` in a country holds ad set fields Meta asks for there (for example who pays for the ad, where the law wants it shown). Amounts are in the ad account's currency, written `5000` or `5,000.50`. When the client gives an amount without a currency, ask first whether it is that amount in the ad account's currency (the one `setup` returns), and only on a yes run `setup` or `budget`.
-   `level` is `"suggest"` or `"ask"`; not said, a new client is at `suggest`. `stop_first` is `false` when not said.
+   `level` is `"suggest"` or `"ask"`; not said, a new client is at `suggest`.
    `console_url` is optional: the address of the client's console page, only `https://` (see `guide/console.md`). `stop_roas` is written `"2"` or `"1.75"`. `target_roas` is optional and never below `stop_roas`: the return each country's daily money goes up and down by (2 when not given, or `stop_roas` when that is higher). From it and from what an order brings in this account the pack works out when to stop an ad: in one day, once it has spent what an order may cost (never more than half a day's money of the country) with nothing added to cart; and over the last 14 days, once it has spent three orders' worth and one order more would still leave it below. A country may have its own amount for the one day, `"stop_loss": "…"`, which goes before.
-   To change a setting later, run `setup` again with only what is new: the rest stays. It only adds products to leave out, and never takes a country away: for those use `include` and `stop`.
+   To change a setting later, run `setup` again with only what is new: the rest stays. Once the client has started, another `level`, and at `ask` more money a month or one more country, need an admin's word: `--admin`. It only adds products to leave out, and never takes a country away: for those use `include` and `stop`.
 4. `openmax-meta doctor --live --json`. Each line with `ok: false` is something the client still has to connect or click, or the texts you write next; tell them which, in their words, and run it again.
    `core` not ok: the budget service has no key here or refuses it; daily budgets stay as they are (caps and pauses go on) and the console says that nothing was judged. Ask whoever installed the pack for the key, never copy one from another host, and set it in the pack's folder: `python3 scripts/host.py connections set UG_MCP_KEY_META --stdin`. `verdicts` not ok while `core` is ok: only the console goes without good and bad; tell whoever installed the pack.
    Once it is all ok, `openmax-meta checkup --json`: what is wrong with the account now, the worst first, each finding with its words in `text`. Tell the client in those words and go on with the next step whatever it finds: it holds nothing back, and fixing is theirs to decide. With nothing spent lately it says it could not look at the ads; that is not a clean bill.
@@ -26,7 +26,7 @@
 7. Show the client the settings as `setup` gave them back, and the texts. **Only after they say yes** run `openmax-meta start --json`, then `openmax-meta round --json`. That yes also covers the first campaigns and ads: with `ask` they are made without another. With `suggest` nothing is made: what waits (`openmax-meta status`) has the steps for every country, the campaign, the ad sets, the money, and which picture and text each ad takes. Send them to the client, who builds it in Ads Manager by them; the rounds read it from there.
 8. Give the client their console (`guide/console.md`) and put its address into the settings.
 9. Everything the program makes is made paused. Ask the client (or the person who looks after their ads) to look at the ads in Ads Manager and turn on the campaign and the ads.
-10. New ads stay paused for a person later too. Ask the client once: should new ads from now on turn on by themselves? Only on a clear yes run `openmax-meta autoopen on`; with no answer they stay paused.
+10. New ads stay paused for a person later too. Ask the client once: should new ads from now on turn on by themselves? Only on a clear yes run `openmax-meta autoopen on`; at `ask`, and at `suggest` once started, it must be an admin's yes, and the command takes `--admin`. With no answer they stay paused; at `ask` the client is asked, by number, before they turn on for the first time.
 
 ## What the next round would do
 
@@ -70,7 +70,7 @@ Singapore is `SINGAPORE_UNIVERSAL` with `singapore_universal_beneficiary` and `s
 2. On a host that already runs: when new ads turn on by themselves, `openmax-meta autoopen off` first, so that nothing old starts to spend before the client has looked.
 3. `openmax-meta setup --file FILE` with `{"library": "…"}`, `openmax-meta doctor --json`, then `openmax-meta round --dry --json`: what would be made of all that lies in the library.
 4. New files that lie in the creatives folder go into the library, as in `guide/pictures.md`. A file that has its ad gets no second one in the same ad set, whatever its name or folder.
-5. Show the client what would be made. The next round makes it, paused; they turn on what they want. What they never want again leaves `finished/` for `archive/`. Then put `autoopen` back as it was.
+5. Show the client what would be made. The next round makes it, paused; they turn on what they want. What they never want again leaves `finished/` for `archive/`. Then put `autoopen` back as it was (at `ask`, and at `suggest` once started, `on` needs `--admin`, on an admin's word).
 
 ## When a product is out of stock
 

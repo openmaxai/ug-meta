@@ -285,7 +285,7 @@ def _open(r, cc, sale, b, k, a, begun, stop):
             if not ours:
                 b["mine"].append(a["id"])           # written down first: if the answer is lost, the end of the sale still stops it
                 r.store.save()
-            r.meta.post(a["id"], {"status": ads.ACTIVE})
+            ok.write(a["id"], a, status=ads.ACTIVE)
     except FAILED as e:
         if isinstance(e, MetaError) and a["id"] in b["mine"]:           # Meta said no: whoever opens it now, it was not us
             b["mine"].remove(a["id"])
@@ -298,11 +298,11 @@ def _close(r, cc, sale, b, there):
     for i in dict.fromkeys([*b["mine"], *b["asked"]]):
         k, a = there.get(i, (None, None))
         if a and a["status"] == ads.ACTIVE and f"sale:{cc}:{i}:off" not in r.state["declined"]:        # a no: they want it to go on
-            if not (ok := r.gate.ask("sale", cc, tr("停大促广告「{name}」", name=a['name']), tr("大促「{name}」已经过了，它还在投", name=sale['name']), key=i + ":off", free=True, how=tr("在 Ads Manager 搜广告编号 {i}，把它关掉", i=i))):
+            if not (ok := r.gate.ask("sale", cc, tr("停大促广告「{name}」", name=a['name']), tr("大促「{name}」已经过了，它还在投", name=sale['name']), key=i + ":off", free=True, tell=True, how=tr("在 Ads Manager 搜广告编号 {i}，把它关掉", i=i))):
                 continue                            # stays on the list
             try:
                 with ok:
-                    r.meta.post(i, {"status": ads.PAUSED})
+                    ok.write(i, a, status=ads.PAUSED)
             except FAILED as e:                     # stays on the list: the next run stops it
                 r._failed(cc, "sale:" + i, tr("{cc}：大促「{name}」过了，广告「{name2}」没停成：{e}", cc=cc, name=sale['name'], name2=a['name'], e=theirs(str(e))), e)
                 continue

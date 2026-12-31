@@ -155,6 +155,8 @@ def agree(app, a, rest):
         said = {**{k: v for k, v in said.items() if k == "to"}, **({"from": old["from"]} if old.get("from") else {})}
     elif first < day:
         raise Refusal("bad_days", tr("第一天已经过了；以前办过的大促用 past 记"), f"{ASK} past CC START END --note NAME")
+    if top and gate.level(s) == gate.ASK and total > (sum(old["days"].values()) if old.get("extra") else 0):          # on top of the month's money, so it raises that (R59)
+        orders.admin_only(a.admin, tr("提高每月上限"))
     if end_ < day:
         raise Refusal("bad_days", tr("最后一天已经过了"), f"{ASK} end {old.get('id', 'ID')}")
     if (end_ - first).days >= LONGEST:

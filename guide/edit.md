@@ -10,4 +10,6 @@ Only these can be changed: pause or turn on (`status=PAUSED` / `ACTIVE`), the we
 4. When the answer has `by_hand`, the shop is at `suggest` and the program changes nothing: send the client, ad by ad, what to click. Else run the same command without `--dry`. Each ad is kept as it was before anything is written. The first ad goes alone. The others follow only when it reads back right and Meta has nothing against it. After a new post, `waiting` says to run the same command again once Meta has passed the first ad; ads already done answer `same`.
 5. Answer with what came back, ad by ad. `done` and `same` mean it is so on Meta. `restored` means it read back wrong and was put back. `stuck` means a person has to look at it in Ads Manager. `left` lists the ads not tried yet: say so.
 
+The answer has a number (`no`): within seven days the client can take the change back by it ("Taking a change back" in `guide/approve.md`).
+
 An ad the client paused this way stays paused: no round turns it on again, also when its product is back in stock. The hourly round never changes an ad's link, pixel or post back.

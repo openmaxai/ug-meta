@@ -1,4 +1,4 @@
-"""The client's answer to what waits for it (flow 18, R55): a yes makes that one change, worked out anew from what Meta says now and read back afterwards; a no holds for a week."""
+"""The client's answer to what waits for it (flow 18, R59): a yes makes that one change, worked out anew from what Meta says now and read back afterwards; a no holds for a week."""
 
 import copy
 
@@ -80,6 +80,8 @@ def _one(store, meta, s, x, hub, now):
     now_ = state["asks"].get(key)
     if now_ and now_["no"] != x["no"]:
         return False, tr("没有改：数变了，和您批的那条不一样。换成了第 {no} 条：{what}。{why}", no=now_['no'], what=now_['what'], why=now_['why'])
+    if wrong and any(y["no"] == x["no"] and y["key"] == key for y in state["did"]):
+        return False, tr("只做成了一部分：{wrong}。可以再批一次", wrong=wrong)
     if wrong:
         return False, tr("没有改成：{wrong}。原样还在，可以再批一次", wrong=wrong)
     if now_:

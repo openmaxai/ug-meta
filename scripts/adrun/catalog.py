@@ -99,12 +99,14 @@ def keep(r, cc, wanted, products):
 
 
 def _refresh(r, cc, rec, ids):
-    sid = set_of(r, cc)
+    sid, no = set_of(r, cc), r.state["declined"].get("catalog:" + cc) or {}
+    if r.gate.undone("catalog:" + cc) and not r.sync:          # what they took back stays as they want it for a while; the rest goes on
+        ids = sorted({*ids, *(p[1:] for p in no["parts"] if p[0] == "-")} - {p[1:] for p in no["parts"] if p[0] == "+"}) or ids
     have = listing.products_in(r.meta, sid)
     if have != set(ids) and (now := _at_once(r, have, set(ids))) != have:
         with r.gate.own():
             r.meta.post(sid, {"filter": creative.in_stock(sorted(now))})
-        r.did(cc, tr("目录广告先换了 {n} 款：您点名的，或者您说过缺货先停再报的", n=len(now ^ have)))
+        r.did(cc, tr("目录广告先换了 {n} 款：您点名的", n=len(now ^ have)))
         have = now
     if have != set(ids):
         more, less = len(set(ids) - have), len(have - set(ids))
@@ -113,16 +115,21 @@ def _refresh(r, cc, rec, ids):
         if not ok:
             return False
         with ok:
-            r.meta.post(sid, {"filter": creative.in_stock(ids)})
+            one = ok.noted(sid, {"products": sorted(have)}, {"products": ids})
+            try:
+                r.meta.post(sid, {"filter": creative.in_stock(ids)})
+            except MetaError:
+                ok.forget(one)
+                raise
             ok.checks.append(lambda: listing.products_in(r.meta, sid) == set(ids))
+            ok.sure()
         r.did(cc, tr("目录广告换成现在能投的 {n} 款：加了 {more} 款，拿掉 {less} 款", n=len(ids), more=more, less=less))
     return True
 
 
 def _at_once(r, have, ids):
-    """What the set may hold before the client was asked: the products they just named as they said, and without what ran out where they want it gone first."""
+    """What the set may hold before the client was asked: the products they just named as they said."""
     now = (have - (r.said - ids)) | (r.said & ids) if r.said else have
-    now = now & ids if r.gate.stops_first() else now
     return now if now and r.gate.level == gate.ASK and r.gate.own() else have          # Meta takes no empty set
 
 
@@ -145,7 +152,7 @@ def _find_set(r, cc, rec, ids):
 
 def _may(r, cc):
     """The pass for the country's catalog ad and what it needs: one matter for the client."""
-    return r.gate.ask("catalog_ad", cc, tr("{cc} 建目录广告", cc=cc), tr("自动展示店里能卖的商品；") + (tr("建好直接打开") if r.s.get("auto_open") else tr("建出来是暂停的，您打开才花钱")), free=r.first(cc) or bool(r.state["catalog"][cc].get("again")),
+    return r.gate.ask("catalog_ad", cc, tr("{cc} 建目录广告", cc=cc), tr("自动展示店里能卖的商品；") + (tr("建好直接打开") if gate.opens(r.s, cc) else tr("建出来是暂停的，打开才花钱")), free=r.first(cc) or bool(r.state["catalog"][cc].get("again")),
                       how=tr("在商务管理平台的商品目录里建商品组「OpenMax {cc} in stock」，只放现在能卖的商品；再到 Ads Manager 的「OpenMax {cc}」里建广告组和广告，名称都照抄「{x}」，广告选目录素材和这个商品组，先存成暂停", cc=cc, x=title(cc)))
 
 
@@ -153,10 +160,10 @@ def _make(r, cc, rec, sid, home, product):
     if not (ok := _may(r, cc)):
         return
     with ok:
-        _made(r, cc, rec, sid, home, product)
+        _made(r, cc, rec, sid, home, product, ok)
 
 
-def _made(r, cc, rec, sid, home, product):
+def _made(r, cc, rec, sid, home, product, ok):
     brand = r.s.get("brand") or "the collection"
     try:
         deck, said = texts.deck(r.words, ("catalog",), cc, brand, r.s.get("brand", ""), r.day)
@@ -170,14 +177,15 @@ def _made(r, cc, rec, sid, home, product):
         home = {"id": r.ad_set(cc, title(cc), sid), "name": title(cc), "status": ACTIVE}
         r.live[cc]["all_sets"].append(home)
         r.did(cc, tr("建了目录广告组"))
-    on = bool(r.store.settings().get("auto_open"))
+    on = gate.opens(r.store.settings(), cc)
     ad = {"name": title(cc), "adset_id": home["id"], "status": ACTIVE if on else PAUSED,
           "tracking_specs": [{"action.type": ["offsite_conversion"], "fb_pixel": [r.s["pixel_id"]]}]}
     forms = creative.catalog_forms(title(cc), sid, body, link := f"https://{host}/{path}", r.who(), ads.URL_TAGS)
     got = creative.ladder(forms, 0, lambda form: r.meta.post(r.meta.account + "/ads", {**ad, "creative": form}))[0]
     r.state["wrote"][body] = said[body]
     rec.pop("again", None)
-    rec.update(seen=True, opened=on, state="there" if on else "waiting")
+    rec.update(seen=True, opened=on, state="there" if on else "waiting", ask=not on)
+    ok.noted(got["id"], {"status": PAUSED}, {"status": ad["status"]})
     r.made += 1
     r.did(cc, tr("建了广告「目录广告」，") + (tr("直接打开了（客户说过新广告自动打开）") if on else tr("暂停着等人打开")))
     r.as_made(cc, tr("目录广告"), got["id"], {**ad, "link": link})
