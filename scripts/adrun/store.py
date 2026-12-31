@@ -14,7 +14,7 @@ from .words import tr
 
 EMPTY = {"campaigns": {}, "made": {}, "codes": {}, "media": {}, "hashes": {}, "off": {}, "waste": {}, "refused": {}, "problems": {}, "count": {},
          "past": {}, "catalog": {}, "goods": {}, "sorted": {}, "strangers": [], "theirs": {}, "wrote": {}, "journal": [], "rounds": [], "reported": "", "sales": {}, "pace": {}, "notes": {}, "calendar": [],
-         "asks": {}, "declined": {}, "answers": [], "last_no": 0, "offered": "", "did": [], "halted": {}, "classes": ""}
+         "asks": {}, "declined": {}, "answers": [], "last_no": 0, "offered": "", "did": [], "halted": {}, "classes": "", "advised": []}
 KEEP_JOURNAL, KEEP_ROUNDS = 4000, 24 * 20
 
 

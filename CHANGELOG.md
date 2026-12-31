@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.35.0] - 2026-12-31
+
+- A third level, `act`, "Act without asking" (直接做): what may cost more is made too, and told at once: a higher daily budget, new ads turned on for the first time, ads turned on again when goods are back. `level act SG=30 --admin` says how much more a day it may add in a country; where nothing was said, or for more than that, a raise is still asked about. A higher month's amount, a new country and the content of an ad that runs are asked about at every level, and so is a stop of half of the shop's spending of the day. The first ads of a country are still turned on by a person, and an ad set that somebody paused while the shop was at `suggest` is asked about before it goes on again. `autoopen off` has new ads wait at `act` too (F27).
+- At `suggest` no steps to click are given any more, only what should change and why. The client changes it and says so: `done N` reads it on Meta and takes it off the list, or says how it is now; it writes nothing, at any level. In the answers `by_hand` is now `suggested`, and `edit` says `not_changed`.
+- What was made without asking is told in the same round, all of a round in one message, and is listed once more the next morning. Before, only a stopped ad was told at once.
+- "Always" is no longer taken for one class of changes: `always on` answers that there is the level `act`. What was said before holds at `ask` as it was, and `always off` takes it back. `always on NAME --admin` only lets a class go on that was taken back twice in a row. `autoopen on` is as before.
+- The console and the morning message say at which level the shop is, how much more a day it may add, and what was said "always" to. A shop at `suggest` for two weeks is asked once about both other levels.
+- The settings take `"level": "act"` and `"a_day": {"SG": "30"}`; once a level was chosen, a change of either needs an admin's word, also before the start.
+
+Host action: none beyond the upgrade; no shop changes its level by it. Tell the people of a shop at `suggest` that the steps are gone and that "1 is done" is the answer, and those of a shop at `ask` that they hear of each change in the round it is made.
+
 ## [0.34.0] - 2026-12-31
 
 - The morning console and its message come as soon as the settings name the ad account; no country, amount or yes is needed. They cover every ad of the account, also those the client made, by the countries the money went to; the eight most spent in have a page of their own. Whether Meta's count of purchases can be believed is judged for the account as a whole, by the pixel most of the ad sets that run count by. Nothing is written to Meta and the hourly round stays idle until the client has started.

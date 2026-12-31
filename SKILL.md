@@ -3,7 +3,7 @@ dependencies: ["agent-flow", "cap-adcopy", "cap-asset", "cap-image", "cap-image-
 description: "Meta (Facebook, Instagram) ads for one Shopify shop: one campaign per country, one ad set per product, every finished picture or video as an ad; spend kept under the client's monthly cap, and each country's daily money moved up or down a step by its results; a console page for the client, updated every morning, with one short message and its link. Use when a client wants to start, stop, resume or re-budget Meta ads, leave a product out, answers what waits for their yes, or asks what their ads spent. The command is openmax-meta."
 # made by engines/host from host.json (python3 scripts/host.py generate): do not edit
 name: "ug-meta"
-version: "0.34.0"
+version: "0.35.0"
 bin: {"openmax-meta": "bin/openmax-meta"}
 lifecycle: {"hooks": {"configure": "hooks/configure.js", "post-install": "hooks/post-install.js", "post-upgrade": "hooks/post-upgrade.js", "pre-upgrade": "hooks/pre-upgrade.js", "pre-uninstall": "hooks/pre-uninstall.js"}}
 config: {"required": [{"name": "META_ACCESS_TOKEN", "description": "能读写这个广告账户的 Meta 令牌", "sensitive": true}, {"name": "TO_OPERATOR", "description": "where operator (装这个包的人：出错时告诉他) is told on this host: CHANNEL ENDPOINT, e.g. lark oc_xxx"}, {"name": "TO_CLIENT", "description": "where client (客户：每天早上收一条短消息和控制台链接；花费反常时白天当场收一条；大促时从点击到购买断了，夜里也收) is told on this host: CHANNEL ENDPOINT, e.g. lark oc_xxx"}], "optional": [{"name": "UG_MCP_KEY_META", "description": "算预算的服务给这台安装的钥匙：ugmk_test_ 连 int、ugmk_live_ 连 prod；每天的预算和加减要它；没有它，每天的预算停在原来的数，控制台写「没判」，每月上限和停广告照常。存法：在本包的文件夹里跑 python3 scripts/host.py connections set UG_MCP_KEY_META --stdin。向给你装包的人要，不要从别的机器拷", "sensitive": true}]}
@@ -12,20 +12,20 @@ next-steps: "If zylos ran no hook (an install from a conversation): in the pack'
 
 # meta
 
-The host runs the round (every hour from 9 to 21 by its own clock, none at night) and the morning console by itself: it reads the results, writes the client's page and sends one short message with the page's link. What it writes on Meta by itself depends on the shop's level (`guide/approve.md`): `suggest` writes nothing, `ask` makes what saves money first and tells after, and asks before spending more. You do two things: set a new client up, and carry out what the client says. Never change anything in Ads Manager yourself, and never say something is done unless the command answered `ok: true`.
+The host runs the round (every hour from 9 to 21 by its own clock, none at night) and the morning console by itself: it reads the results, writes the client's page and sends one short message with the page's link. What it writes on Meta by itself depends on the shop's level (`guide/approve.md`): `suggest` writes nothing, `ask` makes what saves money first and tells after, and asks before spending more, `act` does that too, within what the client allowed. You do two things: set a new client up, and carry out what the client says. Never change anything in Ads Manager yourself, and never say something is done unless the command answered `ok: true`.
 
 ## Commands
 
 `openmax-meta --help` lists every verb. Each takes `--json` and prints one document.
 
 - `setup --file FILE`: checks and keeps the client's settings (the ad account alone is enough for the morning console); run again with only what is new.
-- `demo [--out FOLDER]`: for somebody with no account or shop yet: an invented shop's console (`index.html`) and message. Show them the page.
+- `demo [--out FOLDER]`: an invented shop's console (`index.html`) and message, for somebody with no account or shop yet.
 - `doctor --live`: checks that the pack works and what the client still has to connect. When `core` or `verdicts` is not ok: "A new client", step 4, in `guide/setup.md`.
-- `checkup`: before a client is set up, what is wrong with their ad account, the worst first; it reads Meta and changes nothing (`guide/setup.md`).
+- `checkup`: before a client is set up, what is wrong with their ad account, the worst first; it only reads (`guide/setup.md`).
 - `start`: begins, after the client's yes.
-- `level suggest|ask`: only advice, or save first and ask before spending more; `always on|off NAME [CC] [AMOUNT]`: one class of changes without asking from now on, or asked first.
-- `approve N ...`, `decline N ...`: the client's yes or no to what waits, by number. `undo N ...`: take back what was changed, within 7 days.
-- `round` (`--dry` lists what it would change or ask): the hourly round; the host runs it, run it yourself when it cannot wait.
+- `level suggest|ask|act [CC=AMOUNT ...]`, `always off NAME [CC]`: what may be changed without asking (`guide/approve.md`).
+- `approve N ...`, `decline N ...`: the client's yes or no to what waits, by number. `done N ...`: they changed it themselves. `undo N ...`: take a change back, within 7 days.
+- `round` (`--dry` lists what it would change or ask): the hourly round; run it yourself only when it cannot wait.
 - `report` (`--dry` shows what the morning would draw and say): the morning console and message; the host runs it.
 - `stop COUNTRY ... | all`, `resume COUNTRY | all`: stop or go on again.
 - `budget COUNTRY AMOUNT`: the month's amount of one country.
@@ -44,7 +44,7 @@ The host runs the round (every hour from 9 to 21 by its own clock, none at night
 
 ## The longer procedures
 
-The longer procedures are in the folder `guide` beside this file. Read the one you need **before** you begin, whole, and only that one:
+In the folder `guide` beside this file. Read the one you need **before** you begin, whole:
 
 | Before you | Read |
 |---|---|
@@ -52,11 +52,11 @@ The longer procedures are in the folder `guide` beside this file. Read the one y
 | do anything with a picture or video the client sent, a missing size, or new pictures on order | `guide/pictures.md` |
 | write, take in or change ad texts | `guide/texts.md` |
 | change an ad that runs | `guide/edit.md` |
-| change the shop's level, carry out a yes or no, "always", or take a change back | `guide/approve.md` |
+| change the shop's level, carry out a yes, a no or a "done", "always", or take a change back | `guide/approve.md` |
 | plan, change or end a sale | `guide/sale.md` |
 | give the client the console's link, or explain what it shows | `guide/console.md` |
 | give the client's team a daily page (Chinese) | `guide/daily.md` |
-| the same (English) | `guide/daily-en.md` |
+| the same in English | `guide/daily-en.md` |
 
 ## Ways to handle cases
 
@@ -67,8 +67,8 @@ The longer procedures are in the folder `guide` beside this file. Read the one y
 | They say | Run |
 |---|---|
 | stop Singapore / these two / everything | `openmax-meta stop SG` / `stop SG MY` / `stop all` |
-| yes to 1 and 3 (批 1、3) / not 2 (2 不要) | `openmax-meta approve 1 3` / `decline 2`; a bare "yes" while several wait: ask which |
-| change it yourself once I say yes / only tell me | `openmax-meta level ask` / `level suggest` |
+| yes to 1 and 3 (批 1、3) / not 2 (2 不要) / 1 is done (1 做好了) | `openmax-meta approve 1 3` / `decline 2` / `done 1`; a bare "yes" while several wait: ask which |
+| ask me before it costs more / do it unasked / only tell me | `openmax-meta level ask` / `level act SG=AMOUNT` / `level suggest`, with `--admin`; first read `guide/approve.md` |
 | always like 3 (3 以后都这样) / take 2 back (撤销 2) | `guide/approve.md`: "From now on, without asking", "Taking a change back" |
 | go on again | `openmax-meta resume SG` / `resume all` |
 | 5,000 a month for Singapore (no currency said: ask first, see `setup`) | `openmax-meta budget SG 5000` |
@@ -91,9 +91,9 @@ The longer procedures are in the folder `guide` beside this file. Read the one y
 | we have a sale on these days / other dates or money for it / call it off / end it now | `guide/sale.md` |
 | how are the ads doing | the console, or `openmax-meta status` |
 
-**`--admin`** means an admin of the workspace said it: a higher month's amount, another level, "always". Never add it on another member's word; not sure: ask.
+**`--admin`** means an admin of the workspace said it: a higher month's amount, another level or how much more a day `act` may add. Not sure: ask.
 
-Not sure which country, product or amount they mean: ask first. When the answer has `by_hand`, nothing was changed: send the client those steps. Tell the client what Meta itself says now (`on_meta`). On `not_in_effect` say that it is written down but not yet in effect, and why; the hourly round goes on trying. After `resume` on a campaign somebody deleted, a new one is made in the next round, paused, and a person has to turn it on.
+Not sure which country, product or amount they mean: ask first. When the answer has `suggested`, nothing was changed on Meta: say so. Tell the client what Meta itself says now (`on_meta`). On `not_in_effect` say that it is written down but not yet in effect, and why; the hourly round goes on trying. After `resume` on a campaign somebody deleted, a new one is made in the next round, paused, and a person has to turn it on.
 
 When somebody changes a campaign's daily budget in Ads Manager, that amount holds for the day and the pack asks the client whether it should stay. On a yes run `keep` for that country: the month's amount changes by as much (a higher one: `--admin`). On a no, or no answer, do nothing: the next day the plan is back.
 
@@ -101,9 +101,9 @@ When somebody changes a campaign's daily budget in Ads Manager, that amount hold
 
 The month's amount is the client's alone. When it does not last at this pace, what is left is spread over the days left. The console then asks the client, at most once a month and country, for more ("Change {CC} to N a month"); or, for a country that has been on the lowest step for long and is still under `stop_roas`, whether to stop it ("Stop {CC}") or to try new creatives first. No answer changes nothing.
 
-Each country's campaign also has one catalog ad (DPA) in an ad set of its own, `<CC> catalog`: its cards are the shop's products, from the Meta catalog, those that may be sold now, brought up to date once a day and on `sync`. It is made paused when the country has none; the client has it turned on, and the rules that stop ads leave it alone. It needs `catalog_id` in the settings: ask for it at set-up. Deleted by a person, it is not made again until `include catalog CC`.
+Each country's campaign also has one catalog ad (DPA) in an ad set of its own, `<CC> catalog`: its cards are the shop's products, from the Meta catalog, those that may be sold now, brought up to date once a day and on `sync`. Made paused when the country has none; the client has it turned on; the rules that stop ads leave it alone. It needs `catalog_id` in the settings: ask for it at set-up. Deleted by a person, it is not made again until `include catalog CC`.
 
-An ad set somebody deleted in Ads Manager is not made again, and the catalog ads stop showing the product; the console says which. On the client's word `include HANDLE` brings it back.
+An ad set somebody deleted in Ads Manager is not made again, and the catalog ads stop showing the product; the console says which. `include HANDLE` brings it back.
 
 Ask people to pause ads, not to delete them: Meta stops listing what a deleted ad spent, and the console can then only give the sum.
 

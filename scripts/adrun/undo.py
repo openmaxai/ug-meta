@@ -1,4 +1,4 @@
-"""Taking a change back (flow 21, R59): within seven days a word of the client brings the thing back to how it was before we wrote. What a person changed since is shown first
+"""Taking a change back (flow 21, R62): within seven days a word of the client brings the thing back to how it was before we wrote. What a person changed since is shown first
 and not written over. Two of one kind taken back in a row, both made without asking: that kind is asked for from then on."""
 
 import json
@@ -39,7 +39,7 @@ def _one(store, meta, x, now, sure, admin):
     if x["kind"] == "goods" and x["by"] == "own":
         return False, tr("这是您点名投或不投的商品，不在这里撤：说一句投还是不投就行")
     if gate.level(s) == gate.SUGGEST:
-        return False, tr("这家店是「只给建议」，程序没有改。请在 Ads Manager 里改回去：{list}", list=tr("；").join(_shown(c, "was", s) for c in x["changes"]))
+        return False, tr("这家店是「只给建议」，程序不动广告，没有退回。原来是：{list}", list=tr("；").join(_shown(c, "was", s) for c in x["changes"]))
     try:
         there = [gate.there(meta, c) for c in x["changes"]]
     except FAILED as e:
@@ -159,7 +159,7 @@ def _again(store, x):
             s.get("always", {}).pop(k, None)
         s.update({"auto_open": False} if kind == "open" or ran else {}, asks_first=sorted({*s.get("asks_first", []), kind}))
         store.save_settings(s)
-    return (tr("。新广告以后也不再自动打开，打开前先问您") if ran else "") + tr("。连着两次都撤了，以后「{what}」先问您再做；想恢复，请超管说一次「以后都这样」", what=tr(gate.SAY[kind]))
+    return (tr("。新广告以后也不再自动打开，打开前先问您") if ran else "") + tr("。连着两次都撤了，以后「{what}」先问您再做；想恢复不用问，请超管说一声", what=tr(gate.SAY[kind]))
 
 
 def _left(x):

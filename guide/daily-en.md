@@ -22,36 +22,38 @@ To confirm: it starts at 8:30 by the host's clock; what time that is where you a
 
 ## 2. How to answer "For you"
 
-First see which level your shop is on. Ask the assistant "Which level are we on?" To change it, an admin says "Switch to ask before acting" or "Switch to suggest only"; it applies from the next round.
+First see which level your shop is on. Ask the assistant "Which level are we on?" To change it, an admin says "Switch to ask before acting", "Switch to act without asking" or "Switch to suggest only"; it applies from the next round.
 
 | Level | What the assistant does | What you do |
 |---|---|---|
-| Suggest only (new clients start here) | Reads the numbers and lists what should change; writes nothing on Meta | Follow its steps in Meta yourself |
+| Suggest only (new clients start here) | Reads the numbers and lists what should change; does not touch the ads | Change what you want in Meta yourself and reply "1 is done"; reply "2 is not needed" to the rest |
 | Ask before acting | Makes what saves money first and tells you; asks you before what costs more; reads every change back to check | Reply with the numbers; say "Undo NUMBER" to what you do not like |
+| Act without asking | Also raises budgets, turns on new ads and turns ads on again when goods are back, and tells you at once; you set the most it may add a day in each country, and without an amount it still asks | Read what it sends; say "Undo NUMBER" to what you do not like |
 | Change automatically, as before | Shops that ran before there were levels: goes on changing by itself until you say you want to switch | Answer only what is for you to decide |
 
-"Ask before acting" has three classes:
+On "Ask before acting" and "Act without asking" changes fall into three classes:
 
 | Class | What is in it |
 |---|---|
 | Done first, then told; can be undone for 7 days | Stop ads that waste money, stop the ads of products out of stock, stop the ads of a sale, lower a daily budget, change the products in the catalog ad, make new ads without turning them on |
-| Asked first; you may say "always" | Raise a daily budget, turn new ads on for the first time, turn ads on again when goods are back |
+| Ask before acting asks first; Act without asking does it and tells you | Raise a daily budget, turn new ads on for the first time, turn ads on again when goods are back |
 | Asked every time | Raise a month's limit, advertise in a new country, change the text, picture or link of an ad that runs |
 
-The ads of a sale are turned on by the plan you said yes to, without another question.
+The ads of a sale are turned on by the plan you said yes to, without another question. The first ads of a country are for you to look at and turn on, whatever the level.
 
-On the first two levels, what you are asked has a number and is listed first:
+Except on "Change automatically, as before", what is for you to decide has a number and is listed first:
 
 | You say | What happens |
 |---|---|
-| "Approve 1 and 3" | Ask before acting: it checks again with the numbers of now, makes the change if it still holds, and tells you the result. Suggest only: it sends you the steps for 1 and 3 |
-| "No to 2" | Not changed, and not raised again for 7 days (unless the wasted money has grown by more than half) |
-| "Always like 3" | Number 3 is done, and the same thing in that country is not asked again; for a higher budget, only up to the daily amount it names. An admin has to say it, and it can be taken back at any time |
+| "Approve 1 and 3" | It checks again with the numbers of now, makes the change if it still holds, and tells you the result. On Suggest only it does not touch the ads: you make the change |
+| "1 is done" | It reads Meta once: if it is changed, it goes off the list; if not, it tells you how it is now and the item stays; what it cannot recognise (an ad you made under another name, for example) is written down as you say |
+| "No to 2", "2 is not needed" | Not changed, and not raised again for 7 days (unless the wasted money has grown by more than half) |
+| "Always like 3" | Only number 3 is done. Not to be asked again, have an admin switch to Act without asking. What you said "always" to before still holds, and can be taken back at any time |
 | "Undo 2" | Within 7 days: number 2 goes back to how it was. Money already spent does not come back, nor do the likes and comments of a post that was changed. If somebody changed it since, you are asked first. Undo two of one kind in a row that were done without asking, and that kind is asked first from then on |
 | Nothing | Not changed. If it still holds the next morning it is listed again under a new number; always answer by the latest numbers |
 
-- Ads that waste money and products out of stock: on Ask before acting they are stopped first and you are told at once; a stop that takes half of the day's spending or more is asked first. On Suggest only they are sent to you during the day, and **they go on spending until you stop them**. Ads that return less than your minimum are asked about on both.
-- These need no approval one by one: what you ask for yourself; the monthly amounts you set; this week's daily budgets once you approved them; what you said "always" to; a sale you said yes to. Anything beyond them is asked separately.
+- Ads that waste money and products out of stock: on Ask before acting they are stopped first and you are told at once; a stop that takes half of the day's spending or more is asked first. The same on Act without asking. On Suggest only they are sent to you during the day, and **they go on spending until you stop them**. Ads that return less than your minimum are asked about on every level.
+- These need no approval one by one: what you ask for yourself; the monthly amounts you set; this week's daily budgets once you approved them; what you said "always" to before; a sale you said yes to. Anything beyond them is asked separately.
 - When a country has used up its month's money, Meta stops it at the cap by itself. You need not approve that; you are only told.
 
 Answer the other questions as follows.
@@ -70,7 +72,7 @@ Where it gives you words to reply, send those words to the assistant. Where it a
 ## 3. Stopping, more or less money, new ads
 
 The assistant's reply says **what Meta itself shows now**. If it does not say it worked, take it as not changed.
-What you ask for yourself needs no approval. On Suggest only, it notes what you said and sends you the steps to do in Meta; "How soon" below is about the other two levels.
+What you ask for yourself needs no approval. On Suggest only, it notes what you said and tells you what should change on Meta, and you change it; "How soon" below is about the other levels.
 
 | You say | How soon | How to check in Meta Ads Manager |
 |---|---|---|
@@ -84,7 +86,7 @@ What you ask for yourself needs no approval. On Suggest only, it notes what you 
 - **A round** runs once an hour in the daytime (about 9:35 to 20:35 by the host's clock), none at night. A stop or a change of money that did not go through is tried again in the next round. A change to one named ad is not tried again by itself: please say it again.
 - **Money** is in the currency of the ad account. A campaign's spending limit is not the month's amount: it is what the campaign spent in earlier months plus this month's amount. If you set less than the month has already spent, that country stops until the 1st of next month.
 - **New ads**: best in both sizes, 4:5 and 9:16; send videos as a file. If a size is missing, the assistant asks you first. What you put into the asset library yourself becomes an ad within about two hours. Once turned on it still has to pass Meta's review (to confirm: how long that takes). Details: [pictures.md](pictures.md).
-- **Turn on automatically**: off to begin with. It goes on only when you say "Turn new ads on automatically from now on" (on Ask before acting, and on Suggest only once your ads have started, an admin has to say it), and only for ads made afterwards. While it is off, Ask before acting asks you once Meta has passed them, and turns them on with their campaign when you approve; to turn it off, tell the assistant. Even when it is on, these are made paused for you to look at: a size the assistant made for you that you have not accepted yet, ads that replace old ones, pictures made on order, and ads for a sale (they turn on by themselves the day the sale starts). A new campaign is always paused: on Ask before acting it is turned on when you approve, otherwise somebody has to turn it on in Meta.
+- **Turn on automatically**: off to begin with. It goes on only when you say "Turn new ads on automatically from now on" (on Ask before acting, and on Suggest only once your ads have started, an admin has to say it; on Act without asking they do so anyway), and only for ads made afterwards. While it is off, Ask before acting asks you once Meta has passed them, and turns them on with their campaign when you approve; to turn it off, tell the assistant. Even when it is on, these are made paused for you to look at: a size the assistant made for you that you have not accepted yet, ads that replace old ones, pictures made on order, and ads for a sale (they turn on by themselves the day the sale starts). A new campaign is always paused: on Ask before acting and Act without asking it is turned on when you approve, otherwise somebody has to turn it on in Meta.
 - To change texts or links see [texts.md](texts.md) and [edit.md](edit.md); for sales see [sale.md](sale.md).
 
 ## 4. What not to change yourself in Meta Ads Manager
@@ -94,16 +96,16 @@ You may: look; turn on the campaigns and ads that wait for you; pause (the syste
 | Do not | What happens if you do |
 |---|---|
 | Change a daily budget | Your number holds for the day; it asks whether to keep it, and without a reply changes it back the next day |
-| Change a campaign's spending limit | It is changed back to what the month should have; on Ask before acting you are asked first |
+| Change a campaign's spending limit | It is changed back to what the month should have; on Ask before acting and Act without asking you are asked first |
 | Make an ad by hand | The system does not know it, will not stop it for you, and may make a second ad of the same creative. Its spend still counts (against the month's money when it is in the system's campaign) |
 | Delete an ad, ad set or campaign (pause it instead) | What is deleted is not made again by itself, and the console can only give the sum of what deleted ads spent. To get an ad set back say "Advertise PRODUCT again"; for a campaign, "Resume SG"; **a single ad you deleted cannot be brought back** |
 | Turn on what the system stopped as out of stock, a product you said not to advertise, or a country you said to stop | Turned off again in the next round |
 | Change names | The names hold the code by which the system knows its ads |
 | Change audience, placements, bids, creatives or other settings | To confirm: whether the system notices or changes it back. Ask the assistant first |
 
-"Changed back" and "turned off again" above: on Ask before acting what is out of stock is stopped first and you are told, the rest is asked first; on Suggest only you are only told. The exception is what you decided or approved yourself (a country you stopped, a product you do not advertise, this week's daily budgets): on Ask before acting these are put back at once, as you said.
+"Changed back" and "turned off again" above: on Ask before acting and Act without asking what is out of stock is stopped first and you are told, a higher daily budget goes by your level, the rest is asked first; on Suggest only you are only told. The exception is what you decided or approved yourself (a country you stopped, a product you do not advertise, this week's daily budgets): on these two levels they are put back at once, as you said.
 
-Ads that spend with no result or return less than the agreed minimum are stopped by the system itself on "Change automatically, as before". On Ask before acting, those with no result are stopped first and you are told, and those with a low return are asked about; on Suggest only they are listed for you. If you look at one and turn it on again, it is not stopped for the same reason for 7 days.
+Ads that spend with no result or return less than the agreed minimum are stopped by the system itself on "Change automatically, as before". On Ask before acting and Act without asking, those with no result are stopped first and you are told, and those with a low return are asked about; on Suggest only they are listed for you. If you look at one and turn it on again, it is not stopped for the same reason for 7 days.
 
 ## 5. What this version cannot do
 

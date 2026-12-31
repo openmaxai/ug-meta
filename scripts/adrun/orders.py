@@ -15,8 +15,8 @@ from .words import theirs, tr
 
 ASK = {"account": "广告账户编号"}          # enough for the daily check and advice (p1_A19)
 BEGIN = {"page_id": "Facebook 主页编号", "pixel_id": "像素编号", "creatives": "素材文件夹"}
-OPTIONAL = {"instagram_id", "brand", "excluded", "rules", "folders", "library", "stop_roas", "target_roas", "catalog_id", "console_url", "make_sizes", "level", "language"}
-ONCE = ("stop_first",)                       # a switch there was before the changes had classes (R59)
+OPTIONAL = {"instagram_id", "brand", "excluded", "rules", "folders", "library", "stop_roas", "target_roas", "catalog_id", "console_url", "make_sizes", "level", "a_day", "language"}
+ONCE = ("stop_first",)                       # a switch there was before the changes had classes (R62)
 NAMED = {"stop": "waste", "stock": "stock", "less": "down", "catalog": "catalog", "build": "ad", "raise": "week", "open": "open", "back": "back"}          # what `always` is said of
 RETIRED = ("min_stock", "no_sale")          # rules there were once: what a settings file or the kept settings still say is dropped
 SAID = {"done": "改好了", "restored": "读回不对，已还原", "stuck": "读回不对，还原不了，要人看", "unclear": "Meta 没回话，要再查"}          # what a named ad's change came to
@@ -83,8 +83,10 @@ def _merged(doc, old):
         bad.append(tr('library 要写素材库在本机的文件夹，和 asset 的 ASSET_SHELF_DIR 一样'))
     if not isinstance(doc.get("make_sizes", False), bool):
         bad.append(tr("make_sizes（缺的尺寸以后都让 Agent 补，不再逐个问）写 true 或 false"))
-    if (at := doc.get("level")) is not None and at not in (gate.SUGGEST, gate.ASK):
-        bad.append(tr('level（要不要让程序动手）写 "suggest"（只给建议）或 "ask"（花钱先问）'))
+    if (at := doc.get("level")) is not None and at not in (gate.SUGGEST, *gate.WRITES):
+        bad.append(tr('level（要不要让程序动手）写 "suggest"（只给建议）、"ask"（花钱先问）或 "act"（直接做）'))
+    if not _a_day(doc.get("a_day") or {}, lands):
+        bad.append(tr('a_day（选了直接做，每个国家每天最多加多少）要写成 {"SG": "30"}，国家要在 countries 里'))
     if doc.get("language", speech.NEW) not in speech.LANGUAGES:
         bad.append(tr('language（给人看的字用哪种语言）写 "en"（英文）或 "zh"（中文）'))
     out = doc.get("excluded") or {}
@@ -120,6 +122,10 @@ def _rules(rules):
     return isinstance(said, dict) and all(k and isinstance(v, list) and v and all(isinstance(x, str) and x.strip() for x in v) for k, v in said.items())
 
 
+def _a_day(said, lands):
+    return isinstance(said, dict) and set(said) <= set(lands) and all(isinstance(v, str) and re.fullmatch(r"\d{1,9}(\.\d{1,2})?", v) and float(v) > 0 for v in said.values())
+
+
 def _keep(store, doc, old, a, now, admin):
     doc = _merged(doc, old)
     lands = doc["countries"]
@@ -133,7 +139,7 @@ def _keep(store, doc, old, a, now, admin):
     new = {"brand": "", "instagram_id": "", **doc, "currency": cur, "zone": a["timezone_name"], "least": low,
            "stopped": old.get("stopped", []), "started": old.get("started", False), "auto_open": old.get("auto_open", False), "sync_asked": old.get("sync_asked", 0) + 1, "sales": old.get("sales", []), **{k: old[k] for k in ("level_since", "kinds", "allowed", "placed", "always", "asks_first", "classes") if k in old}}
     _allowed(old, new, admin)
-    if new.get("level") == gate.ASK and old.get("level") != gate.ASK:
+    if new.get("level") in gate.WRITES and old.get("level") != new["level"]:
         new["classes"] = True                       # read to the client when they chose (guide/approve.md)
     if new["started"] and new.get("level") != old.get("level"):
         _since(new, now)
@@ -171,45 +177,42 @@ def admin_only(admin, what):
 
 
 def _allowed(old, new, admin):
-    """Whichever way it is said: another level, and with `ask` more money for a month or for one more country, only on an admin's word (R59). Before the start nothing is spent yet."""
-    if not old.get("started"):
+    """Whichever way it is said: another level, and with `ask` and `act` more money for a month or for one more country, only on an admin's word (R62). The first choice of a level is made while setting up; the month's money is free until the start, nothing is spent yet."""
+    begun = old.get("started")
+    if begun or "level" in old:                               # what was chosen holds from the start on: changing it before is a change too
+        if old.get("level") != new.get("level"):
+            admin_only(admin, tr("换档"))
+        if old.get("a_day", {}) != new.get("a_day", {}):      # at the other levels too: it would hold after the change to `act`
+            admin_only(admin, tr("改每天最多加多少"))
+    if not begun:
         return
-    if old.get("level") != new.get("level"):
-        admin_only(admin, tr("换档"))
     had = {cc: money.minor(c["monthly"], old["currency"]) for cc, c in old["countries"].items()}
-    if gate.level(old) == gate.ASK and any(money.minor(c["monthly"], new["currency"]) > had.get(cc, 0) for cc, c in new["countries"].items()):
+    if gate.level(old) in gate.WRITES and any(money.minor(c["monthly"], new["currency"]) > had.get(cc, 0) for cc, c in new["countries"].items()):
         admin_only(admin, tr("提高每月上限"))
 
 
 def _always(s, args, admin):
-    """The client's word for a class of changes from now on: `on` lets it be made without asking, `off` has it asked for (R59)."""
+    """`off`: a class of changes is asked for from now on, or a word given earlier is taken back. `on` gives no new word (R62): it only lets go on what was taken back twice."""
     on, name, rest = args[0] if args else "", args[1] if len(args) > 1 else "", args[2:]
-    kind, usage = NAMED.get(name), "openmax-meta always on raise SG 50 --admin"
+    kind, usage = NAMED.get(name), "openmax-meta always off raise SG"
     may = gate.CLASS.get(kind) == gate.MAY
-    if on not in ("on", "off") or not kind or len(rest) != (0 if not may else 2 if name == "raise" and on == "on" else 1):
-        raise Refusal("bad_order", tr("写 on 或 off、哪类动作、哪个国家；加预算的还要写每天最多加多少。动作有 {list}", list=" ".join(NAMED)), usage)
-    if may and rest[0] not in s["countries"]:
+    land = on == "off" and may and gate.level(s) != gate.ACT          # a word was for one country; at `act` there is none, and the whole class is asked for
+    if on not in ("on", "off") or not kind or len(rest) != land:
+        raise Refusal("bad_order", tr("写 on 或 off 和哪类动作；收回「以后都这样」的还要写哪个国家。动作有 {list}", list=" ".join(NAMED)), usage)
+    if land and rest[0] not in s["countries"]:
         raise Refusal("no_country", tr("没有这个国家：{list}", list=rest[0]), usage)
     if on == "on":
-        admin_only(admin, tr("「以后都这样」"))
-        if may:
-            if name == "raise" and money.amount(rest[1], s["currency"]) < 1:
-                raise Refusal("bad_amount", tr("每天最多加多少要大于 0"), usage)
-            s.setdefault("always", {}).setdefault(kind, {})[rest[0]] = {"more": rest[1]} if name == "raise" else {}
-        s["asks_first"] = [k for k in s.get("asks_first", []) if k != kind]
-    elif may:
+        if kind not in s.get("asks_first", ()) or may and gate.level(s) != gate.ACT:
+            raise Refusal("no_new_word", tr("「以后都这样」不再新收。加预算、打开新广告、重新打开广告也不想问的，请超管把这家店换成「直接做」"), "openmax-meta level act SG=30 --admin")
+        admin_only(admin, tr("恢复不用问"))
+        s["asks_first"] = [k for k in s["asks_first"] if k != kind]
+    elif land:
         if kind == "open" and s.get("auto_open"):          # it was said for every country: from now on for the others
             s["auto_open"], s.setdefault("always", {})["open"] = False, {cc: {} for cc in s["countries"]}
         s.get("always", {}).get(kind, {}).pop(rest[0], None)
     else:
         s["asks_first"] = sorted({*s.get("asks_first", []), kind})
-
-
-def always(s):
-    """What is made without asking, and what is asked, in words: for `status` and the answer to `always`."""
-    given = [(k, cc, x) for k, lands in s.get("always", {}).items() for cc, x in lands.items()]
-    return {"always": [f"{cc} {tr(gate.SAY[k])}" + (tr("，每天最多加 {more}", more=x["more"]) if x.get("more") else "") for k, cc, x in given if k not in s.get("asks_first", ())],
-            "asked_first_again": [tr(gate.SAY[k]) for k in s.get("asks_first", [])]}
+        s.update({"auto_open": False} if kind == "open" else {})
 
 
 def order(store, verb, args, hub, now, doc=None, admin=False):
@@ -225,10 +228,13 @@ def order(store, verb, args, hub, now, doc=None, admin=False):
                 _since(s, now)
             s["started"] = True
         elif verb == "level":
-            if args not in ([gate.SUGGEST], [gate.ASK]):
-                raise Refusal("bad_order", tr("要不要让程序动手，写 suggest（只给建议）或 ask（花钱先问）"), "openmax-meta level ask --admin")
+            more = dict(x.partition("=")[::2] for x in args[1:])
+            if args[:1] not in ([gate.SUGGEST], [gate.ASK], [gate.ACT]) or more and args[0] != gate.ACT or not _a_day({k: v for k, v in more.items() if v != "0"}, s["countries"]) or not set(more) <= set(s["countries"]):
+                raise Refusal("bad_order", tr("要不要让程序动手，写 suggest（只给建议）、ask（花钱先问）或 act（直接做）；act 后面写每个国家每天最多加多少，0 是不再直接加"), "openmax-meta level act SG=30 --admin")
+            if more:
+                s["a_day"] = {k: v for k, v in {**s.get("a_day", {}), **more}.items() if v != "0"}
             if s.get("level") != args[0]:
-                s["level"], s["classes"] = args[0], args == [gate.ASK] or s.get("classes", False)
+                s["level"], s["classes"] = args[0], args[0] in gate.WRITES or s.get("classes", False)
                 _since(s, now)
             lands = []
         elif verb == "always":
@@ -237,9 +243,9 @@ def order(store, verb, args, hub, now, doc=None, admin=False):
         elif verb == "autoopen":
             if args not in (["on"], ["off"]):
                 raise Refusal("bad_order", tr("新广告要不要自动打开，写 on 或 off"), "openmax-meta autoopen on")
-            if args == ["on"] and (gate.level(s) == gate.ASK or gate.level(s) == gate.SUGGEST and s["started"]):          # on `suggest` it does nothing yet, and would hold after the change to `ask`
+            if args == ["on"] and (gate.level(s) in gate.WRITES or gate.level(s) == gate.SUGGEST and s["started"]):          # on `suggest` it does nothing yet, and would hold after the change to `ask`
                 admin_only(admin, tr("「以后都这样」"))
-                s["asks_first"] = [k for k in s.get("asks_first", []) if k != "open"]
+            s["asks_first"] = [k for k in s.get("asks_first", []) if k != "open"] + ["open"] * (args == ["off"] and gate.level(s) == gate.ACT)          # the level opens them: only this has them wait
             s["auto_open"], lands = args == ["on"], []
             s.get("always", {}).pop("open", None)          # this word is for every country, and goes before what was said of one
         elif verb in ("exclude", "include"):
@@ -323,7 +329,7 @@ def remake(store, meta, args, hub, now):
         for cc in [c for c in args[1:] if c != "*"] or list(store.state["campaigns"]):
             if (rec := store.state["catalog"].get(cc)) and rec.get("state") in ("deleted", "none"):
                 rec.pop("seen", None)
-                rec.update({"again": True} if gate.level(store.settings()) == gate.ASK else {})          # these words are the yes to make it
+                rec.update({"again": True} if gate.level(store.settings()) in gate.WRITES else {})          # these words are the yes to make it
         store.save()
         return wrong
     try:
@@ -347,7 +353,7 @@ def remake(store, meta, args, hub, now):
             wrong.append(tr("{cc}：{e}", cc=cc, e=theirs(str(e))))
             continue
         store.state["made"] = {k: v for k, v in made.items() if k not in gone}
-        if gone and gate.level(store.settings()) == gate.ASK:          # the client's word is the yes to make it again
+        if gone and gate.level(store.settings()) in gate.WRITES:          # the client's word is the yes to make it again
             rec["again"] = sorted({*rec.get("again", []), code})
     store.save()
     return wrong
@@ -363,9 +369,9 @@ def carry_out(store, meta, verb, lands, hub, now, args=()):
         unmade = remake(store, meta, args, hub, now) if verb == "include" else []
         r = Round(store, meta, s, now, hub, only=set(lands), make=False, sync=verb in ("sync", "exclude", "include", "kinds"), agree=verb in ("budget", "keep"), said=_named(verb, args, hub, now))
         r.run()
-        if gate.level(s) == gate.SUGGEST:           # nothing was to be written: the client gets the steps
+        if gate.level(s) == gate.SUGGEST:           # nothing was to be written: only said
             wrong = unmade + [t for k, t in r.found.items() if k.split(":")[1] in ("read", "account")]
-            return {cc: {"by_hand": [{"no": x["no"], "what": x["what"], "how": x["how"]} for x in gate.rows(store.state) if x["country"] == cc]} for cc in lands}, list(dict.fromkeys(wrong))
+            return {cc: gate.said(store.state, [cc]) for cc in lands}, list(dict.fromkeys(wrong))
         wrong = unmade + [t for k, t in r.found.items() if k.split(":")[1] in ("read", "late", "switch", "account", "campaign", "set", "ships")
                  and (k != "shop:read" and not k.endswith(":ships") or verb in ("sync", "exclude", "include", "kinds"))]
         got = {}
@@ -463,11 +469,9 @@ def named(store, meta, ids, want, now, dry=False, hub=None):
         raise Refusal("other_account", tr("这几条广告不在客户的广告账户里：{list}", list=tr('、').join(other)), "openmax-meta edit AD --set status=PAUSED --dry")
     files = beside(store, seen, hub, now, side) if (side := next((x for x in SIZE if want == {x: True}), None)) else {}
     wants, told = words(store, ids, hub, now) if want == {"texts": True} else ({}, {})
-    if by_hand := gate.level(store.settings()) == gate.SUGGEST:
-        dry = True
-    if dry:
+    if dry or (idle := gate.level(store.settings()) == gate.SUGGEST):
         look = wants or {i: {side: {"hash" if c["kind"] == "image" else "video_id": have.get(new["sha"], "new"), **({} if c["kind"] == "image" else {"thumbnail_url": "new"}), **({"beside": have[own]} if own in have else {})}} for i, (c, new, own) in files.items()}
-        return {"ads": [{**edit.brief(b), "to": {side: files[i][1]["path"]} if files else wants.get(i, want), **edit.plan(b, look.get(i, want))} for i, b in seen.items()], **({"by_hand": tr("这家店是「只给建议」，程序没有改。请客户在 Ads Manager 按广告编号搜到每一条，照 to 里写的改")} if by_hand else {})}
+        return {"ads": [{**edit.brief(b), "to": {side: files[i][1]["path"]} if files else wants.get(i, want), **edit.plan(b, look.get(i, want))} for i, b in seen.items()], **({} if dry or not idle else {"not_changed": tr("这家店是「只给建议」，程序不动广告，没有改。要程序改，请超管换成「花钱先问」或「直接做」")})}
     with store.lock(wait=CHANGE, ask=True):
         state = store.open(now)
         state["wrote"].update(told)

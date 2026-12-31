@@ -1,4 +1,4 @@
-"""The client's answer to what waits for it (flow 18, R59): a yes makes that one change, worked out anew from what Meta says now and read back afterwards; a no holds for a week."""
+"""The client's answer to what waits for it (flow 18, R62): a yes makes that one change, worked out anew from what Meta says now and read back afterwards; a no holds for a week; "done" is read on Meta before it is taken off the list."""
 
 import copy
 
@@ -40,7 +40,7 @@ def approve(store, meta, typed, hub, now):
             elif new := late.get(no):
                 out.append({"no": no, "done": False, "what": x["what"], "result": tr("没有改：这个编号过了一夜，不再管用。{x}。{x2}", x=gate.line({**new, 'why': new['why'].rstrip('。.')}), x2=gate.answer_with(s, new['no']))})
             elif gate.level(s) == gate.SUGGEST:
-                out.append({"no": no, "done": False, "what": x["what"], "how": x["how"], "result": tr("这家店是「只给建议」，程序没有改；照步骤在 Meta 里改好，下一轮读到就划掉")})
+                out.append({"no": no, "done": False, "what": x["what"], "result": tr("没有改：这家店是「只给建议」，程序不动广告。您自己改好了就回「{no} 做好了」；要程序改，请超管换成「花钱先问」或「直接做」", no=no)})
             else:
                 done, result = _one(store, meta, s, x, hub, now)
                 state["answers"].append({"at": now.isoformat(), "no": no, "what": x["what"], "why": x["why"], "result": result, "told": False})
@@ -117,3 +117,43 @@ def decline(store, typed, now):
             out.append({"no": no, "what": x and x["what"], "result": tr("记下了，不改，{QUIET} 天内不再提", QUIET=gate.QUIET) if x else tr("没有这一条：可能已经不用改了，或者换了新的编号")})
         store.save()
     return out
+
+
+def done(store, meta, typed, hub, now):
+    """They changed it themselves: the countries are read as every hour, and what is so goes off the list. Where no round can see it, their word is written down as theirs. Nothing is written to Meta here, whatever the level."""
+    nos, out = numbers(typed), []
+    with store.lock(wait=orders.CHANGE, ask=True):
+        state, s = _open(store, now)
+        todo = [(no, copy.deepcopy(gate.find(state, no))) for no in nos]
+        r = Round(store, meta, s, now, hub, only={x["country"] for _no, x in todo if x})
+        r.gate.look = True
+        if r.only:
+            r.run()
+        for no, x in todo:
+            if x is None:
+                out.append({"no": no, "done": False, "result": tr("没有这一条：可能已经不用改了，或者换了新的编号")})
+                continue
+            right, result = _seen(r, x, store.day(now))
+            if right:
+                state["journal"].append({"at": now.isoformat(), "country": x["country"], "text": tr("第 {no} 条 {what}：{result}", no=no, what=x["what"], result=result)})
+            out.append({"no": no, "done": right, "what": x["what"], "result": result})
+        store.save()
+    return out
+
+
+def _seen(r, x, day):
+    """(is it so, what to tell the client)."""
+    state, key = r.state, x["key"]
+    if not (left := state["asks"].get(key)):
+        return True, tr("客户说做好了；读过 Meta，这一条现在不用改了，已经划掉")
+    if key not in r.gate.seen:
+        why = tr("；").join(dict.fromkeys(t for k, t in r.found.items() if k.split(":")[0] in (x["country"], "meta", "shop", "creatives")))
+        return False, tr("现在的样子没读到，这一条先留着") + (tr("：{wrong}", wrong=why) if why else "")
+    if x["kind"] in gate.UNREAD:
+        state["declined"][key] = {"day": day.isoformat(), "parts": x["parts"], "spent": None, "since": x["since"], "no": x["no"], "what": x["what"], "done": True}
+        if rest := sorted({*left["parts"]} - {*x["parts"]}):          # what came since they were shown it
+            left["parts"] = rest
+        else:
+            del state["asks"][key]
+        return True, tr("客户说做好了；程序在 Meta 上认不出来，照客户说的记下")
+    return False, tr("读过 Meta，还没变") + (tr("，现在是：{was}", was=left["was"]) if left.get("was") else "") + tr("。这一条留着：第 {no} 条 {what}", no=left["no"], what=left["what"])

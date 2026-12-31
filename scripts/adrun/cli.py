@@ -27,11 +27,11 @@ ROUND_SECONDS = 40 * 60                 # a round ends itself before the next on
 CONSOLE_SECONDS = 900
 ORDERS = ("start", "stop", "resume", "budget", "keep", "exclude", "include", "autoopen", "sync", "level", "always")
 NAMED = {"status", "pixel", "link", "url_tags"}   # what `edit` takes together; where a click goes is not asked of the client (R29)
-VERBS = ("round", "report", *ORDERS, "kinds", "approve", "decline", "undo", "edit", "setup", "texts", "check", "status", "doctor", "checkup", "export", "import", "pull", "creative", "promo", "demo")
+VERBS = ("round", "report", *ORDERS, "kinds", "approve", "decline", "done", "undo", "edit", "setup", "texts", "check", "status", "doctor", "checkup", "export", "import", "pull", "creative", "promo", "demo")
 HELP = {"round": "one hourly round; --dry lists what it would change", "report": "update the console and send the morning message with its link", "start": "begin, once the client agrees",
         "stop": "CC ... | all", "resume": "CC ... | all", "budget": "CC AMOUNT a month", "keep": "CC: the daily budget somebody set by hand stays", "exclude": "PRODUCT [CC ...]", "include": "PRODUCT [CC ...]: advertise it again, also after its ad set was deleted", "autoopen": "on | off: new ads run at once, or wait for a person",
-        "level": "suggest | ask: only advice, or what saves money made first and told, and what costs more asked first (--admin)", "always": "on | off NAME [CC] [AMOUNT a day]: with `ask`, a class of changes is made from now on without asking (--admin), or asked first: stop stock less catalog build | raise open back",
-        "approve": "N ...: the client said yes to these numbers of what waits for them", "decline": "N ...: they said no; not asked again for a week", "undo": "N ...: take these changes back, within 7 days; --sure once they saw what changed since",
+        "level": "suggest | ask | act [CC=AMOUNT ...]: only advice; or what saves money made first and told, and what costs more asked first; or that made too, with at most so much more a day for a country (--admin)", "always": "off NAME [CC]: a class of changes is asked first from now on, or an older \"always\" is taken back; on NAME: what was taken back twice goes on without asking (--admin): stop stock less catalog build | raise open back",
+        "approve": "N ...: the client said yes to these numbers of what waits for them", "decline": "N ...: they said no; not asked again for a week", "done": "N ...: they changed it themselves; read on Meta, and off the list when it is so", "undo": "N ...: take these changes back, within 7 days; --sure once they saw what changed since",
         "edit": "AD ... --set status=PAUSED|ACTIVE / pixel=N / link=URL / url_tags=TEXT / tall=true (the accepted 9:16) / feed=true (the accepted 4:5, for an ad of one 9:16) / texts=true (those a new ad of its product gets now) [--dry]",
         "kinds": "nothing: the kinds of products and which may be advertised, or a first proposal; --file FILE: keep the whole list; on NAME | off NAME; put PRODUCT NAME; --dry lists which products it would stop or let in",
         "sync": "[CC ...]: bring the catalog ads up to date now, from the shop's last read",
@@ -199,7 +199,7 @@ class App:
             return {"auto_open": a.rest == ["on"], "then": tr("只管以后新建的广告，现在停着的还是停着")}
         if a.verb in ("level", "always"):
             s = store.settings()
-            return {"level": tr(gate.NAMES[gate.level(s)]), **orders.always(s), "then": tr("下一轮起照这个来")}
+            return {"level": tr(gate.NAMES[gate.level(s)]), **gate.always(s), "then": tr("下一轮起照这个来")}
         if a.verb == "start":
             return {"started": True, "then": f"{CLI} round"}
         if not s["started"]:
@@ -209,7 +209,7 @@ class App:
         except (Refusal, MetaError, Unknown, OutOfTime) as e:
             got, wrong = {}, [words.theirs(getattr(e, "text", None) or str(e))]
         if gate.level(s) == gate.SUGGEST and not wrong:
-            return {"saved": True, "by_hand": got, "then": tr("这家店是「只给建议」，程序没有改 Meta：把步骤发给客户")}
+            return {"saved": True, "suggested": got, "then": tr("这家店是「只给建议」，只记下了设置，Meta 上还没变")}
         if a.verb == "sync":
             if wrong:
                 raise Refusal("not_synced", tr("没有同步成：") + tr("；").join(wrong), f"{CLI} status")
@@ -228,6 +228,10 @@ class App:
 
     def decline(self, a):
         return {"answers": answer.decline(self.store, a.rest, self.now)}
+
+    def done(self, a):
+        """Flow 18: the client changed it themselves."""
+        return {"answers": answer.done(self.store, self.meta(self.store.settings()["account"], ROUND_SECONDS), a.rest, self.hub, self.now)}
 
     def undo(self, a):
         """Flow 21: back to how it was before we wrote."""
@@ -275,9 +279,9 @@ class App:
         store = self.store
         s, state = store.settings(), store.peek()
         done, due = report.steady(state, self.now, ZoneInfo(s["zone"]))
-        return {"started": s["started"], "stopped": s["stopped"], "excluded": s["excluded"], "kinds": {k["name"]: k["on"] for k in s.get("kinds", ())}, "unclear": sorted(kinds.unsure(s, state).values()), "auto_open": s.get("auto_open", False), "level": tr(gate.NAMES[gate.level(s)]), **orders.always(s),
+        return {"started": s["started"], "stopped": s["stopped"], "excluded": s["excluded"], "kinds": {k["name"]: k["on"] for k in s.get("kinds", ())}, "unclear": sorted(kinds.unsure(s, state).values()), "auto_open": gate.runs(s), "level": tr(gate.NAMES[gate.level(s)]), **gate.always(s),
                 "can_be_undone": [{k: x[k] for k in ("no", "at", "country", "what", "by")} for x in state["did"][::-1] if not x["undone"] and (self.now.astimezone(ZoneInfo(s["zone"])).date() - datetime.fromisoformat(x["day"]).date()).days < gate.QUIET][:50],
-                "waits_for_a_yes": [{k: x[k] for k in ("no", "country", "what", "why", "how")} for x in gate.rows(state)], "countries": {cc: state["count"].get(cc) or {} for cc in s["countries"]},
+                "waits_for_a_yes": [{"country": x["country"], **gate.said({"asks": {0: x}}, [x["country"]])[0]} for x in gate.rows(state)], "countries": {cc: state["count"].get(cc) or {} for cc in s["countries"]},
                 "problems": [p["text"] for p in state["problems"].values()], "last_round": state["rounds"][-1] if state["rounds"] else None,
                 "rounds_14_days": {"due": due, "done": done}, "last_report": state["reported"] or None, "changes": state["journal"][-20:],
                 "this_week": {cc: self._week(s, state["campaigns"].get(cc) or {}) for cc in s["countries"]}, "console": str(store.root / "console" / "index.html")}
@@ -395,7 +399,7 @@ def main(argv=None, app=None):
     p.add_argument("--out")
     p.add_argument("--language", choices=words.LANGUAGES, help="demo: en or zh; when not said, the language of the settings, en before there are any")
     p.add_argument("--set", action="append", help="edit: KEY=VALUE, what to change on the named ads; promo set: roas=N or cost=N, stop=yes or no")
-    p.add_argument("--admin", action="store_true", help="an admin of the workspace said it: level, always on, autoopen on, more money a month (budget, keep, setup), undo of a cap")
+    p.add_argument("--admin", action="store_true", help="an admin of the workspace said it: level (with the most more a day), always on, autoopen on, more money a month (budget, keep, setup), undo of a cap")
     p.add_argument("--sure", action="store_true", help="undo: the client saw how it is now and still wants it back")
     p.add_argument("--live", action="store_true", help="doctor: ask Meta too")
     p.add_argument("--dry", action="store_true", help="report, round, edit, kinds: show it; nothing is sent or changed")

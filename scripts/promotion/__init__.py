@@ -205,7 +205,7 @@ def open_and_close(r, cc):
                 _open(r, cc, sale, b, k, a, begun, int(stop.timestamp()))
         b["ads"] = {i: got if (got := _stage(rows)) != "running" or begun else "ready" for i, rows in mine.items()}
         if begun and cc not in r.s["stopped"] and (shut or "running" not in b["ads"].values()):
-            why = "广告系列有人暂停着，程序不会打开" if shut else "广告还在等 Meta 审核，审过了自动打开" if "review" in b["ads"].values() else "大促广告还停着，怎么打开已经列在待您拍板里" if r.gate.level == gate.SUGGEST and "ready" in b["ads"].values() else "没有一条能投的大促广告"
+            why = "广告系列有人暂停着，程序不会打开" if shut else "广告还在等 Meta 审核，审过了自动打开" if "review" in b["ads"].values() else "大促广告还停着，已经列在待您拍板里，等您定" if r.gate.level == gate.SUGGEST and "ready" in b["ads"].values() else "没有一条能投的大促广告"
             note(r.state, f"{sale['id']}:none:{why[:4]}", day, tr("{cc} 的大促「{name}」已经开始，但{why}。现在没有多花钱。\n", cc=cc, name=sale['name'], why=tr(why)) + (
                 tr("要投，请在 Meta 上打开这个系列；不做了，说「{cc} 大促不做了」。", cc=cc) if shut else tr("要多投几条，把大促素材发来；不做了，说「{cc} 大促不做了」。", cc=cc)))
     r.store.save()
@@ -228,11 +228,10 @@ def _has(b, a, start, stop):
 
 
 def _on(r, cc, sale, a, start, stop):
-    """The pass to give an ad of the sale its hours and open it: the client agreed to the sale. On `suggest` they get the steps."""
+    """The pass to give an ad of the sale its hours and open it: the client agreed to the sale. On `suggest` it is only listed."""
     zone = ZoneInfo(r.s["zone"])
     first, end = (f"{datetime.fromtimestamp(t, zone):%m-%d %H:%M}" if t else tr("现在") for t in (start, stop))
-    return r.gate.ask("sale", cc, tr("打开大促「{name}」的广告「{name2}」", name=sale['name'], name2=a['name']), tr("大促从 {first} 投到 {end}，钱照大促的计划", first=first, end=end), key=a["id"] + ":on", free=True,
-                      how=tr("在 Ads Manager 搜广告编号 {id}，把排期写成 {first} 到 {end}（{zone} 时间），再打开", id=a['id'], first=first, end=end, zone=r.s['zone']))
+    return r.gate.ask("sale", cc, tr("打开大促「{name}」的广告「{name2}」", name=sale['name'], name2=a['name']), tr("大促从 {first} 投到 {end}，钱照大促的计划", first=first, end=end), key=a["id"] + ":on", free=True)
 
 
 def _timed(r, b, a, start, stop):
@@ -298,7 +297,7 @@ def _close(r, cc, sale, b, there):
     for i in dict.fromkeys([*b["mine"], *b["asked"]]):
         k, a = there.get(i, (None, None))
         if a and a["status"] == ads.ACTIVE and f"sale:{cc}:{i}:off" not in r.state["declined"]:        # a no: they want it to go on
-            if not (ok := r.gate.ask("sale", cc, tr("停大促广告「{name}」", name=a['name']), tr("大促「{name}」已经过了，它还在投", name=sale['name']), key=i + ":off", free=True, tell=True, how=tr("在 Ads Manager 搜广告编号 {i}，把它关掉", i=i))):
+            if not (ok := r.gate.ask("sale", cc, tr("停大促广告「{name}」", name=a['name']), tr("大促「{name}」已经过了，它还在投", name=sale['name']), key=i + ":off", free=True, tell=True)):
                 continue                            # stays on the list
             try:
                 with ok:

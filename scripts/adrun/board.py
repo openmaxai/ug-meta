@@ -289,7 +289,7 @@ class Board:
     # --- what only the client can decide ---
     def asks(self):
         lands = self.lands
-        out = [{"tag": tr("待拍板"), "title": tr("第 {no} 条：{what}", no=x['no'], what=x['what']), "why": (x["why"] or tr("不回就不改。")) + (tr("。") + more if (more := gate.reach(self.s, x)) else ""), "say": tr("批 {no}", no=x['no']), "no": x["no"]} for x in gate.rows(self.state)] if gate.level(self.s) != gate.AUTO else []
+        out = [{"tag": tr("待拍板"), "title": tr("第 {no} 条：{what}", no=x['no'], what=x['what']), "why": (x["why"] or tr("不回就不改。")), "say": tr("{no} 做好了", no=x['no']) if gate.level(self.s) == gate.SUGGEST else tr("批 {no}", no=x['no']), "no": x["no"]} for x in gate.rows(self.state)] if gate.level(self.s) != gate.AUTO else []
         P, base, ruled = self.products("d28", lands), self.data["ranges"].get("d28") or [], self.ruled(self.lands)
         for key, p in P.items():
             if p["fixed"] or not (told := ruled["product"].get(key)):
@@ -328,7 +328,7 @@ class Board:
                         "say": tr("{x} 能投", x=names[0]), **({"asked": True} if len(heard) == len(lost) else {})})
         if waiting := {cc: n for cc in lands if (n := self.count(cc).get("waiting", 0) - sum(len({*x["parts"]} - {"campaign"}) for x in gate.rows(self.state) if x["kind"] in ("open", "look") and x["country"] == cc)) > 0}:          # those with a number are among what waits for a yes
             out.append({"tag": tr("打开广告"), "title": tr("{n} 条新广告等您打开", n=sum(waiting.values())), "why": tr("、").join(tr("{cc} {n} 条", cc=cc, n=n) for cc, n in waiting.items()) + tr("，都检查过能投。不打开就不花钱。"),
-                        "do": tr("请在 Meta 的广告管理工具里看过再打开"), **({} if self.s.get("auto_open") else {"say": tr("新广告以后自动打开")})})
+                        "do": tr("请在 Meta 的广告管理工具里看过再打开"), **({} if gate.runs(self.s) else {"say": tr("新广告以后自动打开")})})
         if over := standard.past(self.state, (self.data.get("standard") or {}).get("running") or [], self.day):
             out.append({"tag": tr("改文案"), "title": tr("{n} 条在投广告写的优惠已经过期，改掉吗？", n=len(over)), "why": tr("、").join(over[:3]) + (tr("……") if len(over) > 3 else ""), "say": tr("把写着过期优惠的广告文案改掉")})
         if lacking := sorted({x for cc in lands for x in self.count(cc).get("no_texts") or ()}):
@@ -483,7 +483,7 @@ class Board:
         for _m, lands in self.choices():
             self.ruled(lands)          # before a word is written: what fails is said on every view
         asks = self.asks()
-        return {"title": tr("客户控制台"), "lang": spoken(), "lines": [tr("数据截至 {last}，每天早上更新一次；白天的改动第二天早上才在这里看到。币种 {cur}，日期按广告账户的时区（{zone}）。", last=self.last, cur=self.cur, zone=self.s['zone']), tr("只读：页面只提醒，要改什么请对 Agent 说。")],
+        return {"title": tr("客户控制台"), "lang": spoken(), "lines": [tr("数据截至 {last}，每天早上更新一次；白天的改动第二天早上才在这里看到。币种 {cur}，日期按广告账户的时区（{zone}）。", last=self.last, cur=self.cur, zone=self.s['zone']), tr("只读：页面只提醒，要改什么请对 Agent 说。"), *filter(None, [gate.stands(self.s)])],
                 "ranges": [{"id": k, "name": n} for k, n in self.ranges], "markets": [{"id": m, "name": tr("全部") if m == "all" else m} for m, _l in self.choices()], "pictures": self.pictures,
                 "views": [{"id": "ask", "name": tr("要您定的"), **({"badge": len(asks)} if asks else {}), "blocks": self.ask_view(asks)}, {"id": "prod", "name": tr("商品"), "blocks": [self.by_range(self.money_blocks), self.by_range(self.product_view)]},
                           {"id": "crea", "name": tr("创意"), "blocks": [self.by_range(self.creative_view)]}, {"id": "land", "name": tr("国家和预算"), "blocks": [self.by_market(self.land_money), self.by_range(self.land_view)]}, {"id": "set", "name": tr("文案和配置"), "blocks": standard.blocks(self)}, {"id": "rec", "name": tr("记录"), "blocks": self.records()}]}, asks or (None if self.unjudged else [])

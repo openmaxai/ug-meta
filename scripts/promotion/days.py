@@ -138,8 +138,7 @@ def _undo(r, cc, sale, b):
     left = [x for x in b["laid"].values() if x["end"] > r.now.timestamp() and not x.get("theirs")]
     there = {(t["start"], t["end"], t["add"]) for t in schedule.listed(r.meta, r.live[cc]["campaign"]["id"])} if left else set()
     if left := [x for x in left if (x["start"], x["end"], x["add"]) in there]:
-        r.gate.ask("sale", cc, tr("撤掉大促「{name}」还排着的加钱", name=sale['name']), tr("大促已经结束，留着的话到点还会多花"), key=sale["id"] + ":lift", free=True,
-                   how=tr("在 Ads Manager 打开广告系列「{name}」，在预算下面的定时增加预算里删掉：", name=r.live[cc]['campaign']['name']) + tr("、").join(tr("{x} 到 {x2}", x=_clock(r, x['start']), x2=_clock(r, x['end'])) for x in left))
+        r.gate.ask("sale", cc, tr("撤掉大促「{name}」还排着的加钱", name=sale['name']), tr("大促已经结束，留着的话到点还会多花：{list}", list=tr("、").join(tr("{x} 到 {x2}", x=_clock(r, x["start"]), x2=_clock(r, x["end"])) for x in left)), key=sale["id"] + ":lift", free=True)
     else:
         b["laid"] = {}
 
@@ -154,8 +153,7 @@ def _steps(r, cc, sale, b):
             rows.append(tr("{x} 到 {x2} 加 {money}", x=_clock(r, a), x2=_clock(r, z), money=money.shown(add, r.cur)))
             more += add
     if rows:
-        r.gate.ask("sale", cc, tr("给大促「{name}」排好每天多加的预算，一共 {money}", name=sale['name'], money=money.shown(more, r.cur)), tr("这是您定的大促总数分到每天的，到点由 Meta 自己加、自己退回"), key=sale["id"] + ":days", free=True, cost=more,
-                   how=tr("在 Ads Manager 打开广告系列「{name}」，在预算下面加定时增加预算（{zone} 时间）：", name=c['name'], zone=r.s['zone']) + tr("；").join(rows))
+        r.gate.ask("sale", cc, tr("给大促「{name}」排好每天多加的预算，一共 {money}", name=sale['name'], money=money.shown(more, r.cur)), tr("这是您定的大促总数分到每天的（{zone} 时间）：{list}", zone=r.s["zone"], list=tr("；").join(rows)), key=sale["id"] + ":days", free=True, cost=more)
 
 
 def _stretch(r, cc, sale, b, d, spends):
