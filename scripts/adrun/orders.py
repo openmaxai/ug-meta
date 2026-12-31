@@ -372,7 +372,7 @@ def carry_out(store, meta, verb, lands, hub, now, args=()):
         if gate.level(s) == gate.SUGGEST:           # nothing was to be written: only said
             wrong = unmade + [t for k, t in r.found.items() if k.split(":")[1] in ("read", "account")]
             return {cc: gate.said(store.state, [cc]) for cc in lands}, list(dict.fromkeys(wrong))
-        wrong = unmade + [t for k, t in r.found.items() if k.split(":")[1] in ("read", "late", "switch", "account", "campaign", "set", "ships")
+        wrong = unmade + [t for k, t in r.found.items() if k.split(":")[1] in ("read", "late", "month", "switch", "account", "campaign", "set", "ships")
                  and (k != "shop:read" and not k.endswith(":ships") or verb in ("sync", "exclude", "include", "kinds"))]
         got = {}
         for cc in lands:

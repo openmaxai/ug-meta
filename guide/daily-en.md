@@ -54,7 +54,7 @@ Except on "Change automatically, as before", what is for you to decide has a num
 
 - Ads that waste money and products out of stock: on Ask before acting they are stopped first and you are told at once; a stop that takes half of the day's spending or more is asked first. The same on Act without asking. On Suggest only they are sent to you during the day, and **they go on spending until you stop them**. Ads that return less than your minimum are asked about on every level.
 - These need no approval one by one: what you ask for yourself; the monthly amounts you set; this week's daily budgets once you approved them; what you said "always" to before; a sale you said yes to. Anything beyond them is asked separately.
-- When a country has used up its month's money, Meta stops it at the cap by itself. You need not approve that; you are only told.
+- When a country has used up its month's money, Meta usually stops it at the cap by itself. Where Meta cannot (for example, less is left than the smallest cap it takes, or somebody took the cap off or raised it), the program stops it. You need not approve either; you are only told. On Suggest only you are told when Meta cannot stop it, and **you stop it yourself**.
 
 Answer the other questions as follows.
 

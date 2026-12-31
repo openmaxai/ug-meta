@@ -30,7 +30,7 @@ Asked at both levels all the same: an ad whose return is too low; a stop that, w
 
 Not asked again: what the client said in so many words (stop a country, leave a product out, change these ads); the month's amount they named, written as the limit on Meta; the days' amounts of a week they said yes to; a sale they agreed to. Whatever goes beyond one of these is asked anew.
 
-When a country's money for the month is used up, Meta stops it by itself at the limit. That needs no yes; the client is told.
+When a country's money for the month is used up, Meta usually stops it by itself at the limit; where Meta cannot, the program stops it. Neither needs a yes; the client is told. At `suggest` the client is told to stop it themselves.
 
 ## Carrying out the answer
 

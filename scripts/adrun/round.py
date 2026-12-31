@@ -285,10 +285,14 @@ class Round:
         top = promotion.top(self.s, cc, rec, monthly, self.day)          # with the money of a sale the client pays on top; during one, to its total
         why, said_ = promotion.pause_for(self, cc, rec, monthly)
         want = rec["base"] + max(top - rec["elsewhere"], self.s["least"])       # Meta takes no smaller cap; the month's end is watched above too
-        if why == "month" and self.gate.level != gate.AUTO and rec["spent"] >= top and 0 < int(c.get("spend_cap") or 0) <= max(want, rec["base"] + rec["spent"] - rec["elsewhere"]):          # Meta stops by the cap itself (R62): the client is only told
-            promotion.note(self.state, f"{cc}:month:{month}", self.day, tr("{cc} 这个月的钱花完了，Meta 按上限自己停了，下个月 1 号", cc=cc) + (tr("自动接着投") if self.gate.level in gate.WRITES else tr("要把上限改大才接着投，到时把数给您")) + tr("。要这个月接着投，请说一个新的每月上限。"))
+        full = why == "month" and self.gate.level != gate.AUTO and rec["spent"] >= top
+        ours = c["status"] == PAUSED and c["id"] in self.state["off"]          # it stays so, also when what was spent before is counted late and the cap reads as reached
+        if full and not ours and 0 < int(c.get("spend_cap") or 0) <= rec["base"] + rec["spent"] - rec["elsewhere"]:          # Meta stops by the cap itself (R62): the client is only told
+            self._month_gone(cc, c, tr("Meta 按上限自己停了"))
             why = None
-        self.switch(cc, c, why, said_, tr("{cc} 整个国家", cc=cc), "country")
+        self.switch(cc, c, why, said_, tr("{cc} 整个国家", cc=cc), "country", own=full)
+        if full and why:                            # Meta goes on: no cap there, or more than is left, because it takes none so small (R2)
+            self._month_gone(cc, c)
         same = rec.get("month") == month and rec.get("monthly") == monthly
         change, day, caps, days = {}, self.plan(cc, monthly), True, None
         if int(c.get("spend_cap") or 0) != want and want > rec["base"] + rec["spent"] - rec["elsewhere"]:       # Meta takes no cap below what is spent
@@ -391,15 +395,33 @@ class Round:
         self.did(cc, tr("有人把今天的预算从 {a} 改成了 {b}，今天照他的，问客户要不要保持", a=a, b=b))
         return have
 
+    def _month_gone(self, cc, c, how=""):
+        """The client is told once a month that its money is gone. That we stopped it is said only of what we stopped and Meta reads as paused: in this round or, after a lost answer, in the next."""
+        key = f"{cc}:month:{self.day:%Y-%m}"
+        if key in self.state["notes"]:
+            return
+        on = tr("自动接着投") if self.gate.level in gate.WRITES else tr("要把上限改大才接着投，到时把数给您")
+        if not how and self.gate.level == gate.SUGGEST and c["status"] == ACTIVE:
+            how, on = tr("Meta 上还在投，建议停掉"), tr("要把上限改大、再重新打开才接着投，到时把数给您")
+        elif not how:
+            if self.state["off"].get(c["id"]) != "month" or c["id"] in self.state["advised"]:          # not stopped yet, or by a person
+                return
+            if (now := self.meta.get(c["id"], fields="status")["status"]) == ACTIVE:
+                self.bad(cc, "month", tr("{cc}：这个月的钱花完了，停投发给 Meta 了，但读回来还在投，下一轮再停", cc=cc))
+            if now != PAUSED:                       # deleted meanwhile, perhaps
+                return
+            how = tr("程序已经停了")
+        promotion.note(self.state, key, self.day, tr("{cc} 这个月的钱花完了，{how}，下个月 1 号", cc=cc, how=how) + on + tr("。要这个月接着投，请说一个新的每月上限。"))
+
     def switch(self, cc, thing, why, said, label, kind="goods", own=False):
-        """Pause for a reason, and turn on again only what we paused. True when a person has it paused although it could run. own: the client is asking for it now; else what the shop files under another kind waits for their yes like the rest."""
+        """Pause for a reason, and turn on again only what we paused. True when a person has it paused although it could run. own: the client is asking for it now; else what the shop files under another kind waits for their yes like the rest. A country's month that is used up needs no yes (R62)."""
         off = self.state["off"]
         if self.gate.level == gate.SUGGEST and thing["id"] in off:
             self._advised(thing["id"])
         if thing["status"] == ACTIVE:
             off.pop(thing["id"], None)
             if why:
-                ours = why in ("client", "broken") or why == "kind" and own          # the client's own word
+                ours = why in ("client", "broken") or why in ("kind", "month") and own          # the client's own word
                 ok = self.gate.ask(kind if kind == "country" else "goods" if ours or why == "kind" else "stock", cc, tr("停{label}", label=label), said + tr("，现在还在投"), key="" if kind == "country" else thing["id"], free=ours, urgent=why == "stock", stops="" if kind == "country" else thing["id"], was=tr("在投"))
                 if not ok:
                     if self.gate.level == gate.SUGGEST:
@@ -407,6 +429,7 @@ class Round:
                         self._advised(thing["id"])
                     return False
                 off[thing["id"]] = why              # written down first: if the answer is lost, we still know it was us
+                self._advised(thing["id"], False)
                 self.store.save()
                 try:
                     with ok:
@@ -415,7 +438,6 @@ class Round:
                     off.pop(thing["id"], None)
                     raise
                 thing["status"] = PAUSED
-                self._advised(thing["id"], False)
                 self.did(cc, tr("停了{label}：{said}", label=label, said=said))
         elif why:
             off.update({thing["id"]: why} if thing["id"] in off else {})

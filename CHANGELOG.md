@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.35.1] - 2026-12-31
+
+- A country whose month's money is used up now stops where Meta does not stop it. Meta takes no spending cap under its own smallest one (about 100 US dollars), so when a campaign was made again in the middle of a month with less than that left, its cap was higher than what was left: at the levels `ask` and `act` the client was told that Meta had stopped while the ads went on, by one smallest cap at most. Where somebody had taken the cap off, the stop waited for a yes. The round now pauses that country itself, without asking (R62: the end of a month needs no yes), tells the client once that it did, and only when Meta reads so, and turns the country on again on the 1st. At `suggest` nothing is written: the client is told that the ads still run and should be stopped. Where Meta's own cap stops the country, nothing changes, nor for clients from before the levels.
+- `budget` with less than the month has already spent stops the country before the command answers, as the guide says; it waited for a yes at `ask` and `act`.
+
+Host action: none beyond the upgrade.
+
 ## [0.35.0] - 2026-12-31
 
 - A third level, `act`, "Act without asking" (直接做): what may cost more is made too, and told at once: a higher daily budget, new ads turned on for the first time, ads turned on again when goods are back. `level act SG=30 --admin` says how much more a day it may add in a country; where nothing was said, or for more than that, a raise is still asked about. A higher month's amount, a new country and the content of an ad that runs are asked about at every level, and so is a stop of half of the shop's spending of the day. The first ads of a country are still turned on by a person, and an ad set that somebody paused while the shop was at `suggest` is asked about before it goes on again. `autoopen off` has new ads wait at `act` too (F27).
